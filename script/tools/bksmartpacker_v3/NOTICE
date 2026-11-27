@@ -10,8 +10,8 @@ Baseline commit:
   e2025de feat: 工具构建切换静态链接
 
 Provenance:
-  Imported from a fork working tree, including the upstream working-tree
-  change that renames Makefile outputs with a "-ts4" suffix.
+  Imported from a fork working tree. The Makefile is a local build aligned
+  with the justfile (no "-ts4" suffix); justfile is the canonical build entry.
 
 Local modifications present at import time:
   - BKS_CONTAINER_CLI: docker/podman runtime detection

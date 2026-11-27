@@ -20,9 +20,9 @@ default:
 build:
     @{{_cnb}} pipeline run {{_profile}} --until builder
 
-# 编译 bksmartpacker（源码不在仓库内，需本地存在）
+# 编译 bksmartpacker（转发到工具自己的 justfile）
 bps:
-    @cd {{_repo}}/script/tools/bksmartpacker_v3 && make build-cli
+    @just --justfile {{_repo}}/script/tools/bksmartpacker_v3/justfile build
     @echo "  ✓ {{_bps}}"
 
 # 打包单个夹具：just pack single | multi

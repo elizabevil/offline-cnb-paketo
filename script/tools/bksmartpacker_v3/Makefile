@@ -1,26 +1,21 @@
-all: build
+# bksmartpacker_v3 构建入口（兼容旧 Makefile 用法）。
+# go build 只在 justfile 中定义，这里仅做转发，避免两套参数漂移。
 
-##@ Build Binary
-.PHONY: build
-build:  ## 在蓝盾构建, 由于蓝盾插件不支持 golang 1.18, 所以实际上只执行了 cp 命令
-	mkdir -p ../../bin
-	cp bin/$$(go env GOOS) ../../bin/app
-	chmod +x  ../../bin/app
+SHELL := /bin/sh
+JUST  ?= just
 
+.PHONY: build build-cli build-cli-arm64 help
 
-.PHONY: build-cli
-build-cli: ## 构建 Cli
-	CGO_ENABLED=0 GOARCH=amd64 GOOS=linux go build -o bin/bksmartpacker-linux-ts4 -ldflags '-extldflags "-static" -w -s' ./cmd/bksmartpacker
-	CGO_ENABLED=0 GOARCH=amd64 GOOS=darwin go build -o bin/bksmartpacker-darwin-ts4 -ldflags '-extldflags "-static" -w -s' ./cmd/bksmartpacker
-	CGO_ENABLED=0 GOARCH=amd64 GOOS=windows go build -o bin/bksmartpacker-windows-ts4 -ldflags '-extldflags "-static" -w -s' ./cmd/bksmartpacker
+build:  ## 编译当前平台到 script/bin/
+	@cd $(CURDIR) && $(JUST) build
 
+build-cli:  ## 编译 linux/darwin/windows amd64
+	@cd $(CURDIR) && TARGET=linux-amd64   $(JUST) build
+	@cd $(CURDIR) && TARGET=darwin-amd64  $(JUST) build
+	@cd $(CURDIR) && TARGET=windows-amd64 $(JUST) build
 
-.PHONY: build-cli-arm64
-build-cli-arm64: ## 构建 arm64 架构 cli
-	CGO_ENABLED=0 GOARCH=arm64 GOOS=linux go build -o bin/bksmartpacker-linux-ts4-arm64 -ldflags '-extldflags "-static" -w -s' ./cmd/bksmartpacker
+build-cli-arm64:  ## 编译 linux/arm64
+	@cd $(CURDIR) && TARGET=linux-arm64 $(JUST) build
 
-
-##@ Misc
-.PHONY: help
-help:  ## Show this message
-	@awk 'BEGIN {FS = ":.*##"; printf "Usage: make \033[36m<target>\033[0m\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2 } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } ' $(MAKEFILE_LIST)
+help:  ## 显示帮助
+	@awk 'BEGIN {FS = ":.*##"; printf "Usage: make \033[36m<target>\033[0m\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
