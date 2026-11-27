@@ -47,6 +47,9 @@ func lockedSourceFor(a *manifest.Asset, platform lock.Platform, opts Options) (m
 		return manifest.LockedSource{SHA256: sha}, nil
 	}
 
+	// ensureArchive 依据 opts.Platform 选源与读 lock，必须与 dest 的平台一致，
+	// 否则多平台锁定会交叉下载（把 amd64 归档写进 arm64 路径）。
+	opts.Platform = platform
 	dest := archivePath(opts.BundleDir, platform, a)
 	sha, size, err := ensureArchive(context.Background(), a, dest, opts)
 	if err != nil {

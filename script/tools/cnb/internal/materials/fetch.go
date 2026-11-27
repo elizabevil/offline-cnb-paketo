@@ -32,7 +32,7 @@ type FetchConfig struct {
 // DefaultFetchConfig 返回推荐默认值。
 func DefaultFetchConfig() FetchConfig {
 	return FetchConfig{
-		Timeout:   30 * time.Minute,
+		Timeout:   2 * time.Minute,
 		Retries:   3,
 		Backoff:   defaultBackoff,
 		UserAgent: "cnb-materials/1",

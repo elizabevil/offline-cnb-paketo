@@ -13,7 +13,7 @@ layout = 'arch-first'
 
 [[asset]]
 id = 'lifecycle'
-version = '0.21.29'
+version = '0.21.30'
 default = true
 
 [asset.info]
@@ -59,7 +59,7 @@ url = 'https://github.com/Schniz/fnm/releases/download/v{version}/fnm-arm64.zip'
 
 [[asset]]
 id = 'uv'
-version = '0.13.8'
+version = '0.13.10'
 default = true
 
 [asset.info]
@@ -223,7 +223,7 @@ source = 'script/bin/cnb-linux-arm64'
 
 [[asset]]
 id = 'procfile'
-version = '5.15.9'
+version = '5.15.10'
 default = true
 multi_arch = true
 
@@ -241,17 +241,16 @@ expect = ['buildpack.toml', 'linux/{arch}/bin/run']
 [asset.platform]
 [asset.platform.linux-amd64]
 kind = 'http'
-url = 'https://github.com/paketo-buildpacks/procfile/releases/download/v5.15.9/procfile-5.15.9.tgz'
+url = 'https://github.com/paketo-buildpacks/procfile/releases/download/v5.15.10/procfile-5.15.10.tgz'
 
 [asset.platform.linux-arm64]
 kind = 'http'
-url = 'https://github.com/paketo-buildpacks/procfile/releases/download/v5.15.9/procfile-5.15.9.tgz'
+url = 'https://github.com/paketo-buildpacks/procfile/releases/download/v5.15.10/procfile-5.15.10.tgz'
 
 [[asset]]
 id = 'podman-static'
 version = '6.2.1'
 default = true
-multi_arch = true
 
 [asset.info]
 name = 'static podman and dependencies'

@@ -1,22 +1,22 @@
 schema = 1
 
 [manifest]
-sha256 = '5ba5b0469bacc04c5882ef323feec57cae1059b2702e9186b0cd6391f4553ae7'
+sha256 = 'c53f8b14398c903b38a52ba655704689ea4c60c31c892c66dcc47b19cf56716c'
 
 [[locked]]
 id = 'lifecycle'
-version = '0.21.29'
+version = '0.21.30'
 
 [locked.platform]
 [locked.platform.linux-amd64]
-url = 'https://github.com/buildpacks/lifecycle/releases/download/v0.21.29/lifecycle-v0.21.29+linux.x86-64.tgz'
-size = 11161939
-sha256 = 'd261ccc62f8b00f4c63d7d137b371f369eb706e3ab6aedb3ff67eda4aa7d1ac2'
+url = 'https://github.com/buildpacks/lifecycle/releases/download/v0.21.30/lifecycle-v0.21.30+linux.x86-64.tgz'
+size = 11162660
+sha256 = '16f11d82382e312222f593b689c5e4296c40667a23503b95b68529ab55a57360'
 
 [locked.platform.linux-arm64]
-url = 'https://github.com/buildpacks/lifecycle/releases/download/v0.21.29/lifecycle-v0.21.29+linux.arm64.tgz'
-size = 11161939
-sha256 = 'd261ccc62f8b00f4c63d7d137b371f369eb706e3ab6aedb3ff67eda4aa7d1ac2'
+url = 'https://github.com/buildpacks/lifecycle/releases/download/v0.21.30/lifecycle-v0.21.30+linux.arm64.tgz'
+size = 10046767
+sha256 = '8c82e95232944aafa9f7ce0388a5e900e6ff345288738e58dbe73d8f7e382b3f'
 
 [[locked]]
 id = 'fnm'
@@ -30,23 +30,23 @@ sha256 = '7807664f39d39fc518da1c35ba0181e4b3267603c4b1dedeb4b5fc6ae440a224'
 
 [locked.platform.linux-arm64]
 url = 'https://github.com/Schniz/fnm/releases/download/v1.39.0/fnm-arm64.zip'
-size = 3360953
-sha256 = '7807664f39d39fc518da1c35ba0181e4b3267603c4b1dedeb4b5fc6ae440a224'
+size = 3685524
+sha256 = '4eaff58b2c5bf30d0934027572dd0b5bbb60d2a1af309230b53662d4b1d45599'
 
 [[locked]]
 id = 'uv'
-version = '0.13.8'
+version = '0.13.10'
 
 [locked.platform]
 [locked.platform.linux-amd64]
-url = 'https://github.com/astral-sh/uv/releases/download/0.13.8/uv-x86_64-unknown-linux-musl.tar.gz'
-size = 18577654
-sha256 = '61fb26dabc4f0cf1d050fc6c67d40e43e4fae2994af21ebc1e050b233bf2b5ed'
+url = 'https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-unknown-linux-musl.tar.gz'
+size = 18964884
+sha256 = '5597970380083a340b7983af05a84824b4db1c62b7059c796935b7fd6dc95fd2'
 
 [locked.platform.linux-arm64]
-url = 'https://github.com/astral-sh/uv/releases/download/0.13.8/uv-aarch64-unknown-linux-musl.tar.gz'
-size = 18577654
-sha256 = '61fb26dabc4f0cf1d050fc6c67d40e43e4fae2994af21ebc1e050b233bf2b5ed'
+url = 'https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-unknown-linux-musl.tar.gz'
+size = 17347393
+sha256 = '68174084fe40b6300361c5b2038066120dc62c92920c22a0f31f6fc74b066b57'
 
 [[locked]]
 id = 'docker'
@@ -60,8 +60,8 @@ sha256 = 'f6299aeada422d527cba35061fe56df5e2294776f6d39b7830d699335054b1e6'
 
 [locked.platform.linux-arm64]
 url = 'https://mirrors.tuna.tsinghua.edu.cn/docker-ce/linux/static/stable/aarch64/docker-27.0.3.tgz'
-size = 73823487
-sha256 = 'f6299aeada422d527cba35061fe56df5e2294776f6d39b7830d699335054b1e6'
+size = 68032420
+sha256 = 'b6705031e453bd3754b14da5bf0160458322e4927733d31f1e8e6e4d63d391c1'
 
 [[locked]]
 id = 'jq'
@@ -75,8 +75,8 @@ sha256 = 'b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f'
 
 [locked.platform.linux-arm64]
 url = 'https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-arm64'
-size = 2267912
-sha256 = 'b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f'
+size = 1797688
+sha256 = '8b85c817833814ddca00a144c33705546355afccf0cf39b188f3cdb48b852309'
 
 [[locked]]
 id = 'yq'
@@ -90,8 +90,8 @@ sha256 = '129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973'
 
 [locked.platform.linux-arm64]
 url = 'https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_arm64'
-size = 15499424
-sha256 = '129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973'
+size = 14352544
+sha256 = '89f69310b61b68d1245065a1241d1fc843f7a36cd6103ffd77ad987613bd1b67'
 
 [[locked]]
 id = 'pack'
@@ -105,8 +105,8 @@ sha256 = '280a53ff6526f1aa26cc903b5c5aab515afef25e3d7abac977fe193331d3b301'
 
 [locked.platform.linux-arm64]
 url = 'https://github.com/buildpacks/pack/releases/download/v0.40.11/pack-v0.40.11-linux-arm64.tgz'
-size = 11200796
-sha256 = '280a53ff6526f1aa26cc903b5c5aab515afef25e3d7abac977fe193331d3b301'
+size = 9991034
+sha256 = '3f8ccaacd512a203849944b3591f19f3ec5994188203386cb0f7abfb5fa93c56'
 
 [[locked]]
 id = 'go-sdk'
@@ -120,8 +120,8 @@ sha256 = '7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840'
 
 [locked.platform.linux-arm64]
 url = 'https://mirrors.aliyun.com/golang/go1.27.4.linux-arm64.tar.gz'
-size = 70680823
-sha256 = '7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840'
+size = 67129258
+sha256 = '3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92'
 
 [[locked]]
 id = 'cnb'
@@ -129,31 +129,30 @@ version = '3.0.0'
 
 [locked.platform]
 [locked.platform.linux-amd64]
-sha256 = 'ae9ab9b96e492e5e7156c7cadb03e12fceb038c010fe2a5792e7054dbebdbdc0'
+sha256 = '7a957d0055d10492cbac5e2281e5f366ceb6bd42e3248f7d5e2b479daa67c766'
 
 [locked.platform.linux-arm64]
 sha256 = '86674200b6102208277efdc8798eb620f96c580c69488f3ee1ac92f9af01550a'
 
 [[locked]]
 id = 'procfile'
-version = '5.15.9'
+version = '5.15.10'
 multi_arch = true
 
 [locked.platform]
 [locked.platform.linux-amd64]
-url = 'https://github.com/paketo-buildpacks/procfile/releases/download/v5.15.9/procfile-5.15.9.tgz'
-size = 4477649
-sha256 = 'bd05d6ad4a7d42838dddda9d38156525348d71b88c699d134e489c0a8db8043d'
+url = 'https://github.com/paketo-buildpacks/procfile/releases/download/v5.15.10/procfile-5.15.10.tgz'
+size = 4662652
+sha256 = '6338be7e15ce2f1d00d6cb928f6380fe767592126a9065cb0f0c8991bba87e3d'
 
 [locked.platform.linux-arm64]
-url = 'https://github.com/paketo-buildpacks/procfile/releases/download/v5.15.9/procfile-5.15.9.tgz'
-size = 4477649
-sha256 = 'bd05d6ad4a7d42838dddda9d38156525348d71b88c699d134e489c0a8db8043d'
+url = 'https://github.com/paketo-buildpacks/procfile/releases/download/v5.15.10/procfile-5.15.10.tgz'
+size = 4662652
+sha256 = '6338be7e15ce2f1d00d6cb928f6380fe767592126a9065cb0f0c8991bba87e3d'
 
 [[locked]]
 id = 'podman-static'
 version = '6.2.1'
-multi_arch = true
 
 [locked.platform]
 [locked.platform.linux-amd64]
@@ -163,5 +162,5 @@ sha256 = 'e95435d3ad37be41ec00a6b10ea5063563c9f8b485da47fbb1cbc21eb102464f'
 
 [locked.platform.linux-arm64]
 url = 'https://github.com/mgoltzsche/podman-static/releases/download/v6.2.1/podman-linux-arm64.tar.gz'
-size = 35490537
-sha256 = 'e95435d3ad37be41ec00a6b10ea5063563c9f8b485da47fbb1cbc21eb102464f'
+size = 32260258
+sha256 = '8379c337701ec827bc86916478ba8953aca9992d0a08bc6b85a9de72e352f857'

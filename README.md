@@ -1,8 +1,9 @@
 # Learn-cnb-paketo
 
-CNB（Cloud Native Buildpacks）/ Paketo 离线构建的实验与沉淀仓库。
+CNB（Cloud Native Buildpacks）/ Paketo 离线构建的沉淀仓库。
 
-核心命题：**在没有外网、没有 registry 凭据的内网环境里，把 `pack build` 跑通。**
+核心命题：**在没有外网、没有 registry 凭据的内网环境里，用 `cnb` 编排 lifecycle 与自研
+buildpacks，产出 CNB builder 镜像或蓝鲸 `s-mart` 包；运行时支持 host / pind / dind，默认非 root。**
 
 ---
 
@@ -26,14 +27,15 @@ Learn-cnb-paketo/
 ├── bundle/                   # 物料落盘（不入库，可由 lock 重建）
 │   └── <platform>/           #   linux-amd64 / linux-arm64
 │       ├── archives/         #     原始归档
-│       └── binaries/         #     解包产物（含 .meta 标记）
+│       ├── binaries/         #     解包产物（含 .meta 标记）
+│       └── images/           #     runtime-pind / runtime-dind 镜像 tar
 ├── script/                   # 基座：编排与工具
 │   ├── justfile              #   配方实现（根 justfile 转发）
 │   ├── ci.sh                 #   CI 门禁
 │   ├── check-updates.sh      #   对照上游版本
 │   ├── lib/go.sh             #   Go 工具链定位
 │   ├── tools/cnb/            #   cnb 源码（Go）
-│   ├── tools/bksmartpacker_v3/  # bksmartpacker 源码（本地，不入库）
+│   ├── tools/bksmartpacker_v3/  # bksmartpacker 源码（Go，fork）
 │   └── bin/                  #   编译产物（just tools 生成）
 ├── test/                     # 测试：contract / e2e / fixtures / lib
 ├── docs/                     # 文档（design / guides / ai / proposals / archive）
@@ -49,6 +51,9 @@ just                 # 列出全部配方
 just tools           # 编译 cnb / bksmartpacker 到 script/bin/
 just check           # 门禁：lint + 单测 + 结构自检（提交前必跑）
 just test            # 单测 + 契约测试
+just test-bk-quick   # offline-paketo-bk 快速打包（非 root）
+just test-bk-pind    # pind + non-root + layout
+just test-bk-dind    # dind + non-root + layout
 just list            # 物料清单（TSV）
 just fetch           # 下载 + 校验 + 解包（三态幂等）
 just verify          # 校验哈希与解压产物
@@ -84,10 +89,13 @@ cp .env.example .env    # 写入 PROXY_URL
 
 文档：
 
-- [docs/design/architecture.md](docs/design/base/architecture.md) — **架构与两条案例流程**：工具 → 功能 → 效果
-- [docs/design/pipeline.md](docs/design/base/pipeline.md) — 流水线的执行细节
-- [docs/design/README.md](docs/design/README.md) — 设计、字段含义、踩坑清单
+- [docs/design/README.md](docs/design/README.md) — **design 目录索引**：base / runtime / components / projects
+- [docs/design/base/architecture.md](docs/design/base/architecture.md) — **架构与两条案例流程**
+- [docs/design/base/pipeline.md](docs/design/base/pipeline.md) — 流水线的执行细节
+- [docs/design/runtime/concepts.md](docs/design/runtime/concepts.md) — **运行时**：概念、拓扑、导出、singleton
+- [docs/design/runtime/rootless-recommendation.md](docs/design/runtime/rootless-recommendation.md) — 非 root 方案选择与命令
+- [docs/design/base/scaffold.md](docs/design/base/scaffold.md) — **脚手架**：从参考项目生成新项目
 - [docs/guides/verify.md](docs/guides/verify.md) — **检验手册**：分层验收命令、期望输出、失败排查
+- [docs/guides/pitfalls.md](docs/guides/pitfalls.md) — 真实故障：现象 → 原因 → 修法
+- [docs/guides/runtime-tests/](docs/guides/runtime-tests/) — runtime 测试矩阵与覆盖
 - [script/tools/cnb/README.md](script/tools/cnb/README.md) — 小工具的契约与「新增子命令」模板
-- [docs/design/scaffold.md](docs/design/base/scaffold.md) — **脚手架**：从参考项目生成新项目
-- [docs/guides/pitfalls.md](docs/guides/pitfalls.md) — 18 条真实故障：现象 → 原因 → 修法

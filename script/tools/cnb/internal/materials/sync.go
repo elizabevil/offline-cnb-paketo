@@ -221,7 +221,10 @@ func unpackID(a *lock.Asset) string {
 func cleanTarget(a *lock.Asset, binDir string, platform lock.Platform) error {
 	if a.Unpack.Kind == lock.KindBin {
 		rel := a.ExpectedPaths(platform)[0]
-		return os.Remove(filepath.Join(binDir, rel))
+		if err := os.Remove(filepath.Join(binDir, rel)); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
 	}
 	return os.RemoveAll(filepath.Join(binDir, a.Dir()))
 }

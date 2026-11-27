@@ -66,7 +66,7 @@ func newSyncCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&check, "check", false, "verify only")
 	cmd.Flags().IntVar(&jobs, "jobs", 4, "parallel downloads")
 	cmd.Flags().StringVar(&proxy, "proxy", "", "explicit HTTP proxy (defaults to HTTPS_PROXY/HTTP_PROXY)")
-	cmd.Flags().DurationVar(&timeout, "timeout", 0, "per-request timeout (default 30m)")
+	cmd.Flags().DurationVar(&timeout, "timeout", 0, "per-asset download timeout (default 2m)")
 	cmd.Flags().IntVar(&retries, "retries", 0, "max attempts for retryable errors (default 3)")
 	cmd.Flags().StringArrayVar(&headers, "header", nil, "extra request headers as K=V (repeatable)")
 	return cmd

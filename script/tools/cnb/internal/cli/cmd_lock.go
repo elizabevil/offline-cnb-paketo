@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -12,7 +13,12 @@ import (
 
 // newLockCmd generates or refreshes assets.lock.toml.
 func newLockCmd() *cobra.Command {
-	var jobs int
+	var (
+		jobs    int
+		proxy   string
+		timeout time.Duration
+		retries int
+	)
 	cmd := &cobra.Command{
 		Use:   "lock [ids...]",
 		Short: "generate or refresh assets.lock.toml (download and hash)",
@@ -23,13 +29,21 @@ func newLockCmd() *cobra.Command {
 			if err != nil {
 				return failExecution(err)
 			}
+			fetch := materials.FetchConfig{
+				Proxy:     proxy,
+				Timeout:   timeout,
+				Retries:   retries,
+				UserAgent: "cnb-materials/1",
+			}
 			if err := materials.Generate(ctx.Lock, ctx.LockFile, ids, materials.Options{
 				BundleDir:    ctx.Bundle,
+				LockPath:     ctx.LockPath,
 				Platform:     ctx.Platform,
 				LockFile:     ctx.LockFile,
 				LockFilePath: ctx.LockFilePath,
 				Manifest:     ctx.Lock,
 				ManifestHash: ctx.ManifestHash,
+				Fetch:        fetch,
 				Jobs:         jobs,
 				Logger:       logr,
 			}); err != nil {
@@ -40,5 +54,8 @@ func newLockCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().IntVar(&jobs, "jobs", 4, "parallel downloads")
+	cmd.Flags().StringVar(&proxy, "proxy", "", "explicit HTTP proxy (defaults to HTTPS_PROXY/HTTP_PROXY)")
+	cmd.Flags().DurationVar(&timeout, "timeout", 0, "per-asset download timeout (default 2m)")
+	cmd.Flags().IntVar(&retries, "retries", 0, "max attempts for retryable errors (default 3)")
 	return cmd
 }

@@ -131,7 +131,7 @@ check: _ensure_tools
 
 # 下载 + 校验 + 解包（不给 id 则全部）
 fetch *ids:
-    @{{_cnb_bin}} --platform {{platform}} materials sync {{ids}}
+    @{{_cnb_bin}} --platform {{platform}} --file {{_script}}/../project/assets.toml materials sync {{ids}}
 
 # 校验哈希与解压产物
 verify *ids:
