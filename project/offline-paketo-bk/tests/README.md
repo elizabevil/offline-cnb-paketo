@@ -68,8 +68,8 @@ just test-bk-dind-daemon    # dind + non-root + daemon
 - 目标 runtime 镜像已加载：
 
 ```bash
-podman image exists offline-runtime-pind-bk:amd64
-podman image exists offline-runtime-dind-bk:amd64
+podman image exists localhost/offline-paketo/runtime-pind:amd64-debian
+podman image exists localhost/offline-paketo/runtime-dind:amd64-debian
 ```
 
 - builder 镜像已存在（`test-pind` / `test-dind` 会自动先 `smart-builder`）。

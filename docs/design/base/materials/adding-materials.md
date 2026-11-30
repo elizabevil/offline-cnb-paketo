@@ -66,7 +66,7 @@ default = true
   license  = "MIT"
 
   [asset.unpack]
-  kind   = "tgz"          # tgz | tar.gz | zip | bin
+  kind   = "tgz"          # tgz | tar.gz | zip | bin | deb | rpm | apk
   strip  = 1              # 去掉顶层目录
   dir    = "mytool/{version}"
   expect = ["mytool"]     # 相对 binaries/ 的产物路径

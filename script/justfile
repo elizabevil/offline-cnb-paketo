@@ -109,6 +109,15 @@ check: _ensure_tools
       if [ -n "$bad" ]; then echo "  ✗ 禁止已移除的 GODEBUG:"; echo "$bad"; exit 1; fi; \
       echo "  ✓ 无已移除的 GODEBUG"
 
+    @echo "── 环境变量常量 ──"
+    @cd {{_script}}/tools/cnb && \
+      bad=$(grep -rn 'os.Getenv("' --include='*.go' . | grep -v _test.go || true); \
+      if [ -n "$bad" ]; then echo "  ✗ 环境变量名必须定义在 internal/env:"; echo "$bad"; exit 1; fi; \
+      echo "  ✓ 环境变量均使用常量"
+
+    @echo "── 镜像目录与 images.toml ──"
+    @python3 {{_script}}/tools/check-layout.py {{_script}}/../project/offline-paketo {{_script}}/../project/offline-paketo-bk
+
     @echo "── buildpack 变量登记 ──"
     @cd {{_script}}/.. && \
       used=$(grep -rhoE 'BP_[A-Z0-9_]+' buildpacks/paketo/*/bin/* | sort -u); \

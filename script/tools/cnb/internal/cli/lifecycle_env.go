@@ -4,6 +4,7 @@ import (
 	"os"
 	"strings"
 
+	"learn-cnb-paketo/tools/cnb/internal/env"
 	"learn-cnb-paketo/tools/cnb/internal/lifecycle"
 	"learn-cnb-paketo/tools/cnb/internal/spec/platform"
 )
@@ -70,7 +71,7 @@ func joinRequired(items []string) string {
 
 // envUser returns the user running detect/build (default cnb).
 func envUser() string {
-	if u := os.Getenv("CNB_RUN_USER"); u != "" {
+	if u := os.Getenv(env.RunUser); u != "" {
 		return u
 	}
 	return "cnb"

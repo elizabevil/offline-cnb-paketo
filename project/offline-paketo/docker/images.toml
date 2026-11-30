@@ -1,0 +1,58 @@
+schema = 2
+
+[[image]]
+id = "builder-base"
+component = "base"
+variant = "debian"
+default = true
+mode = "produce"
+dockerfile = "docker/base/debian.dockerfile"
+
+[[image]]
+id = "builder"
+component = "builder"
+variant = "debian"
+default = true
+mode = "produce"
+dockerfile = "docker/builder/debian.dockerfile"
+
+[[image]]
+id = "runtime-pind-debian"
+component = "runtime/pind"
+variant = "debian"
+default = true
+mode = "produce"
+dockerfile = "docker/runtime/pind/debian.dockerfile"
+artifact = "runtime-pind-debian.tar"
+tests = ["tests/images/runtime-pind-debian.sh"]
+
+[[image]]
+id = "runtime-dind-debian"
+component = "runtime/dind"
+variant = "debian"
+default = true
+mode = "produce"
+dockerfile = "docker/runtime/dind/debian.dockerfile"
+artifact = "runtime-dind-debian.tar"
+tests = ["tests/images/runtime-dind-debian.sh"]
+
+[[image]]
+id = "runtime-pind-distroless"
+component = "runtime/pind"
+variant = "distroless"
+mode = "produce"
+dockerfile = "docker/runtime/pind/distroless.dockerfile"
+artifact = "runtime-pind-distroless.tar"
+requires = ["distroless-static", "busybox-static"]
+tests = ["tests/images/runtime-pind-distroless.sh"]
+
+[[image]]
+id = "runtime-dind-distroless"
+component = "runtime/dind"
+variant = "distroless"
+mode = "produce"
+dockerfile = "docker/runtime/dind/distroless.dockerfile"
+artifact = "runtime-dind-distroless.tar"
+requires = ["distroless-static", "busybox-static"]
+tests = ["tests/images/runtime-dind-distroless.sh"]
+

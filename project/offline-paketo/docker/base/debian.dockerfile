@@ -3,7 +3,7 @@
 # 仅安装系统依赖，不包含 lifecycle / buildpack
 # -----------------------------------------------------------------------------
 # 构建方式:
-#   docker build -t offline-builder-base:latest -f docker/base.dockerfile \
+#   docker build -t localhost/offline-paketo/base:amd64-debian -f docker/base.dockerfile \
 #     --build-arg BASE_IMAGE=... .
 #
 #   通过 just（自动使用 docker/apt-sources/ 中的宿主镜像源）:

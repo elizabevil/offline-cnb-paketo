@@ -24,7 +24,7 @@
 
 ```toml
 [asset.unpack]
-kind    = "tgz"        # tgz | tar.gz | zip | bin
+kind    = "tgz"        # tgz | tar.gz | zip | bin | deb | rpm | apk
 strip   = 1
 include = ["docker/**"] # 只解压匹配项；空表示全部
 mode    = "0755"        # 解出的可执行位（bin 必填）

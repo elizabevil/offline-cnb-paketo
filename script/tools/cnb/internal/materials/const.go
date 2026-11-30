@@ -17,4 +17,9 @@ const (
 
 	// MarkerUnpinned marks an unpacked material without a pinned sha256.
 	MarkerUnpinned = "unpinned"
+
+	// OCIToolSkopeo 是 skopeo 工具名。
+	OCIToolSkopeo = "skopeo"
+	// OCIToolPodman 是 podman 工具名。
+	OCIToolPodman = "podman"
 )

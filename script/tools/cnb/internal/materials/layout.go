@@ -1,6 +1,7 @@
 package materials
 
 import (
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -27,8 +28,18 @@ func markerPath(bundleDir string, platform lock.Platform, ref lock.AssetRef) str
 }
 
 func archivePath(bundleDir string, platform lock.Platform, a *lock.Asset) string {
-	url, _ := a.URL(platform)
-	return filepath.Join(archivesDir(bundleDir, platform), a.ID, a.Version, filepath.Base(url))
+	src := a.Platform[string(platform)]
+	name := src.File
+	if name == "" {
+		raw, _ := a.URL(platform)
+		if u, err := url.Parse(raw); err == nil && u.Path != "" {
+			name = filepath.Base(u.Path)
+		}
+	}
+	if name == "" || name == "." || name == "/" {
+		name = a.ID + "-" + a.Version + "-" + lock.ArchOf(platform) + lock.NormalizeKind(a.Unpack.Kind).Extension()
+	}
+	return filepath.Join(archivesDir(bundleDir, platform), a.ID, a.Version, name)
 }
 
 // markerMatches reports whether the unpack marker matches the locked hash.

@@ -60,7 +60,7 @@ func (a Asset) URL(platform Platform) (string, bool) {
 
 // IsLocal 表示该平台物料来自本地构建。
 func (a Asset) IsLocal(platform Platform) bool {
-	return a.Platform[string(platform)].Kind == KindLocal
+	return NormalizeKind(Kind(a.Platform[string(platform)].Kind)) == KindLocal
 }
 
 // Load 读取并解析 lock。

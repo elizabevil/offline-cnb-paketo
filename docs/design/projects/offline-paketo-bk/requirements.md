@@ -80,8 +80,8 @@ cnb 把 `<module>.tgz` 写进去，构建后由 bksmartpacker 复制进 s-mart�
 配置只有两条 stage（`pipeline.toml`）：
 
 ```
-base   → podman build builder-base.dockerfile
-builder→ podman build builder-build.dockerfile（lifecycle + buildpack）
+base   → podman build docker/base/debian.dockerfile
+builder→ podman build docker/builder/debian.dockerfile（lifecycle + buildpack）
 ```
 
 应用构建不在 stage 里：由 `just smart` 调用 bksmartpacker，
@@ -97,8 +97,8 @@ project/offline-paketo-bk/
 │   ├── single/{app_desc.yaml, logo.png, go.mod, main.go}
 │   └── multi/{app_desc.yaml, web/, worker/}
 ├── docker/
-│   ├── builder-base.dockerfile
-│   ├── builder-build.dockerfile
+│   ├── docker/base/debian.dockerfile
+│   ├── docker/builder/debian.dockerfile
 │   ├── lifecycle-entrypoint.sh # 四阶段 + bksmartpacker 契约
 │   ├── order.toml
 │   └── apt-sources/

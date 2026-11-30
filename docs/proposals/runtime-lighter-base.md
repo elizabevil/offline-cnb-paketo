@@ -910,6 +910,88 @@ consume 不允许出现 `dockerfile`。
 
 当前规模选平铺。
 
+
+## 17. 实施验证（2026-11-27）
+
+### 17.1 已落地
+
+```text
+docker/runtime/pind/debian.dockerfile
+docker/runtime/pind/distroless.dockerfile
+docker/runtime/dind/debian.dockerfile
+docker/runtime/dind/distroless.dockerfile
+docker/runtime/common/
+```
+
+bundle 增加：
+
+```text
+bundle/<platform>/images/distroless-static-debian13.tar
+bundle/<platform>/binaries/busybox-static/1.37.0/busybox
+```
+
+### 17.2 实测
+
+| 镜像 | Debian | distroless | 结果 |
+|---|---|---|---|
+| runtime-pind | 210 MB | **98.6 MB** | 启动、socket、`podman info` 通过 |
+| runtime-dind | 280 MB | **204 MB** | 启动、socket、`docker info` 通过 |
+| pind bundle | 100 MB | **38 MB** | — |
+| dind bundle | 104 MB | **76 MB** | — |
+
+验证命令：
+
+```bash
+podman --remote --url unix:///tmp/pindtest/run/podman.sock info
+docker -H unix:///tmp/dindtest/run/docker.sock info
+```
+
+### 17.3 切换
+
+```bash
+RUNTIME_VARIANT=distroless just smart-runtime-pind
+RUNTIME_VARIANT=distroless just smart-runtime-dind
+```
+
+`docker/runtime/load.sh` 按变体加载，并兼容旧 tag。
+
+### 17.4 物料
+
+distroless base 与 busybox 已纳入 `assets.toml`：
+
+```toml
+[[asset]]
+id = 'busybox-static'
+version = '1.37.0'
+
+[[asset]]
+id = 'distroless-static'
+version = 'debian13'
+```
+
+来源：
+
+- busybox：Debian 官方 `.deb`，`unpack.kind = 'deb'`
+- distroless：`kind = 'oci'`，由 `skopeo` 拉取并保存为 OCI archive
+
+同步：
+
+```bash
+cnb materials sync busybox-static distroless-static
+```
+
+产物路径：
+
+```text
+bundle/<platform>/binaries/busybox-static/1.37.0/busybox
+bundle/<platform>/binaries/distroless-static/debian13/distroless-static-debian13.tar
+```
+
+### 17.5 未完成
+- builder 仍为 Debian；distroless 不适用于 builder
+- 测试脚本还未按变体拆分到 `tests/images/`
+- `just image` 还没有读取 `images.toml` 执行构建
+
 ## 9. 风险 / 待确认
 
 ```text

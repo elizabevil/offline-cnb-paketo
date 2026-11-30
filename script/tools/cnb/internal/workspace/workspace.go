@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"strings"
 
+	"learn-cnb-paketo/tools/cnb/internal/env"
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"learn-cnb-paketo/tools/cnb/internal/lock"
@@ -15,9 +16,9 @@ import (
 
 // 环境变量与默认值。
 const (
-	EnvRepoRoot    = "CNB_REPO_ROOT"
-	EnvLockFile    = "LOCK_FILE"
-	EnvRootMarkers = "CNB_ROOT_MARKERS"
+	EnvRepoRoot    = env.RepoRoot
+	EnvLockFile    = env.LockFile
+	EnvRootMarkers = env.RootMarkers
 
 	DefaultManifestName = lock.DefaultManifestName
 	DefaultLockName     = lock.DefaultLockName

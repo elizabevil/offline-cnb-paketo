@@ -81,10 +81,10 @@ func (f *File) assetIdentityErrors(a Asset, seen map[string]bool) []error {
 // unpackErrors checks unpack.kind, strip and expect.
 func (a Asset) unpackErrors() []error {
 	var errs []error
-	switch a.Unpack.Kind {
-	case KindTGZ, KindTarGz, KindZip, KindBin:
+	switch NormalizeKind(a.Unpack.Kind) {
+	case KindTGZ, KindTarGz, KindZip, KindBin, KindDeb, KindRPM, KindAPK:
 	default:
-		errs = append(errs, fmt.Errorf("%s: unpack.kind must be one of tgz / tar.gz / zip / bin, got %q",
+		errs = append(errs, fmt.Errorf("%s: unpack.kind must be one of tgz / tar.gz / zip / bin / deb / rpm / apk, got %q",
 			a.ID, a.Unpack.Kind))
 	}
 	if a.Unpack.Strip < 0 {
@@ -127,7 +127,7 @@ func (a Asset) multiArchErrors() []error {
 func (a Asset) sourceErrors() []error {
 	var errs []error
 	for name, src := range a.Platform {
-		switch src.Kind {
+		switch NormalizeKind(Kind(src.Kind)) {
 		case "", KindHTTP:
 			if src.URL == "" {
 				errs = append(errs, fmt.Errorf("%s: %s is missing url", a.ID, name))
@@ -136,8 +136,15 @@ func (a Asset) sourceErrors() []error {
 			if src.Source == "" {
 				errs = append(errs, fmt.Errorf("%s: %s is missing source", a.ID, name))
 			}
+		case KindOCI:
+			if src.Image == "" {
+				errs = append(errs, fmt.Errorf("%s: %s is missing image", a.ID, name))
+			}
 		default:
 			errs = append(errs, fmt.Errorf("%s: %s has unknown kind %q", a.ID, name, src.Kind))
+		}
+		if strings.ContainsAny(src.File, `/\`) {
+			errs = append(errs, fmt.Errorf("%s: %s file must not contain path separators", a.ID, name))
 		}
 	}
 	return errs
@@ -166,7 +173,7 @@ func (a Asset) urlErrors() []error {
 			errs = append(errs, fmt.Errorf("%s: unsupported platform %s", a.ID, p))
 			continue
 		}
-		if src.Kind == KindLocal {
+		if NormalizeKind(Kind(src.Kind)) == KindLocal || NormalizeKind(Kind(src.Kind)) == KindOCI {
 			continue
 		}
 		rendered := strings.ReplaceAll(src.URL, "{version}", a.Version)

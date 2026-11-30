@@ -60,8 +60,8 @@ name        = "base"
 description = "构建 base 镜像（证书、locale、工作目录）"
 workdir     = "."
 run = [
-  "podman", "build", "-f", "docker/base.dockerfile",
-  "-t", "offline-builder-base:${derived.architecture}", "--platform", "${derived.container_platform}",
+  "podman", "build", "-f", "docker/base/debian.dockerfile",
+  "-t", "localhost/offline-paketo/base:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
   "--build-arg", "BASE_IMAGE=${spec.project.base}", ".",
 ]
 
@@ -70,9 +70,9 @@ name        = "builder"
 description = "构建 builder 镜像（lifecycle + buildpacks）"
 workdir     = "."
 run = [
-  "podman", "build", "-f", "docker/builder.dockerfile",
-  "-t", "offline-builder:${derived.architecture}", "--platform", "${derived.container_platform}",
-  "--build-arg", "BASE_IMAGE_TAG=offline-builder-base:${derived.architecture}", "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
+  "podman", "build", "-f", "docker/builder/debian.dockerfile",
+  "-t", "localhost/offline-paketo/builder:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
+  "--build-arg", "BASE_IMAGE_TAG=localhost/offline-paketo/base:${derived.architecture}-debian", "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
   "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}", "--build-arg", "FNM_VERSION=${spec.assets.fnm.version}",
   "--build-arg", "UV_VERSION=${spec.assets.uv.version}", "--build-arg", "CNB_VERSION=${spec.assets.cnb.version}",
   "--build-arg", "PROCFILE_VERSION=${spec.assets.procfile.version}", "--build-arg", "BUILDPACK_ARCH=${derived.architecture}",
@@ -83,9 +83,9 @@ run = [
 # ── 静态检查：Dockerfile 的 COPY 源 ──
 
 [[spec.checks.dockerfiles]]
-path = "docker/base.dockerfile"
+path = "docker/base/debian.dockerfile"
 
 [[spec.checks.dockerfiles]]
-path = "docker/builder.dockerfile"
+path = "docker/builder/debian.dockerfile"
 args = { BUNDLE_ARCH = "${spec.project.platform}", LIFECYCLE_VERSION = "${spec.assets.lifecycle.version}", FNM_VERSION = "${spec.assets.fnm.version}", UV_VERSION = "${spec.assets.uv.version}", CNB_VERSION = "${spec.assets.cnb.version}" }
 contexts = { bundle = "${runtime.bundle}", buildpacks = "${runtime.repo}/buildpacks/paketo" }

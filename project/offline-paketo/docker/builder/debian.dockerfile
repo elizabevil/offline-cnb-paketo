@@ -5,14 +5,14 @@
 # 依赖: 需要先构建 base 镜像 (base.dockerfile) 或指定基础镜像
 # -----------------------------------------------------------------------------
 # 构建方式:
-#   docker build -t offline-builder:<arch> -f docker/Dockerfile . \
-#     --build-arg BASE_IMAGE_TAG=offline-builder-base:<arch>
+#   docker build -t localhost/offline-paketo/builder:<arch>-debian -f docker/Dockerfile . \
+#     --build-arg BASE_IMAGE_TAG=localhost/offline-paketo/base:<arch>-debian
 #
 #   一步构建（自动先构建 base）:
 #   just docker-build
 # -----------------------------------------------------------------------------
 # 使用方式:
-#   pack build my-app --builder offline-builder:<arch>
+#   pack build my-app --builder localhost/offline-paketo/builder:<arch>-debian
 # =============================================================================
 
 # ═════════════════════════════════════════════════════════════════════════
@@ -70,11 +70,11 @@ COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/linux/$
 RUN chmod +x /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/bin/*
 
 # ── 全局 order（决定 detect 顺序） ───────────────────────────────────────
-COPY docker/order.toml /cnb/order.toml
+COPY docker/common/order.toml /cnb/order.toml
 
 
 # ── 统一入口脚本（单次 run 完成 detect→build→analyze→export） ──────────
-COPY docker/lifecycle-entrypoint.sh /cnb/lifecycle/entrypoint.sh
+COPY docker/common/lifecycle-entrypoint.sh /cnb/lifecycle/entrypoint.sh
 RUN chmod +x /cnb/lifecycle/entrypoint.sh
 
 # ── Platform 目录（buildpack 配置入口） ──────────────────────────────────

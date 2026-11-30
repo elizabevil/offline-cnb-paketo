@@ -1,6 +1,6 @@
 # Go 开发规范
 
-> 版本：v1.1
+> 版本：v1.2
 > 适用 Go 版本：1.27.x
 > 适用范围：团队所有 Go 项目
 > 强制工具：gofmt、go vet、golangci-lint
@@ -46,6 +46,28 @@ DBQueryTimeout = 5 * time.Second
 )
 ```
 命名遵循 Go 混合大小写规则：未导出用 maxLength，导出用 MaxLength，禁止 MAX_LENGTH 或 max_length。
+
+
+### 1.3 环境变量、协议与格式字面量
+
+环境变量名、协议 scheme、外部工具名、包格式必须走常量，禁止散落字符串。
+
+| 类别 | 唯一来源 | 禁止写法 |
+|---|---|---|
+| 环境变量名 | `internal/env/env.go` | `os.Getenv("CNB_XXX")` |
+| 协议 scheme / transport | `internal/env` 或专用常量 | `strings.TrimPrefix(raw, "docker://")` |
+| 外部工具名 | 组件常量（如 `OCIToolSkopeo`） | `case "skopeo"` |
+| 包格式 | `archive.FormatDeb` 等 | `case "deb"` |
+| 归档文件名 | manifest 的 `file` 或 `archivePath` 规则 | `filepath.Base(url)` 直接当文件名 |
+
+规则：
+
+- 新增环境变量先登记 `internal/env`，再在业务代码用常量。
+- 协议解析用 `net/url`，不用字符串截断。
+- 外部命令名、包格式、镜像 transport 都必须是常量。
+- 归档名必须稳定：显式 `file` 优先，其次 URL path，最后确定性回退。
+- 类型/格式比较前必须 `NormalizeKind`，扩展名由 `Kind.Extension()` 统一维护；
+  禁止在调用点写 `case "deb"` 或扩展名映射。
 
 ## 二、函数封装与复用
 ### 2.1 重复逻辑必须封装
@@ -268,6 +290,8 @@ go mod tidy 行为变化：Go 1.27 起，go mod tidy 会自动将 go.mod 中多�
 | 规则 | 工具 / 检查 | 阈值或范围 |
 |---|---|---|
 | 1.1 禁止魔法字面量 | `goconst`（min-occurrences=3，忽略测试） | 重复 3 次以上必须常量化 |
+| 1.3 环境变量字面量 | `just check` grep `os.Getenv("` | 仅允许 `internal/env` |
+| 1.3 协议/格式字面量 | 人工评审 + `goconst` | scheme/tool/format 必须常量化 |
 | 2.1 重复逻辑 | `dupl`（threshold=150） | 超过 150 token 的重复块 |
 | 2.2 函数边界 | `funlen`（80 行 / 50 语句）、`gocognit`（45）、`cyclop`（22） | 超限需拆分或 `//nolint` 说明 |
 | 3.1 接口定义位置 | 人工评审 | — |
@@ -413,7 +437,7 @@ dockerfile = "..."
 run = ["podman", "build", ...]
 
 [[spec.checks.dockerfiles]]
-path = "docker/builder.dockerfile"
+path = "docker/builder/debian.dockerfile"
 ```
 
 判断标准：**结构的分支数决定理解成本**。为 checker 便利新增一种 stage 形态，

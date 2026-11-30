@@ -269,3 +269,55 @@ url = 'https://github.com/mgoltzsche/podman-static/releases/download/v{version}/
 
 [asset.platform.linux-arm64]
 url = 'https://github.com/mgoltzsche/podman-static/releases/download/v{version}/podman-linux-arm64.tar.gz'
+
+[[asset]]
+id = 'busybox-static'
+version = '1.37.0'
+default = true
+
+[asset.info]
+name = 'static busybox'
+homepage = 'https://busybox.net/'
+license = 'GPL-2.0'
+
+[asset.unpack]
+kind = 'deb'
+strip = 0
+dir = 'busybox-static/{version}'
+expect = ['busybox']
+
+[asset.platform]
+[asset.platform.linux-amd64]
+kind = 'http'
+url = 'https://deb.debian.org/debian/pool/main/b/busybox/busybox-static_1.37.0-6+b9_amd64.deb'
+
+[asset.platform.linux-arm64]
+kind = 'http'
+url = 'https://deb.debian.org/debian/pool/main/b/busybox/busybox-static_1.37.0-6+b9_arm64.deb'
+
+[[asset]]
+id = 'distroless-static'
+version = 'debian13'
+default = true
+
+[asset.info]
+name = 'distroless static base'
+homepage = 'https://github.com/GoogleContainerTools/distroless'
+license = 'Apache-2.0'
+
+[asset.unpack]
+kind = 'bin'
+strip = 0
+dir = 'distroless-static/{version}'
+expect = ['distroless-static-debian13.tar']
+
+[asset.platform]
+[asset.platform.linux-amd64]
+kind = 'oci'
+image = 'gcr.io/distroless/static-debian13'
+file = 'distroless-static-debian13.tar'
+
+[asset.platform.linux-arm64]
+kind = 'oci'
+image = 'gcr.io/distroless/static-debian13'
+file = 'distroless-static-debian13.tar'

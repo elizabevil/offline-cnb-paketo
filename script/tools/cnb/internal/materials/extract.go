@@ -8,6 +8,7 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/archive"
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"learn-cnb-paketo/tools/cnb/internal/lock"
+	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
 // extractAsset 按 kind 解包，返回解出的文件列表。
@@ -17,7 +18,7 @@ func extractAsset(a *lock.Asset, src, binDir string, platform lock.Platform) ([]
 		return nil, err
 	}
 	opts := archive.Options{Strip: a.Unpack.Strip, Include: a.Unpack.Include}
-	switch a.Unpack.Kind {
+	switch manifest.NormalizeKind(a.Unpack.Kind) {
 	case lock.KindBin:
 		// expect 是相对 binaries/ 的完整路径（含 dir 前缀）
 		rel := a.ExpectedPaths(platform)[0]
@@ -26,6 +27,12 @@ func extractAsset(a *lock.Asset, src, binDir string, platform lock.Platform) ([]
 			return nil, err
 		}
 		if err := fsutil.CopyExec(src, target); err != nil {
+			return nil, err
+		}
+		return []string{rel}, nil
+	case lock.KindDeb, lock.KindRPM, lock.KindAPK:
+		rel := a.ExpectedPaths(platform)[0]
+		if err := archive.ExtractPackageFile(src, filepath.Join(binDir, rel), filepath.Base(rel), string(a.Unpack.Kind)); err != nil {
 			return nil, err
 		}
 		return []string{rel}, nil

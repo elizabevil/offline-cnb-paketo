@@ -69,8 +69,8 @@ name        = "base"
 description = "构建 base 镜像（证书、locale、工作目录）"
 workdir     = "."
 run = [
-  "podman", "build", "-f", "docker/builder-base.dockerfile",
-  "-t", "offline-builder-base-bk:${derived.architecture}", "--platform", "${derived.container_platform}",
+  "podman", "build", "-f", "docker/base/debian.dockerfile",
+  "-t", "localhost/offline-paketo-bk/base:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
   "--build-arg", "BASE_IMAGE=${spec.project.base}", ".",
 ]
 
@@ -79,9 +79,9 @@ name        = "builder"
 description = "构建 builder 镜像（lifecycle + buildpacks）"
 workdir     = "."
 run = [
-  "podman", "build", "-f", "docker/builder-build.dockerfile",
-  "-t", "offline-builder-build-bk:${derived.architecture}", "--platform", "${derived.container_platform}",
-  "--build-arg", "BASE_IMAGE_TAG=offline-builder-base-bk:${derived.architecture}", "--build-arg", "BP_GO_MIRROR=https://mirrors.aliyun.com/golang/",
+  "podman", "build", "-f", "docker/builder/debian.dockerfile",
+  "-t", "localhost/offline-paketo-bk/builder:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
+  "--build-arg", "BASE_IMAGE_TAG=localhost/offline-paketo-bk/base:${derived.architecture}-debian", "--build-arg", "BP_GO_MIRROR=https://mirrors.aliyun.com/golang/",
   "--build-arg", "BP_GO_VERSION=1.27.4", "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
   "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}", "--build-arg", "FNM_VERSION=${spec.assets.fnm.version}",
   "--build-arg", "UV_VERSION=${spec.assets.uv.version}", "--build-arg", "JQ_VERSION=${spec.assets.jq.version}",
@@ -96,7 +96,7 @@ name        = "runtime-pind"
 description = "从离线 bundle 加载 managed pind sidecar 镜像"
 workdir     = "."
 run = [
-  "sh", "-c", "set -eu; img=\"${runtime.bundle}/${spec.project.platform}/images/runtime-pind.tar\"; test -f \"$img\" || { echo \"missing runtime-pind bundle: $img\"; exit 1; }; (cd \"$(dirname \"$img\")\" && sha256sum -c runtime-pind.tar.sha256); podman load -i \"$img\"",
+  "sh", "docker/runtime/load.sh", "pind", "${spec.project.platform}",
 ]
 
 
@@ -105,25 +105,25 @@ name        = "runtime-dind"
 description = "从离线 bundle 加载 managed dind sidecar 镜像"
 workdir     = "."
 run = [
-  "sh", "-c", "set -eu; img=\"${runtime.bundle}/${spec.project.platform}/images/runtime-dind.tar\"; test -f \"$img\" || { echo \"missing runtime-dind bundle: $img\"; exit 1; }; (cd \"$(dirname \"$img\")\" && sha256sum -c runtime-dind.tar.sha256); podman load -i \"$img\"",
+  "sh", "docker/runtime/load.sh", "dind", "${spec.project.platform}",
 ]
 
 # ── 静态检查：Dockerfile 的 COPY 源 ──
 
 [[spec.checks.dockerfiles]]
-path = "docker/builder-base.dockerfile"
+path = "docker/base/debian.dockerfile"
 
 [[spec.checks.dockerfiles]]
-path = "../offline-paketo/docker/runtime/runtime-dind.dockerfile"
+path = "../offline-paketo/docker/runtime/dind/debian.dockerfile"
 args = { BASE_IMAGE_TAG = "${spec.project.base}", BUNDLE_ARCH = "${spec.project.platform}", DOCKER_VERSION = "27.0.3" }
 contexts = { bundle = "${runtime.bundle}", runtime = "${runtime.repo}/project/offline-paketo/docker/runtime" }
 
 [[spec.checks.dockerfiles]]
-path = "../offline-paketo/docker/runtime/runtime-pind.dockerfile"
-args = { BASE_IMAGE_TAG = "offline-builder-base-bk:${derived.architecture}", BUNDLE_ARCH = "${spec.project.platform}", PODMAN_STATIC_VERSION = "6.2.1", PODMAN_STATIC_ARCH = "${derived.architecture}" }
+path = "../offline-paketo/docker/runtime/pind/debian.dockerfile"
+args = { BASE_IMAGE_TAG = "localhost/offline-paketo-bk/base:${derived.architecture}-debian", BUNDLE_ARCH = "${spec.project.platform}", PODMAN_STATIC_VERSION = "6.2.1", PODMAN_STATIC_ARCH = "${derived.architecture}" }
 contexts = { bundle = "${runtime.bundle}", runtime = "${runtime.repo}/project/offline-paketo/docker/runtime" }
 
 [[spec.checks.dockerfiles]]
-path = "docker/builder-build.dockerfile"
+path = "docker/builder/debian.dockerfile"
 args = { BUNDLE_ARCH = "${spec.project.platform}", LIFECYCLE_VERSION = "${spec.assets.lifecycle.version}", FNM_VERSION = "${spec.assets.fnm.version}", UV_VERSION = "${spec.assets.uv.version}", CNB_VERSION = "${spec.assets.cnb.version}", JQ_VERSION = "${spec.assets.jq.version}", YQ_VERSION = "${spec.assets.yq.version}", PACK_VERSION = "${spec.assets.pack.version}" }
 contexts = { bundle = "${runtime.bundle}", buildpacks = "${runtime.repo}/buildpacks/paketo" }

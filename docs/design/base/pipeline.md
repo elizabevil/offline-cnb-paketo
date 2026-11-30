@@ -68,7 +68,7 @@ name        = "builder"
 description = "构建 builder 镜像（lifecycle + buildpacks）"
 workdir     = "project/offline-paketo"
 run = [
-  "podman", "build", "-f", "docker/builder.dockerfile",
+  "podman", "build", "-f", "docker/builder/debian.dockerfile",
   "-t", "offline-builder:${derived.architecture}",
   "--build-context", "bundle=${runtime.bundle}",
   ".",

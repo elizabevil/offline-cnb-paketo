@@ -4,26 +4,27 @@ package platform
 import (
 	"strings"
 
+	"learn-cnb-paketo/tools/cnb/internal/env"
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
-// 环境变量名（唯一来源）。
+// 环境变量名（语义见 internal/env）。
 const (
-	EnvSourceURL        = "SOURCE_GET_URL"
-	EnvRequired         = "REQUIRED_BUILDPACKS"
-	EnvOutputImage      = "OUTPUT_IMAGE"
-	EnvRunImage         = "CNB_RUN_IMAGE"
-	EnvCacheImage       = "CACHE_IMAGE"
-	EnvAppDir           = "CNB_APP_DIR"
-	EnvLayersDir        = "CNB_LAYERS_DIR"
-	EnvPlatformDir      = "CNB_PLATFORM_DIR"
-	EnvPlatformAPI      = "CNB_PLATFORM_API"
-	EnvExportMode       = "CNB_EXPORT_MODE"
-	EnvRunArchive       = "CNB_RUN_IMAGE_ARCHIVE"
-	EnvLayoutDir        = "CNB_LAYOUT_DIR"
-	EnvBuildpackAliases = "CNB_BUILDPACK_ALIASES"
-	EnvLayerArchive     = "CNB_LAYER_ARCHIVE"
+	EnvSourceURL        = env.SourceURL
+	EnvRequired         = env.Required
+	EnvOutputImage      = env.OutputImage
+	EnvRunImage         = env.RunImage
+	EnvCacheImage       = env.CacheImage
+	EnvAppDir           = env.AppDir
+	EnvLayersDir        = env.LayersDir
+	EnvPlatformDir      = env.PlatformDir
+	EnvPlatformAPI      = env.PlatformAPI
+	EnvExportMode       = env.ExportMode
+	EnvRunArchive       = env.RunArchive
+	EnvLayoutDir        = env.LayoutDir
+	EnvBuildpackAliases = env.BuildpackAliases
+	EnvLayerArchive     = env.LayerArchive
 )
 
 // 默认值。

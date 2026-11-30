@@ -1,0 +1,42 @@
+#!/bin/sh
+set -eu
+
+component="${1:?component}"
+variant="${2:?variant}"
+platform="${3:-linux-amd64}"
+arch="${platform#linux-}"
+dir=$(cd "$(dirname "$0")" && pwd)
+project=$(cd "$dir/../.." && pwd)
+
+RUNTIME_VARIANT="$variant" sh "$project/docker/runtime/load.sh" "$component" "$platform"
+
+case "$component" in
+  pind) image="localhost/offline-paketo/runtime-pind:$arch-$variant" ;;
+  dind) image="localhost/offline-paketo/runtime-dind:$arch-$variant" ;;
+  *) echo "unknown component: $component" >&2; exit 2 ;;
+esac
+podman image exists "$image" || { echo "missing image: $image" >&2; exit 1; }
+
+ws=$(mktemp -d)
+name="cnb-image-test-$component-$variant-$$"
+cleanup() { podman rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$ws"; }
+trap cleanup EXIT INT TERM
+
+podman run -d --name "$name" --privileged -v "$ws:/cnb/work" "$image" >/dev/null
+
+socket="$ws/run/podman.sock"
+[ "$component" = dind ] && socket="$ws/run/docker.sock"
+i=0
+while [ ! -S "$socket" ]; do
+  i=$((i + 1))
+  [ "$i" -le 30 ] || { echo "socket timeout: $socket" >&2; podman logs "$name" >&2; exit 1; }
+  sleep 1
+done
+
+if [ "$component" = pind ]; then
+  podman --remote --url "unix://$socket" info --format '{{.Host.Arch}} {{.Store.GraphDriverName}}'
+else
+  docker -H "unix://$socket" info --format '{{.ServerVersion}} {{.Driver}}'
+fi
+
+echo "ok: $component/$variant"

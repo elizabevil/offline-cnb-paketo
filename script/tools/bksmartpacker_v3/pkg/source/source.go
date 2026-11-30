@@ -3,24 +3,21 @@ package source
 import (
 	"archive/tar"
 	"compress/gzip"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/pkg/errors"
+
+	"bksmartpacker/pkg/utils"
 )
 
 const procfileName = "Procfile"
 
 // Build 把源码目录打成 tar.gz，并写入生成的 Procfile。
+// 不修改源目录：Procfile 只写入归档。
 func Build(src, procfileContent, destPath string) error {
-	procfilePath := filepath.Join(src, procfileName)
-	// 每次构建都重写 Procfile，避免不同模块共用源码目录时互相影响。
-	if err := os.WriteFile(procfilePath, []byte(procfileContent), 0o755); err != nil {
-		return errors.Wrap(err, "failed to write Procfile")
-	}
-
 	out, err := os.Create(destPath)
 	if err != nil {
 		return errors.Wrap(err, "failed to create source tarball")
@@ -31,6 +28,9 @@ func Build(src, procfileContent, destPath string) error {
 	defer func() { _ = gz.Close() }()
 	tw := tar.NewWriter(gz)
 
+	if err := writeProcfileEntry(tw, procfileContent); err != nil {
+		return err
+	}
 	if err := writeSourceEntries(tw, src); err != nil {
 		return err
 	}
@@ -46,19 +46,24 @@ func Build(src, procfileContent, destPath string) error {
 	return nil
 }
 
-// writeSourceEntries 以 src 为根写入归档；归档内路径不带 src 前缀。
-func copyFileToTar(tw *tar.Writer, path string) error {
-	f, err := os.Open(path)
-	if err != nil {
+// writeProcfileEntry 把生成的 Procfile 写入归档。
+func writeProcfileEntry(tw *tar.Writer, content string) error {
+	body := []byte(content)
+	hdr := &tar.Header{
+		Name:     procfileName,
+		Mode:     0o644,
+		Size:     int64(len(body)),
+		Typeflag: tar.TypeReg,
+		ModTime:  time.Unix(0, 0),
+	}
+	if err := tw.WriteHeader(hdr); err != nil {
 		return err
 	}
-	if _, err := io.Copy(tw, f); err != nil {
-		_ = f.Close()
-		return err
-	}
-	return f.Close()
+	_, err := tw.Write(body)
+	return err
 }
 
+// writeSourceEntries 以 src 为根写入归档；归档内路径不带 src 前缀。
 func writeSourceEntries(tw *tar.Writer, src string) error {
 	return filepath.WalkDir(src, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
@@ -67,11 +72,15 @@ func writeSourceEntries(tw *tar.Writer, src string) error {
 		if path == src {
 			return nil
 		}
-		info, err := d.Info()
+		rel, err := filepath.Rel(src, path)
 		if err != nil {
 			return err
 		}
-		rel, err := filepath.Rel(src, path)
+		// 根 Procfile 已由 writeProcfileEntry 写入，跳过源目录中的旧文件。
+		if rel == procfileName {
+			return nil
+		}
+		info, err := d.Info()
 		if err != nil {
 			return err
 		}
@@ -98,6 +107,6 @@ func writeSourceEntries(tw *tar.Writer, src string) error {
 		if !info.Mode().IsRegular() {
 			return nil
 		}
-		return copyFileToTar(tw, path)
+		return utils.CopyFileToTar(tw, path)
 	})
 }

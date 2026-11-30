@@ -14,6 +14,10 @@ func TestBuild(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(src, "main.py"), []byte("print('ok')\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	original := "web: old command\n"
+	if err := os.WriteFile(filepath.Join(src, "Procfile"), []byte(original), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.MkdirAll(filepath.Join(src, "pkg"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -63,5 +67,12 @@ func TestBuild(t *testing.T) {
 	}
 	if entries["pkg/a.txt"] != "a" {
 		t.Fatalf("unexpected nested file: %q", entries["pkg/a.txt"])
+	}
+	after, err := os.ReadFile(filepath.Join(src, "Procfile"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(after) != original {
+		t.Fatalf("source Procfile mutated: %q", after)
 	}
 }

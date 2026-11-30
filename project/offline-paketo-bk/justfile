@@ -56,7 +56,7 @@ _download_proxy_env := if _download_proxy != "" { "http_proxy=" + _download_prox
 _target_arch := if _platform == "linux-arm64" { "arm64" } else { "amd64" }
 _runtime_base := if _platform == "linux-arm64" { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64" } else { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim" }
 _platform_flag := " --platform " + _platform
-smart_builder := env_var_or_default("BUILDER_IMAGE", "offline-builder-build-bk:" + _target_arch)
+smart_builder := env_var_or_default("BUILDER_IMAGE", "localhost/offline-paketo-bk/builder:" + _target_arch + "-debian")
 builder_user := env_var_or_default("BKS_BUILDER_USER", "1000:1000")
 builder_userns := env_var_or_default("BKS_BUILDER_USERNS", "keep-id")
 # 运行时（Go/Node/Python SDK）禁止打进镜像，只能在这里挂载：
@@ -94,53 +94,21 @@ smart-runtime *args:
 smart-runtime-dind *args:
     @{{_cnb}} pipeline run {{_profile}} --until runtime-dind {{_platform_flag}} {{args}}
 
-# 下载并校验静态 podman bundle（生产者步骤）
+# ── runtime 生产者委托 offline-paketo ─────────────────────────────────────
 podman-static:
-    @mkdir -p {{_root}}/bundle/{{_platform}}/binaries/podman-static/6.2.1
-    @test -f {{_root}}/bundle/{{_platform}}/binaries/podman-static/6.2.1/podman-linux-{{_target_arch}}.tar.gz || \
-        {{_download_proxy_env}}curl -fL --retry 2 -o {{_root}}/bundle/{{_platform}}/binaries/podman-static/6.2.1/podman-linux-{{_target_arch}}.tar.gz \
-        https://github.com/mgoltzsche/podman-static/releases/download/v6.2.1/podman-linux-{{_target_arch}}.tar.gz
-    @test -f {{_root}}/bundle/{{_platform}}/binaries/podman-static/6.2.1/podman-linux-{{_target_arch}}.tar.gz.sha256 || \
-        (cd {{_root}}/bundle/{{_platform}}/binaries/podman-static/6.2.1 && sha256sum podman-linux-{{_target_arch}}.tar.gz > podman-linux-{{_target_arch}}.tar.gz.sha256)
-    @(cd {{_root}}/bundle/{{_platform}}/binaries/podman-static/6.2.1 && sha256sum -c {{_dir}}/docker/podman-static-{{_target_arch}}.sha256 2>/dev/null || sha256sum -c {{_dir}}/docker/podman-static.sha256)
+    @PLATFORM={{_platform}} just --justfile {{_root}}/project/offline-paketo/justfile podman-static
 
-# 产出 runtime-dind 离线镜像 tar（生产者步骤，复用 docker 物料）
-runtime-dind-bundle:
-    @test -f {{_root}}/bundle/{{_platform}}/binaries/docker/27.0.3/docker/dockerd || \
-        { echo "  ✗ 缺少 docker 物料：请先 cnb materials sync docker"; exit 1; }
-    @mkdir -p {{_root}}/bundle/{{_platform}}/images
-    @podman build --platform linux/{{_target_arch}} -f {{_root}}/project/offline-paketo/docker/runtime/runtime-dind.dockerfile \
-        --build-arg BASE_IMAGE_TAG={{_runtime_base}} \
-        --build-arg BUNDLE_ARCH={{_platform}} \
-        --build-arg DOCKER_VERSION=27.0.3 \
-        --build-context bundle={{_root}}/bundle \
-        --build-context runtime={{_root}}/project/offline-paketo/docker/runtime \
-        -t offline-runtime-dind-bk:{{_target_arch}} {{_dir}}
-    @podman save --format oci-archive \
-        -o {{_root}}/bundle/{{_platform}}/images/runtime-dind.tar \
-        offline-runtime-dind-bk:{{_target_arch}}
-    @sha256sum {{_root}}/bundle/{{_platform}}/images/runtime-dind.tar > \
-        {{_root}}/bundle/{{_platform}}/images/runtime-dind.tar.sha256
-
-# 产出 runtime-pind 离线镜像 tar（生产者步骤，需要静态 podman bundle）
 runtime-pind-bundle:
-    @test -f {{_root}}/bundle/{{_platform}}/binaries/podman-static/6.2.1/podman-linux-{{_target_arch}}.tar.gz || \
-        { echo "  ✗ 缺少静态 podman bundle，请先放入 bundle/{{_platform}}/binaries/podman-static/6.2.1/"; exit 1; }
-    @(cd {{_root}}/bundle/{{_platform}}/binaries/podman-static/6.2.1 && sha256sum -c podman-linux-{{_target_arch}}.tar.gz.sha256)
-    @mkdir -p {{_root}}/bundle/{{_platform}}/images
-    @podman build --platform linux/{{_target_arch}} -f {{_root}}/project/offline-paketo/docker/runtime/runtime-pind.dockerfile \
-        --build-arg BASE_IMAGE_TAG={{_runtime_base}} \
-        --build-arg BUNDLE_ARCH={{_platform}} \
-        --build-arg PODMAN_STATIC_VERSION=6.2.1 \
-        --build-arg PODMAN_STATIC_ARCH={{_target_arch}} \
-        --build-context bundle={{_root}}/bundle \
-        --build-context runtime={{_root}}/project/offline-paketo/docker/runtime \
-        -t offline-runtime-pind-bk:{{_target_arch}} {{_dir}}
-    @podman save --format oci-archive \
-        -o {{_root}}/bundle/{{_platform}}/images/runtime-pind.tar \
-        offline-runtime-pind-bk:{{_target_arch}}
-    @sha256sum {{_root}}/bundle/{{_platform}}/images/runtime-pind.tar > \
-        {{_root}}/bundle/{{_platform}}/images/runtime-pind.tar.sha256
+    @PLATFORM={{_platform}} just --justfile {{_root}}/project/offline-paketo/justfile runtime-pind-bundle
+
+runtime-dind-bundle:
+    @PLATFORM={{_platform}} just --justfile {{_root}}/project/offline-paketo/justfile runtime-dind-bundle
+
+runtime-pind-distroless-bundle:
+    @PLATFORM={{_platform}} just --justfile {{_root}}/project/offline-paketo/justfile runtime-pind-distroless-bundle
+
+runtime-dind-distroless-bundle:
+    @PLATFORM={{_platform}} just --justfile {{_root}}/project/offline-paketo/justfile runtime-dind-distroless-bundle
 
 # 开发期快速打包验证
 test-quick app="" platform="":
@@ -175,7 +143,7 @@ smart-bps:
 # 全链路：构建镜像 → 编译工具 → 打包应用目录 → 校验产物
 #   just smart                      使用 S_MART_SRC（默认 fixtures/single）
 #   just smart /path/to/app         打包任意应用目录（需含 app_desc.yaml）
-smart src="{{_fx}}": smart-builder smart-bps
+smart src=(_fx): smart-builder smart-bps
     @umask 022
     @if [ -n "{{runtimes}}" ] && [ ! -d "{{runtimes}}" ]; then \
         echo "  ✗ CNB_RUNTIMES 指向的目录不存在: {{runtimes}}"; exit 1; fi
@@ -235,3 +203,15 @@ vars:
 #   just dedup <pkg>      # 处理指定包
 dedup pkg="{{_out}}/s-mart.tar.gz":
     @python3 {{_root}}/script/tools/dedup_smart.py "{{pkg}}" --out "{{_out}}/s-mart-d1.tar.gz"
+
+# 校验两个项目的镜像目录与 images.toml 结构
+check-layout:
+    @python3 {{_root}}/script/tools/check-layout.py {{_root}}/project/offline-paketo {{_root}}/project/offline-paketo-bk
+
+# 单个 runtime 变体的镜像测试（需先构建对应 bundle）
+image-test component variant:
+    @tests/images/runtime-{{component}}-{{variant}}.sh
+
+# 跑 tests/images/ 下全部变体
+images-test:
+    @set -eu; for f in tests/images/runtime-*.sh; do echo "== $f"; "$f"; done

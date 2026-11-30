@@ -3,7 +3,7 @@
 # 单镜像包含：lifecycle + 4 个 buildpack + 运行时工具 + CNB 元数据
 # 
 # 供 bksmartpacker 直接使用：
-#   bksmartpacker --builder-image offline-builder-build-bk:latest
+#   bksmartpacker --builder-image localhost/offline-paketo-bk/builder:amd64-debian
 # =============================================================================
 
 ARG BASE_IMAGE_TAG
@@ -65,7 +65,7 @@ RUN chmod +x /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/bin/
 # ═══════════════════════════════════════════════════════════
 # 全局 order（决定 detect 顺序）
 # ═══════════════════════════════════════════════════════════
-COPY docker/order.toml /cnb/order.toml
+COPY docker/common/order.toml /cnb/order.toml
 
 # ═══════════════════════════════════════════════════════════
 # 运行时工具（fnm→Node, uv/uvx→Python）
@@ -86,7 +86,7 @@ COPY --from=bundle /${BUNDLE_ARCH}/binaries/pack/${PACK_VERSION}/pack  /usr/loca
 # ═══════════════════════════════════════════════════════════
 # CNB 基础设施
 # ═══════════════════════════════════════════════════════════
-COPY docker/lifecycle-entrypoint.sh /cnb/lifecycle/entrypoint.sh
+COPY docker/common/lifecycle-entrypoint.sh /cnb/lifecycle/entrypoint.sh
 RUN chmod +x /cnb/lifecycle/entrypoint.sh
 RUN mkdir -p /platform/env
 

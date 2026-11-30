@@ -5,10 +5,10 @@ runtime-pind / runtime-dind 由两个项目共用，不再放在 BK 项目内。
 ## 文件
 
 ```text
-runtime-pind.dockerfile
-runtime-pind-entrypoint.sh
-runtime-dind.dockerfile
-runtime-dind-entrypoint.sh
+pind/debian.dockerfile
+dind/debian.dockerfile
+common/runtime-pind-entrypoint.sh
+common/runtime-dind-entrypoint.sh
 ```
 
 ## 构建上下文

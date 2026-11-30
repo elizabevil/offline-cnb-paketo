@@ -23,7 +23,7 @@
 
 | 文件 | paketo | paketo-bk |
 |---|---|---|
-| Dockerfile | `base.dockerfile` / `builder.dockerfile` | `builder-base.dockerfile` / `builder-build.dockerfile` |
+| Dockerfile | `base.dockerfile` / `builder.dockerfile` | `docker/base/debian.dockerfile` / `docker/builder/debian.dockerfile` |
 
 > 保持两项目原文件名，不做重命名或软链；新增能力一律用新文件表达。
 

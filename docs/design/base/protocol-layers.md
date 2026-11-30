@@ -90,7 +90,7 @@ default = true
   `[bundle].path` 与本地来源的 `source` 都相对它解析；本项目
   `project/assets.toml` + `root = "../bundle"` → 仓库根的 `bundle/`
 - 锁文件 `project/assets.lock.toml` 由 `cnb materials lock` 生成：`[locked]` 段记录 `url/size/sha256`
-- `unpack.kind`：`tgz` / `tar.gz` / `zip` / `bin`
+- `unpack.kind`：`tgz` / `tar.gz` / `zip` / `bin` / `deb` / `rpm` / `apk`
 - `unpack.dir` 支持 `{version}`；`expect` 是解包后必须存在的相对路径
 - 多架构共用归档时用 `multi_arch = true`，且 `expect` 必须含 `{arch}`
 
@@ -119,14 +119,14 @@ name        = "base"
 description = "build the base image"
 workdir     = "."
 run = [
-  "podman", "build", "-f", "docker/base.dockerfile",
+  "podman", "build", "-f", "docker/base/debian.dockerfile",
   "-t", "demo-base:${derived.architecture}",
   "--build-arg", "BASE_IMAGE=${spec.project.base}",
   ".",
 ]
 
 [[spec.checks.dockerfiles]]
-path = "docker/base.dockerfile"
+path = "docker/base/debian.dockerfile"
 ```
 
 路径基准：

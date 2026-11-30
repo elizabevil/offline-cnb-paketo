@@ -53,8 +53,8 @@ just test          # 对 fixtures 跑四次 lifecycle 构建
 
 | stage | Dockerfile | 产物 tag | 内容 |
 |---|---|---|---|
-| base | `docker/base.dockerfile` | `offline-builder-base:<arch>` | 系统包（证书、curl、unzip）与 apt 源替换 |
-| builder | `docker/builder.dockerfile` | `offline-builder:<arch>` | lifecycle、cnb CLI、fnm/uv、10 个 buildpack |
+| base | `docker/base/debian.dockerfile` | `offline-builder-base:<arch>` | 系统包（证书、curl、unzip）与 apt 源替换 |
+| builder | `docker/builder/debian.dockerfile` | `offline-builder:<arch>` | lifecycle、cnb CLI、fnm/uv、10 个 buildpack |
 
 builder 的关键约定：
 

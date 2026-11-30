@@ -20,10 +20,11 @@ project/offline-paketo-bk/
 ├── pipeline.toml                  # 流水线：base / builder 两条 stage
 ├── justfile                       # build / plan / fetch / verify / smart / pack-case
 ├── docker/
-│   ├── builder-base.dockerfile    # 系统依赖层
-│   ├── builder-build.dockerfile   # lifecycle + 自研 buildpack
-│   ├── lifecycle-entrypoint.sh    # 转交 cnb lifecycle run（编排在 Go）
-│   ├── order.toml                 # 默认 detect 顺序
+│   ├── base/debian.dockerfile     # 系统依赖层
+│   ├── builder/debian.dockerfile  # lifecycle + 自研 buildpack
+│   ├── common/                    # lifecycle-entrypoint.sh / order.toml
+│   ├── runtime/                   # 消费说明 + load.sh
+│   ├── images.toml                # 镜像组件/变体声明
 │   └── apt-sources/
 ├── fixtures/
 │   ├── single/                    # BK 结构：app_desc.yaml + logo.png + 源码
@@ -63,8 +64,8 @@ just pack-case /path/app  # 复用已有 builder，只打包
 
 | stage | Dockerfile | 产物 tag | 内容 |
 |---|---|---|---|
-| base | `docker/builder-base.dockerfile` | `offline-builder-base-bk:<arch>` | 系统包、apt 源、locale |
-| builder | `docker/builder-build.dockerfile` | `offline-builder-build-bk:<arch>` | lifecycle、cnb、jq/yq/pack、自研 buildpack |
+| base | `docker/base/debian.dockerfile` | `offline-builder-base-bk:<arch>` | 系统包、apt 源、locale |
+| builder | `docker/builder/debian.dockerfile` | `offline-builder-build-bk:<arch>` | lifecycle、cnb、jq/yq/pack、自研 buildpack |
 
 与 offline-paketo 的命名差异（只做加法）：本项目 Dockerfile 使用
 `builder-base` / `builder-build` 后缀，不改其他项目的文件名。

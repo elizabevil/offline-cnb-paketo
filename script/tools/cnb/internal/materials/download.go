@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"learn-cnb-paketo/tools/cnb/internal/env"
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"learn-cnb-paketo/tools/cnb/internal/lock"
 )
@@ -99,7 +100,7 @@ func sources(a *lock.Asset, platform lock.Platform) []string {
 		return nil
 	}
 	out := []string{}
-	if m := os.Getenv("MATERIALS_MIRROR"); m != "" {
+	if m := os.Getenv(env.MaterialsMirror); m != "" {
 		out = append(out, m+base)
 	}
 	out = append(out, base)

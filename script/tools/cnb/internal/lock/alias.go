@@ -37,7 +37,12 @@ const (
 	KindTarGz            = manifest.KindTarGz
 	KindZip              = manifest.KindZip
 	KindBin              = manifest.KindBin
+	KindDeb              = manifest.KindDeb
+	KindRPM              = manifest.KindRPM
+	KindAPK              = manifest.KindAPK
+	KindOCI              = manifest.KindOCI
 	KindHTTP             = manifest.KindHTTP
+	KindLocal            = manifest.KindLocal
 	PlatformAMD64        = manifest.PlatformAMD64
 	PlatformARM64        = manifest.PlatformARM64
 	ArchPrefix           = manifest.ArchPrefix
@@ -61,6 +66,7 @@ const (
 // 函数再导出。
 var (
 	ParsePlatform      = manifest.ParsePlatform
+	NormalizeKind      = manifest.NormalizeKind
 	KnownPlatforms     = manifest.KnownPlatforms
 	Find               = manifest.Find
 	PlatformSection    = manifest.PlatformSection

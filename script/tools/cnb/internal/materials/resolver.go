@@ -27,11 +27,13 @@ type resolver interface {
 
 // resolverFor 按 Source.Kind 选择实现。
 func resolverFor(a *lock.Asset, platform lock.Platform) (resolver, error) {
-	switch a.Platform[string(platform)].Kind {
+	switch lock.NormalizeKind(lock.Kind(a.Platform[string(platform)].Kind)) {
 	case "", lock.KindHTTP:
 		return httpResolver{}, nil
-	case "local":
+	case lock.KindLocal:
 		return localResolver{}, nil
+	case lock.KindOCI:
+		return ociResolver{}, nil
 	default:
 		return nil, fmt.Errorf("%s: 不支持的来源类型 %q", a.Ref(), a.Platform[string(platform)].Kind)
 	}

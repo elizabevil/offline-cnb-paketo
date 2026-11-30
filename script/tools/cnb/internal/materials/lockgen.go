@@ -47,21 +47,17 @@ func lockedSourceFor(a *manifest.Asset, platform lock.Platform, opts Options) (m
 		return manifest.LockedSource{SHA256: sha}, nil
 	}
 
-	// ensureArchive 依据 opts.Platform 选源与读 lock，必须与 dest 的平台一致，
+	// 按来源类型解析（http/local/oci），必须与 dest 的平台一致，
 	// 否则多平台锁定会交叉下载（把 amd64 归档写进 arm64 路径）。
 	opts.Platform = platform
-	dest := archivePath(opts.BundleDir, platform, a)
-	sha, size, err := ensureArchive(context.Background(), a, dest, opts)
+	resolver, err := resolverFor(a, platform)
 	if err != nil {
 		return manifest.LockedSource{}, err
 	}
-	if sha == "" {
-		// 归档已存在且校验通过，直接计算
-		sha, size, err = fileDigest(dest)
-		if err != nil {
-			return manifest.LockedSource{}, err
-		}
+	art, err := resolver.Resolve(context.Background(), a, opts)
+	if err != nil {
+		return manifest.LockedSource{}, err
 	}
 	url, _ := a.URL(platform)
-	return manifest.LockedSource{URL: url, SHA256: sha, Size: size}, nil
+	return manifest.LockedSource{URL: url, SHA256: art.SHA256, Size: art.Size}, nil
 }

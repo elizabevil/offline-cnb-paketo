@@ -1,6 +1,8 @@
 // Package manifest 定义物料清单（assets.lock.toml）的结构、解析与校验。
 package manifest
 
+import "strings"
+
 // 物料来源类型。
 const (
 	// KindLocal 表示来源是本地文件。
@@ -76,9 +78,40 @@ const (
 	KindZip Kind = "zip"
 	// KindBin 是单文件二进制。
 	KindBin Kind = "bin"
+	// KindDeb 是 Debian 包，取包内单个文件。
+	KindDeb Kind = "deb"
+	// KindRPM 是 RPM 包，取包内单个文件。
+	KindRPM Kind = "rpm"
+	// KindAPK 是 Alpine apk 包，取包内单个文件。
+	KindAPK Kind = "apk"
 	// KindHTTP 是下载源类型（默认）。
 	KindHTTP = "http"
+	// KindOCI 是 OCI 镜像来源。
+	KindOCI = "oci"
 )
+
+// NormalizeKind 统一大小写与空白。
+func NormalizeKind(k Kind) Kind {
+	return Kind(strings.ToLower(strings.TrimSpace(string(k))))
+}
+
+// Extension 返回归档扩展名；未知类型回退 .tar。
+func (k Kind) Extension() string {
+	switch NormalizeKind(k) {
+	case KindTGZ, KindTarGz:
+		return ".tgz"
+	case KindZip:
+		return ".zip"
+	case KindDeb:
+		return ".deb"
+	case KindRPM:
+		return ".rpm"
+	case KindAPK:
+		return ".apk"
+	default:
+		return ".tar"
+	}
+}
 
 // Unpack 描述如何解包；Dir 支持 {version}。
 type Unpack struct {
@@ -93,8 +126,12 @@ type Unpack struct {
 // Source 是某平台的下载源。
 // Source 描述某平台物料的来源。
 type Source struct {
-	// Kind 为 KindHTTP（默认）或 KindLocal。
+	// Kind 为 KindHTTP（默认）、KindLocal 或 KindOCI。
 	Kind string `toml:"kind,omitempty"`
+	// Image 是 oci 来源的镜像引用。
+	Image string `toml:"image,omitempty"`
+	// File 是归档文件名；为空时从 URL 推导。
+	File string `toml:"file,omitempty"`
 	// URL 是 http 来源地址，允许唯一占位符 {version}。
 	URL string `toml:"url,omitempty"`
 	// Mirrors 是可选的回退源，仅在传输/HTTP 错误时尝试。
