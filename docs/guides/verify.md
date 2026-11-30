@@ -36,11 +36,11 @@ just check && just verify
 
 ```bash
 # 1) 当前清单合法
-script/bin/cnb-linux-amd64 materials validate --file project/assets.toml
+script/bin/cnb-linux-amd64 check --scope materials --assets project/assets.toml .
 # 期望：  ✓ lock structure ok: 10 materials, 2 platforms
 
 # 2) 脚手架可用（从参考项目生成后必须能通过 validate）
-cnb init demo --dir /tmp/demo && cnb pipeline profile validate /tmp/demo/pipeline.toml
+cnb init demo --dir /tmp/demo && cnb check --scope pipeline /tmp/demo
 # 期望：  ✓ valid pipeline: demo (1 materials, 2 stages, platform linux-amd64)
 
 # 3) shell 语法
@@ -63,7 +63,7 @@ cd script/tools/cnb && gofmt -l . && go vet ./... && go test ./...
 | 命令 | 期望输出 | 退出码 |
 |---|---|---|
 | `cnb materials list` | `id\tversion\tkind\tplatforms`，平台按字母序、逗号分隔 | 0 |
-| `cnb materials validate` | `✓ lock structure ok: N materials, M platforms` 或逐条 `✗` | 0 / 1 |
+| `cnb check --scope materials` | 逐条 `✗` 或通过 | 0 / 1 |
 | `cnb materials verify` | 每物料 `✓/✗` | 0 / 1 |
 | `cnb image convert <不存在路径> <目标>` | `目标不存在` | 1 |
 

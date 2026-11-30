@@ -145,7 +145,7 @@ path = "docker/base/debian.dockerfile"
 
 - `buildpack.toml`：`api` / `[buildpack]` / `sbom-formats` / `[[order]]` / `[[metadata.dependencies]]`
 - `order.toml`：`[[order]]` + `[[order.group]]`（`id` / `version` / `optional`）
-- 只解析，不生成；`cnb buildpack lint` 基于解析结果做规则检查
+- 只解析，不生成；`cnb check --scope buildpack` 基于解析结果做规则检查
 
 ### 5.4 平台契约 `spec/platform`
 

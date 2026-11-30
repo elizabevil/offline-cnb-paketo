@@ -33,7 +33,7 @@ fetch *ids:
 # 校验物料落盘状态 + 配置合法性
 verify:
     @{{_cnb}} materials verify
-    @{{_cnb}} pipeline profile validate {{_profile}}
+    @{{_cnb}} check --scope pipeline {{_dir}}
 
 # 夹具构建与打包（BK 结构）
 fixtures *args:
@@ -184,8 +184,8 @@ smart-clean:
 
 # 离线校验：配置 + 物料清单（不依赖 bundle）
 check:
-    @{{_cnb}} pipeline profile validate {{_profile}}
-    @{{_cnb}} materials validate --file {{_manifest}}
+    @{{_cnb}} check --scope pipeline {{_dir}}
+    @{{_cnb}} check --scope materials --assets {{_manifest}} {{_dir}}
 
 # 静态检查：构建参数、脚本、Dockerfile COPY 源（需先 fetch）
 lint:
@@ -201,7 +201,7 @@ vars:
 
 # 校验两个项目的镜像目录与 images.toml 结构
 check-layout:
-    @{{_cnb}} project check {{_root}}/project/offline-paketo {{_root}}/project/offline-paketo-bk
+    @{{_cnb}} check --scope layout --scope images {{_root}}/project/offline-paketo {{_root}}/project/offline-paketo-bk
 
 # 单个 runtime 变体的镜像测试（需先构建对应 bundle）
 image-test component variant:

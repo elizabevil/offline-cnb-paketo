@@ -104,7 +104,7 @@ func newPlanCmd() *cobra.Command {
 				return err
 			}
 			out := cmd.OutOrStdout()
-			if format == "json" {
+			if format == formatJSON {
 				return writePlanJSON(out, f.Metadata.Name, p)
 			}
 			fmt.Fprintf(out, "project: %s\nplatform: %s\nbundle: %s\nstages:\n", f.Metadata.Name, p.Platform, p.Bundle)

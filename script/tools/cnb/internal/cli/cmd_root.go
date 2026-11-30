@@ -41,15 +41,15 @@ func newRootCmd() *cobra.Command {
 	pf.StringVar(&opts.repo, "repo", "", "repo root (default $CNB_REPO_ROOT or derived from the executable path)")
 
 	root.AddCommand(
-		newInitCmd(),         // scaffold a project
-		newMaterialsCmd(),    // materials
-		newPipelineCmd(),     // pipeline
-		newBuildpackCmd(),    // buildpacks
-		newProjectCmd(),      // project layout
-		newConfigCmd(),       // build variable registry
-		newLifecycleCmd(),    // CNB runner
-		newImageCmd(),        // image format conversion
-		newPipelineLintCmd(), // pipeline lint
+		newInitCmd(),      // scaffold a project
+		newMaterialsCmd(), // materials
+		newPipelineCmd(),  // pipeline
+		newBuildpackCmd(), // buildpacks
+		newCheckCmd(),     // static project checks
+		newConfigCmd(),    // build variable registry
+		newSyncCmd(),      // generated file sync
+		newLifecycleCmd(), // CNB runner
+		newImageCmd(),     // image format conversion
 		newVersionCmd(),
 	)
 	return root

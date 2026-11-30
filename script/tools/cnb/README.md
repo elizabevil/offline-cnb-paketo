@@ -102,8 +102,8 @@ gofmt -l . ; go vet ./... ; go test ./...
 ```bash
 script/bin/cnb-linux-amd64 init my-proj                       # 参考 project/offline-paketo
 script/bin/cnb-linux-amd64 init my-proj --from project/offline-paketo
-script/bin/cnb-linux-amd64 pipeline profile validate project/my-proj/pipeline.toml
-script/bin/cnb-linux-amd64 materials validate --file project/my-proj/assets.toml
+script/bin/cnb-linux-amd64 check --scope pipeline project/my-proj
+script/bin/cnb-linux-amd64 check --scope materials --assets project/my-proj/assets.toml .
 ```
 
 生成方式：复制参考项目 → 替换项目名与目录 → 带上 `assets.toml`。
@@ -125,7 +125,7 @@ version   = "0.21.29"        # 省略则取 lock 的 default 版本
 platforms = ["linux-amd64"]  # 省略表示全部平台
 ```
 
-`cnb pipeline profile validate` 会与 lock 交叉校验：id / 版本 / 平台必须真实存在，
+`cnb check --scope pipeline` 会与 lock 交叉校验：id / 版本 / 平台必须真实存在，
 写错会直接列出可选值。
 
 流程规则（`spec.stages`）：

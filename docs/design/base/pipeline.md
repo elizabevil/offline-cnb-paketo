@@ -126,16 +126,16 @@ cnb pipeline run project/offline-paketo/pipeline.toml --from builder
 cnb pipeline run project/offline-paketo/pipeline.toml --dry-run
 
 # 静态检查
-cnb pipeline profile validate project/offline-paketo/pipeline.toml
-cnb lint project/offline-paketo/pipeline.toml
+cnb check --scope pipeline project/offline-paketo/pipeline.toml
+cnb check --scope pipeline project/offline-paketo/pipeline.toml
 ```
 
 ## 6. 校验分三层
 
 | 层 | 命令 | 查什么 |
 |---|---|---|
-| 结构 | `cnb pipeline profile validate` | 字段必填、stage 非空、平台合法 |
-| 静态 | `cnb lint` | 构建参数、脚本存在、Dockerfile COPY 源 |
+| 结构 | `cnb check --scope pipeline` | 字段必填、stage 非空、平台合法 |
+| 静态 | `cnb check --scope pipeline` | 构建参数、脚本存在、Dockerfile COPY 源 |
 | 物料 | `cnb materials verify` | 归档哈希、解压产物 |
 
 `just check` 覆盖前两层与 lock 结构；`just verify` 校验物料落盘。

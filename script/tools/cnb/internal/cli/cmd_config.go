@@ -15,7 +15,7 @@ func newConfigCmd() *cobra.Command {
 		Use:   "config",
 		Short: "build variable registry",
 	}
-	cmd.AddCommand(newConfigListCmd(), newConfigCheckCmd())
+	cmd.AddCommand(newConfigListCmd())
 	return cmd
 }
 
@@ -43,41 +43,4 @@ func newConfigListCmd() *cobra.Command {
 			return nil
 		},
 	}
-}
-
-func newConfigCheckCmd() *cobra.Command {
-	var vars string
-	var envFiles []string
-	var strict bool
-	cmd := &cobra.Command{
-		Use:   "check",
-		Short: "validate build-vars.toml",
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			if vars == "" {
-				vars = configPath()
-			}
-			f, err := specbuildconfig.Read(vars)
-			if err != nil {
-				return failExecution(err)
-			}
-			errs := buildconfig.Check(f)
-			for _, file := range envFiles {
-				env, parseErrs := buildconfig.EnvFile(file)
-				errs = append(errs, parseErrs...)
-				errs = append(errs, buildconfig.CheckValues(f, env, strict)...)
-			}
-			for _, e := range errs {
-				fmt.Fprintln(cmd.ErrOrStderr(), e)
-			}
-			if len(errs) > 0 {
-				return &exitError{code: ExitFailure}
-			}
-			fmt.Fprintln(cmd.OutOrStdout(), "config ok")
-			return nil
-		},
-	}
-	cmd.Flags().StringVar(&vars, "vars", "", "build-vars.toml path")
-	cmd.Flags().StringArrayVar(&envFiles, "env-file", nil, "dotenv file to validate")
-	cmd.Flags().BoolVar(&strict, "strict", false, "treat unregistered variables as errors")
-	return cmd
 }

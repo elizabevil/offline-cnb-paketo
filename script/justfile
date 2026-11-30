@@ -55,12 +55,12 @@ _ensure_tools:
 # 基座结构自检：lock 结构 + shell 语法 + go 静态检查
 check: _ensure_tools
     @echo "── lock 结构 ──"
-    @{{_cnb_bin}} --file {{_script}}/../project/assets.toml materials validate
+    @{{_cnb_bin}} check --scope materials --assets {{_script}}/../project/assets.toml .
     @echo "── 模板合法性（渲染内嵌模板后校验）──"
     @tmp=$(mktemp -d); \
       {{_cnb_bin}} init tmpl-check --dir "$tmp" --from {{_script}}/../project/offline-paketo --skip .build >/dev/null && \
-      {{_cnb_bin}} pipeline profile validate "$tmp/pipeline.toml" >/dev/null && \
-      {{_cnb_bin}} materials validate --file "$tmp/assets.toml" >/dev/null && \
+      {{_cnb_bin}} check --scope pipeline --pipeline "$tmp/pipeline.toml" . >/dev/null && \
+      {{_cnb_bin}} check --scope materials --assets "$tmp/assets.toml" . >/dev/null && \
       echo "  ✓ 模板渲染后通过 profile / materials 校验"; \
       rm -rf "$tmp"
     @echo "── shell 语法 ──"
@@ -115,19 +115,8 @@ check: _ensure_tools
       if [ -n "$bad" ]; then echo "  ✗ 环境变量名必须定义在 internal/env:"; echo "$bad"; exit 1; fi; \
       echo "  ✓ 环境变量均使用常量"
 
-    @echo "── 镜像目录与 images.toml ──"
-    @{{_cnb_bin}} project check {{_script}}/../project/offline-paketo {{_script}}/../project/offline-paketo-bk
-    @{{_cnb_bin}} buildpack check --dir {{_script}}/../buildpacks/paketo \
-      --order {{_script}}/../project/offline-paketo/docker/common/order.toml \
-      --dockerfile {{_script}}/../project/offline-paketo/docker/variants/debian/builder.dockerfile >/dev/null
-    @{{_cnb_bin}} buildpack check --dir {{_script}}/../buildpacks/paketo \
-      --order {{_script}}/../project/offline-paketo-bk/docker/common/order.toml \
-      --dockerfile {{_script}}/../project/offline-paketo-bk/docker/variants/debian/builder.dockerfile >/dev/null
-    @{{_cnb_bin}} buildpack order --dir {{_script}}/../buildpacks/paketo \
-      --order {{_script}}/../project/offline-paketo/docker/common/order.toml >/dev/null
-    @{{_cnb_bin}} buildpack order --dir {{_script}}/../buildpacks/paketo \
-      --order {{_script}}/../project/offline-paketo-bk/docker/common/order.toml >/dev/null
-    @{{_cnb_bin}} config check --vars {{_script}}/../build-vars.toml --env-file {{_script}}/../project/offline-paketo-bk/build.env >/dev/null
+    @echo "── 项目静态检查 ──"
+    @{{_cnb_bin}} check --all
 
     @echo "── buildpack 变量登记 ──"
     @cd {{_script}}/.. && \

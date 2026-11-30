@@ -43,8 +43,8 @@ project/<name>/
 ## 4. 校验
 
 ```bash
-cnb pipeline profile validate project/demo/pipeline.toml
-cnb materials validate --file project/demo/assets.toml
+cnb check --scope pipeline project/demo/pipeline.toml
+cnb check --scope materials --file project/demo/assets.toml
 ```
 
 `just check` 会遍历 `project/*/pipeline.toml` 做同样校验。

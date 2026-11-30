@@ -87,7 +87,7 @@ script/bin/cnb-linux-amd64 materials sync mytool
 3. 校验：
 
 ```bash
-script/bin/cnb-linux-amd64 materials validate
+script/bin/cnb-linux-amd64 check --scope materials --assets project/assets.toml .
 script/bin/cnb-linux-amd64 materials verify mytool
 ```
 

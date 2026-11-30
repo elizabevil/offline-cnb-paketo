@@ -116,4 +116,4 @@ project/offline-paketo-bk/
 3. `just smart` 产出 `dist/<platform>/s-mart.tar.gz`，含 `app_desc.yaml` 与 `.Version=cnb-image-layers`
 4. `<module>.tgz` 只含应用层
 5. `fixtures/single` 与 `fixtures/multi` 均可构建
-6. `cnb materials verify` / `cnb pipeline profile validate` / `cnb buildpack lint` 全绿
+6. `cnb materials verify` / `cnb check --scope pipeline` / `cnb check --scope buildpack` 全绿

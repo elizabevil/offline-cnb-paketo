@@ -44,7 +44,7 @@ s-mart 打包
 | 5 | BK 不生产 runtime | offline-paketo-bk | 委托 | 保持 |
 | 6 | registry 参数一致 | 双方 | 已有 | 强制 |
 | 7 | prep / distroless base 参数一致 | 双方 | 已有 | 强制 |
-| 8 | images 组件/变体共享面一致 | 双方 | `project check` | 保持 |
+| 8 | images 组件/变体共享面一致 | 双方 | `cnb check` | 保持 |
 | 9 | stage/asset 不要求完全对称 | 双方 | 未明确 | 写入检查规则 |
 | 10 | BK 版本参数来自 assets | offline-paketo-bk | 已用 assets | 保持 |
 
@@ -86,7 +86,7 @@ s-mart 打包
 
 ## 6. 检查规则调整
 
-`cnb project check` 只检查共享面：
+`cnb check --scope images` 只检查共享面：
 
 ```text
 组件集合
@@ -125,7 +125,7 @@ sha256 匹配
 - [ ] 生产者 images.toml 被作为唯一 runtime 契约
 - [ ] BK 不再硬编码 runtime 版本
 - [ ] BK 加载前校验 artifact hash
-- [ ] `cnb project check` 只检查共享面
+- [ ] `cnb check --scope images` 只检查共享面
 - [ ] 生产者测试先于消费者测试
 - [ ] SOPS 包由通过门禁的产物生成
 
@@ -136,5 +136,5 @@ sha256 匹配
 | images.toml 未做跨项目 artifact 校验 | BK 可能加载旧产物 | 高 |
 | offline runtime 未进 pipeline | 生产顺序不可保证 | 高 |
 | BK 写死 docker/podman 版本 | 与 assets 漂移 | 高 |
-| project check 过度对称 | 误报/阻碍 BK 差异 | 中 |
+| cnb check 过度对称 | 误报/阻碍 BK 差异 | 中 |
 | BK 加载前无 hash 校验 | 可能消费损坏产物 | 中 |

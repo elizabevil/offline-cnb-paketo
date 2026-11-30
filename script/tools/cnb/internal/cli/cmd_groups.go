@@ -1,15 +1,19 @@
 package cli
 
-import "github.com/spf13/cobra"
+import (
+	"github.com/spf13/cobra"
+)
 
 // newMaterialsCmd is the materials group: listing, sync, hashes, local publish.
 func newMaterialsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "materials",
+		Args:  cobra.NoArgs,
+		RunE:  runGroup,
 		Short: "asset management (lock, bundle, hashes)",
 	}
 	cmd.AddCommand(
-		newListCmd(), newValidateCmd(), newPlatformsCmd(),
+		newListCmd(), newPlatformsCmd(),
 		newVerifyCmd(), newPinCmd(), newUpdateCmd(), newPublishCmd(), newLockCmd(), newSyncCmd(),
 		newMaterialsVersionCmd(), newMaterialsPathCmd(),
 	)
@@ -20,6 +24,8 @@ func newMaterialsCmd() *cobra.Command {
 func newPipelineCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "pipeline",
+		Args:  cobra.NoArgs,
+		RunE:  runGroup,
 		Short: "build pipeline (plan, run, checks)",
 	}
 	cmd.AddCommand(
@@ -32,8 +38,17 @@ func newPipelineCmd() *cobra.Command {
 func newBuildpackCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "buildpack",
+		Args:  cobra.NoArgs,
+		RunE:  runGroup,
 		Short: "buildpack tooling (lint, metadata)",
 	}
-	cmd.AddCommand(newLintCmd(), newBuildpackLayoutCmd(), newBuildpackArgsCmd(), newBuildpackCheckCmd(), newBuildpackOrderCmd())
+	cmd.AddCommand(newBuildpackLayoutCmd(), newBuildpackArgsCmd())
 	return cmd
+}
+
+func runGroup(cmd *cobra.Command, args []string) error {
+	if len(args) > 0 {
+		return &exitError{code: ExitUsage, msg: "unknown command: " + args[0]}
+	}
+	return cmd.Help()
 }

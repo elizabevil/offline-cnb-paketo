@@ -43,7 +43,7 @@ offline-paketo
 - shell 里判断 podman/docker
 - BK 生产 runtime
 - `cnb` 负责部署或 s-mart 打包
-- `project check` 要求 stage/asset 完全对称
+- `cnb check` 要求 stage/asset 完全对称
 - `just image` 成为第二构建入口
 
 ## 4. 任务归属
@@ -52,7 +52,7 @@ offline-paketo
 |---|---|
 | `cnb image build` | `cnb/container` |
 | 单镜像构建 | `pipeline --from/--until` |
-| artifact 校验 | `cnb project check` |
+| artifact 校验 | `cnb check` |
 | runtime 生产 | `offline-paketo pipeline` |
 | runtime 消费 | `offline-paketo-bk pipeline` |
 | SOPS 打包 | BK 测试/打包流程 |

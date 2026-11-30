@@ -113,7 +113,7 @@ flowchart TD
 | 运行镜像 | `debian:trixie-slim` | `scratch`（只导出层） |
 | buildpacks 来源 | `--build-context buildpacks`（builder.dockerfile 有 10 条 COPY） | 同左，另加 BK 契约 |
 | 应用侧契约 | CNB 标准 | `app_desc.yaml` + `REQUIRED_BUILDPACKS` |
-| 校验 | `cnb lint` + e2e 四阶段 | `bksmartpacker --inspect` + sha256 |
+| 校验 | `cnb check --scope pipeline` + e2e 四阶段 | `bksmartpacker --inspect` + sha256 |
 
 ## 5. 命令与效果
 

@@ -1,0 +1,194 @@
+// Package check 执行项目级静态校验。
+package check
+
+import (
+	"os"
+	"path/filepath"
+	"sort"
+
+	"learn-cnb-paketo/tools/cnb/internal/buildconfig"
+	"learn-cnb-paketo/tools/cnb/internal/buildpack"
+	"learn-cnb-paketo/tools/cnb/internal/lock"
+	"learn-cnb-paketo/tools/cnb/internal/project"
+	specbuildconfig "learn-cnb-paketo/tools/cnb/internal/spec/buildconfig"
+	specbuildpack "learn-cnb-paketo/tools/cnb/internal/spec/buildpack"
+	specprofile "learn-cnb-paketo/tools/cnb/internal/spec/profile"
+)
+
+const (
+	// LevelError 表示错误。
+	LevelError = "error"
+	// LevelWarning 表示警告。
+	LevelWarning = "warning"
+)
+
+// Finding 是一条检查结果。
+type Finding struct {
+	Scope   string `json:"scope"`
+	Path    string `json:"path,omitempty"`
+	Level   string `json:"level"`
+	Message string `json:"message"`
+}
+
+// Report 是一个项目的检查结果。
+type Report struct {
+	Project  string    `json:"project"`
+	Scopes   []string  `json:"scopes"`
+	Findings []Finding `json:"findings"`
+}
+
+// Options 控制检查范围。
+type Options struct {
+	Project  string
+	Repo     string
+	Scopes   []string
+	Assets   string
+	Pipeline string
+}
+
+var allScopes = []string{ScopeLayout, ScopeImages, ScopePipeline, ScopeBuildpack, ScopeConfig, ScopeMaterials}
+
+// Scopes 返回全部 scope。
+func Scopes() []string { return append([]string{}, allScopes...) }
+
+// Run 执行一个项目的检查。
+func Run(o Options) Report {
+	r := Report{Project: o.Project, Findings: []Finding{}, Scopes: []string{}}
+	selected := map[string]bool{}
+	if len(o.Scopes) == 0 {
+		for _, s := range allScopes {
+			selected[s] = true
+			r.Scopes = append(r.Scopes, s)
+		}
+	} else {
+		for _, s := range o.Scopes {
+			selected[s] = true
+			r.Scopes = append(r.Scopes, s)
+		}
+	}
+	if selected[ScopeLayout] || selected[ScopeImages] {
+		pr := project.Check(o.Project)
+		if selected[ScopeLayout] {
+			r.addProjectErrors(ScopeLayout, pr.Errors)
+		}
+		if selected[ScopeImages] {
+			r.addProjectErrors(ScopeImages, pr.Errors)
+		}
+	}
+	if selected[ScopePipeline] {
+		r.checkPipeline(o.Pipeline)
+	}
+	if selected[ScopeBuildpack] {
+		r.checkBuildpack(o.Repo, o.Project)
+	}
+	if selected[ScopeConfig] {
+		r.checkConfig(o.Repo)
+	}
+	if selected[ScopeMaterials] {
+		r.checkMaterials(o.Repo, o.Assets)
+	}
+	return r
+}
+
+func (r *Report) addProjectErrors(scope string, errs []string) {
+	for _, e := range errs {
+		r.Findings = append(r.Findings, Finding{Scope: scope, Level: LevelError, Message: e})
+	}
+}
+
+func (r *Report) checkPipeline(path string) {
+	if path == "" {
+		path = filepath.Join(r.Project, pipelineFile)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		r.add(ScopePipeline, path, err.Error())
+		return
+	}
+	f, warns, err := specprofile.Parse(data)
+	if err != nil {
+		r.add(ScopePipeline, path, err.Error())
+		return
+	}
+	for _, w := range warns {
+		r.addLevel(ScopePipeline, path, LevelWarning, w.String())
+	}
+	for _, e := range f.Validate() {
+		r.add(ScopePipeline, path, e.Error())
+	}
+}
+
+func (r *Report) checkBuildpack(repo, projectDir string) {
+	metas, err := buildpack.Scan(filepath.Join(repo, buildpacksDir, paketoDir))
+	if err != nil {
+		r.add(ScopeBuildpack, "", err.Error())
+		return
+	}
+	order := filepath.Join(projectDir, dockerDir, commonDir, orderFile)
+	entries, err := specbuildpack.ReadOrder(order)
+	if err != nil {
+		r.add(ScopeBuildpack, order, err.Error())
+		return
+	}
+	dockerfile := filepath.Join(projectDir, dockerDir, variantsDir, debianDir, builderFile)
+	for _, e := range buildpack.Check(metas, entries, dockerfile) {
+		r.add(ScopeBuildpack, "", e)
+	}
+}
+
+func (r *Report) checkConfig(repo string) {
+	path := filepath.Join(repo, "build-vars.toml")
+	f, err := specbuildconfig.Read(path)
+	if err != nil {
+		r.add(ScopeConfig, path, err.Error())
+		return
+	}
+	for _, e := range buildconfig.Check(f) {
+		r.add(ScopeConfig, path, e)
+	}
+}
+
+func (r *Report) checkMaterials(repo, assets string) {
+	path := assets
+	if path == "" {
+		path = filepath.Join(repo, projectDir, assetsFile)
+	}
+	f, err := lock.Load(path)
+	if err != nil {
+		r.add(ScopeMaterials, path, err.Error())
+		return
+	}
+	for _, e := range f.Validate() {
+		r.add(ScopeMaterials, path, e.Error())
+	}
+}
+
+func (r *Report) add(scope, path, msg string) { r.addLevel(scope, path, "error", msg) }
+
+func (r *Report) addLevel(scope, path, level, msg string) {
+	r.Findings = append(r.Findings, Finding{Scope: scope, Path: path, Level: level, Message: msg})
+}
+
+// HasError 返回是否存在 error。
+func (r Report) HasError(strict bool) bool {
+	for _, f := range r.Findings {
+		if f.Level == LevelError || (strict && f.Level == LevelWarning) {
+			return true
+		}
+	}
+	return false
+}
+
+// Sort 按 scope/path/message 稳定排序。
+func (r *Report) Sort() {
+	sort.Slice(r.Findings, func(i, j int) bool {
+		a, b := r.Findings[i], r.Findings[j]
+		if a.Scope != b.Scope {
+			return a.Scope < b.Scope
+		}
+		if a.Path != b.Path {
+			return a.Path < b.Path
+		}
+		return a.Message < b.Message
+	})
+}

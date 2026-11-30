@@ -103,7 +103,7 @@ requires = [{ name = "node" }]
 
 组件清单来自 `[[metadata.dependencies]]`，两者保持一致（lint 校验）。
 
-## 六、`cnb buildpack lint`
+## 六、`cnb check --scope buildpack`
 
 静态检查（不执行 buildpack）：
 

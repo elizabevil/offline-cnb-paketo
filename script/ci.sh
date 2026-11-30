@@ -73,18 +73,18 @@ phase "结构自检"
 just check
 
 phase "lock 校验"
-"$CNB" --file "$LOCK" materials validate
+"$CNB" check --scope materials --assets "$LOCK" .
 
 phase "脚手架自检"
 tmp=$(mktemp -d)
 "$CNB" init ci-template --dir "$tmp/ci-template" >/dev/null
-"$CNB" --file "$tmp/ci-template/assets.toml" materials validate
-"$CNB" pipeline profile validate "$tmp/ci-template/pipeline.toml"
+"$CNB" check --scope materials --assets "$tmp/ci-template/assets.toml" .
+"$CNB" check --scope pipeline --pipeline "$tmp/ci-template/pipeline.toml" .
 rm -rf "$tmp"
 
 phase "流程校验"
 for f in project/*/pipeline.toml; do
-  "$CNB" --file "$LOCK" pipeline profile validate "$f"
+  "$CNB" check --scope pipeline --pipeline "$f" .
 done
 
 phase "buildpack 结构检查"
