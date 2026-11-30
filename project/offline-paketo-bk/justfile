@@ -11,6 +11,7 @@ _cnb := env_var_or_default("CNB_BIN", _root / "script" / "bin" / "cnb-linux-amd6
 _profile_env := env_var_or_default("CNB_PROFILE", "")
 # 物料清单：仓库级 project/assets.toml（脚手架生成的项目会改写为本地 assets.toml）
 _manifest := env_var_or_default("CNB_ASSETS", _dir / ".." / "assets.toml")
+_bundle := _root / "bundle"
 _profile := if _profile_env == "" { _root / "project" / "offline-paketo-bk" / "pipeline.toml" } else if _profile_env =~ '^/' { _profile_env } else { _root / _profile_env }
 
 _default:
@@ -82,6 +83,11 @@ env_file_flag := " --env-file " + env_file
 bp_modules := env_var_or_default("BKS_MODULES", "")
 env_flags := if bp_env != "" { " --env " + replace(bp_env, " ", " --env ") } else { "" }
 module_flags := if bp_modules != "" { " --module " + replace(bp_modules, " ", " --module ") } else { "" }
+packaging_version := env_var_or_default("BKS_PACKAGING_VERSION", "v2")
+
+# 构建 Debian builder（不打包应用）
+builder: layout
+    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --until builder
 
 # 构建 builder 镜像（跳过打包阶段）
 smart-builder *args: layout
@@ -144,7 +150,8 @@ smart-bps:
 # 全链路：构建镜像 → 编译工具 → 打包应用目录 → 校验产物
 #   just smart                      使用 S_MART_SRC（默认 fixtures/single）
 #   just smart /path/to/app         打包任意应用目录（需含 app_desc.yaml）
-smart src=(_fx): smart-builder smart-bps
+smart src=(_fx): smart-bps
+    @{{_cnb}} image exists --cli auto --image "{{smart_builder}}" || { echo "  ✗ 缺少 builder: {{smart_builder}}"; echo "    先执行 just builder 或 just builder-distroless"; exit 1; }
     @umask 022
     @if [ -n "{{runtimes}}" ] && [ ! -d "{{runtimes}}" ]; then \
         echo "  ✗ CNB_RUNTIMES 指向的目录不存在: {{runtimes}}"; exit 1; fi
@@ -155,6 +162,7 @@ smart src=(_fx): smart-builder smart-bps
     @BKS_CONTAINER_CLI=podman BKS_NETWORK="{{network}}" BKS_DOCKER_SOCK="{{docker_sock}}" BKS_EXTRA_MOUNTS="{{mounts}}" BKS_BUILDER_USER="{{builder_user}}" BKS_BUILDER_USERNS="{{builder_userns}}" {{_bps}} --src {{src}} \
         {{env_file_flag}} {{env_flags}} {{module_flags}} \
         --builder-image "{{smart_builder}}" \
+        --packaging-version "{{packaging_version}}" \
         --dest {{_out}}/s-mart.tar.gz
     @echo
     @echo "== 产物路径 ==" && ls -lh {{_out}}/s-mart.tar.gz
@@ -173,6 +181,7 @@ pack-case src:
     @BKS_CONTAINER_CLI=podman BKS_NETWORK="{{network}}" BKS_DOCKER_SOCK="{{docker_sock}}" BKS_EXTRA_MOUNTS="{{mounts}}" BKS_BUILDER_USER="{{builder_user}}" BKS_BUILDER_USERNS="{{builder_userns}}" {{_bps}} --src {{src}} \
         {{env_file_flag}} {{env_flags}} {{module_flags}} \
         --builder-image "{{smart_builder}}" \
+        --packaging-version "{{packaging_version}}" \
         --dest {{_out}}/s-mart.tar.gz
     @{{_bps}} --inspect {{_out}}/s-mart.tar.gz
     @(cd {{_out}} && sha256sum s-mart.tar.gz > s-mart.tar.gz.sha256)
@@ -223,3 +232,50 @@ builder-distroless: layout
 # 委托生产者生成全部 runtime
 runtime-all:
     @PLATFORM={{_platform}} just --justfile {{_root}}/project/offline-paketo/justfile runtime-all
+
+# 按 builder/runtime 变体组合跑 managed 测试
+test-runtime-variants app="" platform="":
+    @BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/variants.sh
+
+# 生成对外交付包（构建方案 + builder/runtime 镜像 + 工具）
+#   just deliver 1.0.0 debian
+deliver version="dev" variant="debian":
+    @set -eu; \
+      builder="{{_registry}}/offline-paketo-bk/builder:{{_target_arch}}-{{variant}}"; \
+      dest="{{_out}}/deliver/offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}"; \
+      if [ "{{variant}}" = "distroless" ]; then \
+        just --justfile {{_dir}}/justfile builder-distroless; \
+      else \
+        just --justfile {{_dir}}/justfile build --until builder; \
+      fi; \
+      rm -rf "$dest"; \
+      mkdir -p "$dest/bin" "$dest/images" "$dest/project"; \
+      cp {{_bps}} "$dest/bin/bksmartpacker-linux-{{_target_arch}}"; \
+      cp {{_cnb}} "$dest/bin/cnb-linux-{{_target_arch}}"; \
+      image_list="$builder"; \
+      for component in pind dind; do \
+        runtime="{{_registry}}/offline-paketo/runtime-$component:{{_target_arch}}-{{variant}}"; \
+        src="{{_bundle}}/{{_platform}}/images/runtime-$component-{{variant}}.tar"; \
+        if ! podman image exists "$runtime" >/dev/null 2>&1; then \
+          if [ -f "$src" ]; then \
+            {{_cnb}} image load --cli auto --archive "$src"; \
+          else \
+            echo "  ! 缺少 $src，跳过"; \
+            continue; \
+          fi; \
+        fi; \
+        image_list="$image_list $runtime"; \
+      done; \
+      podman save --format docker-archive -o "$dest/images/images-{{_target_arch}}-{{variant}}.tar" $image_list; \
+      cp {{_dir}}/pipeline.toml "$dest/project/pipeline.toml"; \
+      cp {{_manifest}} "$dest/assets.toml"; \
+      cp {{_root}}/docs/guides/bk-build-delivery.md "$dest/README.md"; \
+      (cd "$dest" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS); \
+      mkdir -p {{_out}}/deliver; \
+      tar -C {{_out}}/deliver -czf {{_out}}/deliver/offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}.tar.gz "offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}"; \
+      (cd {{_out}}/deliver && sha256sum "offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}.tar.gz" > "offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}.tar.gz.sha256"); \
+      echo "artifact: {{_out}}/deliver/offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}.tar.gz"
+
+# 便捷入口：先构建 builder，再打包应用
+smart-full src=(_fx): smart-builder
+    @just --justfile {{_dir}}/justfile smart "{{src}}"

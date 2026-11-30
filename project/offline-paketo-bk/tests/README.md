@@ -31,7 +31,29 @@ BKS_CACHE_DIR=.cache/bk-cache-run \
 project/offline-paketo-bk/tests/managed.sh
 ```
 
-### 1.3 四个推荐入口
+### 1.3 变体矩阵
+
+```bash
+just test-runtime-variants
+```
+
+默认覆盖：
+
+```text
+builder: debian + distroless
+runtime: pind/dind × debian/distroless
+```
+
+可缩小范围：
+
+```bash
+BKS_COMPONENTS=pind \
+BKS_RUNTIME_VARIANTS=distroless \
+BKS_BUILDER_VARIANTS=distroless \
+  just test-runtime-variants
+```
+
+### 1.4 四个推荐入口
 
 ```bash
 just test-bk-quick          # host-podman + non-root + layout
@@ -56,6 +78,11 @@ just test-bk-dind-daemon    # dind + non-root + daemon
 | `BKS_APP` | `fixtures/single` | 应用目录 |
 | `BKS_PLATFORM` | `linux-amd64` | 目标平台 |
 | `BKS_TEST_MODE` | `pind` | `pind` 或 `dind` |
+| `BKS_RUNTIME_VARIANT` | `debian` | `debian` 或 `distroless` |
+| `BKS_BUILDER_VARIANT` | `debian` | `debian` 或 `distroless` |
+| `BKS_BUILDER_VARIANTS` | `debian distroless` | 矩阵 builder 变体 |
+| `BKS_RUNTIME_VARIANTS` | `debian distroless` | 矩阵 runtime 变体 |
+| `BKS_COMPONENTS` | `pind dind` | 矩阵 runtime 组件 |
 | `BKS_TEST_EXPORT` | `layout` | `layout` 或 `daemon` |
 | `BKS_CACHE_DIR` | `.cache/bk-cache-run` | 跨构建缓存目录 |
 | `BPS_BIN` | `script/bin/bksmartpacker-linux-amd64` | bksmartpacker 二进制 |
@@ -69,7 +96,9 @@ just test-bk-dind-daemon    # dind + non-root + daemon
 
 ```bash
 podman image exists localhost/offline-paketo/runtime-pind:amd64-debian
+podman image exists localhost/offline-paketo/runtime-pind:amd64-distroless
 podman image exists localhost/offline-paketo/runtime-dind:amd64-debian
+podman image exists localhost/offline-paketo/runtime-dind:amd64-distroless
 ```
 
 - builder 镜像已存在（`test-pind` / `test-dind` 会自动先 `smart-builder`）。

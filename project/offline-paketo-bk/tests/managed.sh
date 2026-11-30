@@ -12,6 +12,8 @@ PLATFORM="${BKS_PLATFORM:-linux-amd64}"
 ARCH="${PLATFORM#linux-}"
 REGISTRY="${REGISTRY:-localhost}"
 CACHE="${BKS_CACHE_DIR:-$ROOT/.cache/bk-cache-run}"
+RUNTIME_VARIANT="${BKS_RUNTIME_VARIANT:-debian}"
+BUILDER_VARIANT="${BKS_BUILDER_VARIANT:-debian}"
 WS="/tmp/cnb-managed-$MODE-$EXPORT-$$"
 trap 'rm -rf "$WS"' EXIT
 OUT="$ROOT/.cache/tests/offline-paketo-bk/$PLATFORM"
@@ -19,18 +21,23 @@ BPS="${BPS_BIN:-$ROOT/script/bin/bksmartpacker-linux-amd64}"
 mkdir -p "$WS" "$OUT"
 
 case "$MODE" in
-  pind) IMAGE="$REGISTRY/offline-paketo/runtime-pind:$ARCH-debian"; INNER="podman" ;;
-  dind) IMAGE="$REGISTRY/offline-paketo/runtime-dind:$ARCH-debian"; INNER="docker" ;;
+  pind) IMAGE="$REGISTRY/offline-paketo/runtime-pind:$ARCH-$RUNTIME_VARIANT"; INNER="podman" ;;
+  dind) IMAGE="$REGISTRY/offline-paketo/runtime-dind:$ARCH-$RUNTIME_VARIANT"; INNER="docker" ;;
   *) echo "unsupported BKS_TEST_MODE: $MODE" >&2; exit 2 ;;
 esac
 case "$EXPORT" in layout|daemon) ;; *) echo "unsupported BKS_TEST_EXPORT: $EXPORT" >&2; exit 2 ;; esac
 
 if ! podman image exists "$IMAGE" 2>/dev/null; then
-  echo "missing $IMAGE; run: just smart-runtime-dind (or runtime-pind-bundle)" >&2
+  echo "missing $IMAGE; run: just runtime-all" >&2
+  exit 1
+fi
+BUILDER="$REGISTRY/offline-paketo-bk/builder:$ARCH-$BUILDER_VARIANT"
+if ! podman image exists "$BUILDER" 2>/dev/null; then
+  echo "missing $BUILDER; run: just builder or builder-distroless" >&2
   exit 1
 fi
 
-echo "mode=$MODE export=$EXPORT app=$APP platform=$PLATFORM"
+echo "mode=$MODE export=$EXPORT app=$APP platform=$PLATFORM runtime=$RUNTIME_VARIANT builder=$BUILDER_VARIANT"
 extra_env=()
 [ "$MODE" = dind ] && extra_env+=(BKS_INNER_CONTAINER_CLI="${BKS_INNER_CONTAINER_CLI:-/tmp/dockerbin/docker}")
 env -u BKS_DOCKER_SOCK -u BKS_EXTRA_MOUNTS \
@@ -39,6 +46,6 @@ env -u BKS_DOCKER_SOCK -u BKS_EXTRA_MOUNTS \
   BKS_CONTAINER_CLI=podman "${extra_env[@]}" \
   BKS_BUILDER_USER=1000:1000 BKS_BUILDER_USERNS=keep-id \
   BKS_PLATFORM="$PLATFORM" BKS_EXPORT_MODE="$EXPORT" BKS_NETWORK=host \
-  "$BPS" --src "$APP" --builder-image "$REGISTRY/offline-paketo-bk/builder:$ARCH-debian" \
-  --dest "$OUT/s-mart-$MODE-$EXPORT-$ARCH.tar.gz" --timeout 30m
-echo "artifact: $OUT/s-mart-$MODE-$EXPORT-$ARCH.tar.gz"
+  "$BPS" --src "$APP" --builder-image "$BUILDER" \
+  --dest "$OUT/s-mart-$MODE-$EXPORT-$ARCH-$RUNTIME_VARIANT-$BUILDER_VARIANT.tar.gz" --timeout 30m
+echo "artifact: $OUT/s-mart-$MODE-$EXPORT-$ARCH-$RUNTIME_VARIANT-$BUILDER_VARIANT.tar.gz"

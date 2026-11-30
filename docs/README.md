@@ -17,6 +17,7 @@
 | 文档 | 说明 |
 |---|---|
 | [offline-paketo-bk 使用](../project/offline-paketo-bk/docs/README.md) | 命令、环境变量、测试入口 |
+| [bk-build-delivery.md](guides/bk-build-delivery.md) | **BK 构建方案离线交付包** |
 
 > offline-paketo 与 offline-paketo-bk 的需求/架构/决策统一在
 > [design/projects/](design/projects/)；项目 `docs/` 只放使用说明。
