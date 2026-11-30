@@ -30,6 +30,8 @@
 | [rootless-runtime-recommendation.md](design/runtime/rootless-recommendation.md) | **非 root 方案选择与命令** |
 | [container-runtime.md](design/base/container-runtime.md) | **cnb 容器运行时抽象：podman/docker、多架构、无 SDK** |
 | [architecture.md](design/base/architecture.md) | **当前架构与两条案例流程**（含 mermaid 图） |
+| [boundaries.md](design/base/boundaries.md) | **功能边界与任务归属** |
+| [check-command.md](design/base/check-command.md) | **cnb check 统一校验命令方案** |
 | [constraints.md](design/base/constraints.md) | 基座约定：路径、平台命名、信任边界 |
 | [pipeline.md](design/base/pipeline.md) | 一条流水线的完整链路（配置 → 计划 → 执行） |
 | [buildpack-components.md](design/components/buildpack-components.md) | buildpack 组件契约与规则 |
