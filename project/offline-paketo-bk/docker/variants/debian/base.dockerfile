@@ -7,7 +7,7 @@ ARG BASE_IMAGE
 
 FROM ${BASE_IMAGE}
 
-COPY docker/apt-sources/sources.list /etc/apt/sources.list
+COPY docker/variants/debian/apt-sources/sources.list /etc/apt/sources.list
 RUN rm /etc/apt/sources.list.d/*
 
 RUN apt-get update && apt-get install -y --no-install-recommends \

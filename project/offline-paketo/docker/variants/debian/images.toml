@@ -1,0 +1,33 @@
+schema = 2
+
+[[image]]
+id = "builder-base"
+component = "base"
+default = true
+mode = "produce"
+dockerfile = "base.dockerfile"
+
+[[image]]
+id = "builder"
+component = "builder"
+default = true
+mode = "produce"
+dockerfile = "builder.dockerfile"
+
+[[image]]
+id = "runtime-pind-debian"
+component = "runtime/pind"
+default = true
+mode = "produce"
+dockerfile = "runtime-pind.dockerfile"
+artifact = "runtime-pind-debian.tar"
+tests = ["tests/images/runtime-pind-debian.sh"]
+
+[[image]]
+id = "runtime-dind-debian"
+component = "runtime/dind"
+default = true
+mode = "produce"
+dockerfile = "runtime-dind.dockerfile"
+artifact = "runtime-dind-debian.tar"
+tests = ["tests/images/runtime-dind-debian.sh"]

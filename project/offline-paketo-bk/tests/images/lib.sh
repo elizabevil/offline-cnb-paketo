@@ -4,6 +4,7 @@ set -eu
 component="${1:?component}"
 variant="${2:?variant}"
 platform="${3:-linux-amd64}"
+registry="${REGISTRY:-localhost}"
 arch="${platform#linux-}"
 dir=$(cd "$(dirname "$0")" && pwd)
 project=$(cd "$dir/../.." && pwd)
@@ -11,8 +12,8 @@ project=$(cd "$dir/../.." && pwd)
 RUNTIME_VARIANT="$variant" sh "$project/docker/runtime/load.sh" "$component" "$platform"
 
 case "$component" in
-  pind) image="localhost/offline-paketo/runtime-pind:$arch-$variant" ;;
-  dind) image="localhost/offline-paketo/runtime-dind:$arch-$variant" ;;
+  pind) image="$registry/offline-paketo/runtime-pind:$arch-$variant" ;;
+  dind) image="$registry/offline-paketo/runtime-dind:$arch-$variant" ;;
   *) echo "unknown component: $component" >&2; exit 2 ;;
 esac
 podman image exists "$image" || { echo "missing image: $image" >&2; exit 1; }

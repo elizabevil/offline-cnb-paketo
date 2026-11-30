@@ -1,0 +1,31 @@
+schema = 2
+
+[[image]]
+id = "base-distroless"
+component = "base"
+mode = "produce"
+dockerfile = "base.dockerfile"
+
+[[image]]
+id = "builder-distroless"
+component = "builder"
+mode = "produce"
+dockerfile = "builder.dockerfile"
+
+[[image]]
+id = "runtime-pind-distroless"
+component = "runtime/pind"
+mode = "produce"
+dockerfile = "runtime-pind.dockerfile"
+artifact = "runtime-pind-distroless.tar"
+requires = ["distroless-static", "busybox-static"]
+tests = ["tests/images/runtime-pind-distroless.sh"]
+
+[[image]]
+id = "runtime-dind-distroless"
+component = "runtime/dind"
+mode = "produce"
+dockerfile = "runtime-dind.dockerfile"
+artifact = "runtime-dind-distroless.tar"
+requires = ["distroless-static", "busybox-static"]
+tests = ["tests/images/runtime-dind-distroless.sh"]

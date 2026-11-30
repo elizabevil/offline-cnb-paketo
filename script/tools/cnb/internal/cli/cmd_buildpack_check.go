@@ -36,6 +36,6 @@ func newBuildpackCheckCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&dir, "dir", "buildpacks/paketo", "buildpacks source directory")
 	cmd.Flags().StringVar(&order, "order", "project/offline-paketo/docker/common/order.toml", "order.toml path")
-	cmd.Flags().StringVar(&dockerfile, "dockerfile", "project/offline-paketo/docker/builder/debian.dockerfile", "builder Dockerfile")
+	cmd.Flags().StringVar(&dockerfile, "dockerfile", "project/offline-paketo/docker/variants/debian/builder.dockerfile", "builder Dockerfile")
 	return cmd
 }

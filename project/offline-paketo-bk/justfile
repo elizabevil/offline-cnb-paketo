@@ -18,7 +18,7 @@ _default:
 
 # 按流水线配置执行（物料 → 镜像 → 打包）
 build *args: layout
-    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} {{args}}
+    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} {{args}}
 
 # 只打印执行计划（yaml；--full 展开完整计划）
 plan *args:
@@ -49,6 +49,7 @@ _fx   := env_var_or_default("S_MART_SRC", _dir / "fixtures/single")
 _host_platform := "linux-" + (if arch() == "aarch64" { "arm64" } else { "amd64" })
 _bks_platform  := env_var_or_default("BKS_PLATFORM", "")
 _platform      := if _bks_platform != "" { replace(_bks_platform, "/", "-") } else { _host_platform }
+_registry      := env_var_or_default("REGISTRY", "localhost")
 _out  := env_var_or_default("S_MART_OUT", _dir / "dist" / _platform)
 # 下载代理：优先 CNB_DOWNLOAD_PROXY，其次标准 HTTPS_PROXY/HTTP_PROXY
 _download_proxy := env_var_or_default("CNB_DOWNLOAD_PROXY", env_var_or_default("HTTPS_PROXY", env_var_or_default("https_proxy", env_var_or_default("HTTP_PROXY", env_var_or_default("http_proxy", "")))))
@@ -56,7 +57,7 @@ _download_proxy_env := if _download_proxy != "" { "http_proxy=" + _download_prox
 _target_arch := if _platform == "linux-arm64" { "arm64" } else { "amd64" }
 _runtime_base := if _platform == "linux-arm64" { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64" } else { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim" }
 _platform_flag := " --platform " + _platform
-smart_builder := env_var_or_default("BUILDER_IMAGE", "localhost/offline-paketo-bk/builder:" + _target_arch + "-debian")
+smart_builder := env_var_or_default("BUILDER_IMAGE", _registry + "/offline-paketo-bk/builder:" + _target_arch + "-debian")
 builder_user := env_var_or_default("BKS_BUILDER_USER", "1000:1000")
 builder_userns := env_var_or_default("BKS_BUILDER_USERNS", "keep-id")
 # 运行时（Go/Node/Python SDK）禁止打进镜像，只能在这里挂载：
@@ -214,3 +215,7 @@ images-test:
 layout:
     @mkdir -p {{_dir}}/.build
     @{{_cnb}} buildpack layout --dir {{_root}}/buildpacks/paketo --out {{_dir}}/.build/buildpacks
+
+# 构建定制 distroless base + builder 变体
+builder-distroless: layout
+    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until builder-distroless

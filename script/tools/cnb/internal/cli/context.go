@@ -20,6 +20,7 @@ type options struct {
 	lockPath string
 	bundle   string
 	platform string
+	registry string
 	strict   bool
 	quiet    bool
 	repo     string

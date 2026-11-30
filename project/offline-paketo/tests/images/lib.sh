@@ -4,6 +4,7 @@ set -eu
 component="${1:?component}"
 variant="${2:?variant}"
 platform="${3:-linux-amd64}"
+registry="${REGISTRY:-localhost}"
 arch="${platform#linux-}"
 dir=$(cd "$(dirname "$0")" && pwd)
 project=$(cd "$dir/../.." && pwd)
@@ -12,7 +13,7 @@ img="$root/bundle/$platform/images/runtime-$component-$variant.tar"
 
 test -f "$img" || { echo "missing bundle: $img" >&2; exit 1; }
 podman load -i "$img"
-podman image exists "localhost/offline-paketo/runtime-$component:$arch-$variant" || {
+podman image exists "$registry/offline-paketo/runtime-$component:$arch-$variant" || {
   echo "missing image: offline-runtime-$component-$variant:$arch" >&2; exit 1; }
 
 ws=$(mktemp -d)
@@ -20,7 +21,7 @@ name="cnb-image-test-$component-$variant-$$"
 cleanup() { podman rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$ws"; }
 trap cleanup EXIT INT TERM
 
-podman run -d --name "$name" --privileged -v "$ws:/cnb/work" "localhost/offline-paketo/runtime-$component:$arch-$variant" >/dev/null
+podman run -d --name "$name" --privileged -v "$ws:/cnb/work" "$registry/offline-paketo/runtime-$component:$arch-$variant" >/dev/null
 
 socket="$ws/run/podman.sock"
 [ "$component" = dind ] && socket="$ws/run/docker.sock"

@@ -35,6 +35,12 @@ name = "offline-paketo"
 [spec.project]
 assets   = "../assets.toml"
 platform = "linux-amd64"
+  registry = "localhost"
+  base_distroless = "gcr.io/distroless/base-debian13"
+
+  [spec.project.prep]
+  linux-amd64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim"
+  linux-arm64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64"
 
   [spec.project.base]
   linux-amd64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim"
@@ -60,9 +66,21 @@ name        = "base"
 description = "构建 base 镜像（证书、locale、工作目录）"
 workdir     = "."
 run = [
-  "podman", "build", "-f", "docker/base/debian.dockerfile",
-  "-t", "localhost/offline-paketo/base:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
+  "podman", "build", "-f", "docker/variants/debian/base.dockerfile",
+  "-t", "${spec.project.registry}/offline-paketo/base:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
   "--build-arg", "BASE_IMAGE=${spec.project.base}", ".",
+]
+
+[[spec.stages]]
+name        = "base-distroless"
+description = "构建定制 distroless base（busybox + 用户管理）"
+workdir     = "."
+run = [
+  "podman", "build", "-f", "docker/variants/distroless/base.dockerfile",
+  "-t", "${spec.project.registry}/offline-paketo/base:${derived.architecture}-distroless", "--platform", "${derived.container_platform}",
+  "--build-arg", "PREP_IMAGE=${spec.project.prep}",
+  "--build-arg", "BASE_IMAGE=${spec.project.base_distroless}",
+  ".",
 ]
 
 [[spec.stages]]
@@ -70,9 +88,9 @@ name        = "builder"
 description = "构建 builder 镜像（lifecycle + buildpacks）"
 workdir     = "."
 run = [
-  "podman", "build", "-f", "docker/builder/debian.dockerfile",
-  "-t", "localhost/offline-paketo/builder:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
-  "--build-arg", "BASE_IMAGE_TAG=localhost/offline-paketo/base:${derived.architecture}-debian", "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
+  "podman", "build", "-f", "docker/variants/debian/builder.dockerfile",
+  "-t", "${spec.project.registry}/offline-paketo/builder:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
+  "--build-arg", "BASE_IMAGE_TAG=${spec.project.registry}/offline-paketo/base:${derived.architecture}-debian", "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
   "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}", "--build-arg", "FNM_VERSION=${spec.assets.fnm.version}",
   "--build-arg", "UV_VERSION=${spec.assets.uv.version}", "--build-arg", "CNB_VERSION=${spec.assets.cnb.version}",
   "--build-arg", "PROCFILE_VERSION=${spec.assets.procfile.version}", "--build-arg", "BUILDPACK_ARCH=${derived.architecture}",
@@ -83,9 +101,30 @@ run = [
 # ── 静态检查：Dockerfile 的 COPY 源 ──
 
 [[spec.checks.dockerfiles]]
-path = "docker/base/debian.dockerfile"
+path = "docker/variants/debian/base.dockerfile"
 
 [[spec.checks.dockerfiles]]
-path = "docker/builder/debian.dockerfile"
+path = "docker/variants/debian/builder.dockerfile"
 args = { BUNDLE_ARCH = "${spec.project.platform}", LIFECYCLE_VERSION = "${spec.assets.lifecycle.version}", FNM_VERSION = "${spec.assets.fnm.version}", UV_VERSION = "${spec.assets.uv.version}", CNB_VERSION = "${spec.assets.cnb.version}" }
 contexts = { bundle = "${runtime.bundle}", buildpacks = "${runtime.repo}/buildpacks/paketo" }
+
+[[spec.stages]]
+name        = "builder-distroless"
+description = "构建 distroless builder 镜像"
+workdir     = "."
+run = [
+  "podman", "build", "-f", "docker/variants/distroless/builder.dockerfile",
+  "-t", "${spec.project.registry}/offline-paketo/builder:${derived.architecture}-distroless", "--platform", "${derived.container_platform}",
+  "--build-arg", "BASE_IMAGE_TAG=${spec.project.registry}/offline-paketo/base:${derived.architecture}-distroless",
+  "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
+  "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}",
+  "--build-arg", "FNM_VERSION=${spec.assets.fnm.version}",
+  "--build-arg", "UV_VERSION=${spec.assets.uv.version}",
+  "--build-arg", "CNB_VERSION=${spec.assets.cnb.version}",
+  "--build-arg", "PROCFILE_VERSION=${spec.assets.procfile.version}",
+  "--build-arg", "BUILDPACK_ARCH=${derived.architecture}",
+  "--build-context", "bundle=${runtime.bundle}",
+  "--build-context", "buildpacks=${runtime.project}/.build/buildpacks",
+  ".",
+]
+

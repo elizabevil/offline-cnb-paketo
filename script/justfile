@@ -119,10 +119,10 @@ check: _ensure_tools
     @{{_cnb_bin}} project check {{_script}}/../project/offline-paketo {{_script}}/../project/offline-paketo-bk
     @{{_cnb_bin}} buildpack check --dir {{_script}}/../buildpacks/paketo \
       --order {{_script}}/../project/offline-paketo/docker/common/order.toml \
-      --dockerfile {{_script}}/../project/offline-paketo/docker/builder/debian.dockerfile >/dev/null
+      --dockerfile {{_script}}/../project/offline-paketo/docker/variants/debian/builder.dockerfile >/dev/null
     @{{_cnb_bin}} buildpack check --dir {{_script}}/../buildpacks/paketo \
       --order {{_script}}/../project/offline-paketo-bk/docker/common/order.toml \
-      --dockerfile {{_script}}/../project/offline-paketo-bk/docker/builder/debian.dockerfile >/dev/null
+      --dockerfile {{_script}}/../project/offline-paketo-bk/docker/variants/debian/builder.dockerfile >/dev/null
     @{{_cnb_bin}} buildpack order --dir {{_script}}/../buildpacks/paketo \
       --order {{_script}}/../project/offline-paketo/docker/common/order.toml >/dev/null
     @{{_cnb_bin}} buildpack order --dir {{_script}}/../buildpacks/paketo \

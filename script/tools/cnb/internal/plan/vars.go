@@ -41,8 +41,11 @@ func newVars(f *profile.File, lock *manifest.File, opts Options) (vars, error) {
 	}
 	entries := []Placeholder{
 		{"spec.project.platform", string(platform), "spec.project.platform"},
+		{"spec.project.registry", f.Spec.Project.Registry, "spec.project.registry"},
 		{"runtime.project", opts.Project, "pipeline config directory"},
 		{"spec.project.base", f.Spec.Project.Base[string(platform)], "spec.project.base[platform]"},
+		{"spec.project.prep", f.Spec.Project.Prep[string(platform)], "spec.project.prep[platform]"},
+		{"spec.project.base_distroless", f.Spec.Project.BaseDistroless, "spec.project.base_distroless"},
 		{"derived.architecture", manifest.ArchOf(platform), "derived from spec.project.platform"},
 		{"derived.container_platform", strings.Replace(string(platform), "-", "/", 1), `derived from spec.project.platform, "/" instead of "-" (for --platform)`},
 		{"runtime.repo", opts.Repo, "workspace root (--repo / CNB_REPO_ROOT / executable path)"},

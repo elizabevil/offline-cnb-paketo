@@ -35,6 +35,7 @@ func newRootCmd() *cobra.Command {
 	pf.StringVar(&opts.lockPath, "file", "", "manifest path (default ./assets.toml, then LOCK_FILE)")
 	pf.StringVar(&opts.bundle, "bundle", "", "material directory (default <lock dir>/bundle)")
 	pf.StringVar(&opts.platform, "platform", "", "target platform: linux-amd64 | linux-arm64")
+	pf.StringVar(&opts.registry, "registry", "", "image registry prefix (default profile registry)")
 	pf.BoolVar(&opts.strict, "strict", false, "treat unpinned sha256 as an error during verify")
 	pf.BoolVar(&opts.quiet, "quiet", false, "verify prints failures only")
 	pf.StringVar(&opts.repo, "repo", "", "repo root (default $CNB_REPO_ROOT or derived from the executable path)")

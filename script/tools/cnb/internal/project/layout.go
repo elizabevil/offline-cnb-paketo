@@ -10,7 +10,7 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/spec/images"
 )
 
-var requiredDirs = []string{"docker/base", "docker/builder", "docker/runtime", "docker/common", "tests/images"}
+var requiredDirs = []string{"docker/common", "docker/variants", "tests/images"}
 
 // Result 是一个项目的检查结果。
 type Result struct {
@@ -26,51 +26,61 @@ func Check(dir string) Result {
 			r.Errors = append(r.Errors, "missing directory: "+d)
 		}
 	}
-	path := filepath.Join(dir, "docker/images.toml")
-	f, err := images.Read(path)
-	if err != nil {
-		r.Errors = append(r.Errors, err.Error())
+	// 新布局：docker/variants/<variant>/images.toml
+	manifests, _ := filepath.Glob(filepath.Join(dir, "docker", "variants", "*", "images.toml"))
+	sort.Strings(manifests)
+	if len(manifests) == 0 {
+		r.Errors = append(r.Errors, "missing docker/variants/*/images.toml")
 		return r
 	}
-	r.Entries = f.Image
 	ids := map[string]bool{}
 	defaults := map[string][]string{}
 	artifacts := map[string][]string{}
-	for _, e := range f.Image {
-		if e.ID == "" || e.Component == "" || e.Variant == "" {
-			r.Errors = append(r.Errors, "entry missing id/component/variant")
+	for _, manifest := range manifests {
+		variant := filepath.Base(filepath.Dir(manifest))
+		f, err := images.Read(manifest)
+		if err != nil {
+			r.Errors = append(r.Errors, err.Error())
 			continue
 		}
-		if ids[e.ID] {
-			r.Errors = append(r.Errors, "duplicate id: "+e.ID)
-		}
-		ids[e.ID] = true
-		mode := e.Mode
-		if mode == "" {
-			mode = "produce"
-		}
-		if mode != "produce" && mode != "consume" {
-			r.Errors = append(r.Errors, e.ID+": invalid mode "+mode)
-		}
-		if e.Default {
-			defaults[e.Component] = append(defaults[e.Component], e.Variant)
-		}
-		if mode == "produce" {
-			if e.Dockerfile == "" {
-				r.Errors = append(r.Errors, e.ID+": missing dockerfile")
-			} else if st, err := os.Stat(filepath.Join(dir, e.Dockerfile)); err != nil || st.IsDir() {
-				r.Errors = append(r.Errors, e.ID+": missing dockerfile")
+		for _, e := range f.Image {
+			e.Variant = variant
+			if e.ID == "" || e.Component == "" {
+				r.Errors = append(r.Errors, variant+": entry missing id/component")
+				continue
 			}
-		} else {
-			if e.Dockerfile != "" {
-				r.Errors = append(r.Errors, e.ID+": consume must not set dockerfile")
+			if ids[e.ID] {
+				r.Errors = append(r.Errors, "duplicate id: "+e.ID)
 			}
-			if e.Artifact == "" {
-				r.Errors = append(r.Errors, e.ID+": consume requires artifact")
+			ids[e.ID] = true
+			mode := e.Mode
+			if mode == "" {
+				mode = "produce"
 			}
-		}
-		if e.Artifact != "" {
-			artifacts[e.Component] = append(artifacts[e.Component], e.Artifact)
+			if mode != "produce" && mode != "consume" {
+				r.Errors = append(r.Errors, e.ID+": invalid mode "+mode)
+			}
+			if e.Default {
+				defaults[e.Component] = append(defaults[e.Component], e.Variant)
+			}
+			if mode == "produce" {
+				if e.Dockerfile == "" {
+					r.Errors = append(r.Errors, e.ID+": missing dockerfile")
+				} else if st, err := os.Stat(filepath.Join(filepath.Dir(manifest), e.Dockerfile)); err != nil || st.IsDir() {
+					r.Errors = append(r.Errors, e.ID+": missing dockerfile")
+				}
+			} else {
+				if e.Dockerfile != "" {
+					r.Errors = append(r.Errors, e.ID+": consume must not set dockerfile")
+				}
+				if e.Artifact == "" {
+					r.Errors = append(r.Errors, e.ID+": consume requires artifact")
+				}
+			}
+			if e.Artifact != "" {
+				artifacts[e.Component] = append(artifacts[e.Component], e.Artifact)
+			}
+			r.Entries = append(r.Entries, e)
 		}
 	}
 	for comp, variants := range defaults {

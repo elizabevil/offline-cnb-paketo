@@ -31,6 +31,9 @@ func loadPipeline(path string) (*specprofile.File, *plan.Plan, error) {
 	if opts.platform != "" {
 		f.Spec.Project.Platform = opts.platform
 	}
+	if opts.registry != "" {
+		f.Spec.Project.Registry = opts.registry
+	}
 	if errsOut := f.Validate(); len(errsOut) > 0 {
 		for _, e := range errsOut {
 			fmt.Fprintf(os.Stderr, "  ✗ %v\n", e)

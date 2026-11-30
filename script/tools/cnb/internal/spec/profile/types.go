@@ -62,6 +62,12 @@ type Project struct {
 	Platform string `toml:"platform"`
 	// Base 是各平台的运行时基础镜像（如 debian 的 arch 专用 tag）。
 	Base map[string]string `toml:"base,omitempty"`
+	// Registry 是推送镜像的仓库前缀（默认 localhost）。
+	Registry string `toml:"registry,omitempty"`
+	// Prep 是各平台定制基础镜像的 prep 阶段镜像。
+	Prep map[string]string `toml:"prep,omitempty"`
+	// BaseDistroless 是定制 distroless base 的上游镜像。
+	BaseDistroless string `toml:"base_distroless,omitempty"`
 }
 
 // Asset 是本项目锁定的物料版本。
