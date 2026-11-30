@@ -53,6 +53,7 @@
 | [module-build-dedup.md](proposals/module-build-dedup.md) | 模块重复构建与产物去重（待办） |
 | [run-image-and-pind.md](proposals/run-image-and-pind.md) | 真实 run image、pind/dind 与 RUNTIME_WORKSPACE |
 | [package-size-optimization.md](proposals/package-size-optimization.md) | 镜像包体积优化需求（目标 ≤200 MB） |
+| [final-configuration.md](proposals/final-configuration.md) | 配置、Buildpack 版本与镜像命名最终方案 |
 
 ### archive（历史）
 

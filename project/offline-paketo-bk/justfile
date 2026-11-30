@@ -17,8 +17,8 @@ _default:
     @just --list
 
 # 按流水线配置执行（物料 → 镜像 → 打包）
-build *args:
-    @{{_cnb}} pipeline run {{_profile}} {{args}}
+build *args: layout
+    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} {{args}}
 
 # 只打印执行计划（yaml；--full 展开完整计划）
 plan *args:
@@ -83,7 +83,7 @@ env_flags := if bp_env != "" { " --env " + replace(bp_env, " ", " --env ") } els
 module_flags := if bp_modules != "" { " --module " + replace(bp_modules, " ", " --module ") } else { "" }
 
 # 构建 builder 镜像（跳过打包阶段）
-smart-builder *args:
+smart-builder *args: layout
     @{{_cnb}} pipeline run {{_profile}} --until builder {{_platform_flag}} {{args}}
 
 # 构建 builder，并从 bundle 加载 runtime-pind
@@ -198,15 +198,9 @@ lock *ids:
 vars:
     @{{_cnb}} pipeline variables {{_profile}}
 
-# D1 压缩：把相同源码的模块合并为单镜像多 tag，并用硬链接去重
-#   just dedup            # 处理 dist/<platform>/s-mart.tar.gz
-#   just dedup <pkg>      # 处理指定包
-dedup pkg="{{_out}}/s-mart.tar.gz":
-    @python3 {{_root}}/script/tools/dedup_smart.py "{{pkg}}" --out "{{_out}}/s-mart-d1.tar.gz"
-
 # 校验两个项目的镜像目录与 images.toml 结构
 check-layout:
-    @python3 {{_root}}/script/tools/check-layout.py {{_root}}/project/offline-paketo {{_root}}/project/offline-paketo-bk
+    @{{_cnb}} project check {{_root}}/project/offline-paketo {{_root}}/project/offline-paketo-bk
 
 # 单个 runtime 变体的镜像测试（需先构建对应 bundle）
 image-test component variant:
@@ -215,3 +209,8 @@ image-test component variant:
 # 跑 tests/images/ 下全部变体
 images-test:
     @set -eu; for f in tests/images/runtime-*.sh; do echo "== $f"; "$f"; done
+
+# 生成 buildpacks 的 CNB 布局（构建前执行）
+layout:
+    @mkdir -p {{_dir}}/.build
+    @{{_cnb}} buildpack layout --dir {{_root}}/buildpacks/paketo --out {{_dir}}/.build/buildpacks

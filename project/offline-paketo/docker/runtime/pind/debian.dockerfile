@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 # 仅用于生产离线 bundle；消费端从 images/runtime-pind.tar 加载。
-ARG BASE_IMAGE_TAG=localhost/offline-paketo-bk/base:amd64-debian
+ARG BASE_IMAGE_TAG
 ARG BUNDLE_ARCH=linux-amd64
-ARG PODMAN_STATIC_VERSION=6.2.1
+ARG PODMAN_STATIC_VERSION
 ARG PODMAN_STATIC_ARCH=amd64
 
 FROM ${BASE_IMAGE_TAG}

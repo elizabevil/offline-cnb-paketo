@@ -1,0 +1,200 @@
+# 构建期环境变量注册表。
+# 只登记构建期变量，不登记应用运行期变量和 buildpack 资源版本。
+schema_version = 1
+
+[[var]]
+name = "CNB_PLATFORM_API"
+type = "string"
+kind = "contract"
+allowed_sources = ["lifecycle"]
+readers = ["cnb", "lifecycle"]
+phase = "build"
+required = true
+sensitive = false
+default_policy = "tool"
+description = "CNB platform API version"
+
+[[var]]
+name = "CNB_APP_DIR"
+type = "string"
+kind = "contract"
+allowed_sources = ["lifecycle"]
+readers = ["buildpack"]
+phase = "build"
+required = false
+sensitive = false
+default_policy = "tool"
+description = "Application source directory"
+
+[[var]]
+name = "CNB_LAYERS_DIR"
+type = "string"
+kind = "contract"
+allowed_sources = ["lifecycle"]
+readers = ["buildpack"]
+phase = "build"
+required = false
+sensitive = false
+default_policy = "tool"
+description = "Buildpack layers directory"
+
+[[var]]
+name = "BP_CPYTHON_VERSION"
+type = "string"
+kind = "runtime-version"
+allowed_sources = ["executor", "environment"]
+readers = ["buildpack"]
+phase = "build"
+required = false
+sensitive = false
+default_policy = "buildpack"
+validation = { pattern = "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$" }
+aliases = ["BP_PYTHON_VERSION"]
+description = "Python runtime version"
+
+[[var]]
+name = "BP_GO_VERSION"
+type = "string"
+kind = "runtime-version"
+allowed_sources = ["executor", "environment"]
+readers = ["buildpack"]
+phase = "build"
+required = false
+sensitive = false
+default_policy = "buildpack"
+description = "Go runtime version"
+
+[[var]]
+name = "BP_NODE_VERSION"
+type = "string"
+kind = "runtime-version"
+allowed_sources = ["executor", "environment"]
+readers = ["buildpack"]
+phase = "build"
+required = false
+sensitive = false
+default_policy = "buildpack"
+description = "Node runtime version"
+
+[[var]]
+name = "BP_GO_MIRROR"
+type = "url"
+kind = "infra"
+allowed_sources = ["environment"]
+readers = ["buildpack"]
+phase = "build"
+required = false
+sensitive = false
+default_policy = "none"
+description = "Go toolchain download mirror"
+
+[[var]]
+name = "UV_PYTHON_INSTALL_MIRROR"
+type = "url"
+kind = "infra"
+allowed_sources = ["environment"]
+readers = ["buildpack"]
+phase = "build"
+required = false
+sensitive = false
+default_policy = "none"
+description = "Python runtime download mirror"
+
+[[var]]
+name = "UV_INDEX_URL"
+type = "url"
+kind = "infra"
+allowed_sources = ["environment"]
+readers = ["buildpack"]
+phase = "build"
+required = false
+sensitive = false
+default_policy = "none"
+description = "Python package index URL"
+
+[[var]]
+name = "PIP_FIND_LINKS"
+type = "string"
+kind = "infra"
+allowed_sources = ["environment"]
+readers = ["buildpack"]
+phase = "build"
+required = false
+sensitive = false
+default_policy = "none"
+description = "Offline Python package directory"
+
+[[var]]
+name = "HTTP_PROXY"
+type = "url"
+kind = "infra"
+allowed_sources = ["environment"]
+readers = ["buildpack"]
+phase = "build"
+required = false
+sensitive = true
+default_policy = "none"
+description = "HTTP proxy"
+
+[[var]]
+name = "HTTPS_PROXY"
+type = "url"
+kind = "infra"
+allowed_sources = ["environment"]
+readers = ["buildpack"]
+phase = "build"
+required = false
+sensitive = true
+default_policy = "none"
+description = "HTTPS proxy"
+
+[[var]]
+name = "CNB_OCI_TOOL"
+type = "enum"
+kind = "tool"
+allowed_sources = ["executor"]
+readers = ["cnb"]
+phase = "host"
+required = false
+sensitive = false
+default_policy = "tool"
+validation = { enum = ["skopeo", "podman"] }
+deprecated = true
+replacement = "--oci-tool"
+description = "OCI pull tool; prefer CLI flag"
+
+[[var]]
+name = "UV_HTTP_TIMEOUT"
+type = "int"
+kind = "infra"
+allowed_sources = ["environment"]
+readers = ["buildpack"]
+phase = "build"
+required = false
+sensitive = false
+default_policy = "none"
+description = "uv HTTP timeout seconds"
+
+[[var]]
+name = "PIP_INDEX_URL"
+type = "url"
+kind = "infra"
+allowed_sources = ["environment"]
+readers = ["buildpack"]
+phase = "build"
+required = false
+sensitive = false
+default_policy = "none"
+description = "Python package index URL"
+
+[[var]]
+name = "UV_NO_INDEX"
+type = "bool"
+kind = "infra"
+allowed_sources = ["environment"]
+readers = ["buildpack"]
+phase = "build"
+required = false
+sensitive = false
+default_policy = "none"
+description = "Disable Python package index"

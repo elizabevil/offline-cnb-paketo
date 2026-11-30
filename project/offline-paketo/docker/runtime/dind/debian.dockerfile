@@ -2,7 +2,7 @@
 # 仅用于生产离线 bundle；消费端从 images/runtime-dind.tar 加载。
 ARG BASE_IMAGE_TAG
 ARG BUNDLE_ARCH=linux-amd64
-ARG DOCKER_VERSION=27.0.3
+ARG DOCKER_VERSION
 
 FROM ${BASE_IMAGE_TAG}
 

@@ -88,7 +88,7 @@ run = [
   "--build-arg", "YQ_VERSION=${spec.assets.yq.version}", "--build-arg", "PACK_VERSION=${spec.assets.pack.version}",
   "--build-arg", "CNB_VERSION=${spec.assets.cnb.version}", "--build-arg", "PROCFILE_VERSION=${spec.assets.procfile.version}",
   "--build-arg", "BUILDPACK_ARCH=${derived.architecture}", "--build-context", "bundle=${runtime.bundle}",
-  "--build-context", "buildpacks=${runtime.repo}/buildpacks/paketo", ".",
+  "--build-context", "buildpacks=${runtime.project}/.build/buildpacks", ".",
 ]
 
 [[spec.stages]]

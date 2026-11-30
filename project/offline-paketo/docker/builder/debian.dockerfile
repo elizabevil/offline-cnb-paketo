@@ -50,26 +50,17 @@ ARG BP_GO_MIRROR=https://mirrors.aliyun.com/golang/
 ENV BP_GO_MIRROR=${BP_GO_MIRROR}
 
 # ── 自研离线 Buildpacks（用本地 Go SDK / fnm / uv，不联网） ───────────────
-COPY --from=buildpacks /go-dist/ /cnb/buildpacks/paketo-buildpacks_go-dist/2.11.2/
-COPY --from=buildpacks /go-build/ /cnb/buildpacks/paketo-buildpacks_go-build/2.4.48/
-COPY --from=buildpacks /go/ /cnb/buildpacks/paketo-buildpacks_go/4.23.3/
-RUN chmod +x /cnb/buildpacks/paketo-buildpacks_go-dist/2.11.2/bin/* /cnb/buildpacks/paketo-buildpacks_go-build/2.4.48/bin/*
-COPY --from=buildpacks /node-engine/ /cnb/buildpacks/paketo-buildpacks_node-engine/8.12.0/
-COPY --from=buildpacks /npm-install/ /cnb/buildpacks/paketo-buildpacks_npm-install/2.3.36/
-COPY --from=buildpacks /npm-start/ /cnb/buildpacks/paketo-buildpacks_npm-start/2.5.13/
-COPY --from=buildpacks /nodejs/ /cnb/buildpacks/paketo-buildpacks_nodejs/10.15.0/
-COPY --from=buildpacks /cpython/ /cnb/buildpacks/paketo-buildpacks_cpython/1.18.51/
-COPY --from=buildpacks /pip-install/ /cnb/buildpacks/paketo-buildpacks_pip-install/0.7.51/
-COPY --from=buildpacks /python/ /cnb/buildpacks/paketo-buildpacks_python/2.68.0/
 
 # procfile 来自物料（官方多架构 release 包）
 ARG PROCFILE_VERSION
 ARG BUILDPACK_ARCH
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/buildpack.toml /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/buildpack.toml
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/linux/${BUILDPACK_ARCH}/ /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/
-RUN chmod +x /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/bin/*
 
 # ── 全局 order（决定 detect 顺序） ───────────────────────────────────────
+COPY --from=buildpacks / /cnb/buildpacks/
+RUN chmod +x /cnb/buildpacks/*/*/bin/* 2>/dev/null || true
+
 COPY docker/common/order.toml /cnb/order.toml
 
 

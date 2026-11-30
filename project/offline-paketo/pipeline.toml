@@ -76,7 +76,7 @@ run = [
   "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}", "--build-arg", "FNM_VERSION=${spec.assets.fnm.version}",
   "--build-arg", "UV_VERSION=${spec.assets.uv.version}", "--build-arg", "CNB_VERSION=${spec.assets.cnb.version}",
   "--build-arg", "PROCFILE_VERSION=${spec.assets.procfile.version}", "--build-arg", "BUILDPACK_ARCH=${derived.architecture}",
-  "--build-context", "bundle=${runtime.bundle}", "--build-context", "buildpacks=${runtime.repo}/buildpacks/paketo",
+  "--build-context", "bundle=${runtime.bundle}", "--build-context", "buildpacks=${runtime.project}/.build/buildpacks",
   ".",
 ]
 

@@ -44,6 +44,8 @@ func newRootCmd() *cobra.Command {
 		newMaterialsCmd(),    // materials
 		newPipelineCmd(),     // pipeline
 		newBuildpackCmd(),    // buildpacks
+		newProjectCmd(),      // project layout
+		newConfigCmd(),       // build variable registry
 		newLifecycleCmd(),    // CNB runner
 		newImageCmd(),        // image format conversion
 		newPipelineLintCmd(), // pipeline lint

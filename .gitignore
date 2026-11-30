@@ -48,3 +48,6 @@ __pycache__/
 /script/tools/bksmartpacker_v3/*.log
 /.cache/
 project/*/dist/
+
+# 构建期生成的 buildpacks 布局
+project/*/.build/

@@ -11,6 +11,7 @@ func newMaterialsCmd() *cobra.Command {
 	cmd.AddCommand(
 		newListCmd(), newValidateCmd(), newPlatformsCmd(),
 		newVerifyCmd(), newPinCmd(), newUpdateCmd(), newPublishCmd(), newLockCmd(), newSyncCmd(),
+		newMaterialsVersionCmd(), newMaterialsPathCmd(),
 	)
 	return cmd
 }
@@ -33,6 +34,6 @@ func newBuildpackCmd() *cobra.Command {
 		Use:   "buildpack",
 		Short: "buildpack tooling (lint, metadata)",
 	}
-	cmd.AddCommand(newLintCmd())
+	cmd.AddCommand(newLintCmd(), newBuildpackLayoutCmd(), newBuildpackArgsCmd(), newBuildpackCheckCmd(), newBuildpackOrderCmd())
 	return cmd
 }

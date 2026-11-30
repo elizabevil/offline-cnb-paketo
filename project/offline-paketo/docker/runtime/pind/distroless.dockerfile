@@ -1,16 +1,18 @@
 # syntax=docker/dockerfile:1
 # runtime-pind：distroless/static（无 glibc）+ busybox + podman-static（静态二进制）
-ARG BASE_IMAGE_TAG=gcr.io/distroless/static-debian13
+ARG BASE_IMAGE_TAG
 ARG BUNDLE_ARCH=linux-amd64
-ARG PODMAN_STATIC_VERSION=6.2.1
+ARG PODMAN_STATIC_VERSION
 ARG PODMAN_STATIC_ARCH=amd64
+ARG BUSYBOX_VERSION
 
 FROM scratch AS prep
 ARG BUNDLE_ARCH
+ARG BUSYBOX_VERSION
 ARG PODMAN_STATIC_VERSION
 ARG PODMAN_STATIC_ARCH
 
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/busybox-static/1.37.0/busybox /bin/busybox
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/busybox-static/${BUSYBOX_VERSION}/busybox /bin/busybox
 # OCI 格式会忽略 SHELL，先建立 /bin/sh 供构建期 RUN 使用
 RUN ["/bin/busybox", "ln", "-sf", "/bin/busybox", "/bin/sh"]
 
