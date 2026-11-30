@@ -16,6 +16,9 @@ type Validation struct {
 	Max     *int     `toml:"max"`
 }
 
+// SchemaVersion 是 build-vars.toml 的当前格式版本。
+const SchemaVersion = 1
+
 // Var 是一个构建期环境变量定义。
 type Var struct {
 	Name           string     `toml:"name"`
@@ -50,7 +53,7 @@ func Read(path string) (*File, error) {
 	if err := toml.Unmarshal(data, &f); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	if f.SchemaVersion != 1 {
+	if f.SchemaVersion != SchemaVersion {
 		return nil, fmt.Errorf("%s: unsupported schema_version %d", path, f.SchemaVersion)
 	}
 	return &f, nil

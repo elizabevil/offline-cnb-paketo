@@ -2,6 +2,9 @@ package cli
 
 // failExecution wraps an error as an execution failure.
 func failExecution(err error) error {
+	if err == nil {
+		return nil
+	}
 	return &exitError{code: ExitFailure, msg: err.Error()}
 }
 

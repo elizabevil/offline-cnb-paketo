@@ -2,6 +2,7 @@
 package buildpack
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -28,7 +29,7 @@ func Scan(dir string) ([]Meta, error) {
 		if !e.IsDir() {
 			continue
 		}
-		path := filepath.Join(dir, e.Name(), "buildpack.toml")
+		path := filepath.Join(dir, e.Name(), buildpackFile)
 		m, err := specbuildpack.Read(path)
 		if err != nil {
 			if os.IsNotExist(err) {
@@ -44,6 +45,9 @@ func Scan(dir string) ([]Meta, error) {
 
 // Layout 生成 CNB 所需的 <id>/<version>/ 目录。
 func Layout(src, dst string) error {
+	if dst == "" || dst == string(filepath.Separator) {
+		return fmt.Errorf("refusing to clean output directory %q", dst)
+	}
 	metas, err := Scan(src)
 	if err != nil {
 		return err
@@ -53,7 +57,7 @@ func Layout(src, dst string) error {
 	}
 	for _, m := range metas {
 		target := filepath.Join(dst, strings.ReplaceAll(m.ID, "/", "_"), m.Version)
-		if err := os.MkdirAll(target, 0o755); err != nil {
+		if err := os.MkdirAll(target, dirMode); err != nil {
 			return err
 		}
 		if err := copyDir(filepath.Join(src, m.Dir), target); err != nil {
@@ -92,17 +96,17 @@ func copyDir(src, dst string) error {
 			return err
 		}
 		if d.IsDir() {
-			return os.MkdirAll(target, 0o755)
+			return os.MkdirAll(target, dirMode)
 		}
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
-		mode := os.FileMode(0o644)
-		if info.Mode()&0o111 != 0 {
-			mode = 0o755
+		mode := os.FileMode(fileMode)
+		if info.Mode()&execMask != 0 {
+			mode = execMode
 		}
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(target), dirMode); err != nil {
 			return err
 		}
 		return os.WriteFile(target, data, mode)

@@ -13,7 +13,7 @@ func newBuildpackLayoutCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "layout",
 		Short: "generate /cnb/buildpacks layout from buildpack.toml",
-		RunE: func(cmd *cobra.Command, _ []string) error {
+		RunE: func(_ *cobra.Command, _ []string) error {
 			if dir == "" || out == "" {
 				return failExecution(fmt.Errorf("--dir and --out are required"))
 			}

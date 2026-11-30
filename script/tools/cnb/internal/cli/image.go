@@ -39,5 +39,10 @@ func newImageCmd() *cobra.Command {
 	}
 	convert.Flags().StringVar(&to, "to", imagefmt.FormatOCILayout, "target format: oci-layout | docker-archive")
 	parent.AddCommand(convert)
+	parent.AddCommand(
+		newImageBuildCmd(), newImageLoadCmd(), newImageSaveCmd(), newImageExistsCmd(),
+		newImageRunCmd(), newImageRmCmd(), newImageLogsCmd(),
+		newImagePushCmd(), newImageManifestCmd(),
+	)
 	return parent
 }

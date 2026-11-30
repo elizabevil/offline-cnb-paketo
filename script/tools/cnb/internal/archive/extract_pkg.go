@@ -24,7 +24,8 @@ func ExtractPackageFile(pkg, dest, basename, format string) error {
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(tmp)
+	// 临时目录仅用于解包，删除失败不影响结果。
+	defer func() { _ = os.RemoveAll(tmp) }()
 
 	switch format {
 	case FormatDeb:

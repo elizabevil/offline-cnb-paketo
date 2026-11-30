@@ -67,6 +67,10 @@ version = "0.40.11"
 [spec.assets.cnb]
 version = "3.0.0"
 
+[spec.assets.docker]
+
+[spec.assets.podman-static]
+
 [spec.assets.procfile]
 version = "5.15.9"
 
@@ -75,9 +79,9 @@ name        = "base"
 description = "构建 base 镜像（证书、locale、工作目录）"
 workdir     = "."
 run = [
-  "podman", "build", "-f", "docker/variants/debian/base.dockerfile",
-  "-t", "${spec.project.registry}/offline-paketo-bk/base:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
-  "--build-arg", "BASE_IMAGE=${spec.project.base}", ".",
+  "${runtime.repo}/script/bin/cnb-linux-amd64", "image", "build", "--cli", "auto", "--file", "docker/variants/debian/base.dockerfile",
+  "--tag", "${spec.project.registry}/offline-paketo-bk/base:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
+  "--build-arg", "BASE_IMAGE=${spec.project.base}", "--context", ".",
 ]
 
 [[spec.stages]]
@@ -85,8 +89,8 @@ name        = "base-distroless"
 description = "构建定制 distroless base（busybox + 用户管理）"
 workdir     = "."
 run = [
-  "podman", "build", "-f", "docker/variants/distroless/base.dockerfile",
-  "-t", "${spec.project.registry}/offline-paketo-bk/base:${derived.architecture}-distroless", "--platform", "${derived.container_platform}",
+  "${runtime.repo}/script/bin/cnb-linux-amd64", "image", "build", "--cli", "auto", "--file", "docker/variants/distroless/base.dockerfile",
+  "--tag", "${spec.project.registry}/offline-paketo-bk/base:${derived.architecture}-distroless", "--platform", "${derived.container_platform}",
   "--build-arg", "PREP_IMAGE=${spec.project.prep}",
   "--build-arg", "BASE_IMAGE=${spec.project.base_distroless}",
   ".",
@@ -97,8 +101,8 @@ name        = "builder"
 description = "构建 builder 镜像（lifecycle + buildpacks）"
 workdir     = "."
 run = [
-  "podman", "build", "-f", "docker/variants/debian/builder.dockerfile",
-  "-t", "${spec.project.registry}/offline-paketo-bk/builder:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
+  "${runtime.repo}/script/bin/cnb-linux-amd64", "image", "build", "--cli", "auto", "--file", "docker/variants/debian/builder.dockerfile",
+  "--tag", "${spec.project.registry}/offline-paketo-bk/builder:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
   "--build-arg", "BASE_IMAGE_TAG=${spec.project.registry}/offline-paketo-bk/base:${derived.architecture}-debian", "--build-arg", "BP_GO_MIRROR=https://mirrors.aliyun.com/golang/",
   "--build-arg", "BP_GO_VERSION=1.27.4", "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
   "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}", "--build-arg", "FNM_VERSION=${spec.assets.fnm.version}",
@@ -106,7 +110,7 @@ run = [
   "--build-arg", "YQ_VERSION=${spec.assets.yq.version}", "--build-arg", "PACK_VERSION=${spec.assets.pack.version}",
   "--build-arg", "CNB_VERSION=${spec.assets.cnb.version}", "--build-arg", "PROCFILE_VERSION=${spec.assets.procfile.version}",
   "--build-arg", "BUILDPACK_ARCH=${derived.architecture}", "--build-context", "bundle=${runtime.bundle}",
-  "--build-context", "buildpacks=${runtime.project}/.build/buildpacks", ".",
+  "--build-context", "buildpacks=${runtime.project}/.build/buildpacks", "--context", ".",
 ]
 
 [[spec.stages]]
@@ -114,8 +118,8 @@ name        = "builder-distroless"
 description = "构建 builder 镜像（lifecycle + buildpacks）"
 workdir     = "."
 run = [
-  "podman", "build", "-f", "docker/variants/distroless/builder.dockerfile",
-  "-t", "${spec.project.registry}/offline-paketo-bk/builder:${derived.architecture}-distroless", "--platform", "${derived.container_platform}",
+  "${runtime.repo}/script/bin/cnb-linux-amd64", "image", "build", "--cli", "auto", "--file", "docker/variants/distroless/builder.dockerfile",
+  "--tag", "${spec.project.registry}/offline-paketo-bk/builder:${derived.architecture}-distroless", "--platform", "${derived.container_platform}",
   "--build-arg", "BASE_IMAGE_TAG=${spec.project.registry}/offline-paketo-bk/base:${derived.architecture}-distroless", "--build-arg", "BP_GO_MIRROR=https://mirrors.aliyun.com/golang/",
   "--build-arg", "BP_GO_VERSION=1.27.4", "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
   "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}", "--build-arg", "FNM_VERSION=${spec.assets.fnm.version}",
@@ -123,7 +127,7 @@ run = [
   "--build-arg", "YQ_VERSION=${spec.assets.yq.version}", "--build-arg", "PACK_VERSION=${spec.assets.pack.version}",
   "--build-arg", "CNB_VERSION=${spec.assets.cnb.version}", "--build-arg", "PROCFILE_VERSION=${spec.assets.procfile.version}",
   "--build-arg", "BUILDPACK_ARCH=${derived.architecture}", "--build-context", "bundle=${runtime.bundle}",
-  "--build-context", "buildpacks=${runtime.project}/.build/buildpacks", ".",
+  "--build-context", "buildpacks=${runtime.project}/.build/buildpacks", "--context", ".",
 ]
 
 [[spec.stages]]
@@ -150,12 +154,12 @@ path = "docker/variants/debian/base.dockerfile"
 
 [[spec.checks.dockerfiles]]
 path = "../offline-paketo/docker/variants/debian/runtime-dind.dockerfile"
-args = { BASE_IMAGE_TAG = "${spec.project.base}", BUNDLE_ARCH = "${spec.project.platform}", DOCKER_VERSION = "27.0.3" }
+args = { BASE_IMAGE_TAG = "${spec.project.base}", BUNDLE_ARCH = "${spec.project.platform}", DOCKER_VERSION = "${spec.assets.docker.version}" }
 contexts = { bundle = "${runtime.bundle}", runtime = "${runtime.repo}/project/offline-paketo/docker/runtime" }
 
 [[spec.checks.dockerfiles]]
 path = "../offline-paketo/docker/variants/debian/runtime-pind.dockerfile"
-args = { BASE_IMAGE_TAG = "${spec.project.registry}/offline-paketo-bk/base:${derived.architecture}-debian", BUNDLE_ARCH = "${spec.project.platform}", PODMAN_STATIC_VERSION = "6.2.1", PODMAN_STATIC_ARCH = "${derived.architecture}" }
+args = { BASE_IMAGE_TAG = "${spec.project.registry}/offline-paketo-bk/base:${derived.architecture}-debian", BUNDLE_ARCH = "${spec.project.platform}", PODMAN_STATIC_VERSION = "${spec.assets.podman-static.version}", PODMAN_STATIC_ARCH = "${derived.architecture}" }
 contexts = { bundle = "${runtime.bundle}", runtime = "${runtime.repo}/project/offline-paketo/docker/runtime" }
 
 [[spec.checks.dockerfiles]]

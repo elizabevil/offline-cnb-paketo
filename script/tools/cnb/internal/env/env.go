@@ -44,6 +44,8 @@ const (
 
 	// OCITool 指定拉取 OCI 镜像的外部工具。
 	OCITool = "CNB_OCI_TOOL"
+	// ContainerCLI 指定容器运行时 CLI（podman/docker）。
+	ContainerCLI = "CNB_CONTAINER_CLI"
 	// MaterialsMirror 是物料下载镜像前缀。
 	MaterialsMirror = "MATERIALS_MIRROR"
 )

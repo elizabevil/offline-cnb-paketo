@@ -22,4 +22,5 @@ if [ -f "$img.sha256" ]; then
   (cd "$(dirname "$img")" && sha256sum -c "$(basename "$img").sha256")
 fi
 
-podman load -i "$img"
+cnb="${CNB_BIN:-$root/script/bin/cnb-linux-amd64}"
+exec "$cnb" image load --cli "${CONTAINER_CLI:-auto}" --archive "$img"

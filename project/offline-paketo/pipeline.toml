@@ -66,9 +66,9 @@ name        = "base"
 description = "构建 base 镜像（证书、locale、工作目录）"
 workdir     = "."
 run = [
-  "podman", "build", "-f", "docker/variants/debian/base.dockerfile",
-  "-t", "${spec.project.registry}/offline-paketo/base:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
-  "--build-arg", "BASE_IMAGE=${spec.project.base}", ".",
+  "${runtime.repo}/script/bin/cnb-linux-amd64", "image", "build", "--cli", "auto", "--file", "docker/variants/debian/base.dockerfile",
+  "--tag", "${spec.project.registry}/offline-paketo/base:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
+  "--build-arg", "BASE_IMAGE=${spec.project.base}", "--context", ".",
 ]
 
 [[spec.stages]]
@@ -76,8 +76,8 @@ name        = "base-distroless"
 description = "构建定制 distroless base（busybox + 用户管理）"
 workdir     = "."
 run = [
-  "podman", "build", "-f", "docker/variants/distroless/base.dockerfile",
-  "-t", "${spec.project.registry}/offline-paketo/base:${derived.architecture}-distroless", "--platform", "${derived.container_platform}",
+  "${runtime.repo}/script/bin/cnb-linux-amd64", "image", "build", "--cli", "auto", "--file", "docker/variants/distroless/base.dockerfile",
+  "--tag", "${spec.project.registry}/offline-paketo/base:${derived.architecture}-distroless", "--platform", "${derived.container_platform}",
   "--build-arg", "PREP_IMAGE=${spec.project.prep}",
   "--build-arg", "BASE_IMAGE=${spec.project.base_distroless}",
   ".",
@@ -88,8 +88,8 @@ name        = "builder"
 description = "构建 builder 镜像（lifecycle + buildpacks）"
 workdir     = "."
 run = [
-  "podman", "build", "-f", "docker/variants/debian/builder.dockerfile",
-  "-t", "${spec.project.registry}/offline-paketo/builder:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
+  "${runtime.repo}/script/bin/cnb-linux-amd64", "image", "build", "--cli", "auto", "--file", "docker/variants/debian/builder.dockerfile",
+  "--tag", "${spec.project.registry}/offline-paketo/builder:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
   "--build-arg", "BASE_IMAGE_TAG=${spec.project.registry}/offline-paketo/base:${derived.architecture}-debian", "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
   "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}", "--build-arg", "FNM_VERSION=${spec.assets.fnm.version}",
   "--build-arg", "UV_VERSION=${spec.assets.uv.version}", "--build-arg", "CNB_VERSION=${spec.assets.cnb.version}",
@@ -113,8 +113,8 @@ name        = "builder-distroless"
 description = "构建 distroless builder 镜像"
 workdir     = "."
 run = [
-  "podman", "build", "-f", "docker/variants/distroless/builder.dockerfile",
-  "-t", "${spec.project.registry}/offline-paketo/builder:${derived.architecture}-distroless", "--platform", "${derived.container_platform}",
+  "${runtime.repo}/script/bin/cnb-linux-amd64", "image", "build", "--cli", "auto", "--file", "docker/variants/distroless/builder.dockerfile",
+  "--tag", "${spec.project.registry}/offline-paketo/builder:${derived.architecture}-distroless", "--platform", "${derived.container_platform}",
   "--build-arg", "BASE_IMAGE_TAG=${spec.project.registry}/offline-paketo/base:${derived.architecture}-distroless",
   "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
   "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}",
@@ -128,3 +128,26 @@ run = [
   ".",
 ]
 
+[[spec.stages]]
+name        = "runtime-pind-debian"
+description = "生产 runtime-pind debian 到 bundle"
+workdir     = "."
+run         = ["just", "--set", "_platform", "${spec.project.platform}", "runtime-pind-bundle"]
+
+[[spec.stages]]
+name        = "runtime-dind-debian"
+description = "生产 runtime-dind debian 到 bundle"
+workdir     = "."
+run         = ["just", "--set", "_platform", "${spec.project.platform}", "runtime-dind-bundle"]
+
+[[spec.stages]]
+name        = "runtime-pind-distroless"
+description = "生产 runtime-pind distroless 到 bundle"
+workdir     = "."
+run         = ["just", "--set", "_platform", "${spec.project.platform}", "runtime-pind-distroless-bundle"]
+
+[[spec.stages]]
+name        = "runtime-dind-distroless"
+description = "生产 runtime-dind distroless 到 bundle"
+workdir     = "."
+run         = ["just", "--set", "_platform", "${spec.project.platform}", "runtime-dind-distroless-bundle"]

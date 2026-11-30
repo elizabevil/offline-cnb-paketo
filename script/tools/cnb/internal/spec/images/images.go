@@ -21,6 +21,9 @@ type Entry struct {
 	Tests      []string `toml:"tests"`
 }
 
+// SchemaVersion 是当前 images.toml 格式版本。
+const SchemaVersion = 2
+
 // File 是 images.toml 的顶层结构。
 type File struct {
 	Schema int     `toml:"schema"`
@@ -37,7 +40,7 @@ func Read(path string) (*File, error) {
 	if err := toml.Unmarshal(data, &f); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	if f.Schema != 2 {
+	if f.Schema != SchemaVersion {
 		return nil, fmt.Errorf("%s: unsupported schema %d", path, f.Schema)
 	}
 	if len(f.Image) == 0 {

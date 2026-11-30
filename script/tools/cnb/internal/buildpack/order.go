@@ -46,5 +46,5 @@ func SyncOrder(path string, metas []Meta) (bool, error) {
 	if !changed {
 		return false, nil
 	}
-	return true, os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o644)
+	return true, os.WriteFile(path, []byte(strings.Join(lines, "\n")), fileMode)
 }

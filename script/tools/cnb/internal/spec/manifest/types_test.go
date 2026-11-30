@@ -3,6 +3,7 @@ package manifest
 import "testing"
 
 func TestNormalizeKind(t *testing.T) {
+	//nolint:gocritic // 测试大小写与空白归一化，键故意带空格。
 	cases := map[Kind]Kind{
 		"DEB":     KindDeb,
 		" Deb ":   KindDeb,

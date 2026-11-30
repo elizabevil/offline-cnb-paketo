@@ -10,7 +10,7 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/spec/images"
 )
 
-var requiredDirs = []string{"docker/common", "docker/variants", "tests/images"}
+var requiredDirs = []string{"docker/common", variantsDir, "tests/images"}
 
 // Result 是一个项目的检查结果。
 type Result struct {
@@ -21,16 +21,11 @@ type Result struct {
 // Check 校验单个项目。
 func Check(dir string) Result {
 	var r Result
-	for _, d := range requiredDirs {
-		if st, err := os.Stat(filepath.Join(dir, d)); err != nil || !st.IsDir() {
-			r.Errors = append(r.Errors, "missing directory: "+d)
-		}
-	}
-	// 新布局：docker/variants/<variant>/images.toml
-	manifests, _ := filepath.Glob(filepath.Join(dir, "docker", "variants", "*", "images.toml"))
+	checkDirs(&r, dir)
+	manifests, _ := filepath.Glob(filepath.Join(dir, variantsDir, "*", imagesFile))
 	sort.Strings(manifests)
 	if len(manifests) == 0 {
-		r.Errors = append(r.Errors, "missing docker/variants/*/images.toml")
+		r.Errors = append(r.Errors, "missing "+variantsDir+"/*/"+imagesFile)
 		return r
 	}
 	ids := map[string]bool{}
@@ -45,44 +40,68 @@ func Check(dir string) Result {
 		}
 		for _, e := range f.Image {
 			e.Variant = variant
-			if e.ID == "" || e.Component == "" {
-				r.Errors = append(r.Errors, variant+": entry missing id/component")
-				continue
-			}
-			if ids[e.ID] {
-				r.Errors = append(r.Errors, "duplicate id: "+e.ID)
-			}
-			ids[e.ID] = true
-			mode := e.Mode
-			if mode == "" {
-				mode = "produce"
-			}
-			if mode != "produce" && mode != "consume" {
-				r.Errors = append(r.Errors, e.ID+": invalid mode "+mode)
-			}
-			if e.Default {
-				defaults[e.Component] = append(defaults[e.Component], e.Variant)
-			}
-			if mode == "produce" {
-				if e.Dockerfile == "" {
-					r.Errors = append(r.Errors, e.ID+": missing dockerfile")
-				} else if st, err := os.Stat(filepath.Join(filepath.Dir(manifest), e.Dockerfile)); err != nil || st.IsDir() {
-					r.Errors = append(r.Errors, e.ID+": missing dockerfile")
-				}
-			} else {
-				if e.Dockerfile != "" {
-					r.Errors = append(r.Errors, e.ID+": consume must not set dockerfile")
-				}
-				if e.Artifact == "" {
-					r.Errors = append(r.Errors, e.ID+": consume requires artifact")
-				}
-			}
-			if e.Artifact != "" {
-				artifacts[e.Component] = append(artifacts[e.Component], e.Artifact)
-			}
-			r.Entries = append(r.Entries, e)
+			r.checkEntry(manifest, e, ids, defaults, artifacts)
 		}
 	}
+	r.checkAggregates(defaults, artifacts)
+	return r
+}
+
+func checkDirs(r *Result, dir string) {
+	for _, d := range requiredDirs {
+		if st, err := os.Stat(filepath.Join(dir, d)); err != nil || !st.IsDir() {
+			r.Errors = append(r.Errors, "missing directory: "+d)
+		}
+	}
+}
+
+func (r *Result) checkEntry(manifest string, e images.Entry, ids map[string]bool, defaults, artifacts map[string][]string) {
+	if e.ID == "" || e.Component == "" {
+		r.Errors = append(r.Errors, e.Variant+": entry missing id/component")
+		return
+	}
+	if ids[e.ID] {
+		r.Errors = append(r.Errors, "duplicate id: "+e.ID)
+	}
+	ids[e.ID] = true
+	mode := e.Mode
+	if mode == "" {
+		mode = modeProduce
+	}
+	if mode != modeProduce && mode != modeConsume {
+		r.Errors = append(r.Errors, e.ID+": invalid mode "+mode)
+	}
+	if e.Default {
+		defaults[e.Component] = append(defaults[e.Component], e.Variant)
+	}
+	if mode == modeProduce {
+		r.checkDockerfile(manifest, e)
+	} else {
+		if e.Dockerfile != "" {
+			r.Errors = append(r.Errors, e.ID+": consume must not set dockerfile")
+		}
+		if e.Artifact == "" {
+			r.Errors = append(r.Errors, e.ID+": consume requires artifact")
+		}
+	}
+	if e.Artifact != "" {
+		artifacts[e.Component] = append(artifacts[e.Component], e.Artifact)
+	}
+	r.Entries = append(r.Entries, e)
+}
+
+func (r *Result) checkDockerfile(manifest string, e images.Entry) {
+	if e.Dockerfile == "" {
+		r.Errors = append(r.Errors, e.ID+": missing dockerfile")
+		return
+	}
+	st, err := os.Stat(filepath.Join(filepath.Dir(manifest), e.Dockerfile))
+	if err != nil || st.IsDir() {
+		r.Errors = append(r.Errors, e.ID+": missing dockerfile")
+	}
+}
+
+func (r *Result) checkAggregates(defaults, artifacts map[string][]string) {
 	for comp, variants := range defaults {
 		if len(variants) != 1 {
 			r.Errors = append(r.Errors, fmt.Sprintf("%s: expected exactly one default, got %v", comp, variants))
@@ -97,7 +116,6 @@ func Check(dir string) Result {
 			seen[a] = true
 		}
 	}
-	return r
 }
 
 // Compare 校验两个项目的组件与变体一致。

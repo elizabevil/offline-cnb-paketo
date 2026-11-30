@@ -32,7 +32,7 @@ func Check(metas []Meta, order []specbuildpack.OrderEntry, dockerfile string) []
 	if err != nil {
 		return append(errs, err.Error())
 	}
-	if !strings.Contains(string(data), "COPY --from=buildpacks / /cnb/buildpacks/") {
+	if !strings.Contains(string(data), layoutCopy) {
 		errs = append(errs, "dockerfile must copy the generated buildpacks layout")
 	}
 	for i, line := range strings.Split(string(data), "\n") {

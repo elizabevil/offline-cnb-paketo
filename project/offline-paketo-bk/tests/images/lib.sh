@@ -8,6 +8,7 @@ registry="${REGISTRY:-localhost}"
 arch="${platform#linux-}"
 dir=$(cd "$(dirname "$0")" && pwd)
 project=$(cd "$dir/../.." && pwd)
+root=$(cd "$project/../.." && pwd)
 
 RUNTIME_VARIANT="$variant" sh "$project/docker/runtime/load.sh" "$component" "$platform"
 
@@ -16,21 +17,21 @@ case "$component" in
   dind) image="$registry/offline-paketo/runtime-dind:$arch-$variant" ;;
   *) echo "unknown component: $component" >&2; exit 2 ;;
 esac
-podman image exists "$image" || { echo "missing image: $image" >&2; exit 1; }
+"${CNB_BIN:-$root/script/bin/cnb-linux-amd64}" image exists --cli "${CONTAINER_CLI:-auto}" --image "$image" || { echo "missing image: $image" >&2; exit 1; }
 
 ws=$(mktemp -d)
 name="cnb-image-test-$component-$variant-$$"
-cleanup() { podman rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$ws"; }
+cleanup() { "${CNB_BIN:-$root/script/bin/cnb-linux-amd64}" image rm --cli "${CONTAINER_CLI:-auto}" --name "$name" >/dev/null 2>&1 || true; rm -rf "$ws"; }
 trap cleanup EXIT INT TERM
 
-podman run -d --name "$name" --privileged -v "$ws:/cnb/work" "$image" >/dev/null
+"${CNB_BIN:-$root/script/bin/cnb-linux-amd64}" image run --cli "${CONTAINER_CLI:-auto}" --detach --name "$name" --privileged --mount "$ws:/cnb/work" --image "$image" >/dev/null
 
 socket="$ws/run/podman.sock"
 [ "$component" = dind ] && socket="$ws/run/docker.sock"
 i=0
 while [ ! -S "$socket" ]; do
   i=$((i + 1))
-  [ "$i" -le 30 ] || { echo "socket timeout: $socket" >&2; podman logs "$name" >&2; exit 1; }
+  [ "$i" -le 30 ] || { echo "socket timeout: $socket" >&2; "${CNB_BIN:-$root/script/bin/cnb-linux-amd64}" image logs --cli "${CONTAINER_CLI:-auto}" --name "$name" >&2; exit 1; }
   sleep 1
 done
 

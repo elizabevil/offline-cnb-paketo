@@ -88,11 +88,11 @@ smart-builder *args: layout
     @{{_cnb}} pipeline run {{_profile}} --until builder {{_platform_flag}} {{args}}
 
 # 构建 builder，并从 bundle 加载 runtime-pind
-smart-runtime *args:
+smart-runtime *args: runtime-all
     @{{_cnb}} pipeline run {{_profile}} --until runtime-pind {{_platform_flag}} {{args}}
 
 # 构建 builder，并从 bundle 加载 runtime-pind + runtime-dind
-smart-runtime-dind *args:
+smart-runtime-dind *args: runtime-all
     @{{_cnb}} pipeline run {{_profile}} --until runtime-dind {{_platform_flag}} {{args}}
 
 # ── runtime 生产者委托 offline-paketo ─────────────────────────────────────
@@ -120,7 +120,7 @@ test-export-modes app="" platform="":
     @BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/export-modes.sh
 
 # runtime 组合矩阵入口
-test-runtime-matrix app="" platform="":
+test-runtime-matrix app="" platform="": runtime-all
     @BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/matrix.sh
 
 # 推荐：pind + non-root builder + layout
@@ -219,3 +219,7 @@ layout:
 # 构建定制 distroless base + builder 变体
 builder-distroless: layout
     @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until builder-distroless
+
+# 委托生产者生成全部 runtime
+runtime-all:
+    @PLATFORM={{_platform}} just --justfile {{_root}}/project/offline-paketo/justfile runtime-all

@@ -18,7 +18,7 @@ podman image exists "$registry/offline-paketo/runtime-$component:$arch-$variant"
 
 ws=$(mktemp -d)
 name="cnb-image-test-$component-$variant-$$"
-cleanup() { podman rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$ws"; }
+cleanup() { "${CNB_BIN:-$root/script/bin/cnb-linux-amd64}" image rm --cli "${CONTAINER_CLI:-auto}" --name "$name" >/dev/null 2>&1 || true; rm -rf "$ws"; }
 trap cleanup EXIT INT TERM
 
 podman run -d --name "$name" --privileged -v "$ws:/cnb/work" "$registry/offline-paketo/runtime-$component:$arch-$variant" >/dev/null
@@ -28,7 +28,7 @@ socket="$ws/run/podman.sock"
 i=0
 while [ ! -S "$socket" ]; do
   i=$((i + 1))
-  [ "$i" -le 30 ] || { echo "socket timeout: $socket" >&2; podman logs "$name" >&2; exit 1; }
+  [ "$i" -le 30 ] || { echo "socket timeout: $socket" >&2; "${CNB_BIN:-$root/script/bin/cnb-linux-amd64}" image logs --cli "${CONTAINER_CLI:-auto}" --name "$name" >&2; exit 1; }
   sleep 1
 done
 

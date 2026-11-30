@@ -19,6 +19,9 @@ func archivesDir(bundleDir string, platform lock.Platform) string {
 	return filepath.Join(bundleDir, string(platform), DirArchives)
 }
 
+// BinariesDir 是 bundle 下的二进制物料目录名。
+const BinariesDir = "binaries"
+
 func binariesDir(bundleDir string, platform lock.Platform) string {
 	return filepath.Join(bundleDir, string(platform), DirBinaries)
 }

@@ -14,10 +14,10 @@ import (
 
 var (
 	nameRe   = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
-	kinds    = map[string]bool{"contract": true, "runtime-version": true, "infra": true, "tool": true}
-	types    = map[string]bool{"string": true, "url": true, "int": true, "bool": true, "duration": true, "enum": true}
-	phases   = map[string]bool{"host": true, "build": true}
-	policies = map[string]bool{"none": true, "buildpack": true, "tool": true}
+	kinds    = map[string]bool{kindContract: true, kindRuntimeVersion: true, kindInfra: true, kindTool: true}
+	types    = map[string]bool{typeString: true, typeURL: true, typeInt: true, typeBool: true, typeDuration: true, typeEnum: true}
+	phases   = map[string]bool{phaseHost: true, phaseBuild: true}
+	policies = map[string]bool{policyNone: true, policyBuildpack: true, policyTool: true}
 )
 
 // Check 校验注册表。
@@ -50,7 +50,7 @@ func Check(f *buildconfig.File) []string {
 		if len(v.Readers) == 0 {
 			errs = append(errs, v.Name+": readers required")
 		}
-		if v.Kind == "contract" && (len(v.AllowedSources) != 1 || v.AllowedSources[0] != "lifecycle") {
+		if v.Kind == kindContract && (len(v.AllowedSources) != 1 || v.AllowedSources[0] != sourceLifecycle) {
 			errs = append(errs, v.Name+": contract must only allow lifecycle")
 		}
 	}
@@ -114,19 +114,19 @@ func CheckValues(f *buildconfig.File, env map[string]string, strict bool) []stri
 func validateValue(v buildconfig.Var, val string) []string {
 	var errs []string
 	switch v.Type {
-	case "url":
+	case typeURL:
 		if !strings.HasPrefix(val, "http://") && !strings.HasPrefix(val, "https://") && !strings.HasPrefix(val, "file://") {
 			errs = append(errs, v.Name+": invalid url")
 		}
-	case "int":
+	case typeInt:
 		if _, err := strconv.Atoi(val); err != nil {
 			errs = append(errs, v.Name+": invalid int")
 		}
-	case "bool":
+	case typeBool:
 		if _, err := strconv.ParseBool(val); err != nil {
 			errs = append(errs, v.Name+": invalid bool")
 		}
-	case "enum":
+	case typeEnum:
 		ok := false
 		for _, e := range v.Validation.Enum {
 			if e == val {

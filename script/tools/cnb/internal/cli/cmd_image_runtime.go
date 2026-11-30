@@ -1,0 +1,231 @@
+package cli
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/spf13/cobra"
+
+	"learn-cnb-paketo/tools/cnb/internal/container"
+	"learn-cnb-paketo/tools/cnb/internal/plan"
+)
+
+func imageRuntime(cli string, timeout time.Duration) (*container.Client, error) {
+	return container.New(cli, timeout)
+}
+
+func newImageLoadCmd() *cobra.Command {
+	var cli, archive string
+	var timeout time.Duration
+	cmd := &cobra.Command{
+		Use:   "load",
+		Short: "load an image archive",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			r, err := imageRuntime(cli, timeout)
+			if err != nil {
+				return failExecution(err)
+			}
+			if err := r.Load(cmd.Context(), archive); err != nil {
+				return failExecution(err)
+			}
+			fmt.Fprintf(cmd.OutOrStdout(), "loaded %s via %s\n", archive, r.Name())
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&cli, "cli", container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringVar(&archive, "archive", "", "image archive path")
+	cmd.Flags().DurationVar(&timeout, "timeout", plan.DefaultTimeout, "command timeout")
+	return cmd
+}
+
+func newImageSaveCmd() *cobra.Command {
+	var cli, image, archive string
+	var timeout time.Duration
+	cmd := &cobra.Command{
+		Use:   "save",
+		Short: "save an image to an archive",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			r, err := imageRuntime(cli, timeout)
+			if err != nil {
+				return failExecution(err)
+			}
+			if err := r.Save(cmd.Context(), image, archive); err != nil {
+				return failExecution(err)
+			}
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&cli, "cli", container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringVar(&image, "image", "", "image reference")
+	cmd.Flags().StringVar(&archive, "archive", "", "output archive")
+	cmd.Flags().DurationVar(&timeout, "timeout", plan.DefaultTimeout, "command timeout")
+	return cmd
+}
+
+func newImageExistsCmd() *cobra.Command {
+	var cli, image string
+	var timeout time.Duration
+	cmd := &cobra.Command{
+		Use:   "exists",
+		Short: "check whether an image exists",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			r, err := imageRuntime(cli, timeout)
+			if err != nil {
+				return failExecution(err)
+			}
+			ok, err := r.Exists(cmd.Context(), image)
+			if err != nil {
+				return failExecution(err)
+			}
+			if !ok {
+				return &exitError{code: 1}
+			}
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&cli, "cli", container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringVar(&image, "image", "", "image reference")
+	cmd.Flags().DurationVar(&timeout, "timeout", container.ShortTimeout, "command timeout")
+	return cmd
+}
+
+func newImageRunCmd() *cobra.Command {
+	var cli, image, name, platform, userns string
+	var privileged, detach bool
+	var mounts, envs, args []string
+	var timeout time.Duration
+	cmd := &cobra.Command{
+		Use:   "run",
+		Short: "run a container",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			r, err := imageRuntime(cli, timeout)
+			if err != nil {
+				return failExecution(err)
+			}
+			var ms []container.Mount
+			for _, raw := range mounts {
+				parts := strings.Split(raw, ":")
+				if len(parts) < 2 {
+					return failExecution(fmt.Errorf("invalid mount %q", raw))
+				}
+				m := container.Mount{Source: parts[0], Target: parts[1]}
+				if len(parts) > 2 && parts[2] == "ro" {
+					m.ReadOnly = true
+				}
+				ms = append(ms, m)
+			}
+			err = r.Run(cmd.Context(), container.RunOptions{
+				Image: image, Name: name, Platform: platform, Privileged: privileged,
+				Detach: detach, Userns: userns, Mounts: ms, Env: envs, Command: args,
+			})
+			if err != nil {
+				return failExecution(err)
+			}
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&cli, "cli", container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringVar(&image, "image", "", "image reference")
+	cmd.Flags().StringVar(&name, "name", "", "container name")
+	cmd.Flags().StringVar(&platform, "platform", "", "linux/amd64 | linux/arm64")
+	cmd.Flags().StringVar(&userns, "userns", "", "podman userns mode")
+	cmd.Flags().BoolVar(&privileged, "privileged", false, "privileged container")
+	cmd.Flags().BoolVarP(&detach, "detach", "d", false, "detached")
+	cmd.Flags().StringArrayVar(&mounts, "mount", nil, "source:target[:ro]")
+	cmd.Flags().StringArrayVar(&envs, "env", nil, "KEY=VALUE")
+	cmd.Flags().StringArrayVar(&args, "arg", nil, "container command argument")
+	cmd.Flags().DurationVar(&timeout, "timeout", plan.DefaultTimeout, "command timeout")
+	return cmd
+}
+
+func newImageRmCmd() *cobra.Command {
+	var cli, name string
+	var timeout time.Duration
+	cmd := &cobra.Command{
+		Use:   "rm",
+		Short: "remove a container",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			r, err := imageRuntime(cli, timeout)
+			if err != nil {
+				return failExecution(err)
+			}
+			return failExecution(r.Remove(cmd.Context(), name))
+		},
+	}
+	cmd.Flags().StringVar(&cli, "cli", container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringVar(&name, "name", "", "container name")
+	cmd.Flags().DurationVar(&timeout, "timeout", container.ShortTimeout, "command timeout")
+	return cmd
+}
+
+func newImageLogsCmd() *cobra.Command {
+	var cli, name string
+	var timeout time.Duration
+	cmd := &cobra.Command{
+		Use:   "logs",
+		Short: "print container logs",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			r, err := imageRuntime(cli, timeout)
+			if err != nil {
+				return failExecution(err)
+			}
+			out, err := r.Logs(cmd.Context(), name)
+			if len(out) > 0 {
+				fmt.Fprint(cmd.OutOrStdout(), string(out))
+			}
+			return failExecution(err)
+		},
+	}
+	cmd.Flags().StringVar(&cli, "cli", container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringVar(&name, "name", "", "container name")
+	cmd.Flags().DurationVar(&timeout, "timeout", container.ShortTimeout, "command timeout")
+	return cmd
+}
+
+func newImagePushCmd() *cobra.Command {
+	var cli, image string
+	var timeout time.Duration
+	cmd := &cobra.Command{
+		Use:   "push",
+		Short: "push an image",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			r, err := imageRuntime(cli, timeout)
+			if err != nil {
+				return failExecution(err)
+			}
+			return failExecution(r.Push(cmd.Context(), image))
+		},
+	}
+	cmd.Flags().StringVar(&cli, "cli", container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringVar(&image, "image", "", "image reference")
+	cmd.Flags().DurationVar(&timeout, "timeout", container.PushTimeout, "command timeout")
+	return cmd
+}
+
+func newImageManifestCmd() *cobra.Command {
+	var cli, name string
+	var images, platforms []string
+	var push bool
+	var timeout time.Duration
+	cmd := &cobra.Command{
+		Use:   "manifest",
+		Short: "create a multi-arch manifest",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			r, err := imageRuntime(cli, timeout)
+			if err != nil {
+				return failExecution(err)
+			}
+			return failExecution(r.Manifest(cmd.Context(), container.ManifestOptions{
+				Name: name, Images: images, Platforms: platforms, Push: push,
+			}))
+		},
+	}
+	cmd.Flags().StringVar(&cli, "cli", container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringVar(&name, "name", "", "manifest name")
+	cmd.Flags().StringArrayVar(&images, "image", nil, "image reference")
+	cmd.Flags().StringArrayVar(&platforms, "platform", nil, "linux/amd64 | linux/arm64")
+	cmd.Flags().BoolVar(&push, "push", false, "push after create")
+	cmd.Flags().DurationVar(&timeout, "timeout", container.PushTimeout, "command timeout")
+	return cmd
+}

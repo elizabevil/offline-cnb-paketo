@@ -1,6 +1,6 @@
 # Go 开发规范
 
-> 版本：v1.2
+> 版本：v1.3
 > 适用 Go 版本：1.27.x
 > 适用范围：团队所有 Go 项目
 > 强制工具：gofmt、go vet、golangci-lint
@@ -467,3 +467,59 @@ go test ./...    # 单测
 4. 新增配置项是"策略"还是"逻辑"？
 5. 重复的基础能力是否已在 `fsutil` 等公共包？
 6. 命令/参数变更是否同步了文档？
+
+## 八、提交与变更边界
+
+### 8.1 Refactor 必须按功能拆分
+
+评审、review、重构产生的改动，禁止压成一个提交。
+
+一个提交只覆盖一个功能域：
+
+```text
+refactor(container): ...
+refactor(buildpack): ...
+refactor(project): ...
+refactor(config): ...
+refactor(materials): ...
+fix(lint): ...
+```
+
+规则：
+
+- 不把“容器接口调整 + buildpack 常量 + config schema”混在一个提交
+- 公共常量的去重跟随其所属功能域提交
+- 跨功能域共享的调整单独提交
+- 纯格式化、lint 修复单独提交
+- 目的是出现脏态时能按功能回滚或 cherry-pick，降低合并冲突
+
+### 8.2 常量去重
+
+新增常量前先检查已有定义。
+
+优先复用：
+
+- `internal/fsutil`：文件/目录权限
+- `internal/env`：环境变量名
+- `internal/plan`：通用超时
+- `internal/materials`：bundle 目录名
+
+禁止：
+
+```go
+const dirMode = 0o755
+const fileMode = 0o644
+const execMode = 0o755
+```
+
+而应：
+
+```go
+const (
+    dirMode  = fsutil.DirMode
+    fileMode = fsutil.FileMode
+    execMode = fsutil.ExecMode
+)
+```
+
+同一个语义的常量只允许一个来源。

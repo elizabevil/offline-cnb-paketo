@@ -28,6 +28,7 @@
 | [design/README.md](design/README.md) | **design 目录索引与职责划分** |
 | [runtime-concepts.md](design/runtime/concepts.md) | **运行时单一入口：概念、角色、拓扑、导出模式、singleton** |
 | [rootless-runtime-recommendation.md](design/runtime/rootless-recommendation.md) | **非 root 方案选择与命令** |
+| [container-runtime.md](design/base/container-runtime.md) | **cnb 容器运行时抽象：podman/docker、多架构、无 SDK** |
 | [architecture.md](design/base/architecture.md) | **当前架构与两条案例流程**（含 mermaid 图） |
 | [constraints.md](design/base/constraints.md) | 基座约定：路径、平台命名、信任边界 |
 | [pipeline.md](design/base/pipeline.md) | 一条流水线的完整链路（配置 → 计划 → 执行） |
