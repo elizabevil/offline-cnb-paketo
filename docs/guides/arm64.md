@@ -1,17 +1,6 @@
 # arm64 验证指南
 
-## 一、架构边界
-
-| 组件 | 是否区分架构 | 说明 |
-|---|---|---|
-| `bundle/linux-amd64/`、`bundle/linux-arm64/` | 是 | 二进制物料按平台分目录，由 `materials fetch --platform` 落盘 |
-| `buildpacks/paketo/` | **否** | 全部是 `/bin/sh` 脚本，无 ELF，架构中立 |
-| `project/*/docker/*.dockerfile` | 否 | 通过 `BUNDLE_ARCH` 引用平台目录，镜像本身按宿主架构构建 |
-| `script/bin/cnb-<os>-<arch>` | 是 | `just tools` 按宿主自动选择，可用 `TARGET=` 覆盖 |
-
-结论：只需要准备 `bundle/linux-arm64`，buildpack 目录无需拆分。
-
-## 二、前置：固定 arm64 物料哈希
+## 一、前置：固定 arm64 物料哈希
 
 arm64 条目的 `sha256` 已回填。若新增物料尚无哈希，在 arm64 机器上执行：
 
@@ -80,10 +69,4 @@ podman run --rm --platform linux/arm64 debian:trixie-slim uname -m   # aarch64
 
 注意：bksmartpacker 启动 builder 时目前没有 `--platform` 透传，qemu 场景需要额外参数支持。
 
-## 七、当前状态
-
-| 项 | 状态 |
-|---|---|
-| arm64 物料 sha256 | ✅ 已固定（`materials verify --platform linux-arm64` 通过） |
-| `bundle/linux-arm64` | ✅ 已同步（`just fetch` 按平台落盘） |
-| bksmartpacker 的 `--platform` | ❌ 未支持，仅影响 qemu 交叉构建 |
+平台命名与架构边界见 [`docs/design/base/constraints.md`](../design/base/constraints.md)。
