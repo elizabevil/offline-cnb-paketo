@@ -60,7 +60,13 @@ func NewContainerExecutor(buildPlan plan.BuildPlan, runtimeCfg container.Config)
 
 // Execute 使用选中的容器运行时执行构建计划。
 func (e *ContainerExecutor) Execute(ctx context.Context) error {
-	return e.execute(ctx)
+	err := e.execute(ctx)
+	if err != nil {
+		log.Error("✗ failed")
+		return err
+	}
+	log.Info("✓ done")
+	return nil
 }
 
 func (e *ContainerExecutor) execute(ctx context.Context) error {
@@ -71,6 +77,7 @@ func (e *ContainerExecutor) execute(ctx context.Context) error {
 	e.workspace = workspace
 	defer func() { _ = workspace.Close() }()
 
+	log.Info("[1/6] runtime", "driver", e.runtime.Driver)
 	if err := e.ensureRuntime(ctx); err != nil {
 		return err
 	}
@@ -84,30 +91,43 @@ func (e *ContainerExecutor) execute(ctx context.Context) error {
 		cacheBefore := e.snapshotRuntimeCache()
 		defer e.reportRuntimeCache(cacheBefore)
 	}
+	log.Info("[2/6] run-image")
 	if err := e.prepareRunImage(ctx); err != nil {
 		return errors.Wrap(err, "failed to prepare run image")
 	}
 
 	if e.plan.PackagingVersion == plan.PackagingVersionV2 {
 		for _, group := range e.plan.Groups {
+			log.Info("[3/6] build", "module", group.ModuleName)
 			if err := e.buildGroup(ctx, group); err != nil {
 				return errors.Wrapf(err, "failed to build group<%s>", group.ModuleName)
 			}
+			log.Info("[4/6] export", "module", group.ModuleName)
 			if err := e.exportGroupImage(ctx, group); err != nil {
 				return errors.Wrapf(err, "failed to export image of group<%s>", group.ModuleName)
 			}
 		}
-		return e.buildSMartPackageV2(ctx)
+		log.Info("[5/6] package")
+		if err := e.buildSMartPackageV2(ctx); err != nil {
+			return err
+		}
+		return nil
 	}
 	for _, step := range e.plan.Steps {
+		log.Info("[3/6] build", "module", step.ModuleName)
 		if err := e.buildStep(ctx, step); err != nil {
 			return errors.Wrapf(err, "failed to build module<%s>", step.ModuleName)
 		}
+		log.Info("[4/6] export", "module", step.ModuleName)
 		if err := e.exportImageLayer(ctx, step); err != nil {
 			return errors.Wrapf(err, "failed to export image of module<%s>", step.ModuleName)
 		}
 	}
-	return e.buildSMartPackageV1(ctx)
+	log.Info("[5/6] package")
+	if err := e.buildSMartPackageV1(ctx); err != nil {
+		return err
+	}
+	return nil
 }
 
 func (e *ContainerExecutor) prepareFakeRunner(ctx context.Context) error {

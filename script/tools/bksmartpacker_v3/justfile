@@ -42,7 +42,7 @@ test:
 
 # 子工具级 e2e smoke：打包自带 fixture 并检查产物
 # 用法：just ... test-e2e <builder>
-test-e2e builder="":
+test-e2e builder="": build
     @set -eu; \
       builder="{{builder}}"; \
       if [ -z "$builder" ]; then builder="${BKS_TEST_BUILDER:-localhost/offline-paketo-bk/builder:amd64-debian}"; fi; \
