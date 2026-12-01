@@ -33,6 +33,30 @@ type ContainerExecutor struct {
 	workspace       *Workspace
 	sidecarName     string
 	sidecarStarted  bool
+	runner          commandRunner
+}
+
+// commandRunner 抽象容器命令执行，便于测试注入 fake。
+type commandRunner interface {
+	Run(ctx context.Context, binary string, args []string, stdin io.Reader, stdout, stderr io.Writer) error
+}
+
+type execRunner struct{}
+
+func (execRunner) Run(ctx context.Context, binary string, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
+	cmd := exec.CommandContext(ctx, binary, args...)
+	cmd.Stdin = stdin
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
+	return cmd.Run()
+}
+
+func (e *ContainerExecutor) runCommand(ctx context.Context, binary string, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
+	r := e.runner
+	if r == nil {
+		r = execRunner{}
+	}
+	return r.Run(ctx, binary, args, stdin, stdout, stderr)
 }
 
 // NewContainerExecutor 使用已解析的运行时配置创建执行器。
@@ -128,11 +152,7 @@ func (e *ContainerExecutor) prepareFakeRunner(ctx context.Context) error {
 	defer func() { _ = f.Close() }()
 
 	args := imageImportArgs(e.runtime.Outer, e.runtime.Platform, fakeRunnerImage(e.runtime.Platform))
-	cmd := exec.CommandContext(ctx, e.runtime.Outer.Binary, args...)
-	cmd.Stdin = f
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	return cmd.Run()
+	return e.runCommand(ctx, e.runtime.Outer.Binary, args, f, os.Stdout, os.Stderr)
 }
 
 type buildInput struct {
@@ -207,10 +227,7 @@ func (e *ContainerExecutor) runBuild(ctx context.Context, in buildInput) error {
 	args := e.buildArgs(in)
 	args = append(args, e.cnbBuilderImage)
 	log.Info("执行云原生构建", "args", args)
-	cmd := exec.CommandContext(ctx, e.runtime.Outer.Binary, args...)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	err = cmd.Run()
+	err = e.runCommand(ctx, e.runtime.Outer.Binary, args, nil, os.Stdout, os.Stderr)
 	if err != nil || ctx.Err() != nil {
 		e.removeContainer(in.RunName)
 	}
@@ -300,10 +317,7 @@ func buildContainerName(appCode, module string) string {
 func (e *ContainerExecutor) removeContainer(name string) {
 	ctx, cancel := context.WithTimeout(context.Background(), containerCleanupTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, e.runtime.Outer.Binary, "rm", "-f", name)
-	cmd.Stdout = io.Discard
-	cmd.Stderr = io.Discard
-	_ = cmd.Run()
+	_ = e.runCommand(ctx, e.runtime.Outer.Binary, []string{"rm", "-f", name}, nil, io.Discard, io.Discard)
 }
 
 func fileURL(pathname string) string {
@@ -410,10 +424,7 @@ func (e *ContainerExecutor) exportArchive(ctx context.Context, archiveName, imag
 	}
 	inner := newRuntimeCLI(e.runtime.Inner)
 	args := append(inner.connectionArgs(), imageSaveArgs(e.runtime.Inner, e.runtime.ExportMode, filepath.Join(e.workspace.OutDir(), archiveName), image)...)
-	cmd := exec.CommandContext(ctx, e.runtime.Inner.Binary, args...)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	return cmd.Run()
+	return e.runCommand(ctx, e.runtime.Inner.Binary, args, nil, os.Stdout, os.Stderr)
 }
 
 func (e *ContainerExecutor) exportImageLayer(ctx context.Context, step *plan.ModuleBuildStep) error {
@@ -543,10 +554,7 @@ func tarDir(src, dest string) error {
 func (e *ContainerExecutor) exportFakeRunnerArchive(ctx context.Context) error {
 	path := e.workspace.RunImagePath()
 	args := dockerArchiveSaveArgs(path, fakeRunnerImage(e.runtime.Platform))
-	cmd := exec.CommandContext(ctx, e.runtime.Outer.Binary, args...)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
+	if err := e.runCommand(ctx, e.runtime.Outer.Binary, args, nil, os.Stdout, os.Stderr); err != nil {
 		return err
 	}
 	e.runImageArchive = path

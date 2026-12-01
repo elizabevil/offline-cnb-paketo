@@ -2,6 +2,7 @@ package executors
 
 import (
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -180,5 +181,25 @@ func TestPlatformNormalization(t *testing.T) {
 	}
 	if osName, arch := splitPlatform("linux-arm64"); osName != "linux" || arch != "arm64" {
 		t.Fatalf("splitPlatform = %s/%s", osName, arch)
+	}
+}
+
+type fakeRunner struct {
+	calls [][]string
+}
+
+func (f *fakeRunner) Run(_ context.Context, binary string, args []string, _ io.Reader, _, _ io.Writer) error {
+	f.calls = append(f.calls, append([]string{binary}, args...))
+	return nil
+}
+
+func TestRunCommandUsesInjectedRunner(t *testing.T) {
+	f := &fakeRunner{}
+	e := &ContainerExecutor{runner: f}
+	if err := e.runCommand(context.Background(), "podman", []string{"ps"}, nil, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.calls) != 1 || f.calls[0][0] != "podman" || f.calls[0][1] != "ps" {
+		t.Fatalf("unexpected calls: %v", f.calls)
 	}
 }
