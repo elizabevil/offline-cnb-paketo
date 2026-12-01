@@ -3,7 +3,7 @@
 > 适用 **cnb v3.0.0**（go1.27.4）。版本见 `cnb version`；本文基于 git commit `41ad163`。
 
 > `cnb` 是仓库自研的基座工具：物料、pipeline、buildpack、check、image、lifecycle 的统一入口。
-> 设计见 [`docs/design/`](../design/README.md)，这里只讲命令。
+> 设计见 [`docs/design/`](../../design/README.md)，这里只讲命令。
 
 ## 全局选项
 
