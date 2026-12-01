@@ -119,14 +119,14 @@ name        = "base"
 description = "build the base image"
 workdir     = "."
 run = [
-  "podman", "build", "-f", "docker/base/debian.dockerfile",
+  "podman", "build", "-f", "docker/variants/debian/base.dockerfile",
   "-t", "demo-base:${derived.architecture}",
   "--build-arg", "BASE_IMAGE=${spec.project.base}",
   ".",
 ]
 
 [[spec.checks.dockerfiles]]
-path = "docker/base/debian.dockerfile"
+path = "docker/variants/debian/base.dockerfile"
 ```
 
 路径基准：

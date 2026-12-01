@@ -23,9 +23,10 @@
 
 | 文件 | paketo | paketo-bk |
 |---|---|---|
-| Dockerfile | `base.dockerfile` / `builder.dockerfile` | `docker/base/debian.dockerfile` / `docker/builder/debian.dockerfile` |
+| Dockerfile | `docker/variants/<variant>/base.dockerfile` / `builder.dockerfile` | 同左 |
+| images.toml | `docker/variants/<variant>/images.toml` | 同左 |
 
-> 保持两项目原文件名，不做重命名或软链；新增能力一律用新文件表达。
+> 两项目目录与变体结构保持一致，tag 前缀分别为 `offline-paketo` 与 `offline-paketo-bk`。
 
 ## 层包导出：默认走 layout
 

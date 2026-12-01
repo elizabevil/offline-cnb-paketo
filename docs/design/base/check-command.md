@@ -1,6 +1,6 @@
 # cnb check 命令方案
 
-> 状态：**待 review**。
+> 状态：**已实现**。
 > 目标：收敛所有静态校验入口，统一为 `cnb check`。
 
 ## 1. 背景
@@ -222,10 +222,11 @@ type ProjectReport struct {
 
 ```text
 cnb check
-cnb verify
-cnb sync
-cnb plan
+cnb generate
+cnb materials fetch
+cnb materials verify
 cnb image
+cnb pipeline
 ```
 
 ## 9. just 入口

@@ -3,12 +3,6 @@ name: ci
 on:
   push:
   pull_request:
-  workflow_dispatch:
-    inputs:
-      fetch:
-        description: "同时拉取物料（需要网络与制品源）"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -43,13 +37,8 @@ jobs:
           working-directory: script/tools/cnb
           args: --config ../.golangci.yml ./...
 
+      # GitHub 上不下载/校验物料（需要内网制品源与 bundle），只跑结构与 Go 校验。
       - name: 结构 + 配置 + Go 校验
         env:
           CNB_SKIP_LINT: "1"
         run: script/ci.sh
-
-      - name: 物料校验（需要网络）
-        if: inputs.fetch
-        env:
-          CNB_SKIP_LINT: "1"
-        run: script/ci.sh --fetch

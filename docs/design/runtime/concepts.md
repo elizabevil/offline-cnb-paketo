@@ -1,7 +1,7 @@
 # 运行时：概念、架构与选择
 
 > 本文是 runtime 的**单一入口**，覆盖概念、角色、拓扑、导出模式与踩坑。
-> 决策与命令见 [rootless-runtime-recommendation.md](rootless-recommendation.md)；
+> 决策与命令见 [rootless-recommendation.md](rootless-recommendation.md)；
 > 测试矩阵见 [runtime-tests/matrix.md](../../guides/runtime-tests/matrix.md)；
 > 整体分层见 [architecture.md](../base/architecture.md)，数据流归属见 [build-chain.md](../projects/offline-paketo-bk/build-chain.md)。
 
@@ -268,15 +268,15 @@ pind        + non-root builder
 dind        + non-root builder
 ```
 
-选型规则、命令与硬性前提见 [rootless-runtime-recommendation.md](rootless-recommendation.md)。
+选型规则、命令与硬性前提见 [rootless-recommendation.md](rootless-recommendation.md)。
 
 测试入口（默认非 root builder）：
 
 ```bash
 just test-quick
-just test-pind
-just test-dind
-just test-dind-daemon
+just test-runtime pind debian debian layout
+just test-runtime dind debian debian layout
+just test-runtime dind debian debian daemon
 ```
 
 ## 8. 缓存边界

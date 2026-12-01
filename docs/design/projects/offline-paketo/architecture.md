@@ -13,15 +13,17 @@
 
 ```
 project/offline-paketo/
-├── pipeline.toml               # 流水线：base / builder 两条 stage
-├── justfile                    # build / plan / fetch / verify / fixtures / test
+├── pipeline.toml               # 流水线：base / builder / runtime 系列 stage
+├── justfile                    # builder / runtime / fetch / verify / fixtures / test
 ├── docker/
-│   ├── base.dockerfile         # 系统依赖层
-│   ├── builder.dockerfile      # lifecycle + 自研 buildpack + fnm/uv
-│   ├── lifecycle-entrypoint.sh # 容器入口（四阶段串联，可选）
-│   ├── order.toml              # detect 顺序
-│   └── apt-sources/            # 国内 apt 源
-├── docs/
+│   ├── common/
+│   │   ├── order.toml          # detect 顺序
+│   │   └── lifecycle-entrypoint.sh
+│   ├── runtime/                # managed runtime 脚本
+│   └── variants/
+│       ├── debian/             # base/builder/runtime Dockerfile + apt-sources
+│       └── distroless/         # distroless 变体
+├── scripts/runtime-build.sh    # 生产单个 runtime sidecar
 └── fixtures/                   # 测试应用（源码在 fixtures-src/）
 ```
 
@@ -36,7 +38,7 @@ flowchart LR
     B --> C["pipeline.toml 的 builder stage"]
     C -->|"just builder（cnb pipeline run）"| D["base stage：podman build base.dockerfile"]
     D --> E["builder stage：podman build builder.dockerfile"]
-    E --> F["镜像 offline-builder:&lt;arch&gt;"]
+    E --> F["镜像 localhost/offline-paketo/builder:&lt;arch&gt;-&lt;variant&gt;"]
 ```
 
 常用命令：
@@ -53,8 +55,8 @@ just test          # 对 fixtures 跑四次 lifecycle 构建
 
 | stage | Dockerfile | 产物 tag | 内容 |
 |---|---|---|---|
-| base | `docker/base/debian.dockerfile` | `offline-builder-base:<arch>` | 系统包（证书、curl、unzip）与 apt 源替换 |
-| builder | `docker/builder/debian.dockerfile` | `offline-builder:<arch>` | lifecycle、cnb CLI、fnm/uv、10 个 buildpack |
+| base | `docker/variants/<variant>/base.dockerfile` | `localhost/offline-paketo/base:<arch>-<variant>` | 系统包与 apt 源替换 |
+| builder | `docker/variants/<variant>/builder.dockerfile` | `localhost/offline-paketo/builder:<arch>-<variant>` | lifecycle、cnb CLI、fnm/uv、自研 buildpack |
 
 builder 的关键约定：
 
@@ -91,7 +93,7 @@ builder 的关键约定：
 | `paketo-buildpacks/python` | cpython + pip-install |
 | `paketo-buildpacks/procfile` | 官方预编译（物料） |
 
-`docker/order.toml` 决定 detect 顺序：go → node → python → procfile。
+`docker/common/order.toml` 决定 detect 顺序：go → node → python → procfile。
 
 ## 七、已知限制
 

@@ -26,7 +26,7 @@ flowchart LR
 | pind | 宿主机 | sidecar Podman | 有 |
 | dind | 宿主机 | sidecar Dockerd | 有 |
 
-非 root 方案选择见 [rootless-runtime-recommendation.md](../runtime/rootless-recommendation.md)。
+非 root 方案选择见 [rootless-recommendation.md](../runtime/rootless-recommendation.md)。
 
 ## 1. 分层
 
@@ -39,7 +39,7 @@ flowchart LR
 │         cnb materials lock / sync / verify                    │
 ├─────────────────────────────────────────────────────────────┤
 │ 工具层  cnb（Go）                                             │
-│         pipeline plan/run · materials · lint · variables · init│
+│         pipeline plan/run · materials fetch/verify · image · check · generate│
 ├─────────────────────────────────────────────────────────────┤
 │ 运行时  podman / docker                                       │
 │         lifecycle（detector/builder/analyzer/exporter）       │
@@ -68,8 +68,8 @@ flowchart TD
     B -->|"just fetch 或 cnb materials fetch"| C["bundle/&lt;platform&gt;/<br/>archives + binaries"]
     C -->|"cnb pipeline plan<br/>展开占位符 → argv"| D["计划：base → builder 两条 podman build"]
     D -->|"cnb pipeline run"| E["podman build base.dockerfile<br/>--build-arg BASE_IMAGE=${spec.project.base}"]
-    E --> F["镜像 offline-builder-base:&lt;arch&gt;"]
-    F -->|"podman build builder.dockerfile<br/>--build-context bundle/buildpacks"| G["镜像 offline-builder:&lt;arch&gt;<br/>含 lifecycle + 自建 buildpacks"]
+    E --> F["镜像 localhost/offline-paketo/base:&lt;arch&gt;-&lt;variant&gt;"]
+    F -->|"podman build builder.dockerfile<br/>--build-context bundle/buildpacks"| G["镜像 localhost/offline-paketo/builder:&lt;arch&gt;-&lt;variant&gt;<br/>含 lifecycle + 自建 buildpacks"]
     G -->|"test/e2e/lifecycle.sh"| H["detector → builder → analyzer → exporter<br/>产出应用镜像 offline-test-&lt;case&gt;"]
 ```
 
@@ -87,10 +87,10 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["project/offline-paketo-bk/pipeline.toml"] -->|"just smart-builder<br/>cnb pipeline run --until builder"| B["镜像 offline-builder-build-bk:&lt;arch&gt;"]
+    A["project/offline-paketo-bk/pipeline.toml"] -->|"just builder<br/>cnb pipeline run --until builder"| B["镜像 localhost/offline-paketo-bk/builder:&lt;arch&gt;-&lt;variant&gt;"]
     C["fixtures/single<br/>app_desc.yaml + logo.png + 源码"] --> D["bksmartpacker --src"]
     B --> D
-    D -->|"podman run builder<br/>REQUIRED_BUILDPACKS → order.toml"| E["detector → builder → analyzer → exporter<br/>CNB_RUN_IMAGE=scratch"]
+    D -->|"podman run builder<br/>REQUIRED_BUILDPACKS → order.toml"| E["detector → builder → analyzer → exporter<br/>CNB_RUN_IMAGE=fake run image"]
     E --> F["镜像层（仅应用层，无基础 OS）"]
     F -->|"image save + 打包"| G["dist/&lt;platform&gt;/s-mart.tar.gz"]
     G -->|"sha256sum"| H["s-mart.tar.gz.sha256"]
@@ -100,7 +100,7 @@ flowchart TD
 |---|---|---|---|
 | 配置 → builder 镜像 | `cnb pipeline run --until builder` | 只执行到 builder stage | 复用同一套 plan，跳过打包 |
 | builder + 夹具 → 容器构建 | `bksmartpacker --src` | 读 `app_desc.yaml`、生成 order、注入 `REQUIRED_BUILDPACKS` | 一次运行完成四阶段 |
-| 构建结果 → 层归档 | bksmartpacker 内部 `image save` | 导出镜像层，`CNB_RUN_IMAGE=scratch` | 产物只含应用层 |
+| 构建结果 → 层归档 | bksmartpacker 内部 `image save` | 导出镜像层，run image 为 fake runner | 产物只含应用层 |
 | 层归档 → s-mart | bksmartpacker 打包 | 生成 `.Version` + 层 tar | 蓝鲸可直接消费 |
 | s-mart → 校验和 | `sha256sum`（just 里） | 记录哈希 | 发布时可校验 |
 
@@ -125,4 +125,4 @@ flowchart TD
 |---|---|
 | 解析容器命令行 | argv 就是事实，解析会漂移 |
 | 为检查给 stage 加类型 | 会破坏"列表顺序即执行" |
-| 维护手写脚手架模板 | 会与真实项目漂移（现改为复制参考项目） |
+| 维护脚手架/生成器 | 已删除 `cnb init`，避免与真实项目漂移 |

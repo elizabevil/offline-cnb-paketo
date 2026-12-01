@@ -335,8 +335,8 @@ shell 只做参数转发
 ```bash
 CONTAINER_CLI=podman just images-test
 CONTAINER_CLI=docker just images-test
-PLATFORM=linux-arm64 just build
-REGISTRY=harbor.example.com/team just build
+PLATFORM=linux-arm64 just builder
+REGISTRY=harbor.example.com/team just builder
 ```
 
 justfile 不判断 podman/docker，只传递参数。

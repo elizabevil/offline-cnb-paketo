@@ -43,7 +43,7 @@ BKS_BUILDER_USERNS=keep-id \
 CNB_CACHE_DIR=/path/to/cache \
 bksmartpacker \
   --src /path/to/app \
-  --builder-image offline-builder-build-bk:amd64 \
+  --builder-image localhost/offline-paketo-bk/builder:amd64-debian \
   --dest s-mart.tar.gz
 ```
 
@@ -67,7 +67,7 @@ CNB_RUNTIME_WORKSPACE=/path/to/workspace \
 CNB_CACHE_DIR=/path/to/cache \
 bksmartpacker \
   --src /path/to/app \
-  --builder-image offline-builder-build-bk:amd64 \
+  --builder-image localhost/offline-paketo-bk/builder:amd64-debian \
   --dest s-mart.tar.gz
 ```
 
@@ -86,7 +86,7 @@ CNB_CACHE_DIR=/path/to/cache \
 BKS_EXPORT_MODE=layout \
 bksmartpacker \
   --src /path/to/app \
-  --builder-image offline-builder-build-bk:amd64 \
+  --builder-image localhost/offline-paketo-bk/builder:amd64-debian \
   --dest s-mart.tar.gz
 ```
 
@@ -107,7 +107,7 @@ BKS_BUILDER_USER=1000:1000 \
 CNB_CACHE_DIR=/path/to/cache \
 bksmartpacker \
   --src /path/to/app \
-  --builder-image offline-builder-build-bk:amd64 \
+  --builder-image localhost/offline-paketo-bk/builder:amd64-debian \
   --dest s-mart.tar.gz
 ```
 

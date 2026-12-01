@@ -80,8 +80,8 @@ cnb 把 `<module>.tgz` 写进去，构建后由 bksmartpacker 复制进 s-mart�
 配置只有两条 stage（`pipeline.toml`）：
 
 ```
-base   → podman build docker/base/debian.dockerfile
-builder→ podman build docker/builder/debian.dockerfile（lifecycle + buildpack）
+base   → podman build docker/variants/<variant>/base.dockerfile
+builder→ podman build docker/variants/<variant>/builder.dockerfile（lifecycle + buildpack）
 ```
 
 应用构建不在 stage 里：由 `just smart` 调用 bksmartpacker，
@@ -92,16 +92,18 @@ builder→ podman build docker/builder/debian.dockerfile（lifecycle + buildpack
 ```
 project/offline-paketo-bk/
 ├── pipeline.toml               # 入口：cnb pipeline run
-├── justfile                    # build / plan / fetch / verify / smart
+├── justfile                    # builder / plan / fetch / verify / smart
 ├── fixtures/                   # BK 结构测试项目
 │   ├── single/{app_desc.yaml, logo.png, go.mod, main.go}
 │   └── multi/{app_desc.yaml, web/, worker/}
 ├── docker/
-│   ├── docker/base/debian.dockerfile
-│   ├── docker/builder/debian.dockerfile
-│   ├── lifecycle-entrypoint.sh # 四阶段 + bksmartpacker 契约
-│   ├── order.toml
-│   └── apt-sources/
+│   ├── common/
+│   │   ├── lifecycle-entrypoint.sh # 四阶段 + bksmartpacker 契约
+│   │   └── order.toml
+│   ├── runtime/load.sh
+│   └── variants/
+│       ├── debian/            # base/builder Dockerfile + apt-sources + images.toml
+│       └── distroless/        # distroless builder + images.toml
 ├── dist/<platform>/            # s-mart 产物（不入库）
 └── docs/
 ```

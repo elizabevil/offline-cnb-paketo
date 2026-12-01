@@ -25,14 +25,5 @@ test-bk-quick *args:
 test-bk-export-modes *args:
     @just --justfile project/offline-paketo-bk/justfile test-export-modes {{args}}
 
-test-bk-runtime-matrix *args:
-    @just --justfile project/offline-paketo-bk/justfile test-runtime-matrix {{args}}
-
-test-bk-pind *args:
-    @just --justfile project/offline-paketo-bk/justfile test-pind {{args}}
-
-test-bk-dind *args:
-    @just --justfile project/offline-paketo-bk/justfile test-dind {{args}}
-
-test-bk-dind-daemon *args:
-    @just --justfile project/offline-paketo-bk/justfile test-dind-daemon {{args}}
+test-bk-runtime component="pind" variant="debian" builder="debian" export="layout" app="" platform="":
+    @just --justfile project/offline-paketo-bk/justfile test-runtime {{component}} {{variant}} {{builder}} {{export}} {{app}} {{platform}}

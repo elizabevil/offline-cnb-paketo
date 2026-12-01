@@ -10,7 +10,7 @@
 
 在 `offline-paketo`（纯 CNB 离线构建）之上增加蓝鲸平台契约：
 builder 镜像内的入口脚本读取 `bksmartpacker` 注入的环境变量，
-一次运行完成 detect → build → analyze → export，导出时 run 镜像为 `scratch`，
+一次运行完成 detect → build → analyze → export，导出时 run 镜像为 fake run image，
 产物只含应用层，由 bksmartpacker 打包成 `s-mart.tar.gz`。
 
 ## 二、目录
@@ -20,12 +20,11 @@ project/offline-paketo-bk/
 ├── pipeline.toml                  # 流水线：base / builder 两条 stage
 ├── justfile                       # build / plan / fetch / verify / smart
 ├── docker/
-│   ├── base/debian.dockerfile     # 系统依赖层
-│   ├── builder/debian.dockerfile  # lifecycle + 自研 buildpack
 │   ├── common/                    # lifecycle-entrypoint.sh / order.toml
 │   ├── runtime/                   # 消费说明 + load.sh
-│   ├── images.toml                # 镜像组件/变体声明
-│   └── apt-sources/
+│   └── variants/
+│       ├── debian/                # base/builder Dockerfile + images.toml
+│       └── distroless/            # distroless builder + images.toml
 ├── fixtures/
 │   ├── single/                    # BK 结构：app_desc.yaml + logo.png + 源码
 │   └── multi/                     # 多模块
@@ -40,7 +39,7 @@ buildpack 组件在仓库级 `buildpacks/paketo/`，通过
 
 ```mermaid
 flowchart TD
-    A["pipeline.toml"] -->|"just smart-builder<br/>cnb pipeline run --until builder"| B["镜像 offline-builder-build-bk:&lt;arch&gt;"]
+    A["pipeline.toml"] -->|"just builder<br/>cnb pipeline run --until builder"| B["镜像 localhost/offline-paketo-bk/builder:&lt;arch&gt;-&lt;variant&gt;"]
     C["fixtures/single<br/>app_desc.yaml"] --> D["bksmartpacker --src"]
     B --> D
     D -->|"podman run builder<br/>注入 REQUIRED_BUILDPACKS 等"| E["lifecycle-entrypoint.sh<br/>生成 order → 四阶段"]
@@ -52,27 +51,25 @@ flowchart TD
 常用命令：
 
 ```bash
-just plan                 # 打印两条 stage 的最终 argv
-just builder              # 只构建镜像
+just plan                 # 打印 stage 的最终 argv
+just builder              # 只构建 builder 镜像
 just fetch                # 同步物料
-just smart                # 全链路：镜像 + bksmartpacker 打包 + 校验
-just smart /path/to/app   # 打包任意 BK 应用目录
-just smart /path/app  # 复用已有 builder，只打包
+just smart /path/to/app   # 只打包应用（builder 需已存在）
+just smart                # 使用默认 fixtures/single 打包
 ```
 
 ## 四、镜像
 
 | stage | Dockerfile | 产物 tag | 内容 |
 |---|---|---|---|
-| base | `docker/base/debian.dockerfile` | `offline-builder-base-bk:<arch>` | 系统包、apt 源、locale |
-| builder | `docker/builder/debian.dockerfile` | `offline-builder-build-bk:<arch>` | lifecycle、cnb、jq/yq/pack、自研 buildpack |
+| base | `docker/variants/<variant>/base.dockerfile` | `localhost/offline-paketo-bk/base:<arch>-<variant>` | 系统包、apt 源、locale |
+| builder | `docker/variants/<variant>/builder.dockerfile` | `localhost/offline-paketo-bk/builder:<arch>-<variant>` | lifecycle、cnb、jq/yq/pack、自研 buildpack |
 
-与 offline-paketo 的命名差异（只做加法）：本项目 Dockerfile 使用
-`builder-base` / `builder-build` 后缀，不改其他项目的文件名。
+与 offline-paketo 的差异：本项目 tag 前缀为 `offline-paketo-bk`，目录与变体结构保持一致。
 
 ## 五、BK 契约
 
-`docker/lifecycle-entrypoint.sh` 只是转交控制权：
+`docker/common/lifecycle-entrypoint.sh` 只是转交控制权：
 
 ```sh
 exec /cnb/tools/cnb lifecycle run "$@"
@@ -83,14 +80,14 @@ exec /cnb/tools/cnb lifecycle run "$@"
 1. 读平台环境变量（`SOURCE_GET_URL` / `REQUIRED_BUILDPACKS` / `OUTPUT_IMAGE` …）
 2. 按 `REQUIRED_BUILDPACKS` 生成 `order.toml`，名称映射到本仓库组件
 3. 依次执行 detector / builder / analyzer / exporter
-4. `CNB_RUN_IMAGE=scratch` 使导出只含应用层
+4. `CNB_RUN_IMAGE` 为 fake run image，使导出只含应用层
 
 | 变量 | 含义 |
 |---|---|
 | `SOURCE_GET_URL` | 源码包地址（`file:///tmp/source.tgz`） |
 | `REQUIRED_BUILDPACKS` | 参与构建的组件列表 |
 | `OUTPUT_IMAGE` | 导出目标镜像 |
-| `CNB_RUN_IMAGE` | 运行镜像（本项目固定 `scratch`） |
+| `CNB_RUN_IMAGE` | 运行镜像（本项目为 fake run image） |
 | `CACHE_IMAGE` | 可选缓存镜像 |
 
 ## 五·一、为什么还需要 bksmartpacker

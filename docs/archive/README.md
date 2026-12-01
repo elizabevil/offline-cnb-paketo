@@ -13,6 +13,14 @@
 | [paketo-vs-heroku.md](paketo-vs-heroku.md) | Paketo 与 Heroku 上游对比（Heroku 已移除） |
 | [offline-paketo-history.md](offline-paketo-history.md) | offline-paketo 的旧实现与结构变更 |
 | [offline-paketo-bk-history.md](offline-paketo-bk-history.md) | offline-paketo-bk 的旧实现与导出方式演进 |
+| [offline-paketo-bk-v2-backlog.md](offline-paketo-bk-v2-backlog.md) | v2 待办与决策记录 |
+| [base-roadmap.md](base-roadmap.md) | 基座演进路线（部分已被后续实现取代） |
+| [bk-export-plan.md](bk-export-plan.md) | BK 导出改造的提交计划 |
+| [platform-env-injection.md](platform-env-injection.md) | 构建变量注入：platform env 目录方案（已实现） |
+| [script-test-migration.md](script-test-migration.md) | 脚本与测试目录迁移（P0–P3 已实施） |
+| [cli-struct-refactor.md](cli-struct-refactor.md) | bksmartpacker CLI 结构体化（已实施） |
+| [runtime-matrix-doc-structure.md](runtime-matrix-doc-structure.md) | Runtime 测试矩阵文档结构（已实施） |
+| [package-size-optimization.md](package-size-optimization.md) | 镜像包体积优化（D1 已验证，D6 被否决） |
 
 ## 历史脚本
 

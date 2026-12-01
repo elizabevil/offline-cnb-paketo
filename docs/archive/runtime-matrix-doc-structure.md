@@ -1,6 +1,6 @@
 # Runtime 测试矩阵文档结构方案
 
-> 状态：待实施。
+> 状态：**已实施**（`guides/runtime-tests/matrix.md`，归档）。
 > 本文只定义文档结构、表格 schema 和写作约束，不修改现有 runtime-matrix.md。
 
 ## 1. 目标

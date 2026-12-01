@@ -437,7 +437,7 @@ dockerfile = "..."
 run = ["podman", "build", ...]
 
 [[spec.checks.dockerfiles]]
-path = "docker/builder/debian.dockerfile"
+path = "docker/variants/debian/builder.dockerfile"
 ```
 
 判断标准：**结构的分支数决定理解成本**。为 checker 便利新增一种 stage 形态，

@@ -160,7 +160,7 @@ Dockerfile 里同时 `COPY --from=bundle …/order.toml` 和 `COPY docker/order.
 | `order.toml` 的 version | lifecycle 按此查找 → 找不到 |
 | e2e 新鲜度断言 | 误报"镜像过期" |
 
-`cnb buildpack lint` 会检查前两项与目录结构。
+`cnb check --scope buildpack` 会检查前两项与目录结构。
 
 ### 17. 断言本身会过期
 

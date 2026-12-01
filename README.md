@@ -52,8 +52,8 @@ just tools           # 编译 cnb / bksmartpacker 到 script/bin/
 just check           # 门禁：lint + 单测 + 结构自检（提交前必跑）
 just test            # 单测 + 契约测试
 just test-bk-quick   # offline-paketo-bk 快速打包（非 root）
-just test-bk-pind    # pind + non-root + layout
-just test-bk-dind    # dind + non-root + layout
+just test-bk-runtime pind debian debian layout    # pind + non-root + layout
+just test-bk-runtime dind debian debian layout    # dind + non-root + layout
 just list            # 物料清单（TSV）
 just fetch           # 下载 + 校验 + 解包（三态幂等）
 just verify          # 校验哈希与解压产物
@@ -71,10 +71,9 @@ just platform=linux-arm64 list
 PLATFORM=linux-arm64 just fetch
 ```
 
-代理（三处任选，优先级从上到下）：
+代理（优先级从上到下）：
 
 ```bash
-just fetch --proxy http://127.0.0.1:7890
 PROXY_URL=http://127.0.0.1:7890 just fetch
 cp .env.example .env    # 写入 PROXY_URL
 ```
@@ -94,7 +93,6 @@ cp .env.example .env    # 写入 PROXY_URL
 - [docs/design/base/pipeline.md](docs/design/base/pipeline.md) — 流水线的执行细节
 - [docs/design/runtime/concepts.md](docs/design/runtime/concepts.md) — **运行时**：概念、拓扑、导出、singleton
 - [docs/design/runtime/rootless-recommendation.md](docs/design/runtime/rootless-recommendation.md) — 非 root 方案选择与命令
-- [docs/design/base/scaffold.md](docs/design/base/scaffold.md) — **脚手架**：从参考项目生成新项目
 - [docs/guides/verify.md](docs/guides/verify.md) — **检验手册**：分层验收命令、期望输出、失败排查
 - [docs/guides/pitfalls.md](docs/guides/pitfalls.md) — 真实故障：现象 → 原因 → 修法
 - [docs/guides/runtime-tests/](docs/guides/runtime-tests/) — runtime 测试矩阵与覆盖

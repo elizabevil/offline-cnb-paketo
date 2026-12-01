@@ -28,8 +28,9 @@
 |---|---|
 | [design/README.md](design/README.md) | **design 目录索引与职责划分** |
 | [runtime-concepts.md](design/runtime/concepts.md) | **运行时单一入口：概念、角色、拓扑、导出模式、singleton** |
-| [rootless-runtime-recommendation.md](design/runtime/rootless-recommendation.md) | **非 root 方案选择与命令** |
+| [rootless-recommendation.md](design/runtime/rootless-recommendation.md) | **非 root 方案选择与命令** |
 | [container-runtime.md](design/base/container-runtime.md) | **cnb 容器运行时抽象：podman/docker、多架构、无 SDK** |
+| [cnb-binaries.md](design/base/cnb-binaries.md) | **cnb 单二进制决策与镜像注入边界** |
 | [architecture.md](design/base/architecture.md) | **当前架构与两条案例流程**（含 mermaid 图） |
 | [boundaries.md](design/base/boundaries.md) | **功能边界与任务归属** |
 | [check-command.md](design/base/check-command.md) | **cnb check 统一校验命令方案** |
@@ -42,7 +43,7 @@
 | [protocol/lifecycle-contract.md](design/base/protocol/lifecycle-contract.md) | lifecycle 契约与导出语义 |
 | [protocol/subproject-contract.md](design/base/protocol/subproject-contract.md) | 子项目 justfile 与目录契约 |
 | [materials/adding-materials.md](design/base/materials/adding-materials.md) | 物料声明、lock 与新增流程 |
-| [materials/materials-sync.md](design/base/materials/materials-sync.md) | 物料同步、校验与离线策略 |
+| [materials/materials-fetch.md](design/base/materials/materials-fetch.md) | 物料同步、校验与离线策略 |
 | [components/bksmartpacker/fork.md](design/components/bksmartpacker/fork.md) | bksmartpacker fork 的维护与升级 |
 | [components/bksmartpacker/vs-upstream.md](design/components/bksmartpacker/vs-upstream.md) | bksmartpacker 与上游功能对比 |
 
@@ -51,11 +52,9 @@
 | 文档 | 说明 |
 |---|---|
 | [python-runtime-source.md](proposals/python-runtime-source.md) | Python 运行时来源与内置默认（待办） |
-| [platform-env-injection.md](proposals/platform-env-injection.md) | 构建变量注入：platform env 目录方案 |
 | [runtime-provider-abstraction.md](proposals/runtime-provider-abstraction.md) | uv/fnm 可替换：运行时提供者抽象 |
 | [module-build-dedup.md](proposals/module-build-dedup.md) | 模块重复构建与产物去重（待办） |
 | [run-image-and-pind.md](proposals/run-image-and-pind.md) | 真实 run image、pind/dind 与 RUNTIME_WORKSPACE |
-| [package-size-optimization.md](proposals/package-size-optimization.md) | 镜像包体积优化需求（目标 ≤200 MB） |
 | [final-configuration.md](proposals/final-configuration.md) | 配置、Buildpack 版本与镜像命名最终方案 |
 
 ### archive（历史）

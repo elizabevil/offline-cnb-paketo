@@ -75,33 +75,22 @@ just check
 phase "lock 校验"
 "$CNB" check --scope materials --assets "$LOCK" .
 
-phase "脚手架自检"
-tmp=$(mktemp -d)
-"$CNB" init ci-template --dir "$tmp/ci-template" >/dev/null
-"$CNB" check --scope materials --assets "$tmp/ci-template/assets.toml" .
-"$CNB" check --scope pipeline --pipeline "$tmp/ci-template/pipeline.toml" .
-rm -rf "$tmp"
-
 phase "流程校验"
 for f in project/*/pipeline.toml; do
   "$CNB" check --scope pipeline --pipeline "$f" .
 done
 
 phase "buildpack 结构检查"
-for dir in buildpacks/*/*/; do
-  [ -f "$dir/buildpack.toml" ] || continue
-  "$CNB" buildpack lint "$dir"
+for p in project/*; do
+  [ -d "$p" ] || continue
+  "$CNB" check --scope buildpack "$p"
 done
 
-if [ "$HAVE_BUNDLE" = 1 ]; then
-  phase "流水线 lint"
-  for f in project/*/pipeline.toml; do
-    "$CNB" --file "$LOCK" lint "$f"
-  done
-else
-  echo
-  echo "── 流水线 lint 跳过：bundle 缺失，无法校验 Dockerfile COPY 来源 ──"
-fi
+phase "流水线静态检查"
+for p in project/*; do
+  [ -d "$p" ] || continue
+  "$CNB" check --scope pipeline "$p"
+done
 
 if [ "$HAVE_BUNDLE" = 1 ]; then
   phase "物料快速校验（宿主平台）"
