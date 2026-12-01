@@ -87,10 +87,12 @@ build  = true
 cache  = true
 TOML
 ver="$("${go_root}/bin/go" version 2>/dev/null | awk '{print $3}' | tr -d 'go')"
-cat > "${layer}.sbom.cdx.json" <<JSON
-{ "bomFormat": "CycloneDX", "specVersion": "1.5",
-  "components": [{ "type": "application", "name": "go", "version": "${ver}",
-    "purl": "pkg:generic/go@${ver}" }] }
-JSON
 arch_now="${CNB_TARGET_ARCH:-$(uname -m)}"; case "${arch_now}" in x86_64) arch_now=amd64;; aarch64) arch_now=arm64;; esac
+"${CNB_TOOL:-/cnb/tools/cnb}" sbom layer \
+  --output "${layer}.sbom.cdx.json" \
+  --name go \
+  --version "${ver}" \
+  --arch "${arch_now}" \
+  --purl "pkg:generic/go" \
+  --license BSD-3-Clause
 echo "  ✅ go-dist complete: go${ver} linux/${arch_now} (GOROOT=${go_root})" >&2

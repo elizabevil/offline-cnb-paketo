@@ -49,6 +49,7 @@ func newRootCmd() *cobra.Command {
 		newGenerateCmd(),  // generated files
 		newLifecycleCmd(), // CNB runner
 		newImageCmd(),     // image format conversion
+		newSBOMCmd(),      // buildpack SBOM
 		newVersionCmd(),
 	)
 	return root
