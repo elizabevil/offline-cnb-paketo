@@ -6,16 +6,31 @@
 
 ### 1.1 just 入口（推荐）
 
-```bash
-just test-runtime pind debian debian layout
-just test-runtime dind debian debian layout
-just test-runtime dind debian distroless daemon
-```
-
-参数：
+签名：
 
 ```text
-component  runtime variant  builder variant  export mode
+just test-runtime <component> <runtime_variant> <builder_variant> <export> [app] [platform]
+```
+
+位置参数：
+
+| 位置 | 参数 | 取值 | 含义 |
+|---|---|---|---|
+| 1 | `component` | `pind` / `dind` | runtime 组件 |
+| 2 | `runtime_variant` | `debian` / `distroless` | 运行时变体 |
+| 3 | `builder_variant` | `debian` / `distroless` | builder 变体 |
+| 4 | `export` | `layout` / `daemon` | 导出模式 |
+| 5 | `app`（可选） | 目录 | 应用目录，默认 `fixtures/single` |
+| 6 | `platform`（可选） | `linux-amd64` / `linux-arm64` | 目标平台 |
+
+示例：
+
+```bash
+just test-runtime pind debian debian layout
+# component=pind   runtime=debian   builder=debian   export=layout
+
+just test-runtime dind distroless debian daemon
+# component=dind   runtime=distroless   builder=debian   export=daemon
 ```
 
 ### 1.2 直接调用脚本
