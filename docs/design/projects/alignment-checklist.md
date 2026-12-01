@@ -70,7 +70,7 @@ s-mart 打包
 | C1 | 读取生产者契约 | `load.sh` / `cnb image load` 使用 images.toml 的 artifact |
 | C2 | artifact 存在且 hash 匹配 | load.sh 校验 sha256 |
 | C3 | BK builder debian/distroless | `just builder distroless` |
-| C4 | runtime load | `just test-runtime-matrix` |
+| C4 | runtime load | `just test-export-modes` |
 | C5 | 消费者镜像测试 | `just images-test` |
 | C6 | SOPS 四模块 | `just smart ...` |
 | C7 | 包结构 | `--inspect` + `artifact.json` |

@@ -47,32 +47,24 @@ platform = "linux-amd64"
   linux-arm64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64"
 
 [spec.assets.lifecycle]
-version = "0.21.29"
 
 [spec.assets.fnm]
-version = "1.39.0"
 
 [spec.assets.uv]
-version = "0.13.8"
 
 [spec.assets.jq]
-version = "1.8.2"
 
 [spec.assets.yq]
-version = "4.54.3"
 
 [spec.assets.pack]
-version = "0.40.11"
 
 [spec.assets.cnb]
-version = "3.0.0"
 
 [spec.assets.docker]
 
 [spec.assets.podman-static]
 
 [spec.assets.procfile]
-version = "5.15.9"
 
 [[spec.stages]]
 name        = "base"
@@ -104,7 +96,7 @@ run = [
   "${runtime.repo}/script/bin/cnb-linux-amd64", "image", "build", "--cli", "auto", "--file", "docker/variants/debian/builder.dockerfile",
   "--tag", "${spec.project.registry}/offline-paketo-bk/builder:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
   "--build-arg", "BASE_IMAGE_TAG=${spec.project.registry}/offline-paketo-bk/base:${derived.architecture}-debian", "--build-arg", "BP_GO_MIRROR=https://mirrors.aliyun.com/golang/",
-  "--build-arg", "BP_GO_VERSION=1.27.4", "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
+  "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
   "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}", "--build-arg", "FNM_VERSION=${spec.assets.fnm.version}",
   "--build-arg", "UV_VERSION=${spec.assets.uv.version}", "--build-arg", "JQ_VERSION=${spec.assets.jq.version}",
   "--build-arg", "YQ_VERSION=${spec.assets.yq.version}", "--build-arg", "PACK_VERSION=${spec.assets.pack.version}",
@@ -121,7 +113,7 @@ run = [
   "${runtime.repo}/script/bin/cnb-linux-amd64", "image", "build", "--cli", "auto", "--file", "docker/variants/distroless/builder.dockerfile",
   "--tag", "${spec.project.registry}/offline-paketo-bk/builder:${derived.architecture}-distroless", "--platform", "${derived.container_platform}",
   "--build-arg", "BASE_IMAGE_TAG=${spec.project.registry}/offline-paketo-bk/base:${derived.architecture}-distroless", "--build-arg", "BP_GO_MIRROR=https://mirrors.aliyun.com/golang/",
-  "--build-arg", "BP_GO_VERSION=1.27.4", "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
+  "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
   "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}", "--build-arg", "FNM_VERSION=${spec.assets.fnm.version}",
   "--build-arg", "UV_VERSION=${spec.assets.uv.version}", "--build-arg", "JQ_VERSION=${spec.assets.jq.version}",
   "--build-arg", "YQ_VERSION=${spec.assets.yq.version}", "--build-arg", "PACK_VERSION=${spec.assets.pack.version}",

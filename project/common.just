@@ -26,6 +26,10 @@ lock *ids:
 vars:
     @{{_cnb}} pipeline variables {{_profile}}
 
+# 同步 order.toml 中 asset 提供的 buildpack 版本
+generate-order:
+    @{{_cnb}} generate buildpack-order --dir {{_root}}/buildpacks/paketo --order {{_order}} --assets {{_manifest}}
+
 # 生成 buildpacks 的 CNB 布局
 layout:
     @mkdir -p {{_dir}}/.build

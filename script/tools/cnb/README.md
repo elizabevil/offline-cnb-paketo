@@ -107,7 +107,6 @@ script/bin/cnb-linux-amd64 check --scope materials --assets project/my-proj/asse
 ```
 
 生成方式：复制参考项目 → 替换项目名与目录 → 带上 `assets.toml`。
-不维护手写模板，避免与真实项目漂移（见 `docs/design/scaffold.md`）。
 
 项目目录自包含：`pipeline.toml`、`assets.toml`、`justfile`、`docker/`。
 
@@ -116,7 +115,7 @@ script/bin/cnb-linux-amd64 check --scope materials --assets project/my-proj/asse
 分两步，都在配置里：
 
 1. `assets.lock.toml` 增加物料本体（版本 / URL / sha256 / 平台），
-   物料清单放在项目目录：`<dir>/assets.toml`（`cnb init` 会带一份）。
+   物料清单放在项目目录：`<dir>/assets.toml`。
 2. 项目 profile 在 `[assets.<id>]` 下声明引用（键名即 id）：
 
 ```toml

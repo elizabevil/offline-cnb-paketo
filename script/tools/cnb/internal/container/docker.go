@@ -17,8 +17,13 @@ func (d *docker) Load(ctx context.Context, archive string) error {
 	return err
 }
 
-func (d *docker) Save(ctx context.Context, image, archive string) error {
-	_, err := d.cmd.Run(ctx, "save", "-o", archive, image)
+func (d *docker) Save(ctx context.Context, images []string, archive, format string) error {
+	if format != "" && format != "docker-archive" {
+		return fmt.Errorf("docker supports only docker-archive, got %q", format)
+	}
+	args := []string{"save", "-o", archive}
+	args = append(args, images...)
+	_, err := d.cmd.Run(ctx, args...)
 	return err
 }
 

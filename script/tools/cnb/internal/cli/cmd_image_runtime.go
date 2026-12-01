@@ -40,25 +40,27 @@ func newImageLoadCmd() *cobra.Command {
 }
 
 func newImageSaveCmd() *cobra.Command {
-	var cli, image, archive string
+	var cli, archive, format string
+	var images []string
 	var timeout time.Duration
 	cmd := &cobra.Command{
 		Use:   "save",
-		Short: "save an image to an archive",
+		Short: "save one or more images to an archive",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			r, err := imageRuntime(cli, timeout)
 			if err != nil {
 				return failExecution(err)
 			}
-			if err := r.Save(cmd.Context(), image, archive); err != nil {
+			if err := r.Save(cmd.Context(), images, archive, format); err != nil {
 				return failExecution(err)
 			}
 			return nil
 		},
 	}
 	cmd.Flags().StringVar(&cli, "cli", container.CLIAuto, "podman | docker | auto")
-	cmd.Flags().StringVar(&image, "image", "", "image reference")
+	cmd.Flags().StringArrayVar(&images, "image", nil, "image reference (repeatable)")
 	cmd.Flags().StringVar(&archive, "archive", "", "output archive")
+	cmd.Flags().StringVar(&format, "format", "", "oci-archive | docker-archive (default: runtime native)")
 	cmd.Flags().DurationVar(&timeout, "timeout", plan.DefaultTimeout, "command timeout")
 	return cmd
 }

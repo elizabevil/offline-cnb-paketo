@@ -12,7 +12,6 @@
 | [base/check-command.md](base/check-command.md) | **cnb check 统一校验命令方案** |
 | [base/pipeline.md](base/pipeline.md) | 流水线如何被执行 |
 | [base/constraints.md](base/constraints.md) | 基座约定：路径、布局、校验规则 |
-| [base/scaffold.md](base/scaffold.md) | 从参考项目生成新项目 |
 | [base/protocol-layers.md](base/protocol-layers.md) | 协议分层总览 |
 | [base/protocol/](base/protocol/) | spec / lifecycle / 子项目契约 |
 | [base/materials/](base/materials/) | 物料声明、锁、同步 |

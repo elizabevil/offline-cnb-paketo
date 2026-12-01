@@ -30,10 +30,8 @@ COPY --from=bundle /${BUNDLE_ARCH}/binaries/lifecycle/${LIFECYCLE_VERSION}/ /cnb
 
 # Go SDK 下载源（内网镜像；可用 --build-arg BP_GO_MIRROR 覆盖）
 ARG BP_GO_MIRROR=https://mirrors.aliyun.com/golang/
-ARG BP_GO_VERSION=""
 ENV BP_GO_MIRROR=${BP_GO_MIRROR}
-RUN echo "${BP_GO_MIRROR}" > /cnb/go-mirror \
-    && if [ -n "${BP_GO_VERSION}" ]; then echo "${BP_GO_VERSION}" > /cnb/go-version; fi
+RUN echo "${BP_GO_MIRROR}" > /cnb/go-mirror
 
 # cnb CLI（本地构建物料）：作为 lifecycle 执行器
 ARG CNB_VERSION

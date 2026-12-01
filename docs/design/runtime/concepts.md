@@ -307,7 +307,7 @@ runtime cache state=cold
 runtime-pind 已支持按目标平台构建：
 
 ```bash
-BKS_PLATFORM=linux/arm64 just runtime-pind-bundle
+PLATFORM=linux-arm64 just runtime pind debian
 ```
 
 使用：

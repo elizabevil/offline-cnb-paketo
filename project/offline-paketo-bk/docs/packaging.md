@@ -10,7 +10,7 @@
 just builder              # Debian builder
 just builder distroless   # distroless builder
 # runtime 由 offline-paketo 生产：
-just --justfile ../offline-paketo/justfile runtime-pind-bundle
+just --justfile ../offline-paketo/justfile runtime pind debian
 ```
 
 产物是：

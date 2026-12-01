@@ -15,11 +15,8 @@ resolve_app_dir() {
 set -euo pipefail
 layers_dir="${1:?missing layers dir}"
 app_dir="$(resolve_app_dir)"
-# 版本优先级：BP_GO_VERSION > /cnb/go-version > go.mod 的 go 指令 > 默认
+# 版本优先级：BP_GO_VERSION > go.mod 的 go 指令 > 默认
 version="${BP_GO_VERSION:-}"
-if [ -z "${version}" ] && [ -f /cnb/go-version ]; then
-  version="$(cat /cnb/go-version 2>/dev/null | tr -d '[:space:]')"
-fi
 if [ -z "${version}" ] && [ -f "${app_dir:-/workspace}/go.mod" ]; then
   v="$(awk '/^go /{print $2; exit}' "${app_dir:-/workspace}/go.mod" 2>/dev/null || true)"
   case "${v}" in

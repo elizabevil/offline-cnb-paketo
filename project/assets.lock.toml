@@ -1,7 +1,7 @@
 schema = 1
 
 [manifest]
-sha256 = '7b34c3d51dedcd1c899b0a7f10d08374dad5403377a49f1d85ce535a5886d1cf'
+sha256 = '6c83005a1afd45f508136fbbb46ce4bd162369244d02efbc95c0cf757d5862f0'
 
 [[locked]]
 id = 'lifecycle'

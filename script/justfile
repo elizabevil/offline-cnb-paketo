@@ -56,13 +56,6 @@ _ensure_tools:
 check: _ensure_tools
     @echo "── lock 结构 ──"
     @{{_cnb_bin}} check --scope materials --assets {{_script}}/../project/assets.toml .
-    @echo "── 模板合法性（渲染内嵌模板后校验）──"
-    @tmp=$(mktemp -d); \
-      {{_cnb_bin}} init tmpl-check --dir "$tmp" --from {{_script}}/../project/offline-paketo --skip .build >/dev/null && \
-      {{_cnb_bin}} check --scope pipeline --pipeline "$tmp/pipeline.toml" . >/dev/null && \
-      {{_cnb_bin}} check --scope materials --assets "$tmp/assets.toml" . >/dev/null && \
-      echo "  ✓ 模板渲染后通过 profile / materials 校验"; \
-      rm -rf "$tmp"
     @echo "── shell 语法 ──"
     @bash -n {{_script}}/ci.sh {{_script}}/check-updates.sh && echo "  ✓ bash -n 通过"
     @find {{_script}}/../project/*/tests {{_script}}/tools/cnb/tests -type f -name '*.sh' -print0 2>/dev/null | xargs -0 -r bash -n && echo "  ✓ test scripts bash -n 通过"

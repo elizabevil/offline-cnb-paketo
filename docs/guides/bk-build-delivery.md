@@ -14,9 +14,7 @@ offline-paketo-bk-<version>-<arch>-<variant>/
 │   └── cnb-linux-<arch>
 ├── images/
 │   └── images-<arch>-<variant>.tar    # builder + runtime 共享层，单归档
-├── assets.toml
-└── project/
-    └── pipeline.toml
+└── assets.toml
 ```
 
 ## 2. 生成
@@ -27,6 +25,13 @@ offline-paketo-bk-<version>-<arch>-<variant>/
 cd project/offline-paketo-bk
 just deliver 1.0.0 debian
 ```
+
+默认缺少 runtime 镜像会失败。调试时可显式跳过：
+
+```bash
+just deliver 1.0.0 debian true
+```
+
 
 输出：
 

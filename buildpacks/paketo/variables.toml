@@ -16,7 +16,7 @@ name = "BP_GO_VERSION"
 buildpack = "paketo-buildpacks/go-dist"
 default = "1.27.4"
 defined_in = "go-dist/bin/build"
-description = "Go SDK 版本；未设置时读 /cnb/go-version、go.mod 的 go 指令"
+description = "Go SDK 版本；未设置时读 go.mod 的 go 指令，最后回退 buildpack 默认"
 
 [[variable]]
 name = "BP_GO_MIRROR"

@@ -13,7 +13,7 @@ type Client struct{ runtimeBackend }
 type runtimeBackend interface {
 	Name() string
 	Load(ctx context.Context, archive string) error
-	Save(ctx context.Context, image, archive string) error
+	Save(ctx context.Context, images []string, archive, format string) error
 	Exists(ctx context.Context, image string) (bool, error)
 	Inspect(ctx context.Context, image string) ([]byte, error)
 	Run(ctx context.Context, opts RunOptions) error

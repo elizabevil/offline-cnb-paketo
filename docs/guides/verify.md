@@ -40,7 +40,6 @@ script/bin/cnb-linux-amd64 check --scope materials --assets project/assets.toml 
 # 期望：  ✓ lock structure ok: 10 materials, 2 platforms
 
 # 2) 脚手架可用（从参考项目生成后必须能通过 validate）
-cnb init demo --dir /tmp/demo && cnb check --scope pipeline /tmp/demo
 # 期望：  ✓ valid pipeline: demo (1 materials, 2 stages, platform linux-amd64)
 
 # 3) shell 语法

@@ -4,6 +4,8 @@ set -euo pipefail
 
 VERSION="${1:-dev}"
 VARIANT="${2:-debian}"
+ALLOW_MISSING=0
+[ "${3:-}" = "--allow-missing-runtime" ] && ALLOW_MISSING=1
 DIR=$(cd "$(dirname "$0")" && pwd)
 PB=$(cd "$DIR/.." && pwd)
 ROOT=$(cd "$PB/../.." && pwd)
@@ -20,31 +22,32 @@ JUST="${JUST:-just}"
 DEST="$OUT/deliver/offline-paketo-bk-$VERSION-$ARCH-$VARIANT"
 BUILDER="$REGISTRY/offline-paketo-bk/builder:$ARCH-$VARIANT"
 
-command -v podman >/dev/null || { echo "missing podman" >&2; exit 1; }
 "$JUST" --justfile "$PB/justfile" builder "$VARIANT"
 
 rm -rf "$DEST"
-mkdir -p "$DEST/bin" "$DEST/images" "$DEST/project"
+mkdir -p "$DEST/bin" "$DEST/images"
 cp "$BPS" "$DEST/bin/bksmartpacker-linux-$ARCH"
 cp "$CNB" "$DEST/bin/cnb-linux-$ARCH"
 
-image_list="$BUILDER"
+image_args=(--image "$BUILDER")
 for component in pind dind; do
   runtime="$REGISTRY/offline-paketo/runtime-$component:$ARCH-$VARIANT"
   src="$BUNDLE/$PLATFORM/images/runtime-$component-$VARIANT.tar"
-  if ! podman image exists "$runtime" >/dev/null 2>&1; then
+  if ! "$CNB" image exists --cli auto --image "$runtime" >/dev/null 2>&1; then
     if [ -f "$src" ]; then
       "$CNB" image load --cli auto --archive "$src"
-    else
-      echo "  ! 缺少 $src，跳过"
+    elif [ "$ALLOW_MISSING" -eq 1 ]; then
+      echo "  ! 缺少 $src，按 --allow-missing-runtime 跳过"
       continue
+    else
+      echo "missing runtime artifact: $src" >&2
+      exit 1
     fi
   fi
-  image_list="$image_list $runtime"
+  image_args+=(--image "$runtime")
 done
-podman save --format docker-archive -o "$DEST/images/images-$ARCH-$VARIANT.tar" $image_list
+"$CNB" image save --cli auto --format docker-archive --archive "$DEST/images/images-$ARCH-$VARIANT.tar" "${image_args[@]}"
 
-cp "$PB/pipeline.toml" "$DEST/project/pipeline.toml"
 cp "$MANIFEST" "$DEST/assets.toml"
 cp "$ROOT/docs/guides/bk-build-delivery.md" "$DEST/README.md"
 (cd "$DEST" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)

@@ -18,8 +18,16 @@ func (p *podman) Load(ctx context.Context, archive string) error {
 	return err
 }
 
-func (p *podman) Save(ctx context.Context, image, archive string) error {
-	_, err := p.cmd.Run(ctx, "save", "--format", "oci-archive", "-o", archive, image)
+func (p *podman) Save(ctx context.Context, images []string, archive, format string) error {
+	args := []string{"save"}
+	if format != "" {
+		args = append(args, "--format", format)
+	} else {
+		args = append(args, "--format", "oci-archive")
+	}
+	args = append(args, "-o", archive)
+	args = append(args, images...)
+	_, err := p.cmd.Run(ctx, args...)
 	return err
 }
 

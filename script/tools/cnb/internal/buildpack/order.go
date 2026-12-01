@@ -1,6 +1,7 @@
 package buildpack
 
 import (
+	"maps"
 	"os"
 	"regexp"
 	"strings"
@@ -12,8 +13,8 @@ var (
 )
 
 // SyncOrder 用 buildpack.toml 的版本更新 order.toml，保留原有注释与结构。
-// 未知 id（如 procfile）保持原样。
-func SyncOrder(path string, metas []Meta) (bool, error) {
+// extra 用于 asset 提供的 buildpack（如 procfile），未命中时保持原样。
+func SyncOrder(path string, metas []Meta, extra map[string]string) (bool, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return false, err
@@ -22,6 +23,7 @@ func SyncOrder(path string, metas []Meta) (bool, error) {
 	for _, m := range metas {
 		known[m.ID] = m.Version
 	}
+	maps.Copy(known, extra)
 	lines := strings.Split(string(data), "\n")
 	changed := false
 	var current string

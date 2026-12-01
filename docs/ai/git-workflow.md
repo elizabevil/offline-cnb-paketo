@@ -41,7 +41,7 @@ script/ci.sh --offline # 离线环境：跳过物料下载与依赖 bundle 的�
    | `docs` | 只改文档 |
    | `chore` | 构建产物、依赖、工具配置 |
 
-   `scope` 用目录或包名：`cli`、`checks`、`manifest`、`scaffold`、`docs`。
+   `scope` 用目录或包名：`cli`、`checks`、`manifest`、`docs`。
 
 ## 二、合并历史的操作方法
 

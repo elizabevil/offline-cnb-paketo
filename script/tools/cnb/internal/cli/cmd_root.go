@@ -41,7 +41,6 @@ func newRootCmd() *cobra.Command {
 	pf.StringVar(&opts.repo, "repo", "", "repo root (default $CNB_REPO_ROOT or derived from the executable path)")
 
 	root.AddCommand(
-		newInitCmd(),      // scaffold a project
 		newMaterialsCmd(), // materials
 		newPipelineCmd(),  // pipeline
 		newBuildpackCmd(), // buildpacks

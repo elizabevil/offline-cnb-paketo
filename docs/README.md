@@ -38,7 +38,6 @@
 | [buildpack-components.md](design/components/buildpack-components.md) | buildpack 组件契约与规则 |
 | [protocol-layers.md](design/base/protocol-layers.md) | 协议分层、包 API、删除清单、**命名约束** |
 | [build-chain.md](design/projects/offline-paketo-bk/build-chain.md) | 从源码到 s-mart 的完整数据流 |
-| [scaffold.md](design/base/scaffold.md) | 脚手架：从参考项目生成新项目 |
 | [protocol/protocol-spec.md](design/base/protocol/protocol-spec.md) | spec/* 的 API 形状、未知字段、测试与检查清单 |
 | [protocol/lifecycle-contract.md](design/base/protocol/lifecycle-contract.md) | lifecycle 契约与导出语义 |
 | [protocol/subproject-contract.md](design/base/protocol/subproject-contract.md) | 子项目 justfile 与目录契约 |

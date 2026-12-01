@@ -61,7 +61,11 @@ func newVars(f *profile.File, lock *manifest.File, opts Options) (vars, error) {
 			}
 			version = a.Version
 		}
-		entries = append(entries, Placeholder{"spec.assets." + id + ".version", version, "spec.assets." + id + ".version or lock default"})
+		source := "spec.assets." + id + ".version"
+		if f.Spec.Assets[id].Version == "" {
+			source = "lock default"
+		}
+		entries = append(entries, Placeholder{"spec.assets." + id + ".version", version, source})
 	}
 	pairs := make([]string, 0, len(entries)*2)
 	for _, e := range entries {

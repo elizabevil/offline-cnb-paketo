@@ -13,6 +13,7 @@ _cnb := env_var_or_default("CNB_BIN", _root / "script" / "bin" / "cnb-linux-amd6
 _profile_env := env_var_or_default("CNB_PROFILE", "")
 # 物料清单：仓库级 project/assets.toml（脚手架生成的项目会改写为本地 assets.toml）
 _manifest := env_var_or_default("CNB_ASSETS", _dir / ".." / "assets.toml")
+_order := _dir / "docker" / "common" / "order.toml"
 _bundle := _root / "bundle"
 _profile := if _profile_env == "" { _root / "project" / "offline-paketo-bk" / "pipeline.toml" } else if _profile_env =~ '^/' { _profile_env } else { _root / _profile_env }
 
@@ -68,7 +69,7 @@ module_flags := if bp_modules != "" { " --module " + replace(bp_modules, " ", " 
 packaging_version := env_var_or_default("BKS_PACKAGING_VERSION", "v2")
 
 # 构建 builder（不打包应用）
-builder variant="debian": layout
+builder variant="debian": generate-order layout
     @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until {{ if variant == "debian" { "builder" } else if variant == "distroless" { "builder-distroless" } else { error("unsupported builder variant: " + variant) } }}
 
 # 开发期快速打包验证
@@ -78,10 +79,6 @@ test-quick app="" platform="":
 # layout / daemon 导出对比
 test-export-modes app="" platform="":
     @BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/export-modes.sh
-
-# runtime 组合矩阵入口
-test-runtime-matrix app="" platform="":
-    @BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/matrix.sh
 
 # 单个 runtime/builder 组合测试
 test-runtime component="pind" variant="debian" builder="debian" export="layout" app="" platform="":
@@ -131,7 +128,7 @@ test-runtime-variants app="" platform="":
 
 # 生成对外交付包（构建方案 + builder/runtime 镜像 + 工具）
 #   just deliver 1.0.0 debian
-deliver version="dev" variant="debian":
+deliver version="dev" variant="debian" allow_missing="false":
     @CNB_BIN={{_cnb}} BPS_BIN={{_bps}} BKS_PLATFORM={{_platform}} REGISTRY={{_registry}} \
       S_MART_OUT={{_out}} BUNDLE_DIR={{_bundle}} CNB_ASSETS={{_manifest}} \
-      {{_dir}}/scripts/deliver.sh "{{version}}" "{{variant}}"
+      {{_dir}}/scripts/deliver.sh "{{version}}" "{{variant}}" {{ if allow_missing == "true" { "--allow-missing-runtime" } else { "" } }}

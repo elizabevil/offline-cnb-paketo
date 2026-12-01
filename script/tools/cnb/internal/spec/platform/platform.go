@@ -35,7 +35,7 @@ const (
 	DefaultRunImage    = "fake-cnb-runner:latest"
 	DefaultPlatformAPI = "0.15"
 	DefaultLayoutDir   = "/layers/oci"
-	// DefaultTargetPlatform is the default platform for scaffolded pipelines.
+	// DefaultTargetPlatform is the default platform for pipelines.
 	DefaultTargetPlatform = manifest.PlatformAMD64
 )
 
