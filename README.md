@@ -52,8 +52,9 @@ just tools           # 编译 cnb / bksmartpacker 到 script/bin/
 just check           # 门禁：lint + 单测 + 结构自检（提交前必跑）
 just test            # 单测 + 契约测试
 just test-bk-quick   # offline-paketo-bk 快速打包（非 root）
-just test-bk-runtime pind debian debian layout    # pind + non-root + layout
-just test-bk-runtime dind debian debian layout    # dind + non-root + layout
+# test-bk-runtime 参数顺序：component runtime_variant builder_variant export
+just test-bk-runtime pind debian debian layout    # pind + debian runtime + debian builder + layout
+just test-bk-runtime dind distroless debian daemon # dind + distroless runtime + debian builder + daemon
 just list            # 物料清单（TSV）
 just fetch           # 下载 + 校验 + 解包（三态幂等）
 just verify          # 校验哈希与解压产物

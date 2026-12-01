@@ -25,5 +25,6 @@ test-bk-quick *args:
 test-bk-export-modes *args:
     @just --justfile project/offline-paketo-bk/justfile test-export-modes {{args}}
 
-test-bk-runtime component="pind" variant="debian" builder="debian" export="layout" app="" platform="":
-    @just --justfile project/offline-paketo-bk/justfile test-runtime {{component}} {{variant}} {{builder}} {{export}} {{app}} {{platform}}
+# 参数顺序：component runtime_variant builder_variant export [app] [platform]
+test-bk-runtime component="pind" runtime_variant="debian" builder_variant="debian" export="layout" app="" platform="":
+    @just --justfile project/offline-paketo-bk/justfile test-runtime {{component}} {{runtime_variant}} {{builder_variant}} {{export}} {{app}} {{platform}}
