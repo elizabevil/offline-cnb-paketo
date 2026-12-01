@@ -1,6 +1,6 @@
 # 踩坑记录（构建与运行时）
 
-> 正在排查线上 Pod 时，先看 [troubleshooting.md](troubleshooting.md)。
+> 正在排查线上 Pod 时，先看 [deployment.md](deployment.md)。
 
 > 每条都是实际发生过的故障：**现象 → 原因 → 修法**。
 > 按"先看现象"组织，避免下次再从上层往下猜。
@@ -220,8 +220,8 @@ sha256 = ""                             # 发布后自动回填
 
 参考：
 
-- [runtime-matrix.md](runtime-tests/matrix.md)
-- [runtime-concepts.md](../design/runtime/concepts.md)
+- [runtime-matrix.md](../runtime-tests/matrix.md)
+- [runtime-concepts.md](../../design/runtime/concepts.md)
 
 ### 18. lifecycle `singleton connection already in use`
 
