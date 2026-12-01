@@ -2,8 +2,6 @@ package cli
 
 import (
 	"fmt"
-	"path/filepath"
-
 	"github.com/spf13/cobra"
 
 	"learn-cnb-paketo/tools/cnb/internal/buildconfig"
@@ -24,7 +22,7 @@ func configPath() string {
 	if err != nil {
 		return "build-vars.toml"
 	}
-	return filepath.Join(root, "build-vars.toml")
+	return buildconfig.Path(root)
 }
 
 func newConfigListCmd() *cobra.Command {

@@ -140,7 +140,7 @@ func (r *Report) checkBuildpack(repo, projectDir string) {
 }
 
 func (r *Report) checkConfig(repo, projectDir string, strict bool) {
-	path := filepath.Join(repo, "build-vars.toml")
+	path := buildconfig.Path(repo)
 	f, err := specbuildconfig.Read(path)
 	if err != nil {
 		r.add(ScopeConfig, path, err.Error())
