@@ -79,7 +79,8 @@ builder 的关键约定：
 | cnb | 容器内执行器（可选） |
 | procfile | Procfile 支持 |
 
-三态幂等：归档存在 / 哈希匹配 / 解压标记匹配，任一不满足就重做；
+三态幂等（归档/哈希/marker 独立判断）见
+[`docs/design/base/constraints.md`](../../base/constraints.md)；
 解压后用 `unpack.expect` 校验产物齐全。
 
 ## 六、buildpack 与 order

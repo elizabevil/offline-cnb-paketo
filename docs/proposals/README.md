@@ -8,7 +8,6 @@
 | 文档 | 状态 |
 |---|---|
 | [builder-package-split.md](builder-package-split.md) | 方案讨论，未实施 |
-| [final-configuration.md](final-configuration.md) | 最终方案，部分实施 |
 | [module-build-dedup.md](module-build-dedup.md) | 提案，暂不改代码 |
 | [python-runtime-source.md](python-runtime-source.md) | 提案：Python 运行时来源（镜像/本地/物料） |
 | [run-image-and-pind.md](run-image-and-pind.md) | 方案分析：真实 run image 与 RUNTIME_WORKSPACE |

@@ -1,6 +1,6 @@
 # 最终方案：配置、Buildpack 版本与镜像命名
 
-> 状态：**最终方案，部分已实施**；已完成部分见 `docs/design/`，其余保留在此。
+> 状态：**历史**。该方案已随实现落地，当前配置语义见 `docs/design/config/` 与 `docs/design/config/build-vars.md`。
 > 目标：停止环境变量膨胀，去掉 Python 辅助脚本，把配置和版本收进 `cnb`。
 
 ## 1. 结论摘要

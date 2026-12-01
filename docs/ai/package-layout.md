@@ -1,6 +1,6 @@
 # 包分层与合并原则
 
-> TOML 字段命名约束见 [protocol-layers.md](../design/base/protocol-layers.md#七命名约束)。
+> TOML 字段命名约束见 [protocol-layers.md](../design/base/protocol-layers.md)。
 
 适用于 `script/tools/cnb/internal`。目的是避免包越拆越碎、职责模糊。
 

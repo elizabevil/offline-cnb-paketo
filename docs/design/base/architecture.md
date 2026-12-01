@@ -76,7 +76,7 @@ flowchart TD
 | 步骤 a → b | 工具 | 用了什么功能 | 效果 |
 |---|---|---|---|
 | project/assets.toml → project/assets.lock.toml | `cnb materials lock` | 下载归档并计算 sha256/size，回填 lock | 版本可复现，哈希入库 |
-| lock → bundle/ | `cnb materials fetch`（`just fetch`） | 按 lock 下载、解包、写 marker；三态幂等 | 离线物料落盘，断了可重跑 |
+| lock → bundle/ | `cnb materials fetch`（`just fetch`） | 按 lock 下载、解包、写 marker（三态幂等，见 [constraints.md](constraints.md)） | 离线物料落盘 |
 | bundle + 配置 → 计划 | `cnb pipeline plan` | 占位符展开（`${spec.project.base}` 等）、路径绝对化 | 打印最终 argv，可审阅 |
 | 计划 → 镜像 | `cnb pipeline run` | 按 stages 顺序执行 argv | 产出 base 与 builder 镜像 |
 | builder → 应用镜像 | `test/e2e/lifecycle.sh` | 在容器内跑四阶段 | 验证 builder 可离线构建应用 |
