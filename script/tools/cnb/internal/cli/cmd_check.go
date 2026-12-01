@@ -23,13 +23,14 @@ const (
 )
 
 type checkOptions struct {
-	all      bool
-	scopes   []string
-	assets   string
-	pipeline string
-	format   string
-	strict   bool
-	failFast bool
+	all       bool
+	scopes    []string
+	assets    string
+	pipeline  string
+	buildVars string
+	format    string
+	strict    bool
+	failFast  bool
 }
 
 func newCheckCmd() *cobra.Command {
@@ -45,6 +46,7 @@ func newCheckCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&o.all, "all", false, "check all project/*")
 	cmd.Flags().StringVar(&o.assets, "assets", "", "standalone assets.toml path")
 	cmd.Flags().StringVar(&o.pipeline, "pipeline", "", "standalone pipeline.toml path")
+	cmd.Flags().StringVar(&o.buildVars, "build-vars", "", "standalone build-vars.toml path")
 	cmd.Flags().StringArrayVar(&o.scopes, "scope", nil, "layout|images|pipeline|buildpack|config|materials (repeatable)")
 	cmd.Flags().StringVar(&o.format, "format", formatText, "text|json|quiet")
 	cmd.Flags().BoolVar(&o.strict, "strict", false, "treat warnings as errors")
@@ -75,7 +77,7 @@ func runCheck(cmd *cobra.Command, args []string, o *checkOptions) error {
 	var reports []check.Report
 	failed := false
 	for _, p := range projects {
-		r := check.Run(check.Options{Project: p, Repo: repo, Scopes: o.scopes, Assets: o.assets, Pipeline: o.pipeline, Strict: o.strict})
+		r := check.Run(check.Options{Project: p, Repo: repo, Scopes: o.scopes, Assets: o.assets, Pipeline: o.pipeline, BuildVars: o.buildVars, Strict: o.strict})
 		r.Sort()
 		reports = append(reports, r)
 		if r.HasError(o.strict) {
