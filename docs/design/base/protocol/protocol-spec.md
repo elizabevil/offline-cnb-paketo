@@ -113,7 +113,7 @@ grep -rn 'BKS_\|app_desc\|cnb-image-layers' --include='*.go' script/tools/cnb/in
 
 ## 七、新增一个协议的步骤
 
-1. 在 `docs/design/protocol-layers.md` 登记：协议、来源规范、读方、写方
+1. 在 `docs/design/base/protocol-layers.md` 登记：协议、来源规范、读方、写方
 2. 新建 `internal/spec/<name>/`，写 `Parse` / `Encode` / `Validate`
 3. 补未知字段告警与测试
 4. 把业务包里的解析代码改为消费该包，删除旧实现

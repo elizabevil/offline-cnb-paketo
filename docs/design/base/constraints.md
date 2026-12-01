@@ -79,25 +79,12 @@ default = true                    # 省略版本时的选择
   url    = "…/v{version}/lifecycle-v{version}+linux.x86-64.tgz"
   sha256 = "a6bc…"
 ```
-归档存在?  ──否──▶ 下载（写 .part → 校验 → mv）
-   │是
-   ▼
-哈希匹配?  ──否──▶ 删除重下（绝不"先用着"）
-   │是
-   ▼
-解压标记匹配? ──否──▶ 重新解压 → 写 .meta/<id>.sha256
-   │是
-   ▼
-产物齐全（expect）? ──否──▶ 重新解压
-   │是
-   ▼
-  跳过
-```
-
-标记文件 `bundle/<platform>/binaries/.meta/<id>.sha256` 记录"这份产物是由哪个归档解出来的"。归档换了 → 标记不匹配 → 自动重解压。
+三态幂等：归档存在 / 哈希匹配 / 解压标记匹配，三者独立判断。
+下载、解包、marker 的具体实现见
+[`materials-fetch.md`](materials/materials-fetch.md)。
 
 > 旧实现只做第一层判断：`if [ -f archive ]; then skip; fi`。
-> 后果：归档在、产物被删（换机器、清缓存、gitignore 误伤），只凭"归档存在"就跳过解压会永远救不回来——这正是三态幂等（归档/哈希/marker 分开判断）存在的原因。
+> 后果：归档在、产物被删（换机器、清缓存、gitignore 误伤），只凭"归档存在"就跳过解压会永远救不回来——这正是三态幂等存在的原因。
 
 ---
 
@@ -113,7 +100,7 @@ default = true                    # 省略版本时的选择
 
 ## 五、平台命名：请接受"三套命名"，不要试图统一
 
-> 协议字段命名规则见 [protocol-layers.md](protocol-layers.md#七命名约束)。
+> 协议字段命名规则见 [protocol-layers.md](protocol-layers.md)。
 
 | 语境 | amd64 | arm64 | 例子 |
 |---|---|---|---|

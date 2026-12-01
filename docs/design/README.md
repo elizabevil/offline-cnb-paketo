@@ -18,7 +18,11 @@
 | [base/protocol/](base/protocol/) | spec / lifecycle / 子项目契约 |
 | [base/materials/](base/materials/) | 物料声明、锁、同步 |
 
-## 二、运行时
+## 二、配置
+
+- [config/README.md](config/README.md) — 各配置文件（toml）的含义、作用与功能范围
+
+## 三、运行时
 
 | 文档 | 职责 |
 |---|---|
@@ -29,14 +33,14 @@
 
 测试矩阵属于**测试参考**，见 [guides/runtime-tests/](../guides/runtime-tests/)。
 
-## 三、组件
+## 四、组件
 
 | 文档 | 职责 |
 |---|---|
 | [components/buildpack-components.md](components/buildpack-components.md) | 自研 buildpack 组件契约 |
 | [components/bksmartpacker/README.md](components/bksmartpacker/README.md) | bksmartpacker fork / 对比 |
 
-## 四、项目
+## 五、项目
 
 | 文档 | 职责 |
 |---|---|

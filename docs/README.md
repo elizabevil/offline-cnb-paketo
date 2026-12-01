@@ -60,7 +60,6 @@
 | [runtime-provider-abstraction.md](proposals/runtime-provider-abstraction.md) | uv/fnm 可替换：运行时提供者抽象 |
 | [module-build-dedup.md](proposals/module-build-dedup.md) | 模块重复构建与产物去重（待办） |
 | [run-image-and-pind.md](proposals/run-image-and-pind.md) | 真实 run image、pind/dind 与 RUNTIME_WORKSPACE |
-| [final-configuration.md](proposals/final-configuration.md) | 配置、Buildpack 版本与镜像命名最终方案 |
 
 ### archive（历史）
 

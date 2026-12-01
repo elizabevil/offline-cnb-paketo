@@ -22,6 +22,7 @@
 | [runtime-matrix-doc-structure.md](runtime-matrix-doc-structure.md) | Runtime 测试矩阵文档结构（已实施） |
 | [package-size-optimization.md](package-size-optimization.md) | 镜像包体积优化（D1 已验证，D6 被否决） |
 | [check-command-migration.md](check-command-migration.md) | cnb check 命令迁移记录 |
+| [final-configuration.md](final-configuration.md) | 配置/版本/镜像命名最终方案（已随实现落地） |
 
 ## 历史脚本
 
