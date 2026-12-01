@@ -165,3 +165,7 @@ lint:
     @cd {{_script}}/tools/cnb && \
       golangci-lint run --config ../.golangci.yml ./...
     @just --justfile {{_script}}/tools/bksmartpacker_v3/justfile lint
+
+# 文档校验：相对链接存在性（状态/一主题校验待扩展）
+doc-check:
+    @script/doc-check.sh
