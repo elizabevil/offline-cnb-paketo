@@ -41,12 +41,6 @@ defined_in = "cpython/bin/build"
 description = "Python 运行时下载元数据地址，配合镜像使用"
 
 [[variable]]
-name = "UV_HTTP_TIMEOUT"
-buildpack = "paketo-buildpacks/cpython"
-defined_in = "cpython/bin/build"
-description = "uv 下载超时（秒）"
-
-[[variable]]
 name = "UV_INDEX_URL"
 buildpack = "paketo-buildpacks/pip-install"
 aliases = ["PIP_INDEX_URL"]

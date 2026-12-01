@@ -8,10 +8,12 @@ import (
 
 	"learn-cnb-paketo/tools/cnb/internal/buildconfig"
 	"learn-cnb-paketo/tools/cnb/internal/buildpack"
+	"learn-cnb-paketo/tools/cnb/internal/buildvars"
 	"learn-cnb-paketo/tools/cnb/internal/lock"
 	"learn-cnb-paketo/tools/cnb/internal/project"
 	specbuildconfig "learn-cnb-paketo/tools/cnb/internal/spec/buildconfig"
 	specbuildpack "learn-cnb-paketo/tools/cnb/internal/spec/buildpack"
+	specbuildvars "learn-cnb-paketo/tools/cnb/internal/spec/buildvars"
 	specprofile "learn-cnb-paketo/tools/cnb/internal/spec/profile"
 )
 
@@ -44,6 +46,7 @@ type Options struct {
 	Scopes   []string
 	Assets   string
 	Pipeline string
+	Strict   bool
 }
 
 var allScopes = []string{ScopeLayout, ScopeImages, ScopePipeline, ScopeBuildpack, ScopeConfig, ScopeMaterials}
@@ -82,7 +85,7 @@ func Run(o Options) Report {
 		r.checkBuildpack(o.Repo, o.Project)
 	}
 	if selected[ScopeConfig] {
-		r.checkConfig(o.Repo)
+		r.checkConfig(o.Repo, o.Project, o.Strict)
 	}
 	if selected[ScopeMaterials] {
 		r.checkMaterials(o.Repo, o.Assets)
@@ -136,7 +139,7 @@ func (r *Report) checkBuildpack(repo, projectDir string) {
 	}
 }
 
-func (r *Report) checkConfig(repo string) {
+func (r *Report) checkConfig(repo, projectDir string, strict bool) {
 	path := filepath.Join(repo, "build-vars.toml")
 	f, err := specbuildconfig.Read(path)
 	if err != nil {
@@ -145,6 +148,48 @@ func (r *Report) checkConfig(repo string) {
 	}
 	for _, e := range buildconfig.Check(f) {
 		r.add(ScopeConfig, path, e)
+	}
+	r.checkEnvFiles(projectDir, f, strict)
+
+	varsPath := filepath.Join(repo, "buildpacks", "paketo", "variables.toml")
+	vf, err := specbuildvars.Read(varsPath)
+	if err != nil {
+		r.add(ScopeConfig, varsPath, err.Error())
+		return
+	}
+	for _, e := range buildvars.Check(repo, vf) {
+		r.add(ScopeConfig, varsPath, e)
+	}
+}
+
+func (r *Report) checkEnvFiles(projectDir string, f *specbuildconfig.File, strict bool) {
+	byName := map[string]specbuildconfig.Var{}
+	for _, v := range f.Var {
+		byName[v.Name] = v
+	}
+	for _, name := range []string{"build.env", "override.env"} {
+		path := filepath.Join(projectDir, name)
+		if _, err := os.Stat(path); os.IsNotExist(err) {
+			continue
+		}
+		env, errs := buildconfig.EnvFile(path)
+		if len(errs) > 0 {
+			for _, e := range errs {
+				r.add(ScopeConfig, path, e)
+			}
+			continue
+		}
+		for _, e := range buildconfig.CheckValues(f, env, strict) {
+			r.add(ScopeConfig, path, e)
+		}
+		if name != "build.env" {
+			continue
+		}
+		for key := range env {
+			if v, ok := byName[key]; ok && v.Kind == "runtime-version" {
+				r.add(ScopeConfig, path, key+" must not be set in build.env")
+			}
+		}
 	}
 }
 

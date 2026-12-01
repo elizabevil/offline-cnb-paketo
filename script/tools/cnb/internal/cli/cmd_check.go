@@ -75,7 +75,7 @@ func runCheck(cmd *cobra.Command, args []string, o *checkOptions) error {
 	var reports []check.Report
 	failed := false
 	for _, p := range projects {
-		r := check.Run(check.Options{Project: p, Repo: repo, Scopes: o.scopes, Assets: o.assets, Pipeline: o.pipeline})
+		r := check.Run(check.Options{Project: p, Repo: repo, Scopes: o.scopes, Assets: o.assets, Pipeline: o.pipeline, Strict: o.strict})
 		r.Sort()
 		reports = append(reports, r)
 		if r.HasError(o.strict) {
