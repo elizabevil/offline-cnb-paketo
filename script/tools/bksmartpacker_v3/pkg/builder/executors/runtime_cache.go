@@ -7,6 +7,7 @@ import (
 	"sort"
 	"time"
 
+	"bksmartpacker/pkg/container"
 	"bksmartpacker/pkg/log"
 )
 
@@ -22,19 +23,30 @@ func (s runtimeCacheSnapshot) count() int { return len(s.Images) }
 func (e *ContainerExecutor) snapshotRuntimeCache() runtimeCacheSnapshot {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	cli := newRuntimeCLI(e.runtime.Inner)
+	cli := e.innerCLI()
 	snapshot := runtimeCacheSnapshot{Images: map[string]bool{}}
-	if ids, err := cli.images(ctx); err == nil {
+	if ids, err := cli.Images(ctx); err == nil {
 		snapshot.ImagesKnown = true
 		for _, id := range ids {
 			snapshot.Images[id] = true
 		}
 	}
-	if size, known := cli.imageSize(ctx); known {
+	if size, known := e.runtimeImageSize(ctx, cli); known {
 		snapshot.Size = size
 		snapshot.SizeKnown = true
 	}
 	return snapshot
+}
+
+func (e *ContainerExecutor) runtimeImageSize(ctx context.Context, cli *container.Client) (int64, bool) {
+	if e.runtime.Inner.Backend != container.BackendPodman {
+		return 0, false
+	}
+	out, err := cli.Output(ctx, "system", "df", "--format", "json")
+	if err != nil {
+		return 0, false
+	}
+	return parsePodmanImageSize(out)
 }
 
 func parsePodmanImageSize(output string) (int64, bool) {
