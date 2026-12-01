@@ -79,31 +79,51 @@ type runner interface {
 
 补全 layout / daemon / managed 三种形态。
 
-### 3. 宿主端到端 smoke（慢，进 CI --full）
+### 3. 子工具级 e2e smoke（慢，可选）
 
-```bash
-just test-bk-quick        # fixtures/single 打包
-bksmartpacker --inspect ...  # 断言结构
-```
-
-断言：
+放在工具自己的 justfile：
 
 ```text
-s-mart 结构合法（.Version / app_desc / artifact / 层）
---inspect 输出正确
+script/tools/bksmartpacker_v3/justfile
+
+test         # 纯单测，无容器
+test-e2e     # 子工具级 smoke
 ```
 
-挂 `CNB_SKIP_E2E` 或只在 `script/ci.sh --full` 执行。
+fixture 由工具自带：
+
+```text
+script/tools/bksmartpacker_v3/tests/fixtures/single/
+```
+
+`test-e2e`：
+
+```bash
+just --justfile script/tools/bksmartpacker_v3/justfile test-e2e \
+  builder=localhost/offline-paketo-bk/builder:amd64-debian
+```
+
+- builder 用**参数**指定，优先于环境变量
+- 兼容 `BKS_TEST_BUILDER`（参数未给时读取）
+- 流程：打包 fixture → `--inspect` → 断言 `.Version` / `app_desc` / `artifact` / 层包
+
+CI：
+
+```text
+默认 CI        → 只跑 test（单测）
+--full / 本地  → 可选调用 test-e2e
+```
 
 ## 实施顺序
 
 ```text
 1. 抽象 container 后端 + fake
 2. argv golden
-3. e2e smoke 进 CI
+3. 子工具级 test-e2e
 ```
 
-## 待确认
+## 已确认
 
-- 是否接受「抽象 container 后端」这个改动（会动 executor 结构）？
-- e2e smoke 放 `script/ci.sh --full` 还是单独 `just test-bk-e2e`？
+- 接受「抽象 container 后端」改动
+- e2e smoke 放工具自带 `test-e2e`，fixture 工具自带
+- builder 用参数指定，兼容 `BKS_TEST_BUILDER`

@@ -203,3 +203,56 @@ func TestRunCommandUsesInjectedRunner(t *testing.T) {
 		t.Fatalf("unexpected calls: %v", f.calls)
 	}
 }
+
+func newArgsTestExecutor(t *testing.T, cfg container.Config) *ContainerExecutor {
+	t.Helper()
+	ws, err := NewWorkspace(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ws.Close() })
+	return &ContainerExecutor{runtime: cfg, workspace: ws}
+}
+
+func TestBuildArgsExportModes(t *testing.T) {
+	in := buildInput{Name: "default", ArchiveName: "default.tar"}
+
+	layout := newArgsTestExecutor(t, container.Config{ExportMode: container.ExportLayout}).buildArgs(in)
+	if !contains(layout, "CNB_EXPORT_MODE=layout") {
+		t.Fatalf("layout mode missing: %v", layout)
+	}
+	if !containsPrefix(layout, "CNB_LAYER_ARCHIVE=") {
+		t.Fatalf("layout should set layer archive: %v", layout)
+	}
+
+	daemon := newArgsTestExecutor(t, container.Config{ExportMode: container.ExportDaemon}).buildArgs(in)
+	if !contains(daemon, "CNB_EXPORT_MODE=daemon") {
+		t.Fatalf("daemon mode missing: %v", daemon)
+	}
+	if containsPrefix(daemon, "CNB_LAYER_ARCHIVE=") {
+		t.Fatalf("daemon should not set layer archive: %v", daemon)
+	}
+}
+
+func TestBuildArgsManagedSocket(t *testing.T) {
+	cfg := container.Config{
+		Driver: container.DriverManaged,
+		Inner:  container.RuntimeConfig{Socket: "/tmp/inner.sock"},
+	}
+	args := newArgsTestExecutor(t, cfg).buildArgs(buildInput{Name: "default", ArchiveName: "default.tar"})
+	if !contains(args, "type=bind,source=/tmp/inner.sock,target=/var/run/docker.sock") {
+		t.Fatalf("inner socket mount missing: %v", args)
+	}
+	if !contains(args, "DOCKER_HOST="+container.DockerHostURL) {
+		t.Fatalf("docker host env missing: %v", args)
+	}
+}
+
+func containsPrefix(values []string, prefix string) bool {
+	for _, v := range values {
+		if strings.HasPrefix(v, prefix) {
+			return true
+		}
+	}
+	return false
+}
