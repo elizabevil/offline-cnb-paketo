@@ -1,7 +1,7 @@
 # offline-paketo-bk 使用说明
 
 > 本目录只放**使用**。需求、架构、决策在
-> [`docs/design/offline-paketo-bk/`](../../../docs/design/projects/offline-paketo-bk/README.md)。
+> [`docs/design/projects/offline-paketo-bk/`](../../../docs/design/projects/offline-paketo-bk/README.md)。
 
 ## 常用命令
 
@@ -11,34 +11,42 @@
 just --justfile project/offline-paketo-bk/justfile <recipe>
 ```
 
-推荐的非 root 测试入口：
+构建 builder：
 
 ```bash
-just test-quick          # host-podman + non-root + layout
+just builder              # debian builder
+just builder distroless   # distroless builder
+```
+
+打包应用（builder 需已存在）：
+
+```bash
+just smart /path/to/app
+just smart                # 使用默认 fixtures/single
+```
+
+打包协议与参数详见 [packaging.md](packaging.md)。
+
+非 root 测试入口：
+
+```bash
+just test-quick
 just test-runtime pind debian debian layout
 just test-runtime dind debian debian layout
-just test-runtime dind debian debian daemon
+just test-runtime dind distroless debian daemon
+```
+
+`test-runtime` 参数顺序：
+
+```text
+component runtime_variant builder_variant export
 ```
 
 根目录转发：
 
 ```bash
 just test-bk-quick
-just test-bk-pind
-just test-bk-dind
-just test-bk-dind-daemon
-```
-
-打包应用：
-
-```bash
-just smart /path/to/app
-```
-
-构建 builder：
-
-```bash
-just smart-builder
+just test-bk-runtime pind debian debian layout
 ```
 
 ## 环境变量
@@ -47,9 +55,10 @@ just smart-builder
 |---|---|---|
 | `BKS_APP` / `S_MART_SRC` | `fixtures/single` | 应用目录 |
 | `BKS_PLATFORM` | 宿主架构 | `linux/amd64` 或 `linux/arm64` |
-| `BKS_BUILDER_USER` | `1000:1000` | builder 用户 |
-| `BKS_BUILDER_USERNS` | `keep-id` | builder userns |
+| `BKS_PACKAGING_VERSION` | `v2` | 打包协议 `v1` / `v2` |
+| `BUILDER_IMAGE` | `localhost/offline-paketo-bk/builder:<arch>-debian` | builder 镜像 |
 | `CNB_CACHE_DIR` | `.cache/bk-cache` | 跨构建缓存 |
+| `S_MART_OUT` | `dist/<platform>` | 产物目录 |
 
 ## 产物
 

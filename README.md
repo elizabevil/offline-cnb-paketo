@@ -167,13 +167,18 @@ Learn-cnb-paketo/
 
 ### 使用
 
-- [docs/guides/verify.md](docs/guides/verify.md) — 分层验收命令与失败排查
-- [docs/guides/pitfalls.md](docs/guides/pitfalls.md) — 真实故障：现象 → 原因 → 修法
+- [project/offline-paketo-bk/docs/README.md](project/offline-paketo-bk/docs/README.md) — 构建 builder / 打包应用 / 测试 runtime
+- [project/offline-paketo-bk/docs/packaging.md](project/offline-paketo-bk/docs/packaging.md) — 打包协议、环境变量与参数
 
 ### 概念
 
 - [docs/design/base/architecture.md](docs/design/base/architecture.md) — 架构与两条案例流程
 - [docs/design/runtime/concepts.md](docs/design/runtime/concepts.md) — 运行时：概念、拓扑、导出、singleton
+
+### 验证与排查
+
+- [docs/guides/verify.md](docs/guides/verify.md) — 分层验收命令与失败排查
+- [docs/guides/pitfalls.md](docs/guides/pitfalls.md) — 真实故障：现象 → 原因 → 修法
 
 ### 更多索引
 
