@@ -26,12 +26,17 @@ func configPath() string {
 }
 
 func newConfigListCmd() *cobra.Command {
-	return &cobra.Command{
+	var buildVars string
+	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "list registered build variables",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			f, err := specbuildconfig.Read(configPath())
+			path := buildVars
+			if path == "" {
+				path = configPath()
+			}
+			f, err := specbuildconfig.Read(path)
 			if err != nil {
 				return failExecution(err)
 			}
@@ -41,4 +46,6 @@ func newConfigListCmd() *cobra.Command {
 			return nil
 		},
 	}
+	cmd.Flags().StringVar(&buildVars, "build-vars", "", "build-vars.toml path")
+	return cmd
 }

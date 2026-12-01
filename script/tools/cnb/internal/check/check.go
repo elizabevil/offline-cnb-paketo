@@ -41,12 +41,13 @@ type Report struct {
 
 // Options 控制检查范围。
 type Options struct {
-	Project  string
-	Repo     string
-	Scopes   []string
-	Assets   string
-	Pipeline string
-	Strict   bool
+	Project   string
+	Repo      string
+	Scopes    []string
+	Assets    string
+	Pipeline  string
+	BuildVars string
+	Strict    bool
 }
 
 var allScopes = []string{ScopeLayout, ScopeImages, ScopePipeline, ScopeBuildpack, ScopeConfig, ScopeMaterials}
@@ -85,7 +86,7 @@ func Run(o Options) Report {
 		r.checkBuildpack(o.Repo, o.Project)
 	}
 	if selected[ScopeConfig] {
-		r.checkConfig(o.Repo, o.Project, o.Strict)
+		r.checkConfig(o.Repo, o.Project, o.Strict, o.BuildVars)
 	}
 	if selected[ScopeMaterials] {
 		r.checkMaterials(o.Repo, o.Assets)
@@ -139,8 +140,11 @@ func (r *Report) checkBuildpack(repo, projectDir string) {
 	}
 }
 
-func (r *Report) checkConfig(repo, projectDir string, strict bool) {
-	path := buildconfig.Path(repo)
+func (r *Report) checkConfig(repo, projectDir string, strict bool, buildVars string) {
+	path := buildVars
+	if path == "" {
+		path = buildconfig.Path(repo)
+	}
 	f, err := specbuildconfig.Read(path)
 	if err != nil {
 		r.add(ScopeConfig, path, err.Error())
