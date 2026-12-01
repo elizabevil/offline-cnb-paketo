@@ -72,7 +72,7 @@ s-mart 打包
 | C3 | BK builder debian/distroless | `just builder distroless` |
 | C4 | runtime load | `just test-export-modes` |
 | C5 | 消费者镜像测试 | `just images-test` |
-| C6 | SOPS 四模块 | `just smart ...` |
+| C6 | SOPS 四模块 | `just package ...` |
 | C7 | 包结构 | `--inspect` + `artifact.json` |
 
 ## 5. 禁止事项

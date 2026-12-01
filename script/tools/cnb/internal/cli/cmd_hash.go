@@ -6,9 +6,9 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func newPinCmd() *cobra.Command {
+func newHashCmd() *cobra.Command {
 	return &cobra.Command{
-		Use: "pin [ids...]", Short: "compute sha256 from local archives (prints only)",
+		Use: "hash [ids...]", Short: "compute sha256 from local archives (prints only)",
 		RunE: func(_ *cobra.Command, ids []string) error {
 			l, platform, bundleDir, err := open()
 			if err != nil {

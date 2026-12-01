@@ -12,11 +12,11 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
 )
 
-// newPublishCmd publishes a local build artifact as a material (copy + pin sha256).
-func newPublishCmd() *cobra.Command {
+// newStageCmd stages a local build artifact as a material (copy + pin sha256).
+func newStageCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "publish <id[@version]>",
-		Short: "publish [asset.local] build output into the bundle and pin its hash",
+		Use:   "stage <id[@version]>",
+		Short: "stage [asset.local] build output into the bundle and pin its hash",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			ctx, err := workspace.Open(workspace.Options{

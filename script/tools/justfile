@@ -16,7 +16,7 @@ build: build-cnb build-bps
 
 # cnb：编译并发布为本地物料
 build-cnb:
-    @just --justfile {{_dir}}/cnb/justfile publish
+    @just --justfile {{_dir}}/cnb/justfile stage
 
 # bksmartpacker：源码不入库，缺失则提示跳过
 build-bps:

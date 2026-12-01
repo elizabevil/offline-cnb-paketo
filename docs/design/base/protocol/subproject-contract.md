@@ -73,8 +73,8 @@ _repo := _root / "../../.."     # fixtures → <name> → project → 仓库根
 | 项目 | 命令 | 说明 |
 |---|---|---|
 | offline-paketo | `just test-case /path/to/app` | lifecycle 直连跑一次（复用已建镜像） |
-| offline-paketo-bk | `just smart /path/to/app` | 建镜像 + 打包该目录 |
-| offline-paketo-bk | `just smart /path/to/app` | 只打包，不重建镜像 |
+| offline-paketo-bk | `just package /path/to/app` | 建镜像 + 打包该目录 |
+| offline-paketo-bk | `just package /path/to/app` | 只打包，不重建镜像 |
 | offline-paketo-bk | `just fixtures inspect <case>` | 查看已有 s-mart 结构 |
 
 BK 案例目录必须含 `app_desc.yaml`；其余按 detect 规则自动识别语言。
@@ -95,11 +95,11 @@ BK 案例目录必须含 `app_desc.yaml`；其余按 detect 规则自动识别�
 
 ```bash
 # 用 bk 的入口跑 offline-paketo 的配置
-CNB_PROFILE=project/offline-paketo/pipeline.toml just smart
+CNB_PROFILE=project/offline-paketo/pipeline.toml just package
 
 # 用 multi 夹具打包
-S_MART_SRC=project/offline-paketo-bk/fixtures/multi just smart
+S_MART_SRC=project/offline-paketo-bk/fixtures/multi just package
 
 # 产物另存
-S_MART_OUT=/tmp/out just smart
+S_MART_OUT=/tmp/out just package
 ```

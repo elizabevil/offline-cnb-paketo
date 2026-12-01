@@ -1,6 +1,6 @@
 # 使用 just 打包应用
 
-> 只讲「用 `just smart` 把应用打成 s-mart」。
+> 只讲「用 `just package` 把应用打成 s-mart」。
 > 构建方案镜像与交付包见 [architecture](../../../docs/design/base/architecture.md) 与
 > [bk-build-delivery](../../../docs/guides/bk-build-delivery.md)。
 > 以下命令均在 `project/offline-paketo-bk` 目录下执行。
@@ -15,7 +15,7 @@ just builder              # debian
 just builder distroless   # distroless
 ```
 
-`just smart` 不负责构建 builder，缺失会直接报错。
+`just package` 不负责构建 builder，缺失会直接报错。
 
 ## 完整命令
 
@@ -25,11 +25,11 @@ BUILDER_IMAGE=localhost/offline-paketo-bk/builder:amd64-debian \
 BKS_PLATFORM=linux/amd64 \
 CNB_CACHE_DIR=/path/to/bk-cache-run \
 S_MART_OUT=dist/linux-amd64-v2 \
-just smart /path/to/app
+just package /path/to/app
              └────────── src
 ```
 
-`src` 是 `just smart` 的第一个位置参数，不是 `src=...`。
+`src` 是 `just package` 的第一个位置参数，不是 `src=...`。
 
 ## 生命周期命令
 
@@ -48,7 +48,7 @@ REGISTRY=harbor.example.com just builder
 ```bash
 cd project/offline-paketo-bk
 BUILDER_IMAGE=harbor.example.com/offline-paketo-bk/builder:amd64-debian \
-just smart /path/to/app
+just package /path/to/app
 ```
 
 ### 3. 完整流程
@@ -60,7 +60,7 @@ cd project/offline-paketo-bk
 REGISTRY=harbor.example.com just builder
 
 # 第二步：同一前缀打包（默认 BUILDER_IMAGE 生效）
-REGISTRY=harbor.example.com just smart /path/to/app
+REGISTRY=harbor.example.com just package /path/to/app
 ```
 
 绕开 `REGISTRY`，显式指定 builder：
@@ -68,13 +68,13 @@ REGISTRY=harbor.example.com just smart /path/to/app
 ```bash
 cd project/offline-paketo-bk
 BUILDER_IMAGE=harbor.example.com/offline-paketo-bk/builder:amd64-debian \
-just smart /path/to/app
+just package /path/to/app
 ```
 
 ## 最小命令
 
 ```bash
-just smart /path/to/app
+just package /path/to/app
 ```
 
 默认：
@@ -114,7 +114,7 @@ v2 + Debian builder + 当前平台
 ### v1
 
 ```bash
-BKS_PACKAGING_VERSION=v1 just smart /path/to/app
+BKS_PACKAGING_VERSION=v1 just package /path/to/app
 ```
 
 ### distroless builder
@@ -122,7 +122,7 @@ BKS_PACKAGING_VERSION=v1 just smart /path/to/app
 ```bash
 just builder distroless
 BUILDER_IMAGE=localhost/offline-paketo-bk/builder:amd64-distroless \
-just smart /path/to/app
+just package /path/to/app
 ```
 
 ### arm64
@@ -130,20 +130,20 @@ just smart /path/to/app
 ```bash
 BKS_PLATFORM=linux/arm64 \
 BUILDER_IMAGE=localhost/offline-paketo-bk/builder:arm64-debian \
-just smart /path/to/app
+just package /path/to/app
 ```
 
 ### 指定模块
 
 ```bash
-BKS_MODULES="default api" just smart /path/to/app
+BKS_MODULES="default api" just package /path/to/app
 ```
 
 ### 离线依赖
 
 ```bash
 BKS_BUILD_ENV="PIP_FIND_LINKS=file:///layers/cache/pkgs UV_HTTP_TIMEOUT=600" \
-just smart /path/to/app
+just package /path/to/app
 ```
 
 ## 输出

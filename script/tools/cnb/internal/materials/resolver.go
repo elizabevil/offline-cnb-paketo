@@ -55,12 +55,12 @@ func (httpResolver) Resolve(ctx context.Context, a *lock.Asset, opts Options) (a
 	return artifact{SHA256: locked.SHA256, Size: locked.Size}, nil
 }
 
-// localResolver 由 materials publish 产出，不下载。
+// localResolver 由 materials stage 产出，不下载。
 type localResolver struct{}
 
 func (localResolver) Resolve(_ context.Context, a *lock.Asset, opts Options) (artifact, error) {
 	if !expectOK(opts.BundleDir, opts.Platform, a) {
-		return artifact{}, fmt.Errorf("%s not published; run cnb materials publish %s", a.Ref(), a.ID)
+		return artifact{}, fmt.Errorf("%s not staged; run cnb materials stage %s", a.Ref(), a.ID)
 	}
 	locked, _ := lockSource(a, opts.Platform, opts)
 	return artifact{SHA256: locked.SHA256, Size: locked.Size}, nil

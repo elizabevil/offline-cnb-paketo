@@ -10,7 +10,7 @@ script/bin/cnb-linux-arm64 materials list --platform linux-arm64
 # 按输出逐个下载 url，计算 sha256，写入对应 [asset.platform.linux-arm64] 的 sha256
 ```
 
-`cnb materials pin` 只能由已下载的归档反推哈希并打印，不写回 lock。
+`cnb materials hash` 只能由已下载的归档反推哈希并打印，不写回 lock。
 
 ## 三、CI 覆盖范围
 
@@ -36,7 +36,7 @@ CNB_BIN=../../script/bin/cnb-linux-amd64 \
 BPS_BIN=../../script/bin/bksmartpacker-linux-arm64 \
 BKS_PLATFORM=linux/arm64 \
 BUILDER_IMAGE=localhost/offline-paketo-bk/builder:arm64-debian \
-just smart /path/to/release-arm64
+just package /path/to/release-arm64
 ```
 
 ## 五、断言

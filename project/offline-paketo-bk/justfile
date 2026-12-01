@@ -8,8 +8,8 @@ _dir := justfile_directory()
 _root := _dir / ".." / ".."
 _cnb := env_var_or_default("CNB_BIN", _root / "script" / "bin" / "cnb-linux-amd64")
 # 被测流水线配置：默认本项目；CNB_PROFILE 可指向任意项目
-#   CNB_PROFILE=project/other/pipeline.toml just smart   （相对仓库根）
-#   CNB_PROFILE=/abs/path/other.toml just smart        （绝对路径）
+#   CNB_PROFILE=project/other/pipeline.toml just package   （相对仓库根）
+#   CNB_PROFILE=/abs/path/other.toml just package        （绝对路径）
 _profile_env := env_var_or_default("CNB_PROFILE", "")
 # 物料清单：仓库级 project/assets.toml（脚手架生成的项目会改写为本地 assets.toml）
 _manifest := env_var_or_default("CNB_ASSETS", _dir / ".." / "assets.toml")
@@ -44,7 +44,7 @@ smart_builder := env_var_or_default("BUILDER_IMAGE", _registry + "/offline-paket
 builder_user := env_var_or_default("BKS_BUILDER_USER", "1000:1000")
 builder_userns := env_var_or_default("BKS_BUILDER_USERNS", "keep-id")
 # 运行时（Go/Node/Python SDK）禁止打进镜像，只能在这里挂载：
-#   CNB_RUNTIMES=/opt/cnb-runtimes just smart
+#   CNB_RUNTIMES=/opt/cnb-runtimes just package
 # 宿主机目录需按 <lang>/<version>/... 组织，容器内挂到 /cnb/runtimes
 runtimes := env_var_or_default("CNB_RUNTIMES", "")
 # 跨构建缓存：宿主目录挂到 /layers/cache，首次下载、后续命中
@@ -91,15 +91,15 @@ test-runtime component="pind" runtime_variant="debian" builder_variant="debian" 
       BKS_TEST_EXPORT="{{export}}" BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/managed.sh
 
 # 编译 bksmartpacker（转发到工具自己的 justfile，避免重复 go build）
-smart-bps:
+package-bps:
     @just --justfile {{_root}}/script/tools/bksmartpacker_v3/justfile build
     @out=$("{{_bps}}" --inspect /dev/null 2>&1 || true); \
       case "$out" in *"unknown flag"*) echo "  ⚠ 该二进制不含 --inspect，请确认源码已加";; esac
 
 # 全链路：构建镜像 → 编译工具 → 打包应用目录 → 校验产物
-#   just smart                      使用 S_MART_SRC（默认 fixtures/single）
-#   just smart /path/to/app         打包任意应用目录（需含 app_desc.yaml）
-smart src=(_fx): smart-bps
+#   just package                      使用 S_MART_SRC（默认 fixtures/single）
+#   just package /path/to/app         打包任意应用目录（需含 app_desc.yaml）
+package src=(_fx): package-bps
     @{{_cnb}} image exists --cli auto --image "{{smart_builder}}" || { echo "  ✗ 缺少 builder: {{smart_builder}}"; echo "    先执行 just builder [debian|distroless]"; exit 1; }
     @umask 022
     @if [ -n "{{runtimes}}" ] && [ ! -d "{{runtimes}}" ]; then \
@@ -123,7 +123,7 @@ smart src=(_fx): smart-bps
 
 
 # 清理打包产物
-smart-clean:
+package-clean:
     @rm -rf {{_out}}
     @echo "  ✓ 已清理 {{_out}}"
 

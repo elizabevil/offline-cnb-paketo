@@ -140,8 +140,8 @@ verify *ids:
     @{{_cnb_bin}} --platform {{platform}} --file {{_script}}/../project/assets.toml materials verify {{ids}}
 
 # 由本地归档反推 sha256（打印片段，人工回填 lock）
-pin *ids:
-    @{{_cnb_bin}} --platform {{platform}} --file {{_script}}/../project/assets.toml materials pin {{ids}}
+hash *ids:
+    @{{_cnb_bin}} --platform {{platform}} --file {{_script}}/../project/assets.toml materials hash {{ids}}
 
 # 镜像归档格式转换：oci-layout ↔ docker-archive
 convert src dst *args:

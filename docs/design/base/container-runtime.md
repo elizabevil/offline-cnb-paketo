@@ -363,7 +363,7 @@ docker: load / run / inspect / manifest
 ### 回归
 
 - `just images-test`
-- `just smart` fixture
+- `just package` fixture
 - SOPS 全量构建
 - 多架构 manifest 本地验证
 

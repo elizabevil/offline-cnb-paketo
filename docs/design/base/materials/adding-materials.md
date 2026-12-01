@@ -142,7 +142,7 @@ version = "3.0.0"
   expect = ["cnb"]
 ```
 
-- `source` 人写，`sha256` 由 `cnb materials publish cnb --platform <p>` 自动回填
+- `source` 人写，`sha256` 由 `cnb materials stage cnb --platform <p>` 自动回填
 - `just tools` 已内置发布步骤
 
 ## 五、常见错误
@@ -163,14 +163,14 @@ cnb materials list                      # 列出物料
 cnb materials fetch [ids...]             # 下载 + 校验 + 解包 + marker
 cnb materials fetch --check              # 只校验
 cnb materials verify [ids...]           # 校验落盘状态
-cnb materials pin [ids...]              # 反推 sha256（只打印）
-cnb materials publish <id>              # 发布本地构建物
+cnb materials hash [ids...]              # 反推 sha256（只打印）
+cnb materials stage <id>              # 发布本地构建物
 cnb materials lock set-sha <id> <platform> <sha>
 ```
 
 ## 一·一、`cnb` 自身也是物料
 
-`cnb` 二进制由 `just tools` 构建并以 `materials publish` 回填哈希，
+`cnb` 二进制由 `just tools` 构建并以 `materials stage` 回填哈希，
 builder 镜像从 `bundle/<platform>/binaries/cnb/<version>/` COPY。
 
 因此**改动 Go 代码后必须重新构建并提交 lock**：

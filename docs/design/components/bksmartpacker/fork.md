@@ -47,7 +47,7 @@ just --justfile script/tools/bksmartpacker_v3/justfile build
 cd project/offline-paketo-bk
 CNB_BIN=../../script/bin/cnb-linux-amd64 \
 BPS_BIN=../../script/bin/bksmartpacker-linux-amd64 \
-just smart /path/to/release-amd64
+just package /path/to/release-amd64
 script/bin/bksmartpacker-linux-amd64 --inspect dist/linux-amd64/s-mart.tar.gz
 ```
 

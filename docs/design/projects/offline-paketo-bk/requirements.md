@@ -47,7 +47,7 @@ Go / Node / Python 的 SDK **禁止打进 builder 镜像**（体积与升级成�
 只允许运行时挂载：
 
 ```bash
-CNB_RUNTIMES=/opt/cnb-runtimes just smart
+CNB_RUNTIMES=/opt/cnb-runtimes just package
 ```
 
 宿主机目录结构：
@@ -84,7 +84,7 @@ base   → podman build docker/variants/<variant>/base.dockerfile
 builder→ podman build docker/variants/<variant>/builder.dockerfile（lifecycle + buildpack）
 ```
 
-应用构建不在 stage 里：由 `just smart` 调用 bksmartpacker，
+应用构建不在 stage 里：由 `just package` 调用 bksmartpacker，
 在容器内跑一次 detect → build → analyze → export，再打包成 s-mart。
 
 ## 六、目录结构
@@ -115,7 +115,7 @@ project/offline-paketo-bk/
 
 1. `just builder` 从空 bundle 产出 base / builder 两个镜像
 2. 二次构建出现 cache hit，不再下载
-3. `just smart` 产出 `dist/<platform>/s-mart.tar.gz`，含 `app_desc.yaml` 与 `.Version=cnb-image-layers`
+3. `just package` 产出 `dist/<platform>/s-mart.tar.gz`，含 `app_desc.yaml` 与 `.Version=cnb-image-layers`
 4. `<module>.tgz` 只含应用层
 5. `fixtures/single` 与 `fixtures/multi` 均可构建
 6. `cnb materials verify` / `cnb check --scope pipeline` / `cnb check --scope buildpack` 全绿

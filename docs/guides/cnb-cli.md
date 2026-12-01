@@ -38,9 +38,9 @@ cnb materials fetch [ids...]      # 下载、校验、解包
 cnb materials list                # TSV：id version kind platforms
 cnb materials lock [ids...]       # 生成/刷新 assets.lock.toml
 cnb materials path <id>           # 打印物料 bundle 路径
-cnb materials pin [ids...]        # 由本地归档反推 sha256
+cnb materials hash [ids...]        # 由本地归档反推 sha256
 cnb materials platforms           # 平台矩阵
-cnb materials publish <id>        # 发布本地产物并 pin 哈希
+cnb materials stage <id>        # 发布本地产物并 pin 哈希
 cnb materials update <id>         # 更新版本并重写 URL
 cnb materials verify [ids...]     # 校验哈希/解包/预期文件
 cnb materials version <id>        # 打印默认版本

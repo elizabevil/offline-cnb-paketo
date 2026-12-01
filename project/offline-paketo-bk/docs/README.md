@@ -14,7 +14,7 @@ just --justfile project/offline-paketo-bk/justfile <recipe>
 | 目的 | 命令 | 详细 |
 |---|---|---|
 | 构建 builder | `just builder [debian\|distroless]` | — |
-| 打包应用 | `just smart /path/to/app` | [packaging.md](packaging.md) |
+| 打包应用 | `just package /path/to/app` | [packaging.md](packaging.md) |
 | 测试 runtime | `just test-runtime <component> <runtime_variant> <builder_variant> <export>` | [tests/README.md](../tests/README.md) |
 | 对外交付 | `just deliver <version> <variant>` | [BK 交付包](../../../docs/guides/bk-build-delivery.md) |
 
