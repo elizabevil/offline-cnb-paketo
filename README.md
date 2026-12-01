@@ -177,11 +177,6 @@ Learn-cnb-paketo/
 - [docs/design/base/architecture.md](docs/design/base/architecture.md) — 架构与两条案例流程
 - [docs/design/runtime/concepts.md](docs/design/runtime/concepts.md) — 运行时：概念、拓扑、导出、singleton
 
-### 验证与排查
-
-- [docs/guides/verify.md](docs/guides/verify.md) — 分层验收命令与失败排查
-- [docs/guides/troubleshooting/](docs/guides/troubleshooting/) — 故障排查与踩坑
-
 ### 更多索引
 
 - [docs/design/README.md](docs/design/README.md) — 完整设计索引（base / runtime / components / projects）
