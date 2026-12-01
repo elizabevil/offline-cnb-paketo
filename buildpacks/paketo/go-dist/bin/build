@@ -14,6 +14,7 @@ resolve_app_dir() {
 
 set -euo pipefail
 layers_dir="${1:?missing layers dir}"
+
 app_dir="$(resolve_app_dir)"
 # 版本优先级：BP_GO_VERSION > go.mod 的 go 指令 > 默认
 version="${BP_GO_VERSION:-}"

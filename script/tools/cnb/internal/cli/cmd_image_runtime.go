@@ -60,7 +60,7 @@ func newImageSaveCmd() *cobra.Command {
 	cmd.Flags().StringVar(&cli, "cli", container.CLIAuto, "podman | docker | auto")
 	cmd.Flags().StringArrayVar(&images, "image", nil, "image reference (repeatable)")
 	cmd.Flags().StringVar(&archive, "archive", "", "output archive")
-	cmd.Flags().StringVar(&format, "format", "", "oci-archive | docker-archive (default: runtime native)")
+	cmd.Flags().StringVar(&format, "format", "", container.FormatOCIArchive+" | "+container.FormatDockerArchive+" (default: runtime native)")
 	cmd.Flags().DurationVar(&timeout, "timeout", plan.DefaultTimeout, "command timeout")
 	return cmd
 }

@@ -18,7 +18,7 @@ func (d *docker) Load(ctx context.Context, archive string) error {
 }
 
 func (d *docker) Save(ctx context.Context, images []string, archive, format string) error {
-	if format != "" && format != "docker-archive" {
+	if format != "" && format != FormatDockerArchive {
 		return fmt.Errorf("docker supports only docker-archive, got %q", format)
 	}
 	args := []string{"save", "-o", archive}

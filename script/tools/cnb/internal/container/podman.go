@@ -23,7 +23,7 @@ func (p *podman) Save(ctx context.Context, images []string, archive, format stri
 	if format != "" {
 		args = append(args, "--format", format)
 	} else {
-		args = append(args, "--format", "oci-archive")
+		args = append(args, "--format", FormatOCIArchive)
 	}
 	args = append(args, "-o", archive)
 	args = append(args, images...)

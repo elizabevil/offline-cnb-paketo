@@ -109,7 +109,6 @@ podman image exists localhost/offline-paketo/runtime-dind:amd64-distroless
 | `quick.sh` | host-podman 快速验证 |
 | `managed.sh` | pind/dind 非 root 验证 |
 | `export-modes.sh` | host layout/daemon 对比 |
-| `matrix.sh` | 矩阵入口 |
 
 `managed.sh` 用 `/tmp/cnb-managed-*` 短路径作 workspace：Unix socket 路径超过
 108 字符会连接失败。

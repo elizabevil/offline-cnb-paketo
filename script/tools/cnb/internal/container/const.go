@@ -19,6 +19,11 @@ const (
 
 	// TestTimeout 是测试用短超时。
 	TestTimeout = time.Second
+
+	// FormatOCIArchive 是 podman 的 OCI 单文件归档格式。
+	FormatOCIArchive = "oci-archive"
+	// FormatDockerArchive 是 Docker 兼容的多镜像归档格式。
+	FormatDockerArchive = "docker-archive"
 )
 
 const (

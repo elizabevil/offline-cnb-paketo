@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"learn-cnb-paketo/tools/cnb/internal/container"
 	"learn-cnb-paketo/tools/cnb/internal/env"
 	"learn-cnb-paketo/tools/cnb/internal/lock"
 )
@@ -122,7 +123,7 @@ func copyWithPodman(ctx context.Context, image, arch, dest string) error {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("podman pull: %w: %s", err, strings.TrimSpace(string(out)))
 	}
-	cmd = exec.CommandContext(ctx, OCIToolPodman, "save", "--format", "oci-archive", "-o", dest, image)
+	cmd = exec.CommandContext(ctx, OCIToolPodman, "save", "--format", container.FormatOCIArchive, "-o", dest, image)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("podman save: %w: %s", err, strings.TrimSpace(string(out)))
 	}
