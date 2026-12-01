@@ -55,6 +55,8 @@ golangci-lint run --config ../.golangci.yml ./...
 6. **文档分层**：`design/` 当前、`proposals/` 未来、`archive/` 历史；
    过时内容移入 archive，不留在当前文档里。
 7. **文档标准**：遵守 [doc-standard.md](doc-standard.md)；改文档前先列影响清单并等确认。
+8. **改动前先确认方案**：任何涉及结构/命令/文档分类的改动，先给出方案与影响清单，等确认后再动手；不边想边改。
+9. **方案落盘**：方案/设计先写成文档（`proposals/` 或 `design/`）再实施，不留只在对话里的决定。
 
 ## 四、改动后自查
 
