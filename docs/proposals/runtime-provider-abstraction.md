@@ -1,6 +1,8 @@
 # 运行时提供者抽象（uv / fnm 可替换方案）
 
 > 状态：**提案**。不修改代码，先定义接口与迁移路径。
+> Python 运行时「来源」（镜像/本地/物料）单独见
+> [`python-runtime-source.md`](python-runtime-source.md)；本文只管「工具可替换」。
 
 ## 一、为什么需要
 

@@ -21,6 +21,7 @@
 | [cli-struct-refactor.md](cli-struct-refactor.md) | bksmartpacker CLI 结构体化（已实施） |
 | [runtime-matrix-doc-structure.md](runtime-matrix-doc-structure.md) | Runtime 测试矩阵文档结构（已实施） |
 | [package-size-optimization.md](package-size-optimization.md) | 镜像包体积优化（D1 已验证，D6 被否决） |
+| [check-command-migration.md](check-command-migration.md) | cnb check 命令迁移记录 |
 
 ## 历史脚本
 

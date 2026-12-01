@@ -1,4 +1,4 @@
-# runtime image 使用场景与缓存需求
+# runtime image 缓存
 
 > 状态：**当前实现**。
 

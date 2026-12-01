@@ -1,6 +1,9 @@
 # Python 运行时来源（待办）
 
 > 状态：**提案**。先用于离线验证，最终方案待定。
+> 本文只解决「Python 运行时从哪来」（镜像/本地/物料/制品库）。
+> 工具本身可替换（uv→mise/tarball）见
+> [`runtime-provider-abstraction.md`](runtime-provider-abstraction.md)。
 
 ## 目标
 

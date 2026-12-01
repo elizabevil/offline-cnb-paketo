@@ -6,6 +6,8 @@
 
 > 范围界定：本提案只针对 **container runtime sidecar**（podman / dockerd）。
 > 语言运行时（Python / Node / Go）不在这两个镜像里，其轻量化另论。
+> 真实 run image 与 RUNTIME_WORKSPACE 是另一话题，见
+> [`run-image-and-pind.md`](run-image-and-pind.md)。
 
 ## 1. 现状
 
