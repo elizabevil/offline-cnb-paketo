@@ -43,8 +43,13 @@ golangci-lint run --config ../.golangci.yml ./...
 
 ## 三、不可违反的约束
 
-1. **配置即接口**：字段命名遵循 [protocol-layers.md](../design/base/protocol-layers.md) 第七章
-   （表是名词、键是属性；禁用 `root`/`info`/`data` 这类泛词）。
+1. **配置即接口**：字段命名遵循 [protocol-layers.md](../design/base/protocol-layers.md) 第七章：
+   - 表名是名词，键是该名词的属性
+   - 禁用 `root` / `info` / `data` / `value` / `file` 这类泛词
+   - 列表用复数，单值用单数
+   - 布尔表达「开启什么」，不用双重否定
+   - 时间/大小单位写在值里或后缀里
+   - 字段名 = Go 字段 = 占位符路径，改一处必须同步三处
 2. **路径双根**：项目内路径相对 `pipeline.toml` 目录；物料路径相对 `assets.toml` 目录；
    跨项目共享只用 `${runtime.repo}` / `${runtime.bundle}` 绝对占位符。
 3. **只做展开与执行**：stage 的 `run` 是 argv，原样交给 execve，不解析命令行语义。
