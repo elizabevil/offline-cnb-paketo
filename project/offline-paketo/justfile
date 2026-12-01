@@ -1,3 +1,5 @@
+import "../common.just"
+
 # ─── offline-paketo 子项目入口 ─────────────────────────────────────────────
 # 流程定义在 project/offline-paketo/pipeline.toml：物料、版本、镜像、顺序、打包。
 # 这里只做入口转发；改流程请改配置，不要改这里。
@@ -28,20 +30,7 @@ _default:
 
 # 构建 builder（不打包应用）
 builder variant="debian": layout
-    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until {{ if variant == "distroless" { "builder-distroless" } else { "builder" } }}
-
-# 只打印执行计划（yaml；--full 展开完整计划）
-plan *args:
-    @{{_cnb}} pipeline plan {{_profile}} {{args}}
-
-# 下载 + 校验 + 解包（地址与规则来自 assets.lock.toml，位置由 [bundle].path 决定）
-fetch *ids:
-    @{{_cnb}} materials fetch --file {{_manifest}} {{ids}}
-
-# 校验物料落盘状态 + 配置合法性
-verify:
-    @{{_cnb}} materials verify --file {{_manifest}}
-    @{{_cnb}} check --scope pipeline {{_dir}}
+    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until {{ if variant == "debian" { "builder" } else if variant == "distroless" { "builder-distroless" } else { error("unsupported builder variant: " + variant) } }}
 
 # 夹具（本目录 fixtures/）：build / test / test-all
 fixtures *args:
@@ -59,109 +48,11 @@ test-quick app="" platform="": builder
 test-case dir *args:
     @E2E_PROFILE={{_profile}} E2E_SKIP_BUILD=1 {{_root}}/test/e2e/lifecycle.sh {{dir}} "$(basename {{dir}})" {{args}}
 
-# 离线校验：pipeline + materials
-check:
-    @{{_cnb}} check --scope pipeline --scope materials --assets {{_manifest}} {{_dir}}
-
-# 生成/刷新锁文件
-lock *ids:
-    @{{_cnb}} materials lock {{ids}} --file {{_manifest}}
-
-# 打印占位符解析值
-vars:
-    @{{_cnb}} pipeline variables {{_profile}}
-
 # ── runtime sidecar 生产者 ────────────────────────────────────────────────
-# 产物同时写 <component>-debian.tar 与 legacy <component>.tar（硬链接）。
-
-# 产出 runtime-pind 离线镜像
-runtime-pind-bundle:
-    @test -f {{_bundle}}/{{_platform}}/binaries/podman-static/{{_podman_static_version}}/podman-linux-{{_target_arch}}.tar.gz || \
-        { echo "  ✗ 缺少静态 podman bundle，请先放入 bundle/{{_platform}}/binaries/podman-static/{{_podman_static_version}}/"; exit 1; }
-    @(cd {{_bundle}}/{{_platform}}/binaries/podman-static/{{_podman_static_version}} && sha256sum -c podman-linux-{{_target_arch}}.tar.gz.sha256)
-    @mkdir -p {{_bundle}}/{{_platform}}/images
-    @{{_cnb}} image build --cli "${CONTAINER_CLI:-auto}" --platform linux/{{_target_arch}} --file {{_dir}}/docker/variants/debian/runtime-pind.dockerfile \
-        --build-arg BASE_IMAGE_TAG={{_runtime_base}} \
-        --build-arg BUNDLE_ARCH={{_platform}} \
-        --build-arg PODMAN_STATIC_VERSION={{_podman_static_version}} \
-        --build-arg BUSYBOX_VERSION={{_busybox_version}} \
-        --build-arg PODMAN_STATIC_ARCH={{_target_arch}} \
-        --build-context bundle={{_bundle}} \
-        --build-context runtime={{_dir}}/docker/runtime \
-        --tag {{_registry}}/offline-paketo/runtime-pind:{{_target_arch}}-debian --context {{_dir}}
-    @podman save --format oci-archive -o {{_bundle}}/{{_platform}}/images/runtime-pind-debian.tar {{_registry}}/offline-paketo/runtime-pind:{{_target_arch}}-debian
-    @ln -f {{_bundle}}/{{_platform}}/images/runtime-pind-debian.tar {{_bundle}}/{{_platform}}/images/runtime-pind.tar
-    @(cd {{_bundle}}/{{_platform}}/images && sha256sum runtime-pind-debian.tar > runtime-pind-debian.tar.sha256 && sha256sum runtime-pind.tar > runtime-pind.tar.sha256)
-
-# 产出 runtime-dind 离线镜像
-runtime-dind-bundle:
-    @test -f {{_bundle}}/{{_platform}}/binaries/docker/{{_docker_version}}/docker/dockerd || \
-        { echo "  ✗ 缺少 docker 物料：请先 cnb materials fetch docker"; exit 1; }
-    @mkdir -p {{_bundle}}/{{_platform}}/images
-    @{{_cnb}} image build --cli "${CONTAINER_CLI:-auto}" --platform linux/{{_target_arch}} --file {{_dir}}/docker/variants/debian/runtime-dind.dockerfile \
-        --build-arg BASE_IMAGE_TAG={{_runtime_base}} \
-        --build-arg BUNDLE_ARCH={{_platform}} \
-        --build-arg DOCKER_VERSION={{_docker_version}} \
-        --build-arg BUSYBOX_VERSION={{_busybox_version}} \
-        --build-context bundle={{_bundle}} \
-        --build-context runtime={{_dir}}/docker/runtime \
-        --tag {{_registry}}/offline-paketo/runtime-dind:{{_target_arch}}-debian --context {{_dir}}
-    @podman save --format oci-archive -o {{_bundle}}/{{_platform}}/images/runtime-dind-debian.tar {{_registry}}/offline-paketo/runtime-dind:{{_target_arch}}-debian
-    @ln -f {{_bundle}}/{{_platform}}/images/runtime-dind-debian.tar {{_bundle}}/{{_platform}}/images/runtime-dind.tar
-    @(cd {{_bundle}}/{{_platform}}/images && sha256sum runtime-dind-debian.tar > runtime-dind-debian.tar.sha256 && sha256sum runtime-dind.tar > runtime-dind.tar.sha256)
-
-# 校验两个项目的镜像目录与 images.toml 结构
-# ── distroless 变体（base 与 busybox 来自 bundle）──────────────────────────
-runtime-pind-distroless-bundle:
-    @test -f {{_bundle}}/{{_platform}}/binaries/distroless-static/{{_distroless_version}}/distroless-static-debian13.tar || \
-        { echo "  ✗ 缺少 distroless-static-debian13.tar"; exit 1; }
-    @test -f {{_bundle}}/{{_platform}}/binaries/busybox-static/{{_busybox_version}}/busybox || \
-        { echo "  ✗ 缺少 busybox-static"; exit 1; }
-    @podman load -i {{_bundle}}/{{_platform}}/binaries/distroless-static/{{_distroless_version}}/distroless-static-debian13.tar >/dev/null
-    @mkdir -p {{_bundle}}/{{_platform}}/images
-    @{{_cnb}} image build --cli "${CONTAINER_CLI:-auto}" --platform linux/{{_target_arch}} --file {{_dir}}/docker/variants/distroless/runtime-pind.dockerfile \
-        --build-arg BASE_IMAGE_TAG=gcr.io/distroless/static-{{_distroless_version}}:latest \
-        --build-arg BUNDLE_ARCH={{_platform}} \
-        --build-arg PODMAN_STATIC_VERSION={{_podman_static_version}} \
-        --build-arg BUSYBOX_VERSION={{_busybox_version}} \
-        --build-arg PODMAN_STATIC_ARCH={{_target_arch}} \
-        --build-context bundle={{_bundle}} \
-        --build-context runtime={{_dir}}/docker/runtime \
-        --tag {{_registry}}/offline-paketo/runtime-pind:{{_target_arch}}-distroless --context {{_dir}}
-    @podman save --format oci-archive -o {{_bundle}}/{{_platform}}/images/runtime-pind-distroless.tar \
-        {{_registry}}/offline-paketo/runtime-pind:{{_target_arch}}-distroless
-    @(cd {{_bundle}}/{{_platform}}/images && sha256sum runtime-pind-distroless.tar > runtime-pind-distroless.tar.sha256)
-
-runtime-dind-distroless-bundle:
-    @test -f {{_bundle}}/{{_platform}}/binaries/distroless-static/{{_distroless_version}}/distroless-static-debian13.tar || \
-        { echo "  ✗ 缺少 distroless-static-debian13.tar"; exit 1; }
-    @test -f {{_bundle}}/{{_platform}}/binaries/busybox-static/{{_busybox_version}}/busybox || \
-        { echo "  ✗ 缺少 busybox-static"; exit 1; }
-    @podman load -i {{_bundle}}/{{_platform}}/binaries/distroless-static/{{_distroless_version}}/distroless-static-debian13.tar >/dev/null
-    @mkdir -p {{_bundle}}/{{_platform}}/images
-    @{{_cnb}} image build --cli "${CONTAINER_CLI:-auto}" --platform linux/{{_target_arch}} --file {{_dir}}/docker/variants/distroless/runtime-dind.dockerfile \
-        --build-arg BASE_IMAGE_TAG=gcr.io/distroless/static-{{_distroless_version}}:latest \
-        --build-arg BUNDLE_ARCH={{_platform}} \
-        --build-arg DOCKER_VERSION={{_docker_version}} \
-        --build-arg BUSYBOX_VERSION={{_busybox_version}} \
-        --build-context bundle={{_bundle}} \
-        --build-context runtime={{_dir}}/docker/runtime \
-        --tag {{_registry}}/offline-paketo/runtime-dind:{{_target_arch}}-distroless --context {{_dir}}
-    @podman save --format oci-archive -o {{_bundle}}/{{_platform}}/images/runtime-dind-distroless.tar \
-        {{_registry}}/offline-paketo/runtime-dind:{{_target_arch}}-distroless
-    @(cd {{_bundle}}/{{_platform}}/images && sha256sum runtime-dind-distroless.tar > runtime-dind-distroless.tar.sha256)
-
-# 单个 runtime 变体的镜像测试（需先构建对应 bundle）
-image-test component variant:
-    @tests/images/runtime-{{component}}-{{variant}}.sh
-
-# 跑 tests/images/ 下全部变体
-images-test:
-    @set -eu; for f in tests/images/runtime-*.sh; do echo "== $f"; "$f"; done
-
-# 生成 buildpacks 的 CNB 布局（构建前执行）
-layout:
-    @mkdir -p {{_dir}}/.build
-    @{{_cnb}} buildpack layout --dir {{_root}}/buildpacks/paketo --out {{_dir}}/.build/buildpacks
-
-
+# 生产 runtime sidecar（component × variant）
+runtime component="pind" variant="debian":
+    @CNB_BIN={{_cnb}} BUNDLE_DIR={{_bundle}} PLATFORM={{_platform}} REGISTRY={{_registry}} \
+      RUNTIME_BASE={{_runtime_base}} \
+      PODMAN_STATIC_VERSION={{_podman_static_version}} DOCKER_VERSION={{_docker_version}} \
+      BUSYBOX_VERSION={{_busybox_version}} DISTROLESS_VERSION={{_distroless_version}} \
+      {{_dir}}/scripts/runtime-build.sh "{{component}}" "{{variant}}"

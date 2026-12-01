@@ -1,0 +1,40 @@
+# 两个项目共享的无副作用入口。
+# 依赖调用方定义：_cnb、_dir、_root、_profile、_manifest。
+
+# 只打印执行计划
+plan *args:
+    @{{_cnb}} pipeline plan {{_profile}} {{args}}
+
+# 下载 + 校验 + 解包
+fetch *ids:
+    @{{_cnb}} materials fetch --file {{_manifest}} {{ids}}
+
+# 校验物料与 pipeline
+verify:
+    @{{_cnb}} materials verify --file {{_manifest}}
+    @{{_cnb}} check --scope pipeline {{_dir}}
+
+# 项目静态校验
+check:
+    @{{_cnb}} check --scope pipeline --scope materials --assets {{_manifest}} {{_dir}}
+
+# 生成/刷新锁文件
+lock *ids:
+    @{{_cnb}} materials lock {{ids}} --file {{_manifest}}
+
+# 打印占位符解析值
+vars:
+    @{{_cnb}} pipeline variables {{_profile}}
+
+# 生成 buildpacks 的 CNB 布局
+layout:
+    @mkdir -p {{_dir}}/.build
+    @{{_cnb}} buildpack layout --dir {{_root}}/buildpacks/paketo --out {{_dir}}/.build/buildpacks
+
+# 单个 runtime 变体的镜像测试
+image-test component variant:
+    @{{_dir}}/tests/images/runtime-{{component}}-{{variant}}.sh
+
+# 跑 tests/images/ 下全部变体
+images-test:
+    @set -eu; for f in {{_dir}}/tests/images/runtime-*.sh; do echo "== $f"; "$f"; done

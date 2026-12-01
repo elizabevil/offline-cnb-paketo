@@ -141,7 +141,7 @@ just fetch lifecycle && ls bundle/linux-amd64/binaries/lifecycle | head -3
 ## 7. 不在本手册范围
 
 - 构建镜像 / 跑 lifecycle：需要容器运行时。
-  `cnb pipeline run project/<p>/pipeline.toml`（或项目里的 `just build`）无法在纯沙箱执行，
+  `cnb pipeline run project/<p>/pipeline.toml`（或项目里的 `just builder`）无法在纯沙箱执行，
   **必须在宿主机或 CI 上验**。
 - 镜像内部的 buildpack 行为：由各组件自己的 e2e 覆盖（`just test-e2e-core-all`）。
 

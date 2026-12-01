@@ -1,3 +1,5 @@
+import "../common.just"
+
 # ─── offline-paketo-bk 子项目入口 ─────────────────────────────────────────────────────
 # 流程定义在 project/offline-paketo-bk/pipeline.toml：物料、版本、镜像、顺序、打包。
 # 这里只做入口转发；改流程请改配置，不要改这里。
@@ -16,25 +18,6 @@ _profile := if _profile_env == "" { _root / "project" / "offline-paketo-bk" / "p
 
 _default:
     @just --list
-
-# 按流水线配置执行（物料 → 镜像 → 打包）
-build *args: layout
-    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} {{args}}
-
-# 只打印执行计划（yaml；--full 展开完整计划）
-plan *args:
-    @{{_cnb}} pipeline plan {{_profile}} {{args}}
-
-# ── 物料（委托仓库根基座）──────────────────────────────────────────────────
-
-# 下载 + 校验 + 解包（地址与规则来自 assets.lock.toml，位置由 [bundle].path 决定）
-fetch *ids:
-    @{{_cnb}} materials fetch --file {{_manifest}} {{ids}}
-
-# 校验物料落盘状态 + 配置合法性
-verify:
-    @{{_cnb}} materials verify --file {{_manifest}}
-    @{{_cnb}} check --scope pipeline {{_dir}}
 
 # 夹具构建与打包（BK 结构）
 fixtures *args:
@@ -68,7 +51,8 @@ cache_dir := env_var_or_default("CNB_CACHE_DIR", _root / ".cache/bk-cache")
 # 容器网络：host 可直接访问宿主机内网（如 192.168.11.4 镜像源）
 network := env_var_or_default("CNB_NETWORK", "host")
 # 容器运行时 socket：podman 用户态 socket（不存在则用默认 docker.sock）
-podman_sock := env_var_or_default("XDG_RUNTIME_DIR", "/run/user/1000") / "podman/podman.sock"
+_uid := shell("id -u")
+podman_sock := env_var_or_default("XDG_RUNTIME_DIR", "/run/user/" + _uid) / "podman/podman.sock"
 docker_sock := env_var_or_default("CNB_DOCKER_SOCK", podman_sock)
 runtimes_mount := if runtimes != "" { "--mount type=bind,source=" + runtimes + ",target=/cnb/runtimes,readonly " } else { "" }
 cache_mount := "--mount type=bind,source=" + cache_dir + ",target=/layers/cache"
@@ -85,7 +69,7 @@ packaging_version := env_var_or_default("BKS_PACKAGING_VERSION", "v2")
 
 # 构建 builder（不打包应用）
 builder variant="debian": layout
-    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until {{ if variant == "distroless" { "builder-distroless" } else { "builder" } }}
+    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until {{ if variant == "debian" { "builder" } else if variant == "distroless" { "builder-distroless" } else { error("unsupported builder variant: " + variant) } }}
 
 # 开发期快速打包验证
 test-quick app="" platform="":
@@ -141,31 +125,6 @@ smart-clean:
     @rm -rf {{_out}}
     @echo "  ✓ 已清理 {{_out}}"
 
-# 离线校验：pipeline + materials
-check:
-    @{{_cnb}} check --scope pipeline --scope materials --assets {{_manifest}} {{_dir}}
-
-# 生成/刷新锁文件
-lock *ids:
-    @{{_cnb}} materials lock {{ids}} --file {{_manifest}}
-
-# 打印占位符解析值
-vars:
-    @{{_cnb}} pipeline variables {{_profile}}
-
-# 单个 runtime 变体的镜像测试（需先构建对应 bundle）
-image-test component variant:
-    @tests/images/runtime-{{component}}-{{variant}}.sh
-
-# 跑 tests/images/ 下全部变体
-images-test:
-    @set -eu; for f in tests/images/runtime-*.sh; do echo "== $f"; "$f"; done
-
-# 生成 buildpacks 的 CNB 布局（构建前执行）
-layout:
-    @mkdir -p {{_dir}}/.build
-    @{{_cnb}} buildpack layout --dir {{_root}}/buildpacks/paketo --out {{_dir}}/.build/buildpacks
-
 # 按 builder/runtime 变体组合跑 managed 测试
 test-runtime-variants app="" platform="":
     @BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/variants.sh
@@ -173,34 +132,6 @@ test-runtime-variants app="" platform="":
 # 生成对外交付包（构建方案 + builder/runtime 镜像 + 工具）
 #   just deliver 1.0.0 debian
 deliver version="dev" variant="debian":
-    @set -eu; \
-      builder="{{_registry}}/offline-paketo-bk/builder:{{_target_arch}}-{{variant}}"; \
-      dest="{{_out}}/deliver/offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}"; \
-      just --justfile {{_dir}}/justfile builder "{{variant}}"; \
-      rm -rf "$dest"; \
-      mkdir -p "$dest/bin" "$dest/images" "$dest/project"; \
-      cp {{_bps}} "$dest/bin/bksmartpacker-linux-{{_target_arch}}"; \
-      cp {{_cnb}} "$dest/bin/cnb-linux-{{_target_arch}}"; \
-      image_list="$builder"; \
-      for component in pind dind; do \
-        runtime="{{_registry}}/offline-paketo/runtime-$component:{{_target_arch}}-{{variant}}"; \
-        src="{{_bundle}}/{{_platform}}/images/runtime-$component-{{variant}}.tar"; \
-        if ! podman image exists "$runtime" >/dev/null 2>&1; then \
-          if [ -f "$src" ]; then \
-            {{_cnb}} image load --cli auto --archive "$src"; \
-          else \
-            echo "  ! 缺少 $src，跳过"; \
-            continue; \
-          fi; \
-        fi; \
-        image_list="$image_list $runtime"; \
-      done; \
-      podman save --format docker-archive -o "$dest/images/images-{{_target_arch}}-{{variant}}.tar" $image_list; \
-      cp {{_dir}}/pipeline.toml "$dest/project/pipeline.toml"; \
-      cp {{_manifest}} "$dest/assets.toml"; \
-      cp {{_root}}/docs/guides/bk-build-delivery.md "$dest/README.md"; \
-      (cd "$dest" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS); \
-      mkdir -p {{_out}}/deliver; \
-      tar -C {{_out}}/deliver -czf {{_out}}/deliver/offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}.tar.gz "offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}"; \
-      (cd {{_out}}/deliver && sha256sum "offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}.tar.gz" > "offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}.tar.gz.sha256"); \
-      echo "artifact: {{_out}}/deliver/offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}.tar.gz"
+    @CNB_BIN={{_cnb}} BPS_BIN={{_bps}} BKS_PLATFORM={{_platform}} REGISTRY={{_registry}} \
+      S_MART_OUT={{_out}} BUNDLE_DIR={{_bundle}} CNB_ASSETS={{_manifest}} \
+      {{_dir}}/scripts/deliver.sh "{{version}}" "{{variant}}"

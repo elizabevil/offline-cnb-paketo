@@ -53,7 +53,7 @@ flowchart TD
 
 ```bash
 just plan                 # 打印两条 stage 的最终 argv
-just build                # 只构建镜像
+just builder              # 只构建镜像
 just fetch                # 同步物料
 just smart                # 全链路：镜像 + bksmartpacker 打包 + 校验
 just smart /path/to/app   # 打包任意 BK 应用目录

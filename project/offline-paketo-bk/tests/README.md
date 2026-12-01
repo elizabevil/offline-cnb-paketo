@@ -7,27 +7,26 @@
 ### 1.1 just 入口（推荐）
 
 ```bash
-cd /home/debi/IdeaProjects/Learn-cnb-paketo
-
-just --justfile project/offline-paketo-bk/justfile test-dind \
-    app=project/offline-paketo-bk/fixtures/single \
-    platform=linux-amd64
+just test-runtime pind debian debian layout
+just test-runtime dind debian debian layout
+just test-runtime dind debian distroless daemon
 ```
 
-等价根目录转发：
+参数：
 
-```bash
-just test-bk-dind app=... platform=...
+```text
+component  runtime variant  builder variant  export mode
 ```
 
 ### 1.2 直接调用脚本
 
 ```bash
 BKS_TEST_MODE=dind \
+BKS_RUNTIME_VARIANT=debian \
+BKS_BUILDER_VARIANT=debian \
 BKS_TEST_EXPORT=layout \
 BKS_APP=project/offline-paketo-bk/fixtures/single \
 BKS_PLATFORM=linux-amd64 \
-BKS_CACHE_DIR=.cache/bk-cache-run \
 project/offline-paketo-bk/tests/managed.sh
 ```
 
@@ -53,13 +52,12 @@ BKS_BUILDER_VARIANTS=distroless \
   just test-runtime-variants
 ```
 
-### 1.4 四个推荐入口
+### 1.4 其他入口
 
 ```bash
-just test-bk-quick          # host-podman + non-root + layout
-just test-bk-pind           # pind + non-root + layout
-just test-bk-dind           # dind + non-root + layout
-just test-bk-dind-daemon    # dind + non-root + daemon
+just test-quick
+just test-export-modes
+just test-runtime-variants
 ```
 
 ## 2. 参数
@@ -101,7 +99,7 @@ podman image exists localhost/offline-paketo/runtime-dind:amd64-debian
 podman image exists localhost/offline-paketo/runtime-dind:amd64-distroless
 ```
 
-- builder 镜像已存在（`test-pind` / `test-dind` 会自动先 `smart-builder`）。
+- builder 镜像已存在（先执行 `just builder`）。
 - dind 需要 inner Docker CLI 在 `/tmp/dockerbin/docker`（或通过 `BKS_INNER_CONTAINER_CLI` 指定）。
 
 ## 4. 脚本

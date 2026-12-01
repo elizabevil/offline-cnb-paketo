@@ -12,10 +12,6 @@ root=$(cd "$dir/../../../.." && pwd)
 images="$root/bundle/$platform/images"
 
 img="$images/runtime-$component-$variant.tar"
-# 兼容旧的无变体产物
-if [ ! -f "$img" ]; then
-  img="$images/runtime-$component.tar"
-fi
 test -f "$img" || { echo "missing runtime image: $img" >&2; exit 1; }
 
 if [ -f "$img.sha256" ]; then

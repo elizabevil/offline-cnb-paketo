@@ -41,7 +41,7 @@ script/bin/cnb-linux-amd64 pipeline plan project/offline-paketo-bk/pipeline.toml
 
 ```bash
 cd Learn-cnb-paketo/project/offline-paketo-bk
-CNB_BIN=../../script/bin/cnb-linux-amd64 just build --platform linux-arm64
+CNB_BIN=../../script/bin/cnb-linux-amd64 PLATFORM=linux-arm64 just builder
 
 CNB_BIN=../../script/bin/cnb-linux-amd64 \
 BPS_BIN=../../script/bin/bksmartpacker-linux-arm64 \

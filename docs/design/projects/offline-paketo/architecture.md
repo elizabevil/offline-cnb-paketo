@@ -43,7 +43,7 @@ flowchart LR
 
 ```bash
 just plan          # 打印最终 argv（不执行）
-just build         # 执行两条 stage
+just builder       # 构建 builder
 just fetch         # 同步物料到 bundle/
 just verify        # 校验物料落盘 + 配置结构
 just test          # 对 fixtures 跑四次 lifecycle 构建

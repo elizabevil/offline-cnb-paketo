@@ -111,7 +111,7 @@ project/offline-paketo-bk/
 
 ## 七、验收标准
 
-1. `just build` 从空 bundle 产出 base / builder 两个镜像
+1. `just builder` 从空 bundle 产出 base / builder 两个镜像
 2. 二次构建出现 cache hit，不再下载
 3. `just smart` 产出 `dist/<platform>/s-mart.tar.gz`，含 `app_desc.yaml` 与 `.Version=cnb-image-layers`
 4. `<module>.tgz` 只含应用层
