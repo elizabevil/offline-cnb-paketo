@@ -10,7 +10,7 @@
 | [builder-package-split.md](builder-package-split.md) | 方案讨论，未实施 |
 | [final-configuration.md](final-configuration.md) | 最终方案，部分实施 |
 | [module-build-dedup.md](module-build-dedup.md) | 提案，暂不改代码 |
-| [python-runtime-source.md](python-runtime-source.md) | 提案，待定 |
-| [run-image-and-pind.md](run-image-and-pind.md) | 方案分析，未实施 |
-| [runtime-lighter-base.md](runtime-lighter-base.md) | 提案，未实现 |
-| [runtime-provider-abstraction.md](runtime-provider-abstraction.md) | 提案，不修改代码 |
+| [python-runtime-source.md](python-runtime-source.md) | 提案：Python 运行时来源（镜像/本地/物料） |
+| [run-image-and-pind.md](run-image-and-pind.md) | 方案分析：真实 run image 与 RUNTIME_WORKSPACE |
+| [runtime-lighter-base.md](runtime-lighter-base.md) | 提案：sidecar base 轻量化（distroless） |
+| [runtime-provider-abstraction.md](runtime-provider-abstraction.md) | 提案：uv/fnm 工具可替换 |

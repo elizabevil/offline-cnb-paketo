@@ -20,13 +20,9 @@ just check && just verify
 
 ## 1. 分层视图
 
-| 层 | 验什么 | 命令 | 失败意味着 |
-|---|---|---|---|
-| L1 结构 | lock 合法、脚手架可生成、脚本语法、Go 代码质量 | `just check` | 配置或代码本身有问题，别往下走 |
-| L2 物料 | 归档哈希、解压标记、产物齐全 | `just verify` | 物料损坏/未解压/被手工改过 |
-| L3 工具行为 | `cnb` 命令契约与退出码 | 本文 §3 | 输出格式变了，会悄悄打断依赖它的脚本 |
-| L4 镜像格式 | layout / tar 往返一致 | `go test ./internal/spec/imagefmt/` | 格式转换漂移，改 imagefmt 时必跑 |
-| L5 集成 | shell ↔ Go 的 marker 契约 | 本文 §5 | 自愈链路断了 |
+分层模型（L1–L5）见
+[`docs/design/base/verification-levels.md`](../design/base/verification-levels.md)。
+本文按该模型给出每层命令与期望。
 
 ---
 

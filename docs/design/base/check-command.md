@@ -1,7 +1,8 @@
-# cnb check 命令方案
+# cnb check 命令
 
-> 状态：**已实现**。
+> 状态：**当前实现**。
 > 目标：收敛所有静态校验入口，统一为 `cnb check`。
+> 历史命令迁移见 [`../../archive/check-command-migration.md`](../../archive/check-command-migration.md)。
 
 ## 1. 背景
 
@@ -26,17 +27,17 @@ cnb lint
 
 ## 2. 命令命名
 
-只保留两个动词：
+区分两类能力：
 
 ```text
-check  = 静态声明检查
-verify = 实际产物校验
+cnb check           静态声明检查
+cnb materials verify  实际产物校验（哈希/解包）
 ```
 
 | 命令 | 语义 | 需要 bundle |
 |---|---|---|
 | `cnb check` | 配置、目录、schema、引用关系 | 否 |
-| `cnb verify` | 文件、sha256、解包状态 | 是 |
+| `cnb materials verify` | 文件、sha256、解包状态 | 是 |
 
 不使用：
 
@@ -204,32 +205,7 @@ type ProjectReport struct {
 }
 ```
 
-## 8. 与现有命令的迁移
-
-| 现有 | 迁移 |
-|---|---|
-| `cnb project check` | `cnb check <project>` |
-| `cnb buildpack check` | `cnb check --scope buildpack` |
-| `cnb buildpack order`（只检查） | `cnb check --scope buildpack` |
-| `cnb buildpack order --write` | `cnb generate buildpack-order` |
-| `cnb config check` | `cnb check --scope config` |
-| `cnb materials validate` | `cnb check --scope materials` |
-| `cnb pipeline profile validate` | `cnb check --scope pipeline` |
-| `cnb materials verify` | `cnb verify materials` |
-| `cnb lint` | 删除，代码 lint 交给 `golangci-lint` |
-
-迁移后命令面：
-
-```text
-cnb check
-cnb generate
-cnb materials fetch
-cnb materials verify
-cnb image
-cnb pipeline
-```
-
-## 9. just 入口
+## 8. just 入口
 
 ```bash
 just check
@@ -243,16 +219,16 @@ cnb check --all
 
 `just check` 不再拼接多个 cnb 子命令。
 
-## 10. 非目标
+## 9. 非目标
 
 - 不执行构建
 - 不读写 bundle
 - 不自动修复
 - 不比较两个项目
 - 不替代代码 lint
-- 不替代 `cnb verify`
+- 不替代 `cnb materials verify`
 
-## 11. 验收
+## 10. 验收
 
 - `cnb check --all` 通过
 - `cnb check --scope buildpack` 只跑 buildpack
@@ -260,9 +236,3 @@ cnb check --all
 - 基础项目与 BK 项目可独立通过
 - 删除旧的 check/validate/lint 入口
 - `just check` 只调用一个 cnb 命令
-
-## 12. 待确认
-
-- `--all` 是否默认
-- `quiet` 是否做成 `--format quiet` 还是独立 `--quiet`
-- `generate buildpack-order` 是否保留

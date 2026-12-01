@@ -7,6 +7,7 @@
 
 | 文档 | 用途 |
 |---|---|
+| [doc-standard.md](doc-standard.md) | **文档标准（根本约束）**：目录身份、一文档一主题、状态约定 |
 | [git-workflow.md](git-workflow.md) | 提交规范：一提交一事、禁止修补堆积、改历史后验证树未变 |
 | [go-build.md](go-build.md) | Go 规范与实战反模式、提交前自查 |
 | [package-layout.md](package-layout.md) | 包与目录分层 |
@@ -53,6 +54,7 @@ golangci-lint run --config ../.golangci.yml ./...
    `git diff <整理前 sha> HEAD` 必须为空。
 6. **文档分层**：`design/` 当前、`proposals/` 未来、`archive/` 历史；
    过时内容移入 archive，不留在当前文档里。
+7. **文档标准**：遵守 [doc-standard.md](doc-standard.md)；改文档前先列影响清单并等确认。
 
 ## 四、改动后自查
 
