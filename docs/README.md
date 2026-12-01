@@ -78,8 +78,7 @@
 
 | 文档 | 说明 |
 |---|---|
-| [cnb-cli.md](guides/cnb-cli.md) | **cnb 命令参考**（全部命令与常见流程） |
-| [bksmartpacker-cli.md](guides/bksmartpacker-cli.md) | **bksmartpacker 命令参考**（参数/环境变量/限制） |
+| [binaries/](guides/binaries/) | **二进制工具使用**：cnb / bksmartpacker 命令参考 |
 | [verify.md](guides/verify.md) | L1–L5 验证手册（含 libc 一致性检查） |
 | [arm64.md](guides/arm64.md) | arm64 验证：架构边界、物料固定、断言步骤 |
 | [troubleshooting/](guides/troubleshooting/) | 故障排查与踩坑（deployment/pitfalls/private-python-deps） |

@@ -1,5 +1,7 @@
 # bksmartpacker 命令参考
 
+> 适用 **bksmartpacker_v3 fork**（无 `--version`）。版本以 git 为准，本文基于 commit `41ad163`。
+
 > 把基于 `app_desc.yaml` 的应用打包成蓝鲸 S-Mart 包。
 
 ## 构建工具

@@ -170,7 +170,7 @@ Learn-cnb-paketo/
 
 - [project/offline-paketo-bk/docs/README.md](project/offline-paketo-bk/docs/README.md) — 构建 builder / 打包应用 / 测试 runtime
 - [project/offline-paketo-bk/docs/packaging.md](project/offline-paketo-bk/docs/packaging.md) — 打包协议、环境变量与参数
-- [docs/guides/cnb-cli.md](docs/guides/cnb-cli.md) — cnb 命令参考
+- [docs/guides/binaries/](docs/guides/binaries/) — cnb / bksmartpacker 命令参考
 
 ### 概念
 
