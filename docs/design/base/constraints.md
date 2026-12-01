@@ -141,6 +141,6 @@ default = true                    # 省略版本时的选择
 2. 回填 lock，把 `meta.provenance` 改为 `upstream`；
 3. CI 增加 `cnb materials verify --strict`（未固定即失败）。
 
-`cnb materials pin` 只负责**打印建议片段**，不自动写回 lock——写入必须人工确认，否则等于自己给自己发合格证。
+`cnb materials hash` 只负责**打印建议片段**，不自动写回 lock——写入必须人工确认，否则等于自己给自己发合格证。
 
 ---

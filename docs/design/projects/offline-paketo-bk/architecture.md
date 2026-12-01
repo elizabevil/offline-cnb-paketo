@@ -54,8 +54,8 @@ flowchart TD
 just plan                 # 打印 stage 的最终 argv
 just builder              # 只构建 builder 镜像
 just fetch                # 同步物料
-just smart /path/to/app   # 只打包应用（builder 需已存在）
-just smart                # 使用默认 fixtures/single 打包
+just package /path/to/app   # 只打包应用（builder 需已存在）
+just package                # 使用默认 fixtures/single 打包
 ```
 
 ## 四、镜像
@@ -126,8 +126,8 @@ bksmartpacker 直接复制该文件进 s-mart。`BKS_EXPORT_MODE=daemon` 时才�
 - 可选挂载运行时（不打包进镜像）：
 
 ```bash
-CNB_RUNTIMES=/opt/cnb-runtimes just smart
-CNB_CACHE_DIR=/var/cache/bk just smart
+CNB_RUNTIMES=/opt/cnb-runtimes just package
+CNB_CACHE_DIR=/var/cache/bk just package
 ```
 
 ## 七、已知限制

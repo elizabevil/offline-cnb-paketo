@@ -32,8 +32,8 @@ build:
     @{{ bin }} version
 
 # 编译并发布为本地物料（供镜像构建 COPY）
-publish: build
-    @{{ bin }} --file {{ _root }}/../project/assets.toml materials publish cnb >/dev/null
+stage: build
+    @{{ bin }} --file {{ _root }}/../project/assets.toml materials stage cnb >/dev/null
     @echo "  ✓ cnb 物料已发布"
 
 

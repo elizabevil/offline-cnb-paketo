@@ -109,7 +109,7 @@ flowchart TD
 | 维度 | offline-paketo | offline-paketo-bk |
 |---|---|---|
 | 产物 | builder 镜像 | `s-mart.tar.gz`（层） |
-| 构建入口 | `just builder` | `just smart` |
+| 构建入口 | `just builder` | `just package` |
 | 运行镜像 | `debian:trixie-slim` | `scratch`（只导出层） |
 | buildpacks 来源 | `--build-context buildpacks`（builder.dockerfile 有 10 条 COPY） | 同左，另加 BK 契约 |
 | 应用侧契约 | CNB 标准 | `app_desc.yaml` + `REQUIRED_BUILDPACKS` |

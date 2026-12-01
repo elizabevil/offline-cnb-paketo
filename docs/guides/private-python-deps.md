@@ -86,7 +86,7 @@ cp <bk_sops>/pkgs/* "$CACHE/pkgs/"
 CNB_CACHE_DIR="$CACHE" \
 BKS_PACKAGING_VERSION=v2 \
 BKS_BUILD_ENV="PIP_FIND_LINKS=file:///layers/cache/pkgs UV_HTTP_TIMEOUT=600" \
-just smart <bk_sops>
+just package <bk_sops>
 ```
 
 该方式：
@@ -109,7 +109,7 @@ just smart <bk_sops>
 
 ```bash
 BKS_BUILD_ENV="PIP_FIND_LINKS=file:///layers/cache/pkgs UV_NO_INDEX=1" \
-just smart <bk_sops>
+just package <bk_sops>
 ```
 
 要求 `pkgs/` 包含**全部**依赖，包括构建依赖：
@@ -133,7 +133,7 @@ django_tastypie-0.15.0.tar.gz
 
 ```bash
 BKS_BUILD_ENV="UV_INDEX_URL=https://<private-index>/simple" \
-just smart <bk_sops>
+just package <bk_sops>
 ```
 
 凭据通过 CI secret 注入，不写入仓库。

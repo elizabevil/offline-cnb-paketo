@@ -188,7 +188,7 @@ source = "script/bin/cnb-linux-amd64"   # 构建产物路径（相对仓库根�
 sha256 = ""                             # 发布后自动回填
 ```
 
-- `just tools` 编译后自动执行 `cnb materials publish cnb`，复制到
+- `just tools` 编译后自动执行 `cnb materials stage cnb`，复制到
   `bundle/<platform>/binaries/cnb/<version>/cnb` 并回填哈希
 - 本地物料的哈希是**构建指纹**，每次发布覆盖（不是下载物的校验语义）
 
