@@ -180,7 +180,7 @@ Learn-cnb-paketo/
 ### 验证与排查
 
 - [docs/guides/verify.md](docs/guides/verify.md) — 分层验收命令与失败排查
-- [docs/guides/pitfalls.md](docs/guides/pitfalls.md) — 真实故障：现象 → 原因 → 修法
+- [docs/guides/troubleshooting/](docs/guides/troubleshooting/) — 故障排查与踩坑
 
 ### 更多索引
 

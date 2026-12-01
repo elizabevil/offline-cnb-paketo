@@ -81,9 +81,7 @@
 | [cnb-cli.md](guides/cnb-cli.md) | **cnb 命令参考**（全部命令与常见流程） |
 | [verify.md](guides/verify.md) | L1–L5 验证手册（含 libc 一致性检查） |
 | [arm64.md](guides/arm64.md) | arm64 验证：架构边界、物料固定、断言步骤 |
-| [troubleshooting.md](guides/troubleshooting.md) | 部署后 Pod 不 Ready 的排查路径 |
-| [pitfalls.md](guides/pitfalls.md) | 真实故障：现象 → 原因 → 修法 |
-| [private-python-deps.md](guides/private-python-deps.md) | SOPS 私有 Python 依赖与 find-links |
+| [troubleshooting/](guides/troubleshooting/) | 故障排查与踩坑（deployment/pitfalls/private-python-deps） |
 
 ### ai（AI 开发）
 
