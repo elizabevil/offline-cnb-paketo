@@ -8,6 +8,7 @@
 | 文档 | 职责 |
 |---|---|
 | [base/architecture.md](base/architecture.md) | 整体分层与两条案例 |
+| [base/cnb-binaries.md](base/cnb-binaries.md) | **cnb 单二进制决策与镜像注入边界** |
 | [base/boundaries.md](base/boundaries.md) | **功能边界与任务归属** |
 | [base/check-command.md](base/check-command.md) | **cnb check 统一校验命令方案** |
 | [base/pipeline.md](base/pipeline.md) | 流水线如何被执行 |
