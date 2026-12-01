@@ -2,9 +2,10 @@
 
 CNB（Cloud Native Buildpacks）/ Paketo 离线构建的沉淀仓库。
 
-在没有外网、没有 registry 凭据的内网里，用自研的 `cnb` 工具编排 lifecycle 与
-buildpacks，产出 CNB builder 镜像或蓝鲸 `s-mart` 包；运行时支持 host / pind / dind，
-默认非 root。
+面向**内网 / 离线**构建：构建机无法访问公网制品源、也没有 registry 凭据，需先把
+lifecycle、buildpack、运行时工具固化为离线物料（`assets.toml` + `assets.lock.toml`），
+再用自研 `cnb` 编排本地构建，产出 CNB builder 镜像或蓝鲸 `s-mart` 包；运行时支持
+host / pind / dind，默认非 root。
 
 ---
 
