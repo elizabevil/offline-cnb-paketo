@@ -79,6 +79,7 @@
 | [arm64.md](guides/arm64.md) | arm64 验证：架构边界、物料固定、断言步骤 |
 | [troubleshooting.md](guides/troubleshooting.md) | 部署后 Pod 不 Ready 的排查路径 |
 | [pitfalls.md](guides/pitfalls.md) | 真实故障：现象 → 原因 → 修法 |
+| [private-python-deps.md](guides/private-python-deps.md) | SOPS 私有 Python 依赖与 find-links |
 
 ### ai（AI 开发）
 

@@ -1,0 +1,166 @@
+# SOPS 私有 Python 依赖
+
+> 记录 `cw-cornerstone` 这类私有包在离线构建中的处理方式。
+
+## 现象
+
+SOPS v2 打包失败：
+
+```text
+Because cw-cornerstone was not found in the package registry
+and you require cw-cornerstone==0.6.39
+```
+
+或者完全离线时：
+
+```text
+Because poetry-core was not found in the provided package locations
+```
+
+## 结论
+
+这不是：
+
+```text
+权限问题
+podman 挂载问题
+基础网络问题
+cnb/buildpack 缺陷
+```
+
+而是：
+
+```text
+cw-cornerstone 不在公开 PyPI
+```
+
+公开依赖仍可正常自动下载。
+
+## 为什么本地 wheel 没自动生效
+
+SOPS 的 `app_desc.yaml`：
+
+```yaml
+modules:
+- name: default
+  sourceDir: ./src
+```
+
+wheel 在应用根目录：
+
+```text
+<bk_sops>/
+├── app_desc.yaml
+├── pkgs/
+│   └── cw_cornerstone-0.6.39-py3-none-any.whl
+└── src/
+```
+
+构建工作目录是：
+
+```text
+/workspace  ← 对应 <bk_sops>/src
+```
+
+buildpack 自动探测：
+
+```text
+/workspace/pkgs
+```
+
+因此根目录 `pkgs/` 不会自动进入构建容器。
+
+## 方案一：缓存目录 + find-links（已验证）
+
+把应用本地包放入构建缓存：
+
+```bash
+CACHE=<repo>/.cache/bk-cache-run
+mkdir -p "$CACHE/pkgs"
+cp <bk_sops>/pkgs/* "$CACHE/pkgs/"
+```
+
+构建：
+
+```bash
+CNB_CACHE_DIR="$CACHE" \
+BKS_PACKAGING_VERSION=v2 \
+BKS_BUILD_ENV="PIP_FIND_LINKS=file:///layers/cache/pkgs UV_HTTP_TIMEOUT=600" \
+just smart <bk_sops>
+```
+
+该方式：
+
+```text
+私有包从 find-links 解析
+公开包继续从索引下载
+```
+
+验证：
+
+```text
+✓ s-mart.tar.gz
+✓ default.tar
+✓ app_desc.yaml
+✓ artifact.json
+```
+
+## 方案二：完全离线
+
+```bash
+BKS_BUILD_ENV="PIP_FIND_LINKS=file:///layers/cache/pkgs UV_NO_INDEX=1" \
+just smart <bk_sops>
+```
+
+要求 `pkgs/` 包含**全部**依赖，包括构建依赖：
+
+```text
+cw-cornerstone
+django-tastypie
+poetry-core
+...
+```
+
+缺少任意一个都会失败。
+
+只拷贝 `*.whl` 不够，sdist 也要：
+
+```text
+django_tastypie-0.15.0.tar.gz
+```
+
+## 方案三：私有索引
+
+```bash
+BKS_BUILD_ENV="UV_INDEX_URL=https://<private-index>/simple" \
+just smart <bk_sops>
+```
+
+凭据通过 CI secret 注入，不写入仓库。
+
+## 验证命令
+
+```bash
+script/bin/bksmartpacker-linux-amd64 \
+  --inspect <out>/s-mart.tar.gz
+```
+
+期望包含：
+
+```text
+.Version
+app_desc.yaml
+artifact.json
+default.tar
+logo.png
+```
+
+## 边界
+
+```text
+不修改应用 app_desc
+不把私有 wheel 提交进仓库
+不把凭据写入 build.env
+```
+
+生产构建应使用私有索引或 CI 预置的 wheel 缓存。
