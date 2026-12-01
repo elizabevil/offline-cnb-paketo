@@ -3,9 +3,7 @@ package executors
 import (
 	"context"
 	"fmt"
-	"io"
 	"os"
-	"os/exec"
 	"time"
 
 	"github.com/pkg/errors"
@@ -21,67 +19,41 @@ const (
 )
 
 // sidecarSpec 是 sidecar 的结构化启动定义。
-// 命令参数只在 args() 边界生成，业务代码不直接拼 []string。
 type sidecarSpec struct {
 	Name       string
 	Image      string
 	Network    string
-	Mounts     []sidecarMount
-	Env        []sidecarEnv
+	Mounts     []container.Mount
+	Env        []string
 	Privileged bool
 }
 
-type sidecarMount struct {
-	Type     string
-	Source   string
-	Target   string
-	ReadOnly bool
-}
-
-type sidecarEnv struct {
-	Name  container.EnvKey
-	Value string
-}
-
-func (m sidecarMount) spec() string {
-	if m.Type == "volume" {
-		return volumeMountSpec(m.Source, m.Target)
+func (s sidecarSpec) runOptions() container.RunOptions {
+	return container.RunOptions{
+		Image:      s.Image,
+		Name:       s.Name,
+		Network:    s.Network,
+		Privileged: s.Privileged,
+		Detach:     true,
+		AutoRemove: true,
+		Mounts:     s.Mounts,
+		Env:        s.Env,
 	}
-	return bindMountSpec(m.Source, m.Target, m.ReadOnly)
-}
-
-func (s sidecarSpec) args() []string {
-	a := newArgBuilder("run", "-d", "--rm")
-	a.option("--name", s.Name)
-	if s.Privileged {
-		a.flag("--privileged")
-	}
-	for _, mount := range s.Mounts {
-		a.add("--mount", mount.spec())
-	}
-	for _, env := range s.Env {
-		a.env(env.Name, env.Value)
-	}
-	if s.Network != "" {
-		a.option("--network", s.Network)
-	}
-	a.add(s.Image)
-	return a.args()
 }
 
 // sidecarSpec 只描述 sidecar 需要什么，不关心命令如何拼。
 func (e *ContainerExecutor) sidecarSpec(name string) sidecarSpec {
-	mounts := []sidecarMount{
-		{Type: "bind", Source: e.workspace.Host, Target: e.workspace.Container},
+	mounts := []container.Mount{
+		{Type: container.MountTypeBind, Source: e.workspace.Host, Target: e.workspace.Container},
 	}
 	if e.runtime.Cache.Enabled() {
-		mounts = append(mounts, sidecarMount{
+		mounts = append(mounts, container.Mount{
 			Type:   "bind",
 			Source: e.runtime.Cache.HostPath,
 			Target: e.runtime.Cache.ContainerPath,
 		})
 	}
-	mounts = append(mounts, sidecarMount{
+	mounts = append(mounts, container.Mount{
 		Type:   "volume",
 		Source: runtimeVolumeName(e.runtime.Inner.Backend),
 		Target: sidecarRuntimeMount,
@@ -91,7 +63,7 @@ func (e *ContainerExecutor) sidecarSpec(name string) sidecarSpec {
 		Image:      e.runtime.RuntimeImage,
 		Network:    e.runtime.Network,
 		Mounts:     mounts,
-		Env:        []sidecarEnv{{Name: container.EnvRuntimeCache, Value: sidecarRuntimeMount}},
+		Env:        []string{string(container.EnvRuntimeCache) + "=" + sidecarRuntimeMount},
 		Privileged: true,
 	}
 }
@@ -104,12 +76,8 @@ func (e *ContainerExecutor) startSidecar(ctx context.Context) error {
 	if err := e.ensureRuntimeVolume(ctx); err != nil {
 		return err
 	}
-	args := e.sidecarSpec(name).args()
-	log.Info("start runtime sidecar", "args", args)
-	cmd := exec.CommandContext(ctx, e.runtime.Outer.Binary, args...)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
+	log.Info("start runtime sidecar", "name", name)
+	if err := e.outerCLI().Run(ctx, e.sidecarSpec(name).runOptions()); err != nil {
 		return errors.Wrap(err, "failed to start runtime sidecar")
 	}
 	e.sidecarName = name
@@ -128,16 +96,14 @@ func runtimeVolumeName(backend container.Backend) string {
 
 func (e *ContainerExecutor) ensureRuntimeVolume(ctx context.Context) error {
 	name := runtimeVolumeName(e.runtime.Inner.Backend)
-	inspect := exec.CommandContext(ctx, e.runtime.Outer.Binary, "volume", "inspect", name)
-	inspect.Stdout = io.Discard
-	inspect.Stderr = io.Discard
-	if inspect.Run() == nil {
+	exists, err := e.outerCLI().VolumeExists(ctx, name)
+	if err != nil {
+		return errors.Wrapf(err, "failed to inspect runtime volume %s", name)
+	}
+	if exists {
 		return nil
 	}
-	create := exec.CommandContext(ctx, e.runtime.Outer.Binary, "volume", "create", name)
-	create.Stdout = io.Discard
-	create.Stderr = os.Stderr
-	if err := create.Run(); err != nil {
+	if err := e.outerCLI().VolumeCreate(ctx, name); err != nil {
 		return errors.Wrapf(err, "failed to create runtime volume %s", name)
 	}
 	return nil
@@ -169,21 +135,14 @@ func (e *ContainerExecutor) waitSocket(ctx context.Context) error {
 func (e *ContainerExecutor) runtimeHealthy(parent context.Context) bool {
 	ctx, cancel := context.WithTimeout(parent, 3*time.Second)
 	defer cancel()
-	cli := newRuntimeCLI(e.runtime.Inner)
-	args := append(cli.connectionArgs(), "info")
-	cmd := exec.CommandContext(ctx, cli.binary, args...)
-	cmd.Stdout = io.Discard
-	cmd.Stderr = io.Discard
-	return cmd.Run() == nil
+	_, err := e.innerCLI().Output(ctx, "info")
+	return err == nil
 }
 
-func (e *ContainerExecutor) sidecarLogs(_ context.Context, name string) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+func (e *ContainerExecutor) sidecarLogs(ctx context.Context, name string) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, e.runtime.Outer.Binary, "logs", "--tail", "50", name)
-	cmd.Stdout = os.Stderr
-	cmd.Stderr = os.Stderr
-	_ = cmd.Run()
+	_ = e.outerCLI().Logs(ctx, name)
 }
 
 func (e *ContainerExecutor) stopSidecar() {
@@ -192,9 +151,6 @@ func (e *ContainerExecutor) stopSidecar() {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), containerCleanupTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, e.runtime.Outer.Binary, "rm", "-f", e.sidecarName)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	_ = cmd.Run()
+	_ = e.outerCLI().Remove(ctx, e.sidecarName)
 	e.sidecarStarted = false
 }

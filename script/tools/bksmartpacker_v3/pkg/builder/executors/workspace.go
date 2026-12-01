@@ -139,18 +139,3 @@ func (w *Workspace) OutDir() string { return filepath.Join(w.Host, outDirName) }
 
 // TmpDir 是宿主机临时目录。
 func (w *Workspace) TmpDir() string { return filepath.Join(w.Host, tmpDirName) }
-
-// MountArgs 返回根挂载参数。
-func (w *Workspace) MountArgs() []string {
-	return bindMountArgs(w.Host, w.Container, false)
-}
-
-// AppMountArgs 返回 lifecycle app 挂载参数。
-func (w *Workspace) AppMountArgs() []string {
-	return bindMountArgs(w.AppDir(), WorkspaceAppMount, false)
-}
-
-// PlatformMountArgs 返回 lifecycle platform 挂载参数。
-func (w *Workspace) PlatformMountArgs() []string {
-	return bindMountArgs(w.PlatformDir(), w.PlatformContainerPath(), true)
-}

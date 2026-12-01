@@ -7,7 +7,6 @@ import (
 	"io"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -34,30 +33,14 @@ type ContainerExecutor struct {
 	workspace       *Workspace
 	sidecarName     string
 	sidecarStarted  bool
-	runner          commandRunner
 }
 
-// commandRunner 抽象容器命令执行，便于测试注入 fake。
-type commandRunner interface {
-	Run(ctx context.Context, binary string, args []string, stdin io.Reader, stdout, stderr io.Writer) error
+func (e *ContainerExecutor) outerCLI() *container.Client {
+	return container.NewClient(e.runtime.Outer.Backend, e.runtime.Outer.Binary, "")
 }
 
-type execRunner struct{}
-
-func (execRunner) Run(ctx context.Context, binary string, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
-	cmd := exec.CommandContext(ctx, binary, args...)
-	cmd.Stdin = stdin
-	cmd.Stdout = stdout
-	cmd.Stderr = stderr
-	return cmd.Run()
-}
-
-func (e *ContainerExecutor) runCommand(ctx context.Context, binary string, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
-	r := e.runner
-	if r == nil {
-		r = execRunner{}
-	}
-	return r.Run(ctx, binary, args, stdin, stdout, stderr)
+func (e *ContainerExecutor) innerCLI() *container.Client {
+	return container.NewClient(e.runtime.Inner.Backend, e.runtime.Inner.Binary, e.runtime.Inner.Socket)
 }
 
 // NewContainerExecutor 使用已解析的运行时配置创建执行器。
@@ -152,8 +135,11 @@ func (e *ContainerExecutor) prepareFakeRunner(ctx context.Context) error {
 	}
 	defer func() { _ = f.Close() }()
 
-	args := imageImportArgs(e.runtime.Outer, e.runtime.Platform, fakeRunnerImage(e.runtime.Platform))
-	return e.runCommand(ctx, e.runtime.Outer.Binary, args, f, os.Stdout, os.Stderr)
+	return e.outerCLI().Import(ctx, container.ImportOptions{
+		Platform: e.runtime.Platform,
+		Image:    fakeRunnerImage(e.runtime.Platform),
+		Stdin:    f,
+	})
 }
 
 type buildInput struct {
@@ -225,82 +211,77 @@ func (e *ContainerExecutor) runBuild(ctx context.Context, in buildInput) error {
 	}
 
 	in.RunName = buildContainerName(e.plan.AppCode, in.Name)
-	args := e.buildArgs(in)
-	args = append(args, e.cnbBuilderImage)
-	log.Info("执行云原生构建", "args", args)
-	err = e.runCommand(ctx, e.runtime.Outer.Binary, args, nil, os.Stdout, os.Stderr)
+	opts := e.buildRunOptions(in)
+	log.Info("执行云原生构建", "name", opts.Name, "image", opts.Image)
+	err = e.outerCLI().Run(ctx, opts)
 	if err != nil || ctx.Err() != nil {
 		e.removeContainer(in.RunName)
 	}
 	return err
 }
 
-// buildArgs 只从这里产生容器路径；业务代码不拼接宿主机路径。
-func (e *ContainerExecutor) buildArgs(in buildInput) []string {
-	a := newArgBuilder("run", "--rm")
-	if in.RunName != "" {
-		a.option("--name", in.RunName)
+// buildRunOptions 只从这里产生容器参数；业务代码不拼 argv。
+func (e *ContainerExecutor) buildRunOptions(in buildInput) container.RunOptions {
+	o := container.RunOptions{
+		Name:       in.RunName,
+		Image:      e.cnbBuilderImage,
+		AutoRemove: true,
 	}
-	a.env(container.EnvRequiredBuildpacks, in.RequiredBuildpacks)
-	a.env(container.EnvOutputImage, in.OutputImage)
-	a.env(container.EnvRunImage, fakeRunnerImage(e.runtime.Platform))
-	a.env(container.EnvSourceGetURL, fileURL(e.workspace.SourceContainerPath()))
-	a.env(container.EnvUseDockerDaemon, "1")
-	a.env(container.EnvPlatformAPI, "0.11")
-	a.env(container.EnvCNBBuildpackAliases, e.runtime.BuildpackAliases)
+	env := func(key, value string) { o.Env = append(o.Env, key+"="+value) }
+	bind := func(source, target string, readOnly bool) {
+		o.Mounts = append(o.Mounts, container.Mount{Type: container.MountTypeBind, Source: source, Target: target, ReadOnly: readOnly})
+	}
 
-	// 缓存镜像：只在显式配置 cache registry 时启用，避免默认依赖外部仓库。
+	env(container.EnvRequiredBuildpacks, in.RequiredBuildpacks)
+	env(container.EnvOutputImage, in.OutputImage)
+	env(container.EnvRunImage, fakeRunnerImage(e.runtime.Platform))
+	env(container.EnvSourceGetURL, fileURL(e.workspace.SourceContainerPath()))
+	env(container.EnvUseDockerDaemon, "1")
+	env(container.EnvPlatformAPI, "0.11")
+	env(container.EnvCNBBuildpackAliases, e.runtime.BuildpackAliases)
+
 	if in.CacheRegistry != "" {
 		cacheImage := strings.Join([]string{in.CacheRegistry, e.plan.AppCode, in.Name}, "/") + cacheImageTag
-		a.env(container.EnvCacheImage, cacheImage)
+		env(container.EnvCacheImage, cacheImage)
 		if in.RegistryAuth != "" {
-			a.env(container.EnvRegistryAuth, in.RegistryAuth)
+			env(container.EnvRegistryAuth, in.RegistryAuth)
 		}
 	}
-	// 交叉构建时显式传平台，避免 qemu 下镜像架构不一致。
 	if pf := e.runtime.Platform; pf != "" {
-		a.option("--platform", containerPlatform(pf))
+		o.Platform = containerPlatform(pf)
 		osName, arch := splitPlatform(pf)
-		a.env(container.EnvTargetOS, osName)
-		a.env(container.EnvTargetArch, arch)
+		env(container.EnvTargetOS, osName)
+		env(container.EnvTargetArch, arch)
 	}
-	// 单次构建的所有内部路径统一在 /cnb/work 下。
-	a.bindMount(e.workspace.Host, e.workspace.Container, false)
-	// 容器运行时 socket：podman/pind 使用解析后的 rootful/rootless socket。
-	a.bindMount(e.runtime.Inner.Socket, container.DockerSocketContainerPath, false)
-	a.env(container.EnvDockerHost, container.DockerHostURL)
+	bind(e.workspace.Host, e.workspace.Container, false)
+	bind(e.runtime.Inner.Socket, container.DockerSocketContainerPath, false)
+	env(container.EnvDockerHost, container.DockerHostURL)
 	if e.runtime.BuilderUser != "" {
-		a.option("--user", e.runtime.BuilderUser)
+		o.User = e.runtime.BuilderUser
 	}
 	if e.runtime.BuilderUserNS != "" {
-		a.option("--userns", e.runtime.BuilderUserNS)
+		o.Userns = e.runtime.BuilderUserNS
 	}
-	// lifecycle 的 platform 目录固定为 /platform，app 目录固定为 /workspace。
-	a.bindMount(e.workspace.PlatformDir(), e.workspace.PlatformContainerPath(), true)
-	a.bindMount(e.workspace.AppDir(), WorkspaceAppMount, false)
-	// 持久文件缓存独立于 workspace；用户显式挂载时不重复添加。
+	bind(e.workspace.PlatformDir(), e.workspace.PlatformContainerPath(), true)
+	bind(e.workspace.AppDir(), WorkspaceAppMount, false)
 	if e.runtime.Cache.Enabled() && !hasMountTarget(e.runtime.ExtraMounts, e.runtime.Cache.ContainerPath) {
-		a.bindMount(e.runtime.Cache.HostPath, e.runtime.Cache.ContainerPath, false)
-		a.env(container.EnvCacheDir, e.runtime.Cache.ContainerPath)
+		bind(e.runtime.Cache.HostPath, e.runtime.Cache.ContainerPath, false)
+		env(container.EnvCacheDir, e.runtime.Cache.ContainerPath)
 	}
-	// layout 是 podman 下的默认导出方式；daemon 仅适用于真 dockerd。
 	if e.runtime.ExportMode == container.ExportDaemon {
-		a.env(container.EnvCNBExportMode, string(container.ExportDaemon))
+		env(container.EnvCNBExportMode, string(container.ExportDaemon))
 	} else {
-		a.env(container.EnvCNBExportMode, string(container.ExportLayout))
-		a.env(container.EnvLayerArchive, e.workspace.LayerContainerPath(in.ArchiveName))
+		env(container.EnvCNBExportMode, string(container.ExportLayout))
+		env(container.EnvLayerArchive, e.workspace.LayerContainerPath(in.ArchiveName))
 	}
-	// run image 位于 workspace/run，随根挂载进入容器。
 	if e.runImageArchive != "" {
-		a.env(container.EnvRunImageArchive, e.workspace.RunImageContainerPath())
+		env(container.EnvRunImageArchive, e.workspace.RunImageContainerPath())
 	}
-	// 网络模式：host 可访问宿主机内网镜像源。
-	if net := e.runtime.Network; net != "" {
-		a.option("--network", net)
+	if e.runtime.Network != "" {
+		o.Network = e.runtime.Network
 	}
-	// 额外挂载已由容器配置解析，原样传给运行时。
-	a.add(e.runtime.ExtraMounts...)
-	return a.args()
+	o.ExtraArgs = e.runtime.ExtraMounts
+	return o
 }
 
 const (
@@ -318,7 +299,7 @@ func buildContainerName(appCode, module string) string {
 func (e *ContainerExecutor) removeContainer(name string) {
 	ctx, cancel := context.WithTimeout(context.Background(), containerCleanupTimeout)
 	defer cancel()
-	_ = e.runCommand(ctx, e.runtime.Outer.Binary, []string{"rm", "-f", name}, nil, io.Discard, io.Discard)
+	_ = e.outerCLI().Remove(ctx, name)
 }
 
 func fileURL(pathname string) string {
@@ -385,8 +366,8 @@ func (e *ContainerExecutor) loadRunImageIntoInner(ctx context.Context, imageName
 	if e.runtime.ExportMode != container.ExportDaemon {
 		return nil
 	}
-	cli := newRuntimeCLI(e.runtime.Inner)
-	output, err := cli.output(ctx, "image", "load", "-i", e.runImageArchive)
+	cli := e.innerCLI()
+	output, err := cli.Output(ctx, "image", "load", "-i", e.runImageArchive)
 	if err != nil {
 		return errors.Wrap(err, "failed to load run image into inner runtime")
 	}
@@ -397,13 +378,13 @@ func (e *ContainerExecutor) loadRunImageIntoInner(ctx context.Context, imageName
 	// docker load 可能把镜像保存为 localhost/name，需要显式补上无前缀 tag。
 	source := loadedImageName(output)
 	if source == "" {
-		ids, listErr := cli.images(ctx)
+		ids, listErr := cli.Images(ctx)
 		if listErr != nil || len(ids) == 0 {
 			return errors.Wrapf(errors.New("loaded image name not found"), "run image %s not found in inner runtime after load", imageName)
 		}
 		source = ids[0]
 	}
-	if _, tagErr := cli.output(ctx, "image", "tag", source, imageName); tagErr != nil {
+	if tagErr := cli.Tag(ctx, source, imageName); tagErr != nil {
 		return errors.Wrapf(tagErr, "failed to tag run image %s from %s", imageName, source)
 	}
 	log.Info("tag run image in inner runtime", "source", source, "image", imageName)
@@ -423,9 +404,15 @@ func (e *ContainerExecutor) exportArchive(ctx context.Context, archiveName, imag
 		}
 		return os.Remove(produced)
 	}
-	inner := newRuntimeCLI(e.runtime.Inner)
-	args := append(inner.connectionArgs(), imageSaveArgs(e.runtime.Inner, e.runtime.ExportMode, filepath.Join(e.workspace.OutDir(), archiveName), image)...)
-	return e.runCommand(ctx, e.runtime.Inner.Binary, args, nil, os.Stdout, os.Stderr)
+	format := container.FormatOCIArchive
+	if e.runtime.ExportMode == container.ExportDaemon || e.runtime.Inner.Backend == container.BackendDocker {
+		format = container.FormatDockerArchive
+	}
+	return e.innerCLI().Save(ctx, container.SaveOptions{
+		Images:  []string{image},
+		Archive: filepath.Join(e.workspace.OutDir(), archiveName),
+		Format:  format,
+	})
 }
 
 func (e *ContainerExecutor) exportImageLayer(ctx context.Context, step *plan.ModuleBuildStep) error {
@@ -545,8 +532,11 @@ func tarDir(src, dest string) error {
 // exportFakeRunnerArchive 把 fake runner 导出为 docker-archive，供容器内使用。
 func (e *ContainerExecutor) exportFakeRunnerArchive(ctx context.Context) error {
 	path := e.workspace.RunImagePath()
-	args := dockerArchiveSaveArgs(path, fakeRunnerImage(e.runtime.Platform))
-	if err := e.runCommand(ctx, e.runtime.Outer.Binary, args, nil, os.Stdout, os.Stderr); err != nil {
+	if err := e.outerCLI().Save(ctx, container.SaveOptions{
+		Images:  []string{fakeRunnerImage(e.runtime.Platform)},
+		Archive: path,
+		Format:  container.FormatDockerArchive,
+	}); err != nil {
 		return err
 	}
 	e.runImageArchive = path
