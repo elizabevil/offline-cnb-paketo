@@ -124,7 +124,7 @@ bksmartpacker 直接复制该文件进 s-mart。`BKS_EXPORT_MODE=daemon` 时才�
 
 ## 六、物料与运行时
 
-- 物料来自仓库根 `assets.toml` / `assets.lock.toml`，`cnb materials sync` 落到 `bundle/`
+- 物料来自仓库根 `assets.toml` / `assets.lock.toml`，`cnb materials fetch` 落到 `bundle/`
 - 首次构建需要网络（Go SDK、Node、Python 由各自 buildpack 下载）；有 `/layers/cache` 后离线
 - 可选挂载运行时（不打包进镜像）：
 

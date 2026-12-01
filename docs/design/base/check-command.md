@@ -211,7 +211,7 @@ type ProjectReport struct {
 | `cnb project check` | `cnb check <project>` |
 | `cnb buildpack check` | `cnb check --scope buildpack` |
 | `cnb buildpack order`（只检查） | `cnb check --scope buildpack` |
-| `cnb buildpack order --write` | `cnb sync buildpack-order` |
+| `cnb buildpack order --write` | `cnb generate buildpack-order` |
 | `cnb config check` | `cnb check --scope config` |
 | `cnb materials validate` | `cnb check --scope materials` |
 | `cnb pipeline profile validate` | `cnb check --scope pipeline` |
@@ -264,4 +264,4 @@ cnb check --all
 
 - `--all` 是否默认
 - `quiet` 是否做成 `--format quiet` 还是独立 `--quiet`
-- `sync buildpack-order` 是否保留
+- `generate buildpack-order` 是否保留

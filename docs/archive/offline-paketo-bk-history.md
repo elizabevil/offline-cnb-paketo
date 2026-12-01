@@ -9,7 +9,7 @@
 | 旧物 | 原因 | 现在 |
 |---|---|---|
 | `pack builder create` + `builder.toml` | 改为直接构建镜像 | `pipeline.toml` 的 `base` / `builder` stage |
-| `scripts/` 与 `just download-all` | 统一到 cnb | `cnb materials sync` / `just fetch` |
+| `scripts/` 与 `just download-all` | 统一到 cnb | `cnb materials fetch` / `just fetch` |
 | `docker/buildpacks/` | 组件升为仓库级资产 | `buildpacks/paketo/` |
 | `apps/` 与 `apps/build.sh` | 应用构建由 bksmartpacker 编排 | `just smart` / `just pack-case` |
 | 自建 `entrypoint.sh` 四阶段脚本 | 编排移到 Go | `cnb lifecycle run`（入口脚本只转交） |

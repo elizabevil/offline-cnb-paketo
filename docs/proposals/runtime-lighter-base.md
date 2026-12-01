@@ -977,7 +977,7 @@ version = 'debian13'
 同步：
 
 ```bash
-cnb materials sync busybox-static distroless-static
+cnb materials fetch busybox-static distroless-static
 ```
 
 产物路径：

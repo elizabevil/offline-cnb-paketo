@@ -20,7 +20,7 @@ _profile := _root / "config" / "projects" / "<name>.toml"
 |---|---|
 | `build *args` | `cnb pipeline run <profile> <args>` |
 | `plan *args` | `cnb pipeline plan <profile> <args>`（yaml，`--full` 展开） |
-| `fetch *ids` | `cnb materials sync <ids>` |
+| `fetch *ids` | `cnb materials fetch <ids>` |
 | `verify` | `cnb materials verify` + `cnb check --scope pipeline` |
 | `test *args` | 以 `E2E_PROFILE=<profile>` 调根 `test-e2e-core-all` |
 

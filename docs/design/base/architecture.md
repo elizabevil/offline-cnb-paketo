@@ -65,7 +65,7 @@ flowchart LR
 ```mermaid
 flowchart TD
     A["project/assets.toml<br/>声明 lifecycle/fnm/uv/cnb/procfile 版本"] -->|"cnb materials lock"| B["project/assets.lock.toml<br/>写入 url/size/sha256"]
-    B -->|"just fetch 或 cnb materials sync"| C["bundle/&lt;platform&gt;/<br/>archives + binaries"]
+    B -->|"just fetch 或 cnb materials fetch"| C["bundle/&lt;platform&gt;/<br/>archives + binaries"]
     C -->|"cnb pipeline plan<br/>展开占位符 → argv"| D["计划：base → builder 两条 podman build"]
     D -->|"cnb pipeline run"| E["podman build base.dockerfile<br/>--build-arg BASE_IMAGE=${spec.project.base}"]
     E --> F["镜像 offline-builder-base:&lt;arch&gt;"]
@@ -76,7 +76,7 @@ flowchart TD
 | 步骤 a → b | 工具 | 用了什么功能 | 效果 |
 |---|---|---|---|
 | project/assets.toml → project/assets.lock.toml | `cnb materials lock` | 下载归档并计算 sha256/size，回填 lock | 版本可复现，哈希入库 |
-| lock → bundle/ | `cnb materials sync`（`just fetch`） | 按 lock 下载、解包、写 marker；三态幂等 | 离线物料落盘，断了可重跑 |
+| lock → bundle/ | `cnb materials fetch`（`just fetch`） | 按 lock 下载、解包、写 marker；三态幂等 | 离线物料落盘，断了可重跑 |
 | bundle + 配置 → 计划 | `cnb pipeline plan` | 占位符展开（`${spec.project.base}` 等）、路径绝对化 | 打印最终 argv，可审阅 |
 | 计划 → 镜像 | `cnb pipeline run` | 按 stages 顺序执行 argv | 产出 base 与 builder 镜像 |
 | builder → 应用镜像 | `test/e2e/lifecycle.sh` | 在容器内跑四阶段 | 验证 builder 可离线构建应用 |

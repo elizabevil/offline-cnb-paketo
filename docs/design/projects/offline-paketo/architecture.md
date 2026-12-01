@@ -32,7 +32,7 @@ buildpack 组件不在本项目内：它们是**仓库级资产**，位于 `buil
 
 ```mermaid
 flowchart LR
-    A["assets.toml / assets.lock.toml"] -->|"just fetch（cnb materials sync）"| B["bundle/&lt;platform&gt;/"]
+    A["assets.toml / assets.lock.toml"] -->|"just fetch（cnb materials fetch）"| B["bundle/&lt;platform&gt;/"]
     B --> C["pipeline.toml 的 builder stage"]
     C -->|"just builder（cnb pipeline run）"| D["base stage：podman build base.dockerfile"]
     D --> E["builder stage：podman build builder.dockerfile"]
@@ -64,7 +64,7 @@ builder 的关键约定：
 
 ## 五、物料
 
-由 `project/assets.toml` 声明、`project/assets.lock.toml` 固定哈希（路径以清单所在目录为根），`cnb materials sync` 落到
+由 `project/assets.toml` 声明、`project/assets.lock.toml` 固定哈希（路径以清单所在目录为根），`cnb materials fetch` 落到
 `bundle/<platform>/binaries/<id>/<version>/`。
 
 本项目用到的物料（版本以 `assets.toml` 为准）：

@@ -28,12 +28,7 @@ _default:
 
 # 构建 builder（不打包应用）
 builder variant="debian": layout
-    @set -eu; \
-      case "{{variant}}" in \
-        debian) {{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until builder ;; \
-        distroless) {{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until builder-distroless ;; \
-        *) echo "unsupported builder variant: {{variant}}" >&2; exit 2 ;; \
-      esac
+    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until {{ if variant == "distroless" { "builder-distroless" } else { "builder" } }}
 
 # 只打印执行计划（yaml；--full 展开完整计划）
 plan *args:
@@ -41,11 +36,11 @@ plan *args:
 
 # 下载 + 校验 + 解包（地址与规则来自 assets.lock.toml，位置由 [bundle].path 决定）
 fetch *ids:
-    @{{_cnb}} materials sync {{ids}}
+    @{{_cnb}} materials fetch --file {{_manifest}} {{ids}}
 
 # 校验物料落盘状态 + 配置合法性
 verify:
-    @{{_cnb}} materials verify
+    @{{_cnb}} materials verify --file {{_manifest}}
     @{{_cnb}} check --scope pipeline {{_dir}}
 
 # 夹具（本目录 fixtures/）：build / test / test-all
@@ -79,16 +74,6 @@ vars:
 # ── runtime sidecar 生产者 ────────────────────────────────────────────────
 # 产物同时写 <component>-debian.tar 与 legacy <component>.tar（硬链接）。
 
-# 下载并校验静态 podman bundle
-podman-static:
-    @mkdir -p {{_bundle}}/{{_platform}}/binaries/podman-static/{{_podman_static_version}}
-    @test -f {{_bundle}}/{{_platform}}/binaries/podman-static/{{_podman_static_version}}/podman-linux-{{_target_arch}}.tar.gz || \
-        curl -fL --retry 2 -o {{_bundle}}/{{_platform}}/binaries/podman-static/{{_podman_static_version}}/podman-linux-{{_target_arch}}.tar.gz \
-        https://github.com/mgoltzsche/podman-static/releases/download/v{{_podman_static_version}}/podman-linux-{{_target_arch}}.tar.gz
-    @test -f {{_bundle}}/{{_platform}}/binaries/podman-static/{{_podman_static_version}}/podman-linux-{{_target_arch}}.tar.gz.sha256 || \
-        (cd {{_bundle}}/{{_platform}}/binaries/podman-static/{{_podman_static_version}} && sha256sum podman-linux-{{_target_arch}}.tar.gz > podman-linux-{{_target_arch}}.tar.gz.sha256)
-    @(cd {{_bundle}}/{{_platform}}/binaries/podman-static/{{_podman_static_version}} && sha256sum -c podman-linux-{{_target_arch}}.tar.gz.sha256)
-
 # 产出 runtime-pind 离线镜像
 runtime-pind-bundle:
     @test -f {{_bundle}}/{{_platform}}/binaries/podman-static/{{_podman_static_version}}/podman-linux-{{_target_arch}}.tar.gz || \
@@ -111,7 +96,7 @@ runtime-pind-bundle:
 # 产出 runtime-dind 离线镜像
 runtime-dind-bundle:
     @test -f {{_bundle}}/{{_platform}}/binaries/docker/{{_docker_version}}/docker/dockerd || \
-        { echo "  ✗ 缺少 docker 物料：请先 cnb materials sync docker"; exit 1; }
+        { echo "  ✗ 缺少 docker 物料：请先 cnb materials fetch docker"; exit 1; }
     @mkdir -p {{_bundle}}/{{_platform}}/images
     @{{_cnb}} image build --cli "${CONTAINER_CLI:-auto}" --platform linux/{{_target_arch}} --file {{_dir}}/docker/variants/debian/runtime-dind.dockerfile \
         --build-arg BASE_IMAGE_TAG={{_runtime_base}} \

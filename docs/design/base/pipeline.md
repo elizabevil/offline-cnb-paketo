@@ -54,7 +54,7 @@ flowchart LR
     A["pipeline.toml"] -->|"cnb pipeline plan"| B["计划：stages<br/>占位符已展开、路径已绝对化"]
     B -->|"cnb pipeline run"| C["逐条执行 run 数组"]
     C --> D["产物：镜像 / 目录 / 打包文件"]
-    E["project/assets.lock.toml"] -->|"cnb materials sync"| F["bundle/&lt;platform&gt;/"]
+    E["project/assets.lock.toml"] -->|"cnb materials fetch"| F["bundle/&lt;platform&gt;/"]
     F --> C
 ```
 

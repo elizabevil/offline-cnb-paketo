@@ -4,7 +4,7 @@
 
 | 组件 | 是否区分架构 | 说明 |
 |---|---|---|
-| `bundle/linux-amd64/`、`bundle/linux-arm64/` | 是 | 二进制物料按平台分目录，由 `materials sync --platform` 落盘 |
+| `bundle/linux-amd64/`、`bundle/linux-arm64/` | 是 | 二进制物料按平台分目录，由 `materials fetch --platform` 落盘 |
 | `buildpacks/paketo/` | **否** | 全部是 `/bin/sh` 脚本，无 ELF，架构中立 |
 | `project/*/docker/*.dockerfile` | 否 | 通过 `BUNDLE_ARCH` 引用平台目录，镜像本身按宿主架构构建 |
 | `script/bin/cnb-<os>-<arch>` | 是 | `just tools` 按宿主自动选择，可用 `TARGET=` 覆盖 |

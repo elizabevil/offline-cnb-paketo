@@ -14,7 +14,7 @@
 ```bash
 cnb materials lock [id]        # 生成/刷新 lock（下载或采用已有归档）
 cnb materials update <id> <v>  # 只改 project/assets.toml 的 version 行，并重建 lock
-cnb materials sync             # 依据 lock 下载/校验/解包；lock 缺失时补
+cnb materials fetch             # 依据 lock 下载/校验/解包；lock 缺失时补
 cnb materials verify           # 校验 lock 与 bundle；清单改动未刷新会报错
 ```
 
@@ -81,7 +81,7 @@ default = true
 ```bash
 just fetch mytool
 # 或
-script/bin/cnb-linux-amd64 materials sync mytool
+script/bin/cnb-linux-amd64 materials fetch mytool
 ```
 
 3. 校验：
@@ -117,7 +117,7 @@ just fetch mytool     # 旧哈希不匹配 → 重新下载并回填
 ```
 
 如果上游改了目录结构（比如多了层 `bin/`），只需改 `strip` / `expect`，
-`materials sync` 会因 `extractor` 变化自动重解。
+`materials fetch` 会因 `extractor` 变化自动重解。
 
 ## 四、本地构建物（如 cnb）
 
@@ -153,15 +153,15 @@ version = "3.0.0"
 | `缺少 meta.platforms 声明的平台` | 物料没有覆盖所有平台 |
 | `校验后缺少预期产物` | `expect` 与 `dir`/`strip` 不匹配 |
 | 两个版本互相覆盖 | 不同版本必须用不同的 `dir`（含 `{version}`） |
-| `sha256 not pinned` | 还没跑过 `materials sync`（或为 local 未 publish） |
+| `sha256 not pinned` | 还没跑过 `materials fetch`（或为 local 未 publish） |
 
 ## 六、命令速查
 
 ```bash
 cnb materials list                      # 清单
 cnb materials list                      # 列出物料
-cnb materials sync [ids...]             # 下载 + 校验 + 解包 + marker
-cnb materials sync --check              # 只校验
+cnb materials fetch [ids...]             # 下载 + 校验 + 解包 + marker
+cnb materials fetch --check              # 只校验
 cnb materials verify [ids...]           # 校验落盘状态
 cnb materials pin [ids...]              # 反推 sha256（只打印）
 cnb materials publish <id>              # 发布本地构建物

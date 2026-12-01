@@ -8,13 +8,13 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/buildpack"
 )
 
-func newSyncCmd() *cobra.Command {
-	cmd := &cobra.Command{Use: "sync", Short: "sync generated files"}
-	cmd.AddCommand(newSyncBuildpackOrderCmd())
+func newGenerateCmd() *cobra.Command {
+	cmd := &cobra.Command{Use: "generate", Short: "generate derived files"}
+	cmd.AddCommand(newGenerateBuildpackOrderCmd())
 	return cmd
 }
 
-func newSyncBuildpackOrderCmd() *cobra.Command {
+func newGenerateBuildpackOrderCmd() *cobra.Command {
 	var dir, order string
 	cmd := &cobra.Command{
 		Use:   "buildpack-order",

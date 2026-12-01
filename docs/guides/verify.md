@@ -121,7 +121,7 @@ cp /tmp/fnm.bak bundle/linux-amd64/archives/fnm-linux.zip
 just verify                      # 恢复
 ```
 
-> 注意：强制重下请先删归档再 fetch，或直接 `cnb materials sync <id>`（已存在时跳过）：
+> 注意：强制重下请先删归档再 fetch，或直接 `cnb materials fetch <id>`（已存在时跳过）：
 > `rm -f bundle/<platform>/archives/<id>/<version>/* && just fetch <id>`
 
 ---

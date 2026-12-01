@@ -29,11 +29,11 @@ plan *args:
 
 # 下载 + 校验 + 解包（地址与规则来自 assets.lock.toml，位置由 [bundle].path 决定）
 fetch *ids:
-    @{{_cnb}} materials sync {{ids}}
+    @{{_cnb}} materials fetch --file {{_manifest}} {{ids}}
 
 # 校验物料落盘状态 + 配置合法性
 verify:
-    @{{_cnb}} materials verify
+    @{{_cnb}} materials verify --file {{_manifest}}
     @{{_cnb}} check --scope pipeline {{_dir}}
 
 # 夹具构建与打包（BK 结构）
@@ -85,12 +85,7 @@ packaging_version := env_var_or_default("BKS_PACKAGING_VERSION", "v2")
 
 # 构建 builder（不打包应用）
 builder variant="debian": layout
-    @set -eu; \
-      case "{{variant}}" in \
-        debian) {{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until builder ;; \
-        distroless) {{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until builder-distroless ;; \
-        *) echo "unsupported builder variant: {{variant}}" >&2; exit 2 ;; \
-      esac
+    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until {{ if variant == "distroless" { "builder-distroless" } else { "builder" } }}
 
 # 开发期快速打包验证
 test-quick app="" platform="":

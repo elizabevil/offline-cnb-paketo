@@ -1,6 +1,6 @@
-# materials sync 设计约束（已定稿部分）
+# materials fetch 设计约束（已定稿部分）
 
-> 目标：下载 / 解包 / marker 统一由 `cnb materials sync` 负责（旧 fetch.sh 已删除）。
+> 目标：下载 / 解包 / marker 统一由 `cnb materials fetch` 负责（旧 fetch.sh 已删除）。
 
 ## 一、已拍板的决策
 
@@ -60,13 +60,13 @@ mode    = "0755"        # 解出的可执行位（bin 必填）
 ## 五、命令
 
 ```bash
-cnb materials sync [ids...]
-cnb materials sync --offline   # 只校验
-cnb materials sync --check     # 只校验
-cnb materials sync --jobs 4
+cnb materials fetch [ids...]
+cnb materials fetch --offline   # 只校验
+cnb materials fetch --check     # 只校验
+cnb materials fetch --jobs 4
 ```
 
-旧 `fetch.sh` 已删除，just 的 fetch 直接调用 `cnb materials sync`。
+旧 `fetch.sh` 已删除，just 的 fetch 直接调用 `cnb materials fetch`。
 
 ## 六、安全约束
 
@@ -82,7 +82,7 @@ cnb materials sync --jobs 4
 | sha256 + size 校验，不通过不覆盖 | ✅ |
 | 解包：tgz / zip / bin、strip、include 通配、软链、防路径逃逸 | ✅ |
 | JSON marker（含 extractor 版本，规则变化自动失效） | ✅ |
-| `cnb materials sync`（默认 4 并发，--offline / --check / --jobs） | ✅ |
+| `cnb materials fetch`（默认 4 并发，--offline / --check / --jobs） | ✅ |
 | 兼容旧 `.sha256` 标记（产物齐全时补写新 marker） | ✅ |
 | `script/fetch.sh` 收编 | ✅ 已删除，just fetch 直接调用 cnb |
 | 契约测试（沿用 test/contract） | ⏳ 待做 |

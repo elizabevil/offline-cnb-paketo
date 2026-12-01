@@ -14,7 +14,7 @@ func newMaterialsCmd() *cobra.Command {
 	}
 	cmd.AddCommand(
 		newListCmd(), newPlatformsCmd(),
-		newVerifyCmd(), newPinCmd(), newUpdateCmd(), newPublishCmd(), newLockCmd(), newSyncCmd(),
+		newVerifyCmd(), newPinCmd(), newUpdateCmd(), newPublishCmd(), newLockCmd(), newMaterialsFetchCmd(),
 		newMaterialsVersionCmd(), newMaterialsPathCmd(),
 	)
 	return cmd

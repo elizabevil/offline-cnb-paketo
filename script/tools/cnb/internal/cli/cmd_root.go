@@ -47,7 +47,7 @@ func newRootCmd() *cobra.Command {
 		newBuildpackCmd(), // buildpacks
 		newCheckCmd(),     // static project checks
 		newConfigCmd(),    // build variable registry
-		newSyncCmd(),      // generated file sync
+		newGenerateCmd(),  // generated files
 		newLifecycleCmd(), // CNB runner
 		newImageCmd(),     // image format conversion
 		newVersionCmd(),

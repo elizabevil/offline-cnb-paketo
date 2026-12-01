@@ -33,7 +33,7 @@ script/tools/cnb/
 
 - `get` 的字段名与顺序是契约，shell 侧用 `eval` 消费；改名要同步改脚本。
 - `verify` 读 `bundle/<platform>/binaries/.meta/<id>.sha256`（marker），
-  marker 由 `materials sync` 在解压后写入，内容为归档 sha256 或 `unpinned`。
+  marker 由 `materials fetch` 在解压后写入，内容为归档 sha256 或 `unpinned`。
 - 全局选项（`--file/--bundle/--platform/--strict`）可出现在子命令前后任意位置。
 
 ---

@@ -268,7 +268,7 @@ $2 = platform
 
 ```bash
 cnb materials lock
-cnb materials sync
+cnb materials fetch
 ```
 
 必须使用：
