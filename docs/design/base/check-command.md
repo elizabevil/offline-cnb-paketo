@@ -86,7 +86,7 @@ cnb check --all --format json
 | `images` | 每个变体的 `docker/variants/*/images.toml` |
 | `pipeline` | `pipeline.toml` schema、占位符、stage 引用 |
 | `buildpack` | `buildpack.toml`、layout、order 一致性 |
-| `config` | `build-vars.toml` 字段与规则 |
+| `config` | `project/build-vars.toml` 字段与规则 |
 | `materials` | `assets.toml` 声明结构（不读 bundle） |
 
 默认顺序：
