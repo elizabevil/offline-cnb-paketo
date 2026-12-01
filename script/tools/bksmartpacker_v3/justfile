@@ -53,3 +53,7 @@ test-e2e builder="": build
       test -s "$out/s-mart.tar.gz"; \
       rm -rf "$out"; \
       echo "  ✓ e2e smoke ok"
+
+# 二进制体积指标：大小、段、Top 包/符号
+size: build
+    @{{_dir}}/scripts/size.sh {{bin}}
