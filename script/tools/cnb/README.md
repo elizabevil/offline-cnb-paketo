@@ -1,13 +1,21 @@
-# cnb — 基座小工具
+# cnb — 基座工具
 
-单模块、单二进制、cobra 子命令式。
+自研的基座工具：物料、pipeline、buildpack、check、image、lifecycle 的统一入口。
 
-- 完整命令参考：[`docs/guides/cnb-cli.md`](../../../docs/guides/cnb-cli.md)
-- 设计：[`docs/design/`](../../../docs/design/README.md)
+## 功能
 
-产物：`script/bin/cnb-<os>-<arch>`，静态链接、CGO 关闭，由 `just tools` 生成，不入库。
+- 物料管理：`materials`（声明、锁定、下载、校验）
+- 流水线：`pipeline`（plan / run / variables）
+- buildpack：`layout` / `args`
+- 静态检查：`check`
+- 镜像与容器：`image`（build / load / save / convert / manifest / push / run）
+- 构建变量：`config`
+- CNB lifecycle：`lifecycle run`
+- buildpack SBOM：`sbom`
 
-## 目录约定
+命令参考见 [`docs/guides/cnb-cli.md`](../../../docs/guides/cnb-cli.md)。
+
+## 目录与代码分层
 
 ```text
 script/tools/cnb/
@@ -16,12 +24,11 @@ script/tools/cnb/
 ├── internal/spec/*     # TOML 协议解析（唯一允许解析 TOML 的层）
 ├── internal/check/     # 静态检查
 ├── internal/container/ # podman/docker 抽象
-└── internal/...        # 领域包
+├── internal/materials/ # 下载/解包/marker
+├── internal/pipeline/  # 计划与执行
+└── internal/plan/      # 占位符展开
 ```
 
-## 新增子命令
+依赖方向：`cli → 领域 → spec`；`spec` 不依赖任何业务包。
 
-1. 在 `internal/cli` 新建 `cmd_<domain>.go`，定义 cobra 命令。
-2. 若涉及 TOML，解析器放 `internal/spec/*`，校验放对应领域包。
-3. 在 `cmd_root.go` 的 `root.AddCommand` 注册。
-4. 走 `just check`（gofmt / vet / test / golangci-lint）。
+设计见 [`docs/design/`](../../../docs/design/README.md)。
