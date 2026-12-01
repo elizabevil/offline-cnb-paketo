@@ -1,0 +1,77 @@
+# bksmartpacker 命令参考
+
+> 把基于 `app_desc.yaml` 的应用打包成蓝鲸 S-Mart 包。
+
+## 构建工具
+
+```bash
+just --justfile script/tools/bksmartpacker_v3/justfile build
+TARGET=linux-arm64 just --justfile script/tools/bksmartpacker_v3/justfile build
+```
+
+产物：`script/bin/bksmartpacker-<os>-<arch>`。
+
+## 使用
+
+```bash
+bksmartpacker \
+  --src /path/to/app \
+  --dest ./s-mart.tar.gz \
+  --env-file project/offline-paketo-bk/build.env
+```
+
+`--src` 必须是含 `app_desc.yaml` 的目录。
+
+## 参数
+
+| 参数 | 说明 |
+|---|---|
+| `--src` | 应用源码目录（必填） |
+| `--dest` | 输出路径，默认 `./s-mart.tar.gz` |
+| `--cache-registry` | 构建缓存镜像仓库 |
+| `--registry-auth` | 仓库凭证（JSON） |
+| `--env-file <path>` | dotenv，可重复，按顺序覆盖 app_desc |
+| `--packaging-version` | `v1` / `v2`，默认 `v2` |
+| `--base-image-id` | artifact.json 的 runtime.base_image_id |
+| `--architecture` | artifact.json 目标架构 |
+| `--env KEY=VALUE` | 运行时覆盖，优先级最高 |
+| `--module <name>` | 只构建指定模块，可重复 |
+| `--allow-partial` | 允许生成部分调试包 |
+| `--timeout` | 单次构建总超时，默认 `2h` |
+| `--inspect <pkg>` | 只检查已有包 |
+| `--inspect-format` | `text` / `json` |
+
+## 环境变量
+
+| 变量 | 作用 |
+|---|---|
+| `BKS_RUNTIME` / `RUNTIME` | `pind` / `dind` / `host-podman` / `host-docker` |
+| `BKS_CONTAINER_CLI` | 覆盖后端二进制 |
+| `BKS_DOCKER_SOCK` | 宿主 socket |
+| `CNB_CACHE_DIR` | 文件缓存目录，挂到 `/layers/cache` |
+| `CNB_RUNTIME_WORKSPACE` | workspace 根，容器内 `/cnb/work` |
+| `CNB_RUNTIME_DRIVER` | `host` / `managed` |
+| `CNB_RUNTIME_IMAGE` | managed sidecar 镜像 |
+| `BKS_INNER_CONTAINER_CLI` | inner runtime CLI |
+| `BKS_BUILDER_USER` / `BKS_BUILDER_USERNS` | builder 用户/namespace |
+| `CNB_SIDECAR_TIMEOUT` | sidecar socket 就绪超时 |
+| `BKS_EXPORT_MODE` | `layout` / `daemon` |
+| `BKS_PLATFORM` | 目标平台，如 `linux/arm64` |
+| `BKS_EXTRA_MOUNTS` | 追加 `--mount` |
+| `BKS_NETWORK` | 容器网络模式 |
+| `BKS_BUILDPACK_ALIASES` | buildpack 别名 |
+| `BKS_LOG_LEVEL` | `debug` / `info` / `warn` / `error` |
+
+## 检查产物
+
+```bash
+bksmartpacker --inspect dist/linux-amd64/s-mart.tar.gz
+bksmartpacker --inspect dist/s-mart.tar.gz --inspect-format json
+```
+
+输出含 `path`、`size`、`.Version`、`app_desc`、文件清单与层包摘要。
+
+## 已知限制
+
+- `daemon` 导出仅适用真 dockerd；podman 下用 `layout`。
+- 上游无 executor 级测试，升级后需手工验证 amd64/arm64。
