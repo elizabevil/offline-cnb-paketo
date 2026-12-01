@@ -181,4 +181,3 @@ Learn-cnb-paketo/
 
 - [docs/design/README.md](docs/design/README.md) — 完整设计索引（base / runtime / components / projects）
 - [docs/ai/agents.md](docs/ai/agents.md) — AI 代理入口
-- [script/tools/cnb/README.md](script/tools/cnb/README.md) — cnb 契约与「新增子命令」模板
