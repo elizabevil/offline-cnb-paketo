@@ -20,6 +20,7 @@ import (
 	"bksmartpacker/pkg/env"
 	"bksmartpacker/pkg/log"
 	"bksmartpacker/pkg/plan"
+	"bksmartpacker/pkg/smartpkg"
 	"bksmartpacker/pkg/source"
 	"bksmartpacker/pkg/utils"
 )
@@ -123,7 +124,7 @@ func (e *ContainerExecutor) execute(ctx context.Context) error {
 			return errors.Wrapf(err, "failed to export image of module<%s>", step.ModuleName)
 		}
 	}
-	return e.buildSMartPackage(ctx)
+	return e.buildSMartPackageV1(ctx)
 }
 
 func (e *ContainerExecutor) prepareFakeRunner(ctx context.Context) error {
@@ -445,22 +446,14 @@ func (e *ContainerExecutor) buildSMartPackageV2(_ context.Context) error {
 		}
 	}
 	out := e.workspace.OutDir()
-	if err := os.WriteFile(filepath.Join(out, "app_desc.yaml"), []byte(e.plan.AppDescContent), 0o644); err != nil {
-		return errors.Wrap(err, "failed to write app_desc.yaml")
-	}
-	if err := os.WriteFile(filepath.Join(out, ".Version"), []byte("cnb-image-layers"), 0o644); err != nil {
-		return errors.Wrap(err, "failed to write .Version")
-	}
-	if e.plan.LogoFileName != "" {
-		if err := utils.Copy(filepath.Join(e.plan.Src, e.plan.LogoFileName), filepath.Join(out, e.plan.LogoFileName)); err != nil {
-			return errors.Wrapf(err, "failed to copy logo %s", e.plan.LogoFileName)
-		}
+	if err := e.writeCommonPackageFiles(out); err != nil {
+		return err
 	}
 	artifact, err := plan.BuildArtifactJSON(&e.plan)
 	if err != nil {
 		return errors.Wrap(err, "failed to build artifact.json")
 	}
-	if err := os.WriteFile(filepath.Join(out, "artifact.json"), artifact, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(out, smartpkg.ArtifactFile), artifact, 0o644); err != nil {
 		return errors.Wrap(err, "failed to write artifact.json")
 	}
 	for _, group := range e.plan.Groups {
@@ -469,47 +462,46 @@ func (e *ContainerExecutor) buildSMartPackageV2(_ context.Context) error {
 			return errors.Errorf("image tar %s is missing or empty", group.OutputImageTarName)
 		}
 	}
+	return e.packPackage(out)
+}
+
+func (e *ContainerExecutor) buildSMartPackageV1(_ context.Context) error {
+	out := e.workspace.OutDir()
+	if err := e.writeCommonPackageFiles(out); err != nil {
+		return err
+	}
+
+	artifactPath := filepath.Join(e.plan.Src, smartpkg.ArtifactFile)
+	if _, err := os.Stat(artifactPath); err == nil {
+		if err := utils.Copy(artifactPath, filepath.Join(out, smartpkg.ArtifactFile)); err != nil {
+			return errors.Wrap(err, "failed to copy artifact.json")
+		}
+	}
+
+	return e.packPackage(out)
+}
+
+func (e *ContainerExecutor) writeCommonPackageFiles(out string) error {
+	if err := os.WriteFile(filepath.Join(out, smartpkg.DescriptorFile), []byte(e.plan.AppDescContent), 0o644); err != nil {
+		return errors.Wrap(err, "failed to write app_desc.yaml")
+	}
+	if err := os.WriteFile(filepath.Join(out, smartpkg.VersionFile), []byte(smartpkg.PackageVersion), 0o644); err != nil {
+		return errors.Wrap(err, "failed to write .Version")
+	}
+	if e.plan.LogoFileName != "" {
+		if err := utils.Copy(filepath.Join(e.plan.Src, e.plan.LogoFileName), filepath.Join(out, e.plan.LogoFileName)); err != nil {
+			return errors.Wrapf(err, "failed to copy logo %s", e.plan.LogoFileName)
+		}
+	}
+	return nil
+}
+
+func (e *ContainerExecutor) packPackage(out string) error {
 	if err := os.RemoveAll(e.plan.Dest); err != nil {
 		return errors.Wrap(err, "failed to reset dest")
 	}
 	if err := utils.PackDirTarGz(out, e.plan.Dest); err != nil {
 		return errors.Wrap(err, "failed to archive package")
-	}
-	return nil
-}
-
-func (e *ContainerExecutor) buildSMartPackage(_ context.Context) error {
-	out := e.workspace.OutDir()
-	appDescPath := filepath.Join(out, "app_desc.yaml")
-	if err := os.WriteFile(appDescPath, []byte(e.plan.AppDescContent), 0o644); err != nil {
-		return errors.Wrap(err, "failed to write app_desc.yaml")
-	}
-
-	builderFlagPath := filepath.Join(out, ".Version")
-	if err := os.WriteFile(builderFlagPath, []byte("cnb-image-layers"), 0o644); err != nil {
-		return errors.Wrap(err, "failed to write builder flag .Version")
-	}
-
-	if e.plan.LogoFileName != "" {
-		logoDestPath := filepath.Join(out, e.plan.LogoFileName)
-		err := utils.Copy(filepath.Join(e.plan.Src, e.plan.LogoFileName), logoDestPath)
-		if err != nil {
-			return errors.Wrapf(err, "failed to copy src to %s", logoDestPath)
-		}
-	}
-
-	artifactPath := filepath.Join(e.plan.Src, "artifact.json")
-	if _, err := os.Stat(artifactPath); err == nil {
-		if err := utils.Copy(artifactPath, filepath.Join(out, "artifact.json")); err != nil {
-			return errors.Wrap(err, "failed to copy artifact.json")
-		}
-	}
-
-	if err := os.RemoveAll(e.plan.Dest); err != nil {
-		return errors.Wrap(err, "failed to reset dest")
-	}
-	if err := utils.PackDirTarGz(out, e.plan.Dest); err != nil {
-		return errors.Wrap(err, "failed to archive src")
 	}
 	return nil
 }

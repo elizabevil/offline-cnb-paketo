@@ -25,6 +25,8 @@ const (
 	LayerArchiveExtTar = ".tar"
 	// ArtifactFile 是 v2 的构建映射文件。
 	ArtifactFile = "artifact.json"
+	// PackageVersion 是 s-mart 的 .Version 标记。
+	PackageVersion = "cnb-image-layers"
 )
 
 // Report 是 s-mart 包的结构化检查结果。
