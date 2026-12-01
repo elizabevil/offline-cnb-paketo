@@ -18,7 +18,7 @@ builder 镜像内的入口脚本读取 `bksmartpacker` 注入的环境变量，
 ```
 project/offline-paketo-bk/
 ├── pipeline.toml                  # 流水线：base / builder 两条 stage
-├── justfile                       # build / plan / fetch / verify / smart / pack-case
+├── justfile                       # build / plan / fetch / verify / smart
 ├── docker/
 │   ├── base/debian.dockerfile     # 系统依赖层
 │   ├── builder/debian.dockerfile  # lifecycle + 自研 buildpack
@@ -57,7 +57,7 @@ just build                # 只构建镜像
 just fetch                # 同步物料
 just smart                # 全链路：镜像 + bksmartpacker 打包 + 校验
 just smart /path/to/app   # 打包任意 BK 应用目录
-just pack-case /path/app  # 复用已有 builder，只打包
+just smart /path/app  # 复用已有 builder，只打包
 ```
 
 ## 四、镜像

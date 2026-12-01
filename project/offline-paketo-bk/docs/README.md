@@ -15,9 +15,9 @@ just --justfile project/offline-paketo-bk/justfile <recipe>
 
 ```bash
 just test-quick          # host-podman + non-root + layout
-just test-pind           # pind + non-root + layout
-just test-dind           # dind + non-root + layout
-just test-dind-daemon    # dind + non-root + daemon
+just test-runtime pind debian debian layout
+just test-runtime dind debian debian layout
+just test-runtime dind debian debian daemon
 ```
 
 根目录转发：

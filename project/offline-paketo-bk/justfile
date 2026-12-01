@@ -53,8 +53,6 @@ _platform      := if _bks_platform != "" { replace(_bks_platform, "/", "-") } el
 _registry      := env_var_or_default("REGISTRY", "localhost")
 _out  := env_var_or_default("S_MART_OUT", _dir / "dist" / _platform)
 # 下载代理：优先 CNB_DOWNLOAD_PROXY，其次标准 HTTPS_PROXY/HTTP_PROXY
-_download_proxy := env_var_or_default("CNB_DOWNLOAD_PROXY", env_var_or_default("HTTPS_PROXY", env_var_or_default("https_proxy", env_var_or_default("HTTP_PROXY", env_var_or_default("http_proxy", "")))))
-_download_proxy_env := if _download_proxy != "" { "http_proxy=" + _download_proxy + " https_proxy=" + _download_proxy + " " } else { "" }
 _target_arch := if _platform == "linux-arm64" { "arm64" } else { "amd64" }
 _runtime_base := if _platform == "linux-arm64" { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64" } else { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim" }
 _platform_flag := " --platform " + _platform
@@ -85,37 +83,14 @@ env_flags := if bp_env != "" { " --env " + replace(bp_env, " ", " --env ") } els
 module_flags := if bp_modules != "" { " --module " + replace(bp_modules, " ", " --module ") } else { "" }
 packaging_version := env_var_or_default("BKS_PACKAGING_VERSION", "v2")
 
-# 构建 Debian builder（不打包应用）
-builder: layout
-    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --until builder
-
-# 构建 builder 镜像（跳过打包阶段）
-smart-builder *args: layout
-    @{{_cnb}} pipeline run {{_profile}} --until builder {{_platform_flag}} {{args}}
-
-# 构建 builder，并从 bundle 加载 runtime-pind
-smart-runtime *args: runtime-all
-    @{{_cnb}} pipeline run {{_profile}} --until runtime-pind {{_platform_flag}} {{args}}
-
-# 构建 builder，并从 bundle 加载 runtime-pind + runtime-dind
-smart-runtime-dind *args: runtime-all
-    @{{_cnb}} pipeline run {{_profile}} --until runtime-dind {{_platform_flag}} {{args}}
-
-# ── runtime 生产者委托 offline-paketo ─────────────────────────────────────
-podman-static:
-    @PLATFORM={{_platform}} just --justfile {{_root}}/project/offline-paketo/justfile podman-static
-
-runtime-pind-bundle:
-    @PLATFORM={{_platform}} just --justfile {{_root}}/project/offline-paketo/justfile runtime-pind-bundle
-
-runtime-dind-bundle:
-    @PLATFORM={{_platform}} just --justfile {{_root}}/project/offline-paketo/justfile runtime-dind-bundle
-
-runtime-pind-distroless-bundle:
-    @PLATFORM={{_platform}} just --justfile {{_root}}/project/offline-paketo/justfile runtime-pind-distroless-bundle
-
-runtime-dind-distroless-bundle:
-    @PLATFORM={{_platform}} just --justfile {{_root}}/project/offline-paketo/justfile runtime-dind-distroless-bundle
+# 构建 builder（不打包应用）
+builder variant="debian": layout
+    @set -eu; \
+      case "{{variant}}" in \
+        debian) {{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until builder ;; \
+        distroless) {{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until builder-distroless ;; \
+        *) echo "unsupported builder variant: {{variant}}" >&2; exit 2 ;; \
+      esac
 
 # 开发期快速打包验证
 test-quick app="" platform="":
@@ -126,20 +101,13 @@ test-export-modes app="" platform="":
     @BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/export-modes.sh
 
 # runtime 组合矩阵入口
-test-runtime-matrix app="" platform="": runtime-all
+test-runtime-matrix app="" platform="":
     @BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/matrix.sh
 
-# 推荐：pind + non-root builder + layout
-test-pind app="" platform="": smart-builder
-    @BKS_TEST_MODE=pind BKS_TEST_EXPORT=layout BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/managed.sh
-
-# 推荐：dind + non-root builder + layout
-test-dind app="" platform="": smart-builder
-    @BKS_TEST_MODE=dind BKS_TEST_EXPORT=layout BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/managed.sh
-
-# 推荐：dind + non-root builder + daemon
-test-dind-daemon app="" platform="": smart-builder
-    @BKS_TEST_MODE=dind BKS_TEST_EXPORT=daemon BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/managed.sh
+# 单个 runtime/builder 组合测试
+test-runtime component="pind" variant="debian" builder="debian" export="layout" app="" platform="":
+    @BKS_TEST_MODE="{{component}}" BKS_RUNTIME_VARIANT="{{variant}}" BKS_BUILDER_VARIANT="{{builder}}" \
+      BKS_TEST_EXPORT="{{export}}" BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/managed.sh
 
 # 编译 bksmartpacker（转发到工具自己的 justfile，避免重复 go build）
 smart-bps:
@@ -151,7 +119,7 @@ smart-bps:
 #   just smart                      使用 S_MART_SRC（默认 fixtures/single）
 #   just smart /path/to/app         打包任意应用目录（需含 app_desc.yaml）
 smart src=(_fx): smart-bps
-    @{{_cnb}} image exists --cli auto --image "{{smart_builder}}" || { echo "  ✗ 缺少 builder: {{smart_builder}}"; echo "    先执行 just builder 或 just builder-distroless"; exit 1; }
+    @{{_cnb}} image exists --cli auto --image "{{smart_builder}}" || { echo "  ✗ 缺少 builder: {{smart_builder}}"; echo "    先执行 just builder [debian|distroless]"; exit 1; }
     @umask 022
     @if [ -n "{{runtimes}}" ] && [ ! -d "{{runtimes}}" ]; then \
         echo "  ✗ CNB_RUNTIMES 指向的目录不存在: {{runtimes}}"; exit 1; fi
@@ -172,33 +140,15 @@ smart src=(_fx): smart-bps
     @(cd {{_out}} && sha256sum s-mart.tar.gz > s-mart.tar.gz.sha256)
     @echo "== 校验和 ==" && cat {{_out}}/s-mart.tar.gz.sha256
 
-# 只打包指定目录（跳过建镜像，复用已有 builder）：just pack-case /path/to/app
-pack-case src:
-    @umask 022
-    @test -d "{{src}}" || { echo "  ✗ 目录不存在: {{src}}"; exit 1; }
-    @mkdir -p {{_out}} {{cache_dir}}
-    @rm -f {{_out}}/s-mart.tar.gz
-    @BKS_CONTAINER_CLI=podman BKS_NETWORK="{{network}}" BKS_DOCKER_SOCK="{{docker_sock}}" BKS_EXTRA_MOUNTS="{{mounts}}" BKS_BUILDER_USER="{{builder_user}}" BKS_BUILDER_USERNS="{{builder_userns}}" {{_bps}} --src {{src}} \
-        {{env_file_flag}} {{env_flags}} {{module_flags}} \
-        --builder-image "{{smart_builder}}" \
-        --packaging-version "{{packaging_version}}" \
-        --dest {{_out}}/s-mart.tar.gz
-    @{{_bps}} --inspect {{_out}}/s-mart.tar.gz
-    @(cd {{_out}} && sha256sum s-mart.tar.gz > s-mart.tar.gz.sha256)
 
 # 清理打包产物
 smart-clean:
     @rm -rf {{_out}}
     @echo "  ✓ 已清理 {{_out}}"
 
-# 离线校验：配置 + 物料清单（不依赖 bundle）
+# 离线校验：pipeline + materials
 check:
-    @{{_cnb}} check --scope pipeline {{_dir}}
-    @{{_cnb}} check --scope materials --assets {{_manifest}} {{_dir}}
-
-# 静态检查：构建参数、脚本、Dockerfile COPY 源（需先 fetch）
-lint:
-    @{{_cnb}} lint {{_profile}}
+    @{{_cnb}} check --scope pipeline --scope materials --assets {{_manifest}} {{_dir}}
 
 # 生成/刷新锁文件
 lock *ids:
@@ -207,10 +157,6 @@ lock *ids:
 # 打印占位符解析值
 vars:
     @{{_cnb}} pipeline variables {{_profile}}
-
-# 校验两个项目的镜像目录与 images.toml 结构
-check-layout:
-    @{{_cnb}} check --scope layout --scope images {{_root}}/project/offline-paketo {{_root}}/project/offline-paketo-bk
 
 # 单个 runtime 变体的镜像测试（需先构建对应 bundle）
 image-test component variant:
@@ -225,14 +171,6 @@ layout:
     @mkdir -p {{_dir}}/.build
     @{{_cnb}} buildpack layout --dir {{_root}}/buildpacks/paketo --out {{_dir}}/.build/buildpacks
 
-# 构建定制 distroless base + builder 变体
-builder-distroless: layout
-    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until builder-distroless
-
-# 委托生产者生成全部 runtime
-runtime-all:
-    @PLATFORM={{_platform}} just --justfile {{_root}}/project/offline-paketo/justfile runtime-all
-
 # 按 builder/runtime 变体组合跑 managed 测试
 test-runtime-variants app="" platform="":
     @BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/variants.sh
@@ -243,11 +181,7 @@ deliver version="dev" variant="debian":
     @set -eu; \
       builder="{{_registry}}/offline-paketo-bk/builder:{{_target_arch}}-{{variant}}"; \
       dest="{{_out}}/deliver/offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}"; \
-      if [ "{{variant}}" = "distroless" ]; then \
-        just --justfile {{_dir}}/justfile builder-distroless; \
-      else \
-        just --justfile {{_dir}}/justfile build --until builder; \
-      fi; \
+      just --justfile {{_dir}}/justfile builder "{{variant}}"; \
       rm -rf "$dest"; \
       mkdir -p "$dest/bin" "$dest/images" "$dest/project"; \
       cp {{_bps}} "$dest/bin/bksmartpacker-linux-{{_target_arch}}"; \
@@ -275,7 +209,3 @@ deliver version="dev" variant="debian":
       tar -C {{_out}}/deliver -czf {{_out}}/deliver/offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}.tar.gz "offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}"; \
       (cd {{_out}}/deliver && sha256sum "offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}.tar.gz" > "offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}.tar.gz.sha256"); \
       echo "artifact: {{_out}}/deliver/offline-paketo-bk-{{version}}-{{_target_arch}}-{{variant}}.tar.gz"
-
-# 便捷入口：先构建 builder，再打包应用
-smart-full src=(_fx): smart-builder
-    @just --justfile {{_dir}}/justfile smart "{{src}}"

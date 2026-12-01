@@ -54,8 +54,8 @@ s-mart 打包
 
 | # | 检查 | 命令/证据 |
 |---|---|---|
-| P1 | base debian/distroless | `just build --until base-distroless` |
-| P2 | builder debian/distroless | `just build --until builder-distroless` |
+| P1 | base debian/distroless | `just builder distroless` |
+| P2 | builder debian/distroless | `just builder distroless` |
 | P3 | runtime pind/dind × debian/distroless | `just runtime-*-bundle` |
 | P4 | 产物 hash | `sha256sum` 与 bundle 一致 |
 | P5 | 生产者镜像测试 | `just images-test` |
@@ -69,7 +69,7 @@ s-mart 打包
 |---|---|---|
 | C1 | 读取生产者契约 | `load.sh` / `cnb image load` 使用 images.toml 的 artifact |
 | C2 | artifact 存在且 hash 匹配 | load.sh 校验 sha256 |
-| C3 | BK builder debian/distroless | `just build --until builder-distroless` |
+| C3 | BK builder debian/distroless | `just builder distroless` |
 | C4 | runtime load | `just test-runtime-matrix` |
 | C5 | 消费者镜像测试 | `just images-test` |
 | C6 | SOPS 四模块 | `just smart ...` |

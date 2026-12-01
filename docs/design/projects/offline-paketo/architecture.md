@@ -34,7 +34,7 @@ buildpack 组件不在本项目内：它们是**仓库级资产**，位于 `buil
 flowchart LR
     A["assets.toml / assets.lock.toml"] -->|"just fetch（cnb materials sync）"| B["bundle/&lt;platform&gt;/"]
     B --> C["pipeline.toml 的 builder stage"]
-    C -->|"just build（cnb pipeline run）"| D["base stage：podman build base.dockerfile"]
+    C -->|"just builder（cnb pipeline run）"| D["base stage：podman build base.dockerfile"]
     D --> E["builder stage：podman build builder.dockerfile"]
     E --> F["镜像 offline-builder:&lt;arch&gt;"]
 ```

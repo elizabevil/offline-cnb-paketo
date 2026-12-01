@@ -1,5 +1,5 @@
 # ─── fixtures/justfile — BK 结构夹具的构建与打包 ───────────────────────────
-# 前置：已构建 builder 镜像（just build），且 bksmartpacker 已编译（just bps）
+# 前置：已构建 builder 镜像（just builder），且 bksmartpacker 已编译（just bps）
 
 set shell := ["bash", "-uc"]
 

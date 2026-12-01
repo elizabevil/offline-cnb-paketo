@@ -6,4 +6,4 @@
 |---|---|
 | [architecture.md](architecture.md) | 当前实现架构 |
 
-使用入口在 `project/offline-paketo/justfile`（`just build` / `just test-case`）。
+使用入口在 `project/offline-paketo/justfile`（`just builder` / `just test-case`）。

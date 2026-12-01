@@ -74,7 +74,7 @@ _repo := _root / "../../.."     # fixtures → <name> → project → 仓库根
 |---|---|---|
 | offline-paketo | `just test-case /path/to/app` | lifecycle 直连跑一次（复用已建镜像） |
 | offline-paketo-bk | `just smart /path/to/app` | 建镜像 + 打包该目录 |
-| offline-paketo-bk | `just pack-case /path/to/app` | 只打包，不重建镜像 |
+| offline-paketo-bk | `just smart /path/to/app` | 只打包，不重建镜像 |
 | offline-paketo-bk | `just fixtures inspect <case>` | 查看已有 s-mart 结构 |
 
 BK 案例目录必须含 `app_desc.yaml`；其余按 detect 规则自动识别语言。

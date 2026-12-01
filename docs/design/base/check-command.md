@@ -216,7 +216,7 @@ type ProjectReport struct {
 | `cnb materials validate` | `cnb check --scope materials` |
 | `cnb pipeline profile validate` | `cnb check --scope pipeline` |
 | `cnb materials verify` | `cnb verify materials` |
-| `cnb lint` | 删除，代码 lint 交给 `just lint` |
+| `cnb lint` | 删除，代码 lint 交给 `golangci-lint` |
 
 迁移后命令面：
 

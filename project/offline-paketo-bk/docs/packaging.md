@@ -8,8 +8,9 @@
 
 ```bash
 just builder              # Debian builder
-just builder-distroless   # distroless builder
-just runtime-all          # pind/dind × debian/distroless
+just builder distroless   # distroless builder
+# runtime 由 offline-paketo 生产：
+just --justfile ../offline-paketo/justfile runtime-pind-bundle
 ```
 
 产物是：
@@ -64,12 +65,27 @@ s-mart 部署包
 平台上传/部署
 ```
 
-`just smart` 不负责构建 builder；builder 缺失会直接报错。
-需要一步完成时使用：
+## 生命周期入口
+
+| 阶段 | 命令 | 做什么 | 是否重建镜像 |
+|---|---|---|---|
+| 准备 builder | `just builder` | Debian builder | 是 |
+| 准备 builder | `just builder distroless` | distroless builder | 是 |
+| 准备 runtime | offline-paketo 的 runtime recipe | pind/dind × debian/distroless | 是 |
+| 只打包 | `just smart /path/to/app` | 生成 s-mart | **否** |
+
+CI 常规路径：
 
 ```bash
-just smart-full /path/to/app
+# 镜像准备阶段
+just builder
+
+# 应用打包阶段
+just smart /path/to/app
 ```
+
+`just smart` 只使用已有 builder，不负责构建 builder。
+builder 缺失会直接报错。
 
 ## 1. 完整命令
 
@@ -137,7 +153,7 @@ BKS_PACKAGING_VERSION=v1 just smart /path/to/app
 ### distroless builder
 
 ```bash
-just builder-distroless
+just builder distroless
 BUILDER_IMAGE=localhost/offline-paketo-bk/builder:amd64-distroless \
 just smart /path/to/app
 ```

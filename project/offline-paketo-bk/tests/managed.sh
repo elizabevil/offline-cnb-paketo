@@ -28,12 +28,12 @@ esac
 case "$EXPORT" in layout|daemon) ;; *) echo "unsupported BKS_TEST_EXPORT: $EXPORT" >&2; exit 2 ;; esac
 
 if ! podman image exists "$IMAGE" 2>/dev/null; then
-  echo "missing $IMAGE; run: just runtime-all" >&2
+  echo "missing $IMAGE; run: producer runtime recipe" >&2
   exit 1
 fi
 BUILDER="$REGISTRY/offline-paketo-bk/builder:$ARCH-$BUILDER_VARIANT"
 if ! podman image exists "$BUILDER" 2>/dev/null; then
-  echo "missing $BUILDER; run: just builder or builder-distroless" >&2
+  echo "missing $BUILDER; run: just builder [debian|distroless]" >&2
   exit 1
 fi
 

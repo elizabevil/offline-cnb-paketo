@@ -92,7 +92,7 @@ builder→ podman build docker/builder/debian.dockerfile（lifecycle + buildpack
 ```
 project/offline-paketo-bk/
 ├── pipeline.toml               # 入口：cnb pipeline run
-├── justfile                    # build / plan / fetch / verify / smart / pack-case
+├── justfile                    # build / plan / fetch / verify / smart
 ├── fixtures/                   # BK 结构测试项目
 │   ├── single/{app_desc.yaml, logo.png, go.mod, main.go}
 │   └── multi/{app_desc.yaml, web/, worker/}

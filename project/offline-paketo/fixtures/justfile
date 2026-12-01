@@ -1,5 +1,5 @@
 # ─── fixtures/justfile — offline-paketo 夹具的构建与 e2e ────────────────────
-# 前置：已构建 builder/run 镜像（just build），本目录使用 lifecycle 直连 e2e。
+# 前置：已构建 builder/run 镜像（just builder），本目录使用 lifecycle 直连 e2e。
 
 set shell := ["bash", "-uc"]
 

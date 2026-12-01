@@ -26,9 +26,14 @@ _fx := _dir / "fixtures" / "go-app"
 _default:
     @just --list
 
-# 按流水线配置执行（物料 → 镜像 → 打包）
-build *args: layout
-    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} {{args}}
+# 构建 builder（不打包应用）
+builder variant="debian": layout
+    @set -eu; \
+      case "{{variant}}" in \
+        debian) {{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until builder ;; \
+        distroless) {{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until builder-distroless ;; \
+        *) echo "unsupported builder variant: {{variant}}" >&2; exit 2 ;; \
+      esac
 
 # 只打印执行计划（yaml；--full 展开完整计划）
 plan *args:
@@ -52,21 +57,16 @@ test *args:
     @just --justfile {{_dir}}/fixtures/justfile test-all {{args}}
 
 # 开发期快速验证：builder + plan 冒烟
-test-quick app="" platform="": build
+test-quick app="" platform="": builder
     @BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/quick.sh
 
 # 对任意应用目录跑一次 e2e：just test-case /path/to/app
 test-case dir *args:
     @E2E_PROFILE={{_profile}} E2E_SKIP_BUILD=1 {{_root}}/test/e2e/lifecycle.sh {{dir}} "$(basename {{dir}})" {{args}}
 
-# 离线校验：配置 + 物料清单（不依赖 bundle）
+# 离线校验：pipeline + materials
 check:
-    @{{_cnb}} check --scope pipeline {{_dir}}
-    @{{_cnb}} check --scope materials --assets {{_manifest}} {{_dir}}
-
-# 静态检查：构建参数、脚本、Dockerfile COPY 源（需先 fetch）
-lint:
-    @{{_cnb}} lint {{_profile}}
+    @{{_cnb}} check --scope pipeline --scope materials --assets {{_manifest}} {{_dir}}
 
 # 生成/刷新锁文件
 lock *ids:
@@ -126,9 +126,6 @@ runtime-dind-bundle:
     @(cd {{_bundle}}/{{_platform}}/images && sha256sum runtime-dind-debian.tar > runtime-dind-debian.tar.sha256 && sha256sum runtime-dind.tar > runtime-dind.tar.sha256)
 
 # 校验两个项目的镜像目录与 images.toml 结构
-check-layout:
-    @{{_cnb}} check --scope layout --scope images {{_root}}/project/offline-paketo {{_root}}/project/offline-paketo-bk
-
 # ── distroless 变体（base 与 busybox 来自 bundle）──────────────────────────
 runtime-pind-distroless-bundle:
     @test -f {{_bundle}}/{{_platform}}/binaries/distroless-static/{{_distroless_version}}/distroless-static-debian13.tar || \
@@ -182,9 +179,4 @@ layout:
     @mkdir -p {{_dir}}/.build
     @{{_cnb}} buildpack layout --dir {{_root}}/buildpacks/paketo --out {{_dir}}/.build/buildpacks
 
-# 构建定制 distroless base + builder 变体
-builder-distroless: layout
-    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until builder-distroless
 
-# 生产全部 runtime 变体（供 BK 消费）
-runtime-all: runtime-pind-bundle runtime-dind-bundle runtime-pind-distroless-bundle runtime-dind-distroless-bundle
