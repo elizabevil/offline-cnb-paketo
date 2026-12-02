@@ -16,7 +16,7 @@ Provenance:
 Local modifications present at import time:
   - BKS_CONTAINER_CLI: docker/podman runtime detection
   - BKS_LAYER_ARCHIVE, BKS_RUN_IMAGE_ARCHIVE_FILE: layer/run-image archives
-  - BKS_DOCKER_SOCK, BKS_NETWORK, BKS_EXTRA_MOUNTS: runtime options
+  - BKS_DOCKER_SOCK, BKS_NETWORK, BKS_CONTAINER_MOUNTS: runtime options
   - standalone justfile build entry
 
 Later changes (export mode, target platform, default dest) are recorded as

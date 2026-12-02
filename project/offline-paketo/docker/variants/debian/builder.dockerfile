@@ -47,7 +47,9 @@ COPY --from=bundle /${BUNDLE_ARCH}/binaries/uv/${UV_VERSION}/uvx       /usr/loca
 
 # Go 下载源（可在 [images.builder].args 覆盖）
 ARG BP_GO_MIRROR=https://mirrors.aliyun.com/golang/
+ARG TARGET_LIBC=gnu
 ENV BP_GO_MIRROR=${BP_GO_MIRROR}
+ENV CNB_TARGET_LIBC=${TARGET_LIBC}
 
 # ── 自研离线 Buildpacks（用本地 Go SDK / fnm / uv，不联网） ───────────────
 

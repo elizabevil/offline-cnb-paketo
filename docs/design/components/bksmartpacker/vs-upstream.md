@@ -29,7 +29,7 @@
 | 多架构 fake runner | 固定 tag | 按平台打 tag |
 | 目标平台 | 不支持 | `CNB_PLATFORM=linux/arm64` |
 | run image | 依赖 daemon | 可文件挂载 |
-| 额外挂载/网络 | 无 | `BKS_EXTRA_MOUNTS`、`BKS_NETWORK` |
+| 额外挂载/网络 | 无 | `BKS_CONTAINER_MOUNTS`、`BKS_NETWORK` |
 | buildpack 别名 | 无 | `BKS_BUILDPACK_ALIASES` |
 | 打包元数据 | archiver 默认 | 属主/时间/权限归一 |
 | 包自检 | 无 | `--inspect`（text/json） |
@@ -44,7 +44,7 @@
 | `BKS_EXPORT_MODE` | 无（固定 daemon） |
 | `CNB_PLATFORM` | 无 |
 | `BKS_RUN_IMAGE_ARCHIVE_FILE` | 无 |
-| `BKS_EXTRA_MOUNTS` | 无 |
+| `BKS_CONTAINER_MOUNTS` | 无 |
 | `BKS_NETWORK` | 无 |
 | `BKS_BUILDPACK_ALIASES` | 无 |
 

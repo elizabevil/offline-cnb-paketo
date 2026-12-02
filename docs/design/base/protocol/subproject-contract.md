@@ -89,7 +89,7 @@ BK 案例目录必须含 `app_desc.yaml`；其余按 detect 规则自动识别�
 | `S_MART_SRC` | `project/<name>/fixtures/single` | BK 打包的夹具目录（可指向 `fixtures/multi`） |
 | `S_MART_OUT` | `project/<name>/dist` | s-mart 产物目录 |
 | `BUILDER_IMAGE` | 各项目默认镜像 | 覆盖 builder 镜像 |
-| `CNB_RUNTIMES` / `CNB_CACHE_DIR` / `CNB_NETWORK` / `CNB_DOCKER_SOCK` | 见 bk justfile | 运行时、缓存、网络与 socket |
+| `CNB_RUNTIMES` / `BKS_CACHE_HOST_DIR` / `CNB_CACHE_DIR` / `CNB_NETWORK` / `CNB_DOCKER_SOCK` | 见 bk justfile | 运行时、缓存、网络与 socket |
 
 示例：
 

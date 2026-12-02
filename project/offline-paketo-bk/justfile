@@ -40,7 +40,7 @@ _out  := env_var_or_default("S_MART_OUT", _dir / "dist" / _platform)
 _target_arch := if _platform == "linux-arm64" { "arm64" } else { "amd64" }
 _runtime_base := if _platform == "linux-arm64" { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64" } else { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim" }
 _platform_flag := " --platform " + _platform
-smart_builder := env_var_or_default("BUILDER_IMAGE", _registry + "/offline-paketo-bk/builder:" + _target_arch + "-debian")
+smart_builder := env_var_or_default("BUILDER_IMAGE", _registry + "/offline-paketo-bk/builder:" + _target_arch + "-debian-gnu")
 builder_user := env_var_or_default("BKS_BUILDER_USER", "1000:1000")
 builder_userns := env_var_or_default("BKS_BUILDER_USERNS", "keep-id")
 # 运行时（Go/Node/Python SDK）禁止打进镜像，只能在这里挂载：
@@ -48,7 +48,7 @@ builder_userns := env_var_or_default("BKS_BUILDER_USERNS", "keep-id")
 # 宿主机目录需按 <lang>/<version>/... 组织，容器内挂到 /cnb/runtimes
 runtimes := env_var_or_default("BKS_RUNTIMES", "")
 # 跨构建缓存：宿主目录挂到 /layers/cache，首次下载、后续命中
-cache_dir := env_var_or_default("BKS_CACHE_DIR", _root / ".cache/bk-cache")
+cache_dir := env_var_or_default("BKS_CACHE_HOST_DIR", _root / ".cache/cnb-cache")
 # 容器网络：host 可直接访问宿主机内网（如 192.168.11.4 镜像源）
 network := env_var_or_default("BKS_CONTAINER_NETWORK", "")
 # 容器运行时 socket：podman 用户态 socket（不存在则用默认 docker.sock）
@@ -56,8 +56,7 @@ _uid := shell("id -u")
 podman_sock := env_var_or_default("XDG_RUNTIME_DIR", "/run/user/" + _uid) / "podman/podman.sock"
 docker_sock := env_var_or_default("BKS_DOCKER_SOCK", podman_sock)
 runtimes_mount := if runtimes != "" { "--mount type=bind,source=" + runtimes + ",target=/cnb/runtimes,readonly " } else { "" }
-cache_mount := "--mount type=bind,source=" + cache_dir + ",target=/layers/cache"
-mounts := runtimes_mount + cache_mount
+mounts := runtimes_mount
 # 注入构建容器的变量（与源码无关；BKS_BUILD_ENV 空格分隔 KEY=VALUE）
 # 默认给 Python 走 gh-proxy 的运行时镜像；需要时用环境变量覆盖
 bp_env := env_var_or_default("BKS_BUILD_ENV", "")
@@ -108,7 +107,7 @@ package src=(_fx): package-bps
     @echo "  · 输出: {{_out}}/s-mart.tar.gz"
     @rm -f {{_out}}/s-mart.tar.gz
     @test -x {{_bps}} || { echo "  ✗ 缺少 bksmartpacker"; exit 1; }
-    @BKS_CONTAINER_CLI=podman BKS_CONTAINER_NETWORK="{{network}}" BKS_DOCKER_SOCK="{{docker_sock}}" BKS_EXTRA_MOUNTS="{{mounts}}" BKS_BUILDER_USER="{{builder_user}}" BKS_BUILDER_USERNS="{{builder_userns}}" {{_bps}} --src {{src}} \
+    @BKS_CONTAINER_CLI=podman BKS_CONTAINER_NETWORK="{{network}}" BKS_DOCKER_SOCK="{{docker_sock}}" BKS_CACHE_HOST_DIR="{{cache_dir}}" BKS_CONTAINER_MOUNTS="{{mounts}}" BKS_BUILDER_USER="{{builder_user}}" BKS_BUILDER_USERNS="{{builder_userns}}" {{_bps}} --src {{src}} \
         {{env_file_flag}} {{env_flags}} {{module_flags}} \
         --builder-image "{{smart_builder}}" \
         --packaging-version "{{packaging_version}}" \

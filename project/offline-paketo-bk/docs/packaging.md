@@ -43,9 +43,9 @@ just package /path/to/app
 cd project/offline-paketo-bk
 
 BKS_PACKAGING_VERSION=v2 \
-BUILDER_IMAGE=localhost/offline-paketo-bk/builder:amd64-debian \
+BUILDER_IMAGE=localhost/offline-paketo-bk/builder:amd64-debian-gnu \
 CNB_PLATFORM=linux/amd64 \
-BKS_CACHE_DIR=/path/to/bk-cache-run \
+BKS_CACHE_HOST_DIR=/path/to/cnb-cache \
 S_MART_OUT=dist/linux-amd64-v2 \
 just package /path/to/app
 ```
@@ -66,7 +66,7 @@ REGISTRY=harbor.example.com just package /path/to/app
 
 ```bash
 cd project/offline-paketo-bk
-BUILDER_IMAGE=harbor.example.com/offline-paketo-bk/builder:amd64-debian \
+BUILDER_IMAGE=harbor.example.com/offline-paketo-bk/builder:amd64-debian-gnu \
 just package /path/to/app
 ```
 
@@ -88,7 +88,7 @@ sha256sum -c SHA256SUMS
 # 打包：必须显式给 --builder-image
 ./bin/bksmartpacker-linux-amd64 \
   --src /path/to/app \
-  --builder-image localhost/offline-paketo-bk/builder:amd64-debian \
+  --builder-image localhost/offline-paketo-bk/builder:amd64-debian-gnu \
   --packaging-version v2 \
   --dest ./s-mart.tar.gz
 ```
@@ -121,7 +121,7 @@ builder 用 --builder-image 显式指定
 | 变量 | 作用 |
 |---|---|
 | `BKS_PACKAGING_VERSION` | `v1` / `v2`，默认 `v2` |
-| `BKS_CACHE_DIR` | 缓存目录，挂到 `/layers/cache` |
+| `BKS_CACHE_HOST_DIR` | 缓存目录，挂到 `/layers/cache` |
 | `BKS_RUNTIME` | `pind` / `dind` / `host-podman` / `host-docker` |
 | `BKS_DOCKER_SOCK` | 宿主 socket |
 | `BKS_EXPORT_MODE` | `layout` / `daemon` |
@@ -150,7 +150,7 @@ BKS_PACKAGING_VERSION=v1 just package /path/to/app
 ```bash
 cd project/offline-paketo-bk
 just builder distroless
-BUILDER_IMAGE=localhost/offline-paketo-bk/builder:amd64-distroless \
+BUILDER_IMAGE=localhost/offline-paketo-bk/builder:amd64-distroless-gnu \
 just package /path/to/app
 ```
 

@@ -97,7 +97,7 @@ just test-runtime-variants
 | `BKS_RUNTIME_VARIANTS` | `debian distroless` | 矩阵 runtime 变体 |
 | `BKS_COMPONENTS` | `pind dind` | 矩阵 runtime 组件 |
 | `BKS_TEST_EXPORT` | `layout` | `layout` 或 `daemon` |
-| `BKS_CACHE_DIR` | `.cache/bk-cache-run` | 跨构建缓存目录 |
+| `BKS_CACHE_HOST_DIR` | `.cache/cnb-cache` | 跨构建缓存目录 |
 | `BPS_BIN` | `script/bin/bksmartpacker-linux-amd64` | bksmartpacker 二进制 |
 | `BKS_INNER_CONTAINER_CLI` | `/tmp/dockerbin/docker` | 仅 dind 使用，inner Docker CLI |
 | `BKS_BUILDER_USER` | `1000:1000` | builder 用户 |

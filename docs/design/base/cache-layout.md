@@ -1,6 +1,6 @@
 # 构建缓存布局
 
-> 状态：Accepted（设计定稿），尚未实现。
+> 状态：当前实现。
 
 ## 1. 目标
 
@@ -74,7 +74,7 @@ amd64 + QEMU 构建 arm64
 
 本项目直接使用预编译的 `cnb` / `bksmartpacker` 二进制，不维护宿主侧编译缓存。
 
-以下内容不属于 `CNB_CACHE_DIR`：
+以下内容不属于 `BKS_CACHE_HOST_DIR`：
 
 ```text
 cnb 编译缓存
@@ -90,7 +90,7 @@ builder 镜像
 推荐采用“作用域优先、target 次之”的混合布局：
 
 ```text
-$CNB_CACHE_DIR/
+$BKS_CACHE_HOST_DIR/
 ├── shared/
 │   ├── downloads/
 │   │   └── <sha256>
@@ -605,7 +605,7 @@ TTL
 不影响 linux-amd64-gnu/
 ```
 
-## 9.1 CNB_CACHE_DIR 默认值
+## 9.1 BKS_CACHE_HOST_DIR 默认值
 
 只保留一个规范默认值：
 
@@ -618,14 +618,10 @@ just 打包、测试、手工调用都使用它。
 测试需要隔离时可以显式覆盖，但不再维护第二个默认目录：
 
 ```text
-CNB_CACHE_DIR=/tmp/cnb-cache-<case>
+BKS_CACHE_HOST_DIR=/tmp/cnb-cache-<case>
 ```
 
-直接调用 bksmartpacker 且未设置时，建议同样回退到：
-
-```text
-<repo>/.cache/cnb-cache
-```
+直接调用 bksmartpacker 时，显式设置 `BKS_CACHE_HOST_DIR` 才挂载缓存；不设置就不复用缓存，不强制默认回退。
 
 旧的 BK 专用默认不再使用：
 
@@ -633,6 +629,47 @@ CNB_CACHE_DIR=/tmp/cnb-cache-<case>
 .cache/bk-cache
 .cache/bk-cache-run
 ```
+
+## 9.1.1 缓存与挂载
+
+`BKS_CACHE_HOST_DIR` 不是独立机制，它是容器挂载的语法糖：
+
+```text
+BKS_CACHE_HOST_DIR=/repo/.cache/cnb-cache
+  ≡
+--mount type=bind,source=/repo/.cache/cnb-cache,target=/layers/cache
+```
+
+因此只有两个输入：
+
+```text
+BKS_CACHE_HOST_DIR       宿主缓存根目录（展开为 cache mount）
+BKS_CONTAINER_MOUNTS     通用容器挂载参数
+```
+
+派生值：
+
+```text
+CNB_CACHE_DIR=/layers/cache
+```
+
+`CNB_CACHE_DIR` 是 CNB/buildpack 看到的容器内路径，不是宿主路径。
+
+合并规则：
+
+```text
+1. BKS_CACHE_HOST_DIR 展开为 cache mount
+2. 合并 BKS_CONTAINER_MOUNTS
+3. 同 target 时，显式 BKS_CONTAINER_MOUNTS 优先
+```
+
+生命周期：
+
+| 变量 | 生命周期 |
+|---|---|
+| `BKS_CACHE_HOST_DIR` | 跨构建持久 |
+| `BKS_CONTAINER_MOUNTS` | 单次调用 |
+| `CNB_CACHE_DIR` | 单次 builder 容器 |
 
 ## 9.2 容器内挂载点
 
@@ -688,7 +725,7 @@ python/<version>/
 1. target 键为 `<os>-<arch>-<libc>`
 2. builder tag 为 `<arch>-<variant>-<libc>`
 3. pipeline 使用 `[spec.project] libc`
-4. 默认 `CNB_CACHE_DIR=<repo>/.cache/cnb-cache`
+4. 默认 `BKS_CACHE_HOST_DIR=<repo>/.cache/cnb-cache`
 5. 布局为 `shared/` + `targets/`
 6. 包缓存按 source-id 区分，不按账号/tenant
 7. npm tarball 按 target 隔离
@@ -696,15 +733,19 @@ python/<version>/
 
 ## 11.1 实现状态
 
-设计已定稿，代码尚未按新布局改造。
-
-实施顺序：
+已实现：
 
 1. target key 解析（含 libc）
-2. 统一 `CNB_CACHE_DIR` 默认值
-3. Go SDK / Node / Python 落到 `targets/`
+2. builder 注入 `CNB_TARGET_LIBC`
+3. Go SDK / Node / Python 缓存落到 `targets/`
 4. Go module / build cache 落到 `shared/`
-5. 删除旧路径兼容
+5. builder tag 使用 `<arch>-<variant>-<libc>`
+6. just / 测试默认缓存统一为 `.cache/cnb-cache`
+
+尚未统一：
+
+- pymirror/source-id 目录尚未由代码生成
+- 旧缓存目录由使用方手动清理，工具不处理
 
 ## 12. 非目标
 

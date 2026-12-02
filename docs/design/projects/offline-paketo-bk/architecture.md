@@ -127,7 +127,7 @@ bksmartpacker 直接复制该文件进 s-mart。`BKS_EXPORT_MODE=daemon` 时才�
 
 ```bash
 CNB_RUNTIMES=/opt/cnb-runtimes just package
-CNB_CACHE_DIR=/var/cache/bk just package
+BKS_CACHE_HOST_DIR=.cache/cnb-cache just package
 ```
 
 ## 七、已知限制

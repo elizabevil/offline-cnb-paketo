@@ -13,12 +13,31 @@ resolve_app_dir() {
 }
 
 set -euo pipefail
+
+cache_root="${CNB_CACHE_DIR:-/layers/cache}"
+cache_target() {
+  os="${CNB_TARGET_OS:-linux}"
+  arch="${CNB_TARGET_ARCH:-$(uname -m)}"
+  case "$arch" in
+    x86_64|amd64) arch=amd64 ;;
+    aarch64|arm64) arch=arm64 ;;
+  esac
+  libc="${CNB_TARGET_LIBC:-}"
+  if [ -z "$libc" ]; then
+    if [ -f /etc/alpine-release ] || ls /lib/ld-musl-*.so.1 >/dev/null 2>&1; then
+      libc=musl
+    else
+      libc=gnu
+    fi
+  fi
+  printf '%s-%s-%s\n' "$os" "$arch" "$libc"
+}
+target="$(cache_target)"
 layers_dir="${1:?missing layers dir}"
 app_dir="$(resolve_app_dir)"
 root="$(dirname "${layers_dir}")"
 layer="${layers_dir}/bin"
-cache="${CNB_CACHE_DIR:-/layers/cache}/go"
-mkdir -p "${layer}/env" "${cache}/mod" "${cache}/build"
+mkdir -p "${layer}/env" "${cache_root}/shared/gomod" "${cache_root}/shared/gocache"
 
 go_bin="$(ls -d "${root}"/*/go/bin 2>/dev/null | head -1)"
 [ -n "${go_bin}" ] || { echo "  ✗ 未找到 go 层" >&2; exit 1; }
@@ -27,8 +46,8 @@ export PATH="${go_bin}:${PATH}"
 go_real="$(readlink -f "${go_bin}/go" 2>/dev/null || echo "${go_bin}/go")"
 export GOROOT="$(cd "$(dirname "${go_real}")/.." && pwd)"
 echo "  GOROOT=${GOROOT}" >&2
-export GOMODCACHE="${cache}/mod"
-export GOCACHE="${cache}/build"
+export GOMODCACHE="${cache_root}/shared/gomod"
+export GOCACHE="${cache_root}/shared/gocache"
 export GOFLAGS="${GOFLAGS:--mod=mod}"
 
 cd "${app_dir}"

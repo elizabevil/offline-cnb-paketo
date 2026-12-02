@@ -75,7 +75,7 @@ buildpack 自动探测：
 把应用本地包放入构建缓存：
 
 ```bash
-CACHE=<repo>/.cache/bk-cache-run
+CACHE=<repo>/.cache/cnb-cache
 mkdir -p "$CACHE/pkgs"
 cp <bk_sops>/pkgs/* "$CACHE/pkgs/"
 ```
@@ -83,7 +83,7 @@ cp <bk_sops>/pkgs/* "$CACHE/pkgs/"
 构建：
 
 ```bash
-BKS_CACHE_DIR="$CACHE" \
+BKS_CACHE_HOST_DIR="$CACHE" \
 BKS_PACKAGING_VERSION=v2 \
 BKS_BUILD_ENV="PIP_FIND_LINKS=file:///layers/cache/pkgs UV_HTTP_TIMEOUT=600" \
 just package <bk_sops>

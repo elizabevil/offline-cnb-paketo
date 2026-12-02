@@ -36,11 +36,16 @@ func (v vars) Table() []Placeholder { return v.entries }
 // newVars 构建替换表：platform/arch/bundle + 每个已声明物料的 version。
 func newVars(f *profile.File, lock *manifest.File, opts Options) (vars, error) {
 	platform := manifest.Platform(f.Spec.Project.Platform)
+	libc := f.Spec.Project.Libc
+	if libc == "" {
+		libc = "gnu"
+	}
 	if _, err := manifest.ParsePlatform(string(platform)); err != nil {
 		return vars{}, err
 	}
 	entries := []Placeholder{
 		{"spec.project.platform", string(platform), "spec.project.platform"},
+		{"spec.project.libc", libc, "spec.project.libc"},
 		{"spec.project.registry", f.Spec.Project.Registry, "spec.project.registry"},
 		{"runtime.project", opts.Project, "pipeline config directory"},
 		{"spec.project.base", f.Spec.Project.Base[string(platform)], "spec.project.base[platform]"},

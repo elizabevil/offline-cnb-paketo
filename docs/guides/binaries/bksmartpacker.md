@@ -29,7 +29,7 @@ sha256sum -c SHA256SUMS
 # 2. 打包
 ./bin/bksmartpacker-linux-amd64 \
   --src /path/to/app \
-  --builder-image localhost/offline-paketo-bk/builder:amd64-debian \
+  --builder-image localhost/offline-paketo-bk/builder:amd64-debian-gnu \
   --packaging-version v2 \
   --dest ./s-mart.tar.gz
 
@@ -94,7 +94,7 @@ host 侧输入统一用 `BKS_<SCOPE>_<ATTR>`；`CNB_*` 只用于容器内协议�
 | `BKS_CONTAINER_CLI` | 覆盖后端二进制 |
 | `BKS_DOCKER_SOCK` | 宿主 socket |
 | `BKS_CONTAINER_NETWORK` | 构建容器与 sidecar 网络：`host` / `bridge` / `none`，不传用运行时默认 |
-| `BKS_CACHE_DIR` | 文件缓存目录，挂到 `/layers/cache` |
+| `BKS_CACHE_HOST_DIR` | 文件缓存目录，挂到 `/layers/cache` |
 | `BKS_RUNTIME_WORKSPACE` | workspace 根，容器内 `/cnb/work` |
 | `BKS_RUNTIME_DRIVER` | `host` / `managed` |
 | `BKS_RUNTIME_IMAGE` | managed sidecar 镜像 |
@@ -102,7 +102,7 @@ host 侧输入统一用 `BKS_<SCOPE>_<ATTR>`；`CNB_*` 只用于容器内协议�
 | `BKS_BUILDER_USER` / `BKS_BUILDER_USERNS` | builder 用户 / namespace |
 | `BKS_SIDECAR_TIMEOUT` | sidecar socket 就绪超时 |
 | `BKS_EXPORT_MODE` | `layout` / `daemon` |
-| `BKS_EXTRA_MOUNTS` | 追加 `--mount` |
+| `BKS_CONTAINER_MOUNTS` | 追加 `--mount` |
 | `BKS_BUILDPACK_ALIASES` | buildpack 别名 |
 | `BKS_LOG_LEVEL` | `debug` / `info` / `warn` / `error` |
 

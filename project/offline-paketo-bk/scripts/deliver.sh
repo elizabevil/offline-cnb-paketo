@@ -4,6 +4,7 @@ set -euo pipefail
 
 VERSION="${1:-dev}"
 VARIANT="${2:-debian}"
+LIBC="${BKS_LIBC:-gnu}"
 ALLOW_MISSING=0
 [ "${3:-}" = "--allow-missing-runtime" ] && ALLOW_MISSING=1
 DIR=$(cd "$(dirname "$0")" && pwd)
@@ -20,7 +21,7 @@ CNB="${CNB_BIN:-$ROOT/script/bin/cnb-linux-amd64}"
 BPS="${BPS_BIN:-$ROOT/script/bin/bksmartpacker-linux-amd64}"
 JUST="${JUST:-just}"
 DEST="$OUT/deliver/offline-paketo-bk-$VERSION-$ARCH-$VARIANT"
-BUILDER="$REGISTRY/offline-paketo-bk/builder:$ARCH-$VARIANT"
+BUILDER="$REGISTRY/offline-paketo-bk/builder:$ARCH-$VARIANT-$LIBC"
 
 "$JUST" --justfile "$PB/justfile" builder "$VARIANT"
 

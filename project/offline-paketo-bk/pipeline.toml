@@ -35,6 +35,7 @@ name = "offline-paketo-bk"
 [spec.project]
 assets   = "../assets.toml"
 platform = "linux-amd64"
+libc = "gnu"
   registry = "localhost"
   base_distroless = "gcr.io/distroless/base-debian13"
 
@@ -96,9 +97,9 @@ description = "构建 builder 镜像（lifecycle + buildpacks）"
 workdir     = "."
 run = [
   "${runtime.repo}/script/bin/cnb-linux-amd64", "image", "build", "--cli", "auto", "--file", "docker/variants/debian/builder.dockerfile",
-  "--tag", "${spec.project.registry}/offline-paketo-bk/builder:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
+  "--tag", "${spec.project.registry}/offline-paketo-bk/builder:${derived.architecture}-debian-gnu", "--platform", "${derived.container_platform}",
   "--build-arg", "BASE_IMAGE_TAG=${spec.project.registry}/offline-paketo-bk/base:${derived.architecture}-debian", "--build-arg", "BP_GO_MIRROR=https://mirrors.aliyun.com/golang/",
-  "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
+  "--build-arg", "TARGET_LIBC=${spec.project.libc}", "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
   "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}", "--build-arg", "FNM_VERSION=${spec.assets.fnm.version}",
   "--build-arg", "UV_VERSION=${spec.assets.uv.version}", "--build-arg", "JQ_VERSION=${spec.assets.jq.version}",
   "--build-arg", "YQ_VERSION=${spec.assets.yq.version}", "--build-arg", "XH_VERSION=${spec.assets.xh.version}", "--build-arg", "PACK_VERSION=${spec.assets.pack.version}",
@@ -113,9 +114,9 @@ description = "构建 builder 镜像（lifecycle + buildpacks）"
 workdir     = "."
 run = [
   "${runtime.repo}/script/bin/cnb-linux-amd64", "image", "build", "--cli", "auto", "--file", "docker/variants/distroless/builder.dockerfile",
-  "--tag", "${spec.project.registry}/offline-paketo-bk/builder:${derived.architecture}-distroless", "--platform", "${derived.container_platform}",
+  "--tag", "${spec.project.registry}/offline-paketo-bk/builder:${derived.architecture}-distroless-gnu", "--platform", "${derived.container_platform}",
   "--build-arg", "BASE_IMAGE_TAG=${spec.project.registry}/offline-paketo-bk/base:${derived.architecture}-distroless", "--build-arg", "BP_GO_MIRROR=https://mirrors.aliyun.com/golang/",
-  "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
+  "--build-arg", "TARGET_LIBC=${spec.project.libc}", "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
   "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}", "--build-arg", "FNM_VERSION=${spec.assets.fnm.version}",
   "--build-arg", "UV_VERSION=${spec.assets.uv.version}", "--build-arg", "JQ_VERSION=${spec.assets.jq.version}",
   "--build-arg", "YQ_VERSION=${spec.assets.yq.version}", "--build-arg", "XH_VERSION=${spec.assets.xh.version}", "--build-arg", "PACK_VERSION=${spec.assets.pack.version}",

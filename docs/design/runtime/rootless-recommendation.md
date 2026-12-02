@@ -40,10 +40,10 @@ RUNTIME=host-podman \
 BKS_CONTAINER_CLI=podman \
 BKS_BUILDER_USER=1000:1000 \
 BKS_BUILDER_USERNS=keep-id \
-CNB_CACHE_DIR=/path/to/cache \
+BKS_CACHE_HOST_DIR=/path/to/cache \
 bksmartpacker \
   --src /path/to/app \
-  --builder-image localhost/offline-paketo-bk/builder:amd64-debian \
+  --builder-image localhost/offline-paketo-bk/builder:amd64-debian-gnu \
   --dest s-mart.tar.gz
 ```
 
@@ -64,10 +64,10 @@ BKS_CONTAINER_CLI=podman \
 BKS_BUILDER_USER=1000:1000 \
 BKS_BUILDER_USERNS=keep-id \
 CNB_RUNTIME_WORKSPACE=/path/to/workspace \
-CNB_CACHE_DIR=/path/to/cache \
+BKS_CACHE_HOST_DIR=/path/to/cache \
 bksmartpacker \
   --src /path/to/app \
-  --builder-image localhost/offline-paketo-bk/builder:amd64-debian \
+  --builder-image localhost/offline-paketo-bk/builder:amd64-debian-gnu \
   --dest s-mart.tar.gz
 ```
 
@@ -82,11 +82,11 @@ BKS_INNER_CONTAINER_CLI=docker \
 BKS_BUILDER_USER=1000:1000 \
 BKS_BUILDER_USERNS=keep-id \
 CNB_RUNTIME_WORKSPACE=/path/to/workspace \
-CNB_CACHE_DIR=/path/to/cache \
+BKS_CACHE_HOST_DIR=/path/to/cache \
 BKS_EXPORT_MODE=layout \
 bksmartpacker \
   --src /path/to/app \
-  --builder-image localhost/offline-paketo-bk/builder:amd64-debian \
+  --builder-image localhost/offline-paketo-bk/builder:amd64-debian-gnu \
   --dest s-mart.tar.gz
 ```
 
@@ -104,10 +104,10 @@ BKS_DOCKER_SOCK=/run/user/1000/docker.sock \
 RUNTIME=host-docker \
 BKS_CONTAINER_CLI=docker \
 BKS_BUILDER_USER=1000:1000 \
-CNB_CACHE_DIR=/path/to/cache \
+BKS_CACHE_HOST_DIR=/path/to/cache \
 bksmartpacker \
   --src /path/to/app \
-  --builder-image localhost/offline-paketo-bk/builder:amd64-debian \
+  --builder-image localhost/offline-paketo-bk/builder:amd64-debian-gnu \
   --dest s-mart.tar.gz
 ```
 

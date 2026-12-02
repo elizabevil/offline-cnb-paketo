@@ -11,9 +11,10 @@ APP="${BKS_APP:-$PB/fixtures/single}"
 PLATFORM="${CNB_PLATFORM:-linux-amd64}"
 ARCH="${PLATFORM#linux-}"
 REGISTRY="${REGISTRY:-localhost}"
-CACHE="${BKS_CACHE_DIR:-$ROOT/.cache/bk-cache-run}"
+CACHE="${BKS_CACHE_HOST_DIR:-$ROOT/.cache/cnb-cache}"
 RUNTIME_VARIANT="${BKS_RUNTIME_VARIANT:-debian}"
 BUILDER_VARIANT="${BKS_BUILDER_VARIANT:-debian}"
+BUILDER_LIBC="${BKS_BUILDER_LIBC:-gnu}"
 WS="/tmp/cnb-managed-$MODE-$EXPORT-$$"
 trap 'rm -rf "$WS"' EXIT
 OUT="$ROOT/.cache/tests/offline-paketo-bk/$PLATFORM"
@@ -31,7 +32,7 @@ if ! podman image exists "$IMAGE" 2>/dev/null; then
   echo "missing $IMAGE; run: producer runtime recipe" >&2
   exit 1
 fi
-BUILDER="$REGISTRY/offline-paketo-bk/builder:$ARCH-$BUILDER_VARIANT"
+BUILDER="$REGISTRY/offline-paketo-bk/builder:$ARCH-$BUILDER_VARIANT-$BUILDER_LIBC"
 if ! podman image exists "$BUILDER" 2>/dev/null; then
   echo "missing $BUILDER; run: just builder [debian|distroless]" >&2
   exit 1
@@ -40,9 +41,9 @@ fi
 echo "mode=$MODE export=$EXPORT app=$APP platform=$PLATFORM runtime=$RUNTIME_VARIANT builder=$BUILDER_VARIANT"
 extra_env=()
 [ "$MODE" = dind ] && extra_env+=(BKS_INNER_CONTAINER_CLI="${BKS_INNER_CONTAINER_CLI:-/tmp/dockerbin/docker}")
-env -u BKS_DOCKER_SOCK -u BKS_EXTRA_MOUNTS \
+env -u BKS_DOCKER_SOCK -u BKS_CONTAINER_MOUNTS \
   RUNTIME="$MODE" BKS_RUNTIME_DRIVER=managed \
-  BKS_RUNTIME_IMAGE="$IMAGE" BKS_RUNTIME_WORKSPACE="$WS" BKS_CACHE_DIR="$CACHE" \
+  BKS_RUNTIME_IMAGE="$IMAGE" BKS_RUNTIME_WORKSPACE="$WS" BKS_CACHE_HOST_DIR="$CACHE" \
   BKS_CONTAINER_CLI=podman "${extra_env[@]}" \
   BKS_BUILDER_USER=1000:1000 BKS_BUILDER_USERNS=keep-id \
   CNB_PLATFORM="$PLATFORM" BKS_EXPORT_MODE="$EXPORT" BKS_CONTAINER_NETWORK=host \

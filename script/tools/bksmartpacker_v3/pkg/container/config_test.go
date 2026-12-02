@@ -118,9 +118,9 @@ func TestParseWithInjectedEnv(t *testing.T) {
 	cacheDir := t.TempDir()
 	env := map[string]string{
 		"BKS_RUNTIME":           "host-podman",
-		"BKS_CACHE_DIR":         cacheDir,
+		"BKS_CACHE_HOST_DIR":    cacheDir,
 		"BKS_CONTAINER_NETWORK": "host",
-		"BKS_EXTRA_MOUNTS":      "--mount type=bind,source=/tmp,target=/tmp",
+		"BKS_CONTAINER_MOUNTS":  "--mount type=bind,source=/tmp,target=/tmp",
 	}
 	cfg, err := Parse(func(key string) string { return env[key] })
 	if err != nil {

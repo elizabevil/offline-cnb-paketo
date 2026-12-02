@@ -60,6 +60,8 @@ type Project struct {
 	// It links the project to a materials root (default "assets.toml").
 	Assets   string `toml:"assets,omitempty"`
 	Platform string `toml:"platform"`
+	// Libc 是目标 C 运行库：gnu | musl（默认 gnu）。
+	Libc string `toml:"libc,omitempty"`
 	// Base 是各平台的运行时基础镜像（如 debian 的 arch 专用 tag）。
 	Base map[string]string `toml:"base,omitempty"`
 	// Registry 是推送镜像的仓库前缀（默认 localhost）。

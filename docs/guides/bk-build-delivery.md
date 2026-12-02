@@ -63,7 +63,7 @@ podman load -i images/images-amd64-debian.tar
 归档是 docker-archive，包含：
 
 ```text
-localhost/offline-paketo-bk/builder:amd64-debian
+localhost/offline-paketo-bk/builder:amd64-debian-gnu
 localhost/offline-paketo/runtime-pind:amd64-debian
 localhost/offline-paketo/runtime-dind:amd64-debian
 ```
@@ -73,7 +73,7 @@ localhost/offline-paketo/runtime-dind:amd64-debian
 ```bash
 ./bin/bksmartpacker-linux-amd64 \
   --src /path/to/app \
-  --builder-image localhost/offline-paketo-bk/builder:amd64-debian \
+  --builder-image localhost/offline-paketo-bk/builder:amd64-debian-gnu \
   --packaging-version v2 \
   --dest /tmp/s-mart.tar.gz
 ```
@@ -94,7 +94,7 @@ steps:
   - run: |
       ./bin/bksmartpacker-linux-amd64 \
         --src "$APP_DIR" \
-        --builder-image localhost/offline-paketo-bk/builder:amd64-debian \
+        --builder-image localhost/offline-paketo-bk/builder:amd64-debian-gnu \
         --packaging-version v2 \
         --dest "$OUT/s-mart.tar.gz"
   - run: sha256sum "$OUT/s-mart.tar.gz"
