@@ -18,6 +18,7 @@
 | [base/protocol-layers.md](base/protocol-layers.md) | 协议分层总览 |
 | [base/protocol/](base/protocol/) | spec / lifecycle / 子项目契约 |
 | [base/materials/](base/materials/) | 物料声明、锁、同步 |
+| [base/cache-layout.md](base/cache-layout.md) | **构建缓存布局**：target、shared、复用与清理边界 |
 
 ## 二、配置
 
