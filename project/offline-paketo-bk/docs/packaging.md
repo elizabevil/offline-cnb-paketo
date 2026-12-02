@@ -44,7 +44,7 @@ cd project/offline-paketo-bk
 
 BKS_PACKAGING_VERSION=v2 \
 BUILDER_IMAGE=localhost/offline-paketo-bk/builder:amd64-debian \
-BKS_PLATFORM=linux/amd64 \
+CNB_PLATFORM=linux/amd64 \
 CNB_CACHE_DIR=/path/to/bk-cache-run \
 S_MART_OUT=dist/linux-amd64-v2 \
 just package /path/to/app
@@ -96,7 +96,7 @@ sha256sum -c SHA256SUMS
 与 just 的差异：
 
 ```text
-没有 REGISTRY / BUILDER_IMAGE / BKS_PLATFORM / S_MART_OUT
+没有 REGISTRY / BUILDER_IMAGE / CNB_PLATFORM / S_MART_OUT
 builder 用 --builder-image 显式指定
 输出用 --dest 显式指定
 运行时、缓存等用工具级环境变量
@@ -112,7 +112,7 @@ builder 用 --builder-image 显式指定
 |---|---|
 | `REGISTRY` | builder / runtime 的 tag 前缀 |
 | `BUILDER_IMAGE` | 打包所用 builder 完整引用 |
-| `BKS_PLATFORM` | 目标平台，决定输出目录与 tag |
+| `CNB_PLATFORM` | 建镜像平台，同时决定 builder/runtime tag 与输出目录 |
 | `S_MART_OUT` | 输出目录，默认 `dist/<platform>` |
 | `CNB_BIN` / `BPS_BIN` | 指定 cnb / bksmartpacker 二进制 |
 

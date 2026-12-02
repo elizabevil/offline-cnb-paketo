@@ -263,7 +263,7 @@ pkg/builder/executors/     fake runner、build、export、package
 
 1. **平台版本**：v2 需要 apiserver ≥ 1.7。
 2. **部分包**：`--module` 调试包不可部署，必须配合 `--allow-partial`。
-3. **架构**：`--architecture` 必须与实际镜像一致；默认按 `BKS_PLATFORM` 或宿主推断。
+3. **架构**：`--architecture` 必须与实际镜像一致；默认按 `--platform` 或宿主推断。
 4. **D1/D6**：仍保留历史脚本，但 v2 路径不再依赖。
 5. **pind**：当前是配置预设，不是完整嵌套运行时。
 

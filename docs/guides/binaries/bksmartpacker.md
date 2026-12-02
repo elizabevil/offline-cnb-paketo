@@ -68,6 +68,8 @@ bksmartpacker \
 | `--src` | 应用源码目录（必填） |
 | `--dest` | 输出路径，默认 `./s-mart.tar.gz` |
 | `--builder-image` | builder 镜像（完整引用） |
+| `--platform` | 手动指定镜像平台（os/arch），可选 |
+| `--saas-artifact-field` | v2 覆盖 artifact.json 字段（KEY=VALUE） |
 | `--cache-registry` | 构建缓存镜像仓库 |
 | `--registry-auth` | 仓库凭证（JSON） |
 | `--env-file <path>` | dotenv，可重复，按顺序覆盖 app_desc |
@@ -96,7 +98,6 @@ bksmartpacker \
 | `BKS_BUILDER_USER` / `BKS_BUILDER_USERNS` | builder 用户/namespace |
 | `CNB_SIDECAR_TIMEOUT` | sidecar socket 就绪超时 |
 | `BKS_EXPORT_MODE` | `layout` / `daemon` |
-| `BKS_PLATFORM` | 目标平台，如 `linux/arm64` |
 | `BKS_EXTRA_MOUNTS` | 追加 `--mount` |
 | `BKS_NETWORK` | 容器网络模式 |
 | `BKS_BUILDPACK_ALIASES` | buildpack 别名 |

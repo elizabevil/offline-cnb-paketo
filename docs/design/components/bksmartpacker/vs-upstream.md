@@ -27,7 +27,7 @@
 | 层包回传 | `docker image save` | layout 直接写文件；daemon 仍用 save |
 | fake runner | `FROM scratch` 构建 | `image import` 构造单层镜像 |
 | 多架构 fake runner | 固定 tag | 按平台打 tag |
-| 目标平台 | 不支持 | `BKS_PLATFORM=linux/arm64` |
+| 目标平台 | 不支持 | `CNB_PLATFORM=linux/arm64` |
 | run image | 依赖 daemon | 可文件挂载 |
 | 额外挂载/网络 | 无 | `BKS_EXTRA_MOUNTS`、`BKS_NETWORK` |
 | buildpack 别名 | 无 | `BKS_BUILDPACK_ALIASES` |
@@ -42,7 +42,7 @@
 | `BKS_CONTAINER_CLI` | 无（固定 docker） |
 | `BKS_DOCKER_SOCK` | 无（固定路径） |
 | `BKS_EXPORT_MODE` | 无（固定 daemon） |
-| `BKS_PLATFORM` | 无 |
+| `CNB_PLATFORM` | 无 |
 | `BKS_RUN_IMAGE_ARCHIVE_FILE` | 无 |
 | `BKS_EXTRA_MOUNTS` | 无 |
 | `BKS_NETWORK` | 无 |
