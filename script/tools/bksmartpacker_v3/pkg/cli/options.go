@@ -41,6 +41,7 @@ type Options struct {
 	BaseImageID      string        `name:"base-image-id" default:"${defaultBaseImageID}" help:"artifact.json 的 runtime.base_image_id，平台 base image 配置的 key"`
 	Architecture     string        `name:"architecture" help:"artifact.json 的 runtime.architecture，默认按目标平台推断"`
 	Platform         string        `name:"platform" help:"手动指定镜像平台（os/arch），为空由运行时按镜像决定"`
+	Network          string        `name:"network" help:"构建容器与 sidecar 的网络模式：host|bridge|none，默认交给运行时"`
 	ArtifactFields   []string      `name:"saas-artifact-field" sep:"none" help:"v2 artifact.json 字段覆盖 KEY=VALUE，可重复"`
 	AllowPartial     bool          `name:"allow-partial" help:"允许 --module 生成部分调试包（不可部署）"`
 	Timeout          time.Duration `name:"timeout" default:"${defaultTimeout}" help:"单次构建总超时，如 90m、2h"`
@@ -88,6 +89,9 @@ func (o Options) Validate() error {
 	if o.Timeout <= 0 {
 		return fmt.Errorf("--timeout must be positive")
 	}
+	if o.Network != "" && o.Network != "host" && o.Network != "bridge" && o.Network != "none" {
+		return fmt.Errorf("--network must be host, bridge or none")
+	}
 	if len(o.Modules) > 0 && !o.AllowPartial {
 		return fmt.Errorf("--module generates a partial package which cannot be deployed; use --allow-partial for debug builds")
 	}
@@ -132,6 +136,7 @@ func (o Options) Params() (*types.Params, error) {
 		BaseImageID:      o.BaseImageID,
 		Architecture:     o.Architecture,
 		Platform:         o.Platform,
+		Network:          o.Network,
 		ArtifactFields:   fields,
 		AllowPartial:     o.AllowPartial,
 		BuildTimeout:     o.Timeout,

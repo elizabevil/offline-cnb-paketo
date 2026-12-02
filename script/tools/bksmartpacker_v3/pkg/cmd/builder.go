@@ -37,6 +37,9 @@ func BuildSMartPackage(params *types.Params) error {
 		return errors.Wrap(err, "failed to resolve container runtime")
 	}
 	runtimeCfg.Platform = params.Platform
+	if params.Network != "" {
+		runtimeCfg.Network = params.Network
+	}
 	if buildPlan.PackagingVersion == plan.PackagingVersionV1 && len(params.ArtifactFields) > 0 {
 		log.Warn("v1 ignores --saas-artifact-field", "count", len(params.ArtifactFields))
 	}

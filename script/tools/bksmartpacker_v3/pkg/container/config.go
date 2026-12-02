@@ -140,7 +140,7 @@ type envConfig struct {
 func readEnv(getenv func(string) string) envConfig {
 	return envConfig{
 		Runtime:           firstNonEmpty(getenv(EnvBksRuntime), getenv(EnvRuntime)),
-		Driver:            firstNonEmpty(getenv(EnvRuntimeDriver), getenv(EnvBksRuntimeDriver)),
+		Driver:            getenv(EnvRuntimeDriver),
 		ContainerCLI:      getenv(EnvContainerCLI),
 		InnerContainerCLI: getenv(EnvInnerContainerCLI),
 		DockerSock:        getenv(EnvDockerSock),
@@ -149,10 +149,10 @@ func readEnv(getenv func(string) string) envConfig {
 		Network:           getenv(EnvNetwork),
 		ExtraMounts:       getenv(EnvExtraMounts),
 		RunImageArchive:   getenv(EnvBksRunImageArchiveFile),
-		CacheDir:          firstNonEmpty(getenv(EnvCacheDir), getenv(EnvBksCacheDir)),
-		Workspace:         firstNonEmpty(getenv(EnvWorkspace), getenv(EnvBksWorkspace)),
-		RuntimeImage:      firstNonEmpty(getenv(EnvRuntimeImage), getenv(EnvBksRuntimeImage)),
-		SidecarTimeout:    firstNonEmpty(getenv(EnvSidecarTimeout), getenv(EnvBksSidecarTimeout)),
+		CacheDir:          getenv(EnvBksCacheDir),
+		Workspace:         getenv(EnvWorkspace),
+		RuntimeImage:      getenv(EnvRuntimeImage),
+		SidecarTimeout:    getenv(EnvSidecarTimeout),
 		BuilderUser:       getenv(EnvBuilderUser),
 		BuilderUserNS:     getenv(EnvBuilderUserNS),
 		BuildpackAliases:  getenv(EnvBuildpackAliases),
@@ -290,7 +290,7 @@ func newConfig(outerBackend, innerBackend Backend, environment Environment, driv
 	}
 	workspace := strings.TrimSpace(env.Workspace)
 	if driver == DriverManaged && workspace == "" {
-		return Config{}, fmt.Errorf("BKS_RUNTIME_DRIVER=managed requires CNB_RUNTIME_WORKSPACE")
+		return Config{}, fmt.Errorf("BKS_RUNTIME_DRIVER=managed requires BKS_RUNTIME_WORKSPACE")
 	}
 	innerSocket := resolveInnerSocket(innerBackend, environment, driver, env.DockerSock, env.XDGRuntimeDir, workspace)
 	outerSocket := ""

@@ -28,6 +28,8 @@ type Params struct {
 	Architecture string `json:"architecture,omitempty"`
 	// Platform 手动指定镜像平台（os/arch），为空由运行时按镜像决定
 	Platform string `json:"platform,omitempty"`
+	// Network 构建容器与 sidecar 的网络模式
+	Network string `json:"network,omitempty"`
 	// ArtifactFields v2 artifact.json 字段覆盖
 	ArtifactFields map[string]string `json:"artifactFields,omitempty"`
 	// AllowPartial 允许生成只含部分模块的调试包（不可部署）
