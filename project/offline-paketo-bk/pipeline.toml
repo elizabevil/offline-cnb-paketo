@@ -66,6 +66,8 @@ platform = "linux-amd64"
 
 [spec.assets.procfile]
 
+[spec.assets.xh]
+
 [[spec.stages]]
 name        = "base"
 description = "构建 base 镜像（证书、locale、工作目录）"
@@ -99,7 +101,7 @@ run = [
   "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
   "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}", "--build-arg", "FNM_VERSION=${spec.assets.fnm.version}",
   "--build-arg", "UV_VERSION=${spec.assets.uv.version}", "--build-arg", "JQ_VERSION=${spec.assets.jq.version}",
-  "--build-arg", "YQ_VERSION=${spec.assets.yq.version}", "--build-arg", "PACK_VERSION=${spec.assets.pack.version}",
+  "--build-arg", "YQ_VERSION=${spec.assets.yq.version}", "--build-arg", "XH_VERSION=${spec.assets.xh.version}", "--build-arg", "PACK_VERSION=${spec.assets.pack.version}",
   "--build-arg", "CNB_VERSION=${spec.assets.cnb.version}", "--build-arg", "PROCFILE_VERSION=${spec.assets.procfile.version}",
   "--build-arg", "BUILDPACK_ARCH=${derived.architecture}", "--build-context", "bundle=${runtime.bundle}",
   "--build-context", "buildpacks=${runtime.project}/.build/buildpacks", "--context", ".",
@@ -116,7 +118,7 @@ run = [
   "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
   "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}", "--build-arg", "FNM_VERSION=${spec.assets.fnm.version}",
   "--build-arg", "UV_VERSION=${spec.assets.uv.version}", "--build-arg", "JQ_VERSION=${spec.assets.jq.version}",
-  "--build-arg", "YQ_VERSION=${spec.assets.yq.version}", "--build-arg", "PACK_VERSION=${spec.assets.pack.version}",
+  "--build-arg", "YQ_VERSION=${spec.assets.yq.version}", "--build-arg", "XH_VERSION=${spec.assets.xh.version}", "--build-arg", "PACK_VERSION=${spec.assets.pack.version}",
   "--build-arg", "CNB_VERSION=${spec.assets.cnb.version}", "--build-arg", "PROCFILE_VERSION=${spec.assets.procfile.version}",
   "--build-arg", "BUILDPACK_ARCH=${derived.architecture}", "--build-context", "bundle=${runtime.bundle}",
   "--build-context", "buildpacks=${runtime.project}/.build/buildpacks", "--context", ".",

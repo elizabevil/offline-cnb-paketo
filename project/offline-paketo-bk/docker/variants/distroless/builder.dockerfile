@@ -19,6 +19,7 @@ ARG LIFECYCLE_VERSION
 ARG PACK_VERSION
 ARG UV_VERSION
 ARG YQ_VERSION
+ARG XH_VERSION
 
 ARG BUNDLE_ARCH=linux-amd64
 ARG APP_DIR=/app
@@ -66,6 +67,7 @@ COPY --from=bundle /${BUNDLE_ARCH}/binaries/uv/${UV_VERSION}/uvx  /usr/local/bin
 # ── 离线工具（jq, yq） ───────────────────────────────────────
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/jq/${JQ_VERSION}/jq   /usr/local/bin/jq
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/yq/${YQ_VERSION}/yq   /usr/local/bin/yq
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/xh/${XH_VERSION}/xh   /usr/local/bin/xh
 
 # ── Docker CLI（bksmartpacker 镜像层推送用） ─────────────────
 
