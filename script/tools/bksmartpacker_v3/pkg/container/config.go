@@ -145,7 +145,7 @@ func readEnv(getenv func(string) string) envConfig {
 		InnerContainerCLI: getenv(EnvInnerContainerCLI),
 		DockerSock:        getenv(EnvDockerSock),
 		ExportMode:        getenv(EnvExportMode),
-		Platform:          getenv(EnvPlatform),
+		Platform:          "",
 		Network:           getenv(EnvNetwork),
 		ExtraMounts:       getenv(EnvExtraMounts),
 		RunImageArchive:   getenv(EnvBksRunImageArchiveFile),

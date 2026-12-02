@@ -48,17 +48,18 @@ func newBuildPlan(in Input) BuildPlan {
 		baseImageID = DefaultBaseImageID
 	}
 	return BuildPlan{
-		AppCode:          appDesc.AppInfo.Code,
-		AppDescContent:   in.RawAppDesc,
-		LogoFileName:     in.LogoFileName,
-		Src:              params.Src,
-		Dest:             params.Dest,
-		BuilderImage:     params.BuilderImage,
-		PackagingVersion: packagingVersion,
-		BaseImageID:      baseImageID,
-		Architecture:     params.Architecture,
-		BuildTimeout:     params.BuildTimeout,
-		ModuleProcesses:  map[string][]ModuleProcess{},
+		AppCode:           appDesc.AppInfo.Code,
+		AppDescContent:    in.RawAppDesc,
+		LogoFileName:      in.LogoFileName,
+		Src:               params.Src,
+		Dest:              params.Dest,
+		BuilderImage:      params.BuilderImage,
+		PackagingVersion:  packagingVersion,
+		BaseImageID:       baseImageID,
+		Architecture:      params.Architecture,
+		ArtifactOverrides: params.ArtifactFields,
+		BuildTimeout:      params.BuildTimeout,
+		ModuleProcesses:   map[string][]ModuleProcess{},
 	}
 }
 

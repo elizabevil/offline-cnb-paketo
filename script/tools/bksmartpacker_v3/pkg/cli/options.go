@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/alecthomas/kong"
@@ -20,7 +21,7 @@ import (
 //     v1 仅用于兼容旧的每模块 tgz 产物。
 //   - --base-image-id 是平台 SMART_CNB_IMAGE_CONF 的 key，默认 default；
 //     构建器只声明该值，不负责拉取或选择 base image。
-//   - --architecture 写入 artifact.json，默认按 BKS_PLATFORM 或宿主架构推断；
+//   - --architecture 写入 artifact.json，默认按 --platform 或宿主架构推断；
 //     必须与实际构建出的镜像架构一致。
 //   - --module 仅用于调试；默认禁止生成部分包，因为平台会按 app_desc 校验全部模块。
 //   - --allow-partial 显式放行部分包；该产物不可部署。
@@ -39,6 +40,8 @@ type Options struct {
 	PackagingVersion string        `name:"packaging-version" default:"${defaultPackagingVersion}" enum:"v1,v2" help:"打包方案：v1(旧) | v2(构建组+artifact)"`
 	BaseImageID      string        `name:"base-image-id" default:"${defaultBaseImageID}" help:"artifact.json 的 runtime.base_image_id，平台 base image 配置的 key"`
 	Architecture     string        `name:"architecture" help:"artifact.json 的 runtime.architecture，默认按目标平台推断"`
+	Platform         string        `name:"platform" help:"手动指定镜像平台（os/arch），为空由运行时按镜像决定"`
+	ArtifactFields   []string      `name:"saas-artifact-field" sep:"none" help:"v2 artifact.json 字段覆盖 KEY=VALUE，可重复"`
 	AllowPartial     bool          `name:"allow-partial" help:"允许 --module 生成部分调试包（不可部署）"`
 	Timeout          time.Duration `name:"timeout" default:"${defaultTimeout}" help:"单次构建总超时，如 90m、2h"`
 }
@@ -91,11 +94,30 @@ func (o Options) Validate() error {
 	return nil
 }
 
+func parseArtifactFields(items []string) (map[string]string, error) {
+	if len(items) == 0 {
+		return nil, nil
+	}
+	out := make(map[string]string, len(items))
+	for _, item := range items {
+		key, value, ok := strings.Cut(item, "=")
+		if !ok || key == "" {
+			return nil, fmt.Errorf("invalid --saas-artifact-field %q, want KEY=VALUE", item)
+		}
+		out[key] = value
+	}
+	return out, nil
+}
+
 // Params 转换为构建参数，并规范化输出路径。
 func (o Options) Params() (*types.Params, error) {
 	dest, err := filepath.Abs(o.Dest)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get absolute dest path: %w", err)
+	}
+	fields, err := parseArtifactFields(o.ArtifactFields)
+	if err != nil {
+		return nil, err
 	}
 	return &types.Params{
 		Src:              o.Src,
@@ -109,6 +131,8 @@ func (o Options) Params() (*types.Params, error) {
 		PackagingVersion: o.PackagingVersion,
 		BaseImageID:      o.BaseImageID,
 		Architecture:     o.Architecture,
+		Platform:         o.Platform,
+		ArtifactFields:   fields,
 		AllowPartial:     o.AllowPartial,
 		BuildTimeout:     o.Timeout,
 	}, nil

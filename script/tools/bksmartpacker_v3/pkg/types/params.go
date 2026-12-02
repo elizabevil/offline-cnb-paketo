@@ -26,6 +26,10 @@ type Params struct {
 	BaseImageID string `json:"baseImageId,omitempty"`
 	// Architecture 目标镜像架构
 	Architecture string `json:"architecture,omitempty"`
+	// Platform 手动指定镜像平台（os/arch），为空由运行时按镜像决定
+	Platform string `json:"platform,omitempty"`
+	// ArtifactFields v2 artifact.json 字段覆盖
+	ArtifactFields map[string]string `json:"artifactFields,omitempty"`
 	// AllowPartial 允许生成只含部分模块的调试包（不可部署）
 	AllowPartial bool `json:"allowPartial,omitempty"`
 	// BuildTimeout 单次构建总超时

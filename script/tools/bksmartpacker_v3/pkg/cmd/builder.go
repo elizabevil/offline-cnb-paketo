@@ -8,6 +8,7 @@ import (
 	"bksmartpacker/pkg/builder"
 	"bksmartpacker/pkg/builder/executors"
 	"bksmartpacker/pkg/container"
+	"bksmartpacker/pkg/log"
 	"bksmartpacker/pkg/plan"
 	"bksmartpacker/pkg/types"
 )
@@ -26,7 +27,7 @@ func BuildSMartPackage(params *types.Params) error {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
-	plan, err := builder.PrepareBuildPlan(params)
+	buildPlan, err := builder.PrepareBuildPlan(params)
 	if err != nil {
 		return errors.Wrap(err, "failed to parse build plan, please check your app_desc.yaml")
 	}
@@ -35,9 +36,13 @@ func BuildSMartPackage(params *types.Params) error {
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve container runtime")
 	}
+	runtimeCfg.Platform = params.Platform
+	if buildPlan.PackagingVersion == plan.PackagingVersionV1 && len(params.ArtifactFields) > 0 {
+		log.Warn("v1 ignores --saas-artifact-field", "count", len(params.ArtifactFields))
+	}
 
 	var executor Executor
-	executor, err = executors.NewContainerExecutor(*plan, runtimeCfg)
+	executor, err = executors.NewContainerExecutor(*buildPlan, runtimeCfg)
 	if err != nil {
 		return errors.Wrap(err, "failed to new executors")
 	}

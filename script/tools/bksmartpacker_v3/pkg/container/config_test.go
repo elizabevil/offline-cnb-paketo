@@ -119,7 +119,6 @@ func TestParseWithInjectedEnv(t *testing.T) {
 	env := map[string]string{
 		"BKS_RUNTIME":      "host-podman",
 		"CNB_CACHE_DIR":    cacheDir,
-		"BKS_PLATFORM":     "linux/amd64",
 		"BKS_NETWORK":      "host",
 		"BKS_EXTRA_MOUNTS": "--mount type=bind,source=/tmp,target=/tmp",
 	}
@@ -130,7 +129,7 @@ func TestParseWithInjectedEnv(t *testing.T) {
 	if cfg.Outer.Backend != BackendPodman || cfg.Inner.Backend != BackendPodman || cfg.Environment != EnvironmentHost {
 		t.Fatalf("cfg = %#v", cfg)
 	}
-	if cfg.Cache.HostPath != cacheDir || cfg.Platform != "linux/amd64" || cfg.Network != "host" {
+	if cfg.Cache.HostPath != cacheDir || cfg.Network != "host" {
 		t.Fatalf("cfg = %#v", cfg)
 	}
 }

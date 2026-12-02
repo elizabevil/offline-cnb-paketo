@@ -16,7 +16,6 @@ const (
 	EnvBuilderUserNS          EnvKey = "BKS_BUILDER_USERNS"
 	EnvDockerSock             EnvKey = "BKS_DOCKER_SOCK"
 	EnvExportMode             EnvKey = "BKS_EXPORT_MODE"
-	EnvPlatform               EnvKey = "BKS_PLATFORM"
 	EnvNetwork                EnvKey = "BKS_NETWORK"
 	EnvExtraMounts            EnvKey = "BKS_EXTRA_MOUNTS"
 	EnvBksRunImageArchiveFile EnvKey = "BKS_RUN_IMAGE_ARCHIVE_FILE"

@@ -17,6 +17,22 @@ func processEntrypoint(moduleName, processName string) string {
 	return path.Join(processDir, moduleName+"-"+processName)
 }
 
+var artifactFieldSetters = map[string]func(*types.ArtifactRuntime, string){
+	"base_image_id": func(r *types.ArtifactRuntime, v string) { r.BaseImageID = v },
+	"architecture":  func(r *types.ArtifactRuntime, v string) { r.Architecture = v },
+}
+
+func applyArtifactOverrides(runtime *types.ArtifactRuntime, overrides map[string]string) error {
+	for key, value := range overrides {
+		set, ok := artifactFieldSetters[key]
+		if !ok {
+			return fmt.Errorf("unsupported artifact field %q (allowed: base_image_id, architecture)", key)
+		}
+		set(runtime, value)
+	}
+	return nil
+}
+
 // BuildArtifactJSON 根据构建组生成 artifact.json。
 func BuildArtifactJSON(plan *BuildPlan) ([]byte, error) {
 	artifact := types.ArtifactJSON{
@@ -44,6 +60,9 @@ func BuildArtifactJSON(plan *BuildPlan) ([]byte, error) {
 			entry.ProcEntrypoints[process.Name] = []string{processEntrypoint(moduleName, process.Name)}
 		}
 		artifact.AppArtifacts[moduleName] = entry
+	}
+	if err := applyArtifactOverrides(&artifact.Runtime, plan.ArtifactOverrides); err != nil {
+		return nil, err
 	}
 	if len(artifact.AppArtifacts) == 0 {
 		return nil, fmt.Errorf("no app artifacts generated")

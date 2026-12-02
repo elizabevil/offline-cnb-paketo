@@ -26,6 +26,8 @@ type BuildPlan struct {
 	BaseImageID string `json:"baseImageId"`
 	// Architecture 目标镜像架构
 	Architecture string `json:"architecture"`
+	// ArtifactOverrides v2 artifact.json 字段覆盖
+	ArtifactOverrides map[string]string `json:"artifactOverrides,omitempty"`
 	// BuildTimeout 单次构建总超时
 	BuildTimeout time.Duration `json:"buildTimeout,omitempty"`
 	// ModuleProcesses 模块名 -> 进程列表
