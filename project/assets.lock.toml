@@ -1,7 +1,7 @@
 schema = 1
 
 [manifest]
-sha256 = '6c83005a1afd45f508136fbbb46ce4bd162369244d02efbc95c0cf757d5862f0'
+sha256 = 'd426fd2c1ed6e0c04ec154a0511ad2a0907842a80e578129eadc0551bddbf0b2'
 
 [[locked]]
 id = 'lifecycle'
@@ -192,3 +192,18 @@ sha256 = 'b4fdc44ca643b3ea2cacc1f902e7a9cf09e417fbb1bcaf9b75bd59b71acd1d38'
 [locked.platform.linux-arm64]
 size = 882176
 sha256 = 'ccc35ef3fcd7cb7f6041b553b5e450da811719f779cd4052db169606b492be6b'
+
+[[locked]]
+id = 'xh'
+version = '0.26.3'
+
+[locked.platform]
+[locked.platform.linux-amd64]
+url = 'https://github.com/ducaale/xh/releases/download/v0.26.3/xh-v0.26.3-x86_64-unknown-linux-musl.tar.gz'
+size = 4655245
+sha256 = 'cbbf53bd76007d57d95e4bed8ba7fb3b7fcec22af4bdfc1ff119cd5de351e74f'
+
+[locked.platform.linux-arm64]
+url = 'https://github.com/ducaale/xh/releases/download/v0.26.3/xh-v0.26.3-aarch64-unknown-linux-musl.tar.gz'
+size = 4253886
+sha256 = 'a45d8cb6c234c6850f9fc2395fc3544ab7691fb511237f00179aedba1bcd525e'

@@ -62,12 +62,17 @@ if [ -z "${go_root}" ]; then
   fi
   mirror="${mirror:-https://mirrors.aliyun.com/golang/}"
   mirrors="${mirror} https://go.dev/dl/"
+
+  # 离线资产自带 xh；与 curl 不兼容，单独封装下载。
+  fetch() {
+    xh --body --follow --check-status --timeout 15 "$1"
+  }
   ok=""
   for base in ${mirrors}; do
     url="${base%/}/go${version}.linux-${arch}.tar.gz"
     echo "  ⬇️  ${url}" >&2
     if mkdir -p "${sdk}/go${version}" && \
-       curl -fsSL --connect-timeout 15 --retry 2 "${url}" | tar -xz --strip-components=1 -C "${sdk}/go${version}" 2>/dev/null; then
+       fetch "$url" | tar -xz --strip-components=1 -C "${sdk}/go${version}" 2>/dev/null; then
       ok=1; break
     fi
     echo "  · 失败，尝试下一个源" >&2
