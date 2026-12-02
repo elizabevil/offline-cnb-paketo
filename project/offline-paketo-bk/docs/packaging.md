@@ -45,7 +45,7 @@ cd project/offline-paketo-bk
 BKS_PACKAGING_VERSION=v2 \
 BUILDER_IMAGE=localhost/offline-paketo-bk/builder:amd64-debian \
 CNB_PLATFORM=linux/amd64 \
-CNB_CACHE_DIR=/path/to/bk-cache-run \
+BKS_CACHE_DIR=/path/to/bk-cache-run \
 S_MART_OUT=dist/linux-amd64-v2 \
 just package /path/to/app
 ```
@@ -121,13 +121,13 @@ builder 用 --builder-image 显式指定
 | 变量 | 作用 |
 |---|---|
 | `BKS_PACKAGING_VERSION` | `v1` / `v2`，默认 `v2` |
-| `CNB_CACHE_DIR` | 缓存目录，挂到 `/layers/cache` |
+| `BKS_CACHE_DIR` | 缓存目录，挂到 `/layers/cache` |
 | `BKS_RUNTIME` | `pind` / `dind` / `host-podman` / `host-docker` |
 | `BKS_DOCKER_SOCK` | 宿主 socket |
 | `BKS_EXPORT_MODE` | `layout` / `daemon` |
-| `BKS_NETWORK` | 构建网络 |
+| `BKS_CONTAINER_NETWORK` | 构建网络 |
 | `BKS_BUILDER_USER` / `BKS_BUILDER_USERNS` | builder 用户 / namespace |
-| `CNB_RUNTIMES` | SDK 挂载目录 |
+| `BKS_RUNTIMES` | SDK 挂载目录 |
 | `BKS_MODULES` | 只构建指定模块（空格分隔） |
 | `BKS_BUILD_ENV` | 额外构建环境（`KEY=VALUE` 空格分隔） |
 
