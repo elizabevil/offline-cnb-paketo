@@ -41,7 +41,7 @@ BKS_RUNTIME_VARIANT=debian \
 BKS_BUILDER_VARIANT=debian \
 BKS_TEST_EXPORT=layout \
 BKS_APP=project/offline-paketo-bk/fixtures/single \
-BKS_PLATFORM=linux-amd64 \
+CNB_PLATFORM=linux-amd64 \
 project/offline-paketo-bk/tests/managed.sh
 ```
 
@@ -89,7 +89,7 @@ just test-runtime-variants
 | 变量 | 默认 | 说明 |
 |---|---|---|
 | `BKS_APP` | `fixtures/single` | 应用目录 |
-| `BKS_PLATFORM` | `linux-amd64` | 目标平台 |
+| `CNB_PLATFORM` | `linux-amd64` | 目标平台 |
 | `BKS_TEST_MODE` | `pind` | `pind` 或 `dind` |
 | `BKS_RUNTIME_VARIANT` | `debian` | `debian` 或 `distroless` |
 | `BKS_BUILDER_VARIANT` | `debian` | `debian` 或 `distroless` |

@@ -30,9 +30,9 @@ fixtures *args:
 _bps  := env_var_or_default("BPS_BIN", _root / "script" / "bin" / "bksmartpacker-linux-amd64")
 # 夹具目录：默认 fixtures/single，可用 S_MART_SRC 指向其它夹具（如 fixtures/multi）
 _fx   := env_var_or_default("S_MART_SRC", _dir / "fixtures/single")
-# 目标平台：优先 BKS_PLATFORM（linux/arm64），否则按宿主架构
+# 目标平台：优先 CNB_PLATFORM（linux/arm64），否则按宿主架构
 _host_platform := "linux-" + (if arch() == "aarch64" { "arm64" } else { "amd64" })
-_bks_platform  := env_var_or_default("BKS_PLATFORM", "")
+_bks_platform  := env_var_or_default("CNB_PLATFORM", "")
 _platform      := if _bks_platform != "" { replace(_bks_platform, "/", "-") } else { _host_platform }
 _registry      := env_var_or_default("REGISTRY", "localhost")
 _out  := env_var_or_default("S_MART_OUT", _dir / "dist" / _platform)
@@ -74,11 +74,11 @@ builder variant="debian": generate-order layout
 
 # 开发期快速打包验证
 test-quick app="" platform="":
-    @BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/quick.sh
+    @BKS_APP="{{app}}" CNB_PLATFORM="{{platform}}" {{_dir}}/tests/quick.sh
 
 # layout / daemon 导出对比
 test-export-modes app="" platform="":
-    @BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/export-modes.sh
+    @BKS_APP="{{app}}" CNB_PLATFORM="{{platform}}" {{_dir}}/tests/export-modes.sh
 
 # 单个 runtime/builder 组合测试
 #   位置参数：component(runtime 组件: pind|dind)
@@ -88,7 +88,7 @@ test-export-modes app="" platform="":
 #             [app] [platform]
 test-runtime component="pind" runtime_variant="debian" builder_variant="debian" export="layout" app="" platform="":
     @BKS_TEST_MODE="{{component}}" BKS_RUNTIME_VARIANT="{{runtime_variant}}" BKS_BUILDER_VARIANT="{{builder_variant}}" \
-      BKS_TEST_EXPORT="{{export}}" BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/managed.sh
+      BKS_TEST_EXPORT="{{export}}" BKS_APP="{{app}}" CNB_PLATFORM="{{platform}}" {{_dir}}/tests/managed.sh
 
 # 编译 bksmartpacker（转发到工具自己的 justfile，避免重复 go build）
 package-bps:
@@ -129,11 +129,11 @@ package-clean:
 
 # 按 builder/runtime 变体组合跑 managed 测试
 test-runtime-variants app="" platform="":
-    @BKS_APP="{{app}}" BKS_PLATFORM="{{platform}}" {{_dir}}/tests/variants.sh
+    @BKS_APP="{{app}}" CNB_PLATFORM="{{platform}}" {{_dir}}/tests/variants.sh
 
 # 生成对外交付包（构建方案 + builder/runtime 镜像 + 工具）
 #   just deliver 1.0.0 debian
 deliver version="dev" variant="debian" allow_missing="false":
-    @CNB_BIN={{_cnb}} BPS_BIN={{_bps}} BKS_PLATFORM={{_platform}} REGISTRY={{_registry}} \
+    @CNB_BIN={{_cnb}} BPS_BIN={{_bps}} CNB_PLATFORM={{_platform}} REGISTRY={{_registry}} \
       S_MART_OUT={{_out}} BUNDLE_DIR={{_bundle}} CNB_ASSETS={{_manifest}} \
       {{_dir}}/scripts/deliver.sh "{{version}}" "{{variant}}" {{ if allow_missing == "true" { "--allow-missing-runtime" } else { "" } }}

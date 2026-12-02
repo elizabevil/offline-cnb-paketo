@@ -8,7 +8,7 @@ DIR=$(cd "$(dirname "$0")" && pwd)
 PB=$(cd "$DIR/.." && pwd)
 ROOT=$(cd "$PB/../.." && pwd)
 APP="${BKS_APP:-$PB/fixtures/single}"
-PLATFORM="${BKS_PLATFORM:-linux-amd64}"
+PLATFORM="${CNB_PLATFORM:-linux-amd64}"
 ARCH="${PLATFORM#linux-}"
 REGISTRY="${REGISTRY:-localhost}"
 CACHE="${BKS_CACHE_DIR:-$ROOT/.cache/bk-cache-run}"
@@ -45,7 +45,7 @@ env -u BKS_DOCKER_SOCK -u BKS_EXTRA_MOUNTS \
   CNB_RUNTIME_IMAGE="$IMAGE" CNB_RUNTIME_WORKSPACE="$WS" CNB_CACHE_DIR="$CACHE" \
   BKS_CONTAINER_CLI=podman "${extra_env[@]}" \
   BKS_BUILDER_USER=1000:1000 BKS_BUILDER_USERNS=keep-id \
-  BKS_PLATFORM="$PLATFORM" BKS_EXPORT_MODE="$EXPORT" BKS_NETWORK=host \
+  CNB_PLATFORM="$PLATFORM" BKS_EXPORT_MODE="$EXPORT" BKS_NETWORK=host \
   "$BPS" --src "$APP" --builder-image "$BUILDER" \
   --dest "$OUT/s-mart-$MODE-$EXPORT-$ARCH-$RUNTIME_VARIANT-$BUILDER_VARIANT.tar.gz" --timeout 30m
 echo "artifact: $OUT/s-mart-$MODE-$EXPORT-$ARCH-$RUNTIME_VARIANT-$BUILDER_VARIANT.tar.gz"
