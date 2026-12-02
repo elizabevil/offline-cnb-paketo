@@ -83,7 +83,7 @@ cp <bk_sops>/pkgs/* "$CACHE/pkgs/"
 构建：
 
 ```bash
-CNB_CACHE_DIR="$CACHE" \
+BKS_CACHE_DIR="$CACHE" \
 BKS_PACKAGING_VERSION=v2 \
 BKS_BUILD_ENV="PIP_FIND_LINKS=file:///layers/cache/pkgs UV_HTTP_TIMEOUT=600" \
 just package <bk_sops>

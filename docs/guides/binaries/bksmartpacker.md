@@ -69,6 +69,7 @@ bksmartpacker \
 | `--dest` | 输出路径，默认 `./s-mart.tar.gz` |
 | `--builder-image` | builder 镜像（完整引用） |
 | `--platform` | 手动指定镜像平台（os/arch），可选 |
+| `--network` | 构建容器与 sidecar 网络：`host` / `bridge` / `none` |
 | `--saas-artifact-field` | v2 覆盖 artifact.json 字段（KEY=VALUE） |
 | `--cache-registry` | 构建缓存镜像仓库 |
 | `--registry-auth` | 仓库凭证（JSON） |
@@ -85,21 +86,23 @@ bksmartpacker \
 
 ## 环境变量
 
+host 侧输入统一用 `BKS_<SCOPE>_<ATTR>`；`CNB_*` 只用于容器内协议变量。
+
 | 变量 | 作用 |
 |---|---|
-| `BKS_RUNTIME` / `RUNTIME` | `pind` / `dind` / `host-podman` / `host-docker` |
+| `BKS_RUNTIME` | `pind` / `dind` / `host-podman` / `host-docker` |
 | `BKS_CONTAINER_CLI` | 覆盖后端二进制 |
 | `BKS_DOCKER_SOCK` | 宿主 socket |
-| `CNB_CACHE_DIR` | 文件缓存目录，挂到 `/layers/cache` |
-| `CNB_RUNTIME_WORKSPACE` | workspace 根，容器内 `/cnb/work` |
-| `CNB_RUNTIME_DRIVER` | `host` / `managed` |
-| `CNB_RUNTIME_IMAGE` | managed sidecar 镜像 |
+| `BKS_CONTAINER_NETWORK` | 构建容器与 sidecar 网络：`host` / `bridge` / `none`，不传用运行时默认 |
+| `BKS_CACHE_DIR` | 文件缓存目录，挂到 `/layers/cache` |
+| `BKS_RUNTIME_WORKSPACE` | workspace 根，容器内 `/cnb/work` |
+| `BKS_RUNTIME_DRIVER` | `host` / `managed` |
+| `BKS_RUNTIME_IMAGE` | managed sidecar 镜像 |
 | `BKS_INNER_CONTAINER_CLI` | inner runtime CLI |
-| `BKS_BUILDER_USER` / `BKS_BUILDER_USERNS` | builder 用户/namespace |
-| `CNB_SIDECAR_TIMEOUT` | sidecar socket 就绪超时 |
+| `BKS_BUILDER_USER` / `BKS_BUILDER_USERNS` | builder 用户 / namespace |
+| `BKS_SIDECAR_TIMEOUT` | sidecar socket 就绪超时 |
 | `BKS_EXPORT_MODE` | `layout` / `daemon` |
 | `BKS_EXTRA_MOUNTS` | 追加 `--mount` |
-| `BKS_NETWORK` | 容器网络模式 |
 | `BKS_BUILDPACK_ALIASES` | buildpack 别名 |
 | `BKS_LOG_LEVEL` | `debug` / `info` / `warn` / `error` |
 

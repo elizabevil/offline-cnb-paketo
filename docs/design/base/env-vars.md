@@ -1,6 +1,6 @@
 # 参数与环境变量管理
 
-> 状态：**提案**，未实施。
+> 状态：**当前实现**。
 
 ## 问题
 
@@ -102,6 +102,6 @@ bksmartpacker 自有变量统一改为 BKS_<SCOPE>_<ATTR>
 ## 兼容
 
 ```text
-不保留 BKS_NETWORK
-旧变量出现时报错并提示新名
+不保留旧变量（BKS_NETWORK、CNB_RUNTIME_DRIVER 等）
+出现旧变量不会生效，按新变量配置
 ```
