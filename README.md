@@ -32,7 +32,7 @@ offline-paketo-bk   → s-mart.tar.gz（应用层）
 
 ```text
 构建方案镜像（一次）      just builder / just runtime
-打包应用（每次）          just smart <app>
+打包应用（每次）          just package <app>
 ```
 
 ---
@@ -58,9 +58,21 @@ just builder distroless   # distroless builder
 打包一个应用：
 
 ```bash
-just smart /path/to/app   # 只打包，复用已有 builder
-just smart                # 使用默认 fixtures/single
+just package /path/to/app   # 只打包，复用已有 builder
+just package                # 使用默认 fixtures/single
 ```
+
+交付包里直接用 `bksmartpacker`（不依赖 justfile）：
+
+```bash
+./bin/cnb-linux-amd64 image load --archive images/images-amd64-debian.tar
+./bin/bksmartpacker-linux-amd64 \
+  --src /path/to/app \
+  --builder-image localhost/offline-paketo-bk/builder:amd64-debian \
+  --dest ./s-mart.tar.gz
+```
+
+详见 [`docs/guides/binaries/bksmartpacker.md`](docs/guides/binaries/bksmartpacker.md)。
 
 测试 runtime：
 
@@ -83,13 +95,13 @@ just deliver 1.0.0 debian
 
 ## 常用工作流
 
-> `just builder / smart / test-runtime / deliver` 需在 `project/offline-paketo-bk` 下执行。
+> `just builder / package / test-runtime / deliver` 需在 `project/offline-paketo-bk` 下执行。
 
 ```text
 1. 准备物料      just fetch
 2. 静态检查      just check
 3. 构建 builder   just builder [variant]
-4. 打包应用       just smart <app>
+4. 打包应用       just package <app>
 5. 测试 runtime   just test-runtime ...
 6. 交付           just deliver <version> <variant>
 ```
@@ -171,6 +183,7 @@ Learn-cnb-paketo/
 - [project/offline-paketo-bk/docs/README.md](project/offline-paketo-bk/docs/README.md) — 构建 builder / 打包应用 / 测试 runtime
 - [project/offline-paketo-bk/docs/packaging.md](project/offline-paketo-bk/docs/packaging.md) — 打包协议、环境变量与参数
 - [docs/guides/binaries/](docs/guides/binaries/) — cnb / bksmartpacker 命令参考
+- [docs/guides/binaries/bksmartpacker.md](docs/guides/binaries/bksmartpacker.md) — bksmartpacker 用法（含交付包内直接使用）
 
 ### 概念
 

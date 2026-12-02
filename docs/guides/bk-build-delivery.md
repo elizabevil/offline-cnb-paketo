@@ -7,7 +7,7 @@
 ```text
 offline-paketo-bk-<version>-<arch>-<variant>/
 ├── README.md
-├── manifest.txt
+├── assets.toml
 ├── SHA256SUMS
 ├── bin/
 │   ├── bksmartpacker-linux-<arch>

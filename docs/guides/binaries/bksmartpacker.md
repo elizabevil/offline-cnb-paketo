@@ -13,7 +13,44 @@ TARGET=linux-arm64 just --justfile script/tools/bksmartpacker_v3/justfile build
 
 产物：`script/bin/bksmartpacker-<os>-<arch>`。
 
-## 使用
+## 交付包内直接使用
+
+交付包（`offline-paketo-bk-<ver>-<arch>-<variant>.tar.gz`）内已带
+`bin/bksmartpacker-*`、`bin/cnb-*` 与镜像归档，**不依赖仓库的 justfile**：
+
+```bash
+tar xzf offline-paketo-bk-1.0.0-amd64-debian.tar.gz
+cd offline-paketo-bk-1.0.0-amd64-debian
+sha256sum -c SHA256SUMS
+
+# 1. 加载 builder + runtime
+./bin/cnb-linux-amd64 image load --archive images/images-amd64-debian.tar
+
+# 2. 打包
+./bin/bksmartpacker-linux-amd64 \
+  --src /path/to/app \
+  --builder-image localhost/offline-paketo-bk/builder:amd64-debian \
+  --packaging-version v2 \
+  --dest ./s-mart.tar.gz
+
+# 3. 校验
+./bin/bksmartpacker-linux-amd64 --inspect ./s-mart.tar.gz
+```
+
+常用运行时选择：
+
+```bash
+# pind（默认）
+BKS_RUNTIME=pind ./bin/bksmartpacker-linux-amd64 ...
+
+# dind
+BKS_RUNTIME=dind BKS_EXPORT_MODE=daemon ./bin/bksmartpacker-linux-amd64 ...
+
+# 宿主 docker
+BKS_RUNTIME=host-docker BKS_DOCKER_SOCK=/var/run/docker.sock ./bin/bksmartpacker-linux-amd64 ...
+```
+
+## 仓库内使用
 
 ```bash
 bksmartpacker \
@@ -30,6 +67,7 @@ bksmartpacker \
 |---|---|
 | `--src` | 应用源码目录（必填） |
 | `--dest` | 输出路径，默认 `./s-mart.tar.gz` |
+| `--builder-image` | builder 镜像（完整引用） |
 | `--cache-registry` | 构建缓存镜像仓库 |
 | `--registry-auth` | 仓库凭证（JSON） |
 | `--env-file <path>` | dotenv，可重复，按顺序覆盖 app_desc |
