@@ -143,6 +143,21 @@ just package <bk_sops>
 ✓ artifact.json
 ```
 
+## 方案四：挂载 wheel 目录（已验证）
+
+不复制 wheel，直接把宿主目录挂进构建容器：
+
+```bash
+BKS_CONTAINER_MOUNTS='--mount type=bind,source=/path/to/bk_sops/pkgs,target=/cnb-pkgs,readonly' \
+BKS_BUILD_ENV='PIP_FIND_LINKS=/cnb-pkgs UV_HTTP_TIMEOUT=600' \
+just package /path/to/bk_sops
+```
+
+目标目录不要用 `/workspace/pkgs`：`/workspace` 是 lifecycle 解压源码的位置，
+嵌套挂载可能被源码快照覆盖。使用独立路径 `/cnb-pkgs`。
+
+`just package` 会透传外部 `BKS_CONTAINER_MOUNTS`。
+
 ## 方案二：完全离线
 
 ```bash

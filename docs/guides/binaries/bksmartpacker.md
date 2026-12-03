@@ -78,6 +78,18 @@ BKS_CACHE_HOST_DIR  ->  /layers/cache
 BKS_CACHE_HOST_DIR=<repo>/.cache/cnb-cache
 ```
 
+## 私有 wheel 目录
+
+需要本地 wheel 时，可以挂载到独立目录：
+
+```bash
+BKS_CONTAINER_MOUNTS='--mount type=bind,source=/path/to/pkgs,target=/cnb-pkgs,readonly' \
+BKS_BUILD_ENV='PIP_FIND_LINKS=/cnb-pkgs' \
+./bin/bksmartpacker-linux-amd64 ... --src /path/to/app
+```
+
+不要挂到 `/workspace/pkgs`：`/workspace` 由 lifecycle 解压源码，嵌套挂载可能被覆盖。
+
 ## 交付包内直接使用
 
 交付包（`offline-paketo-bk-<ver>-<arch>-<variant>.tar.gz`）内已带
