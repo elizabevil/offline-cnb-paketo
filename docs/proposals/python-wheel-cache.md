@@ -50,7 +50,7 @@ local-<hash> = 一组本地分发文件的内容 hash
 `local-<hash>` 自包含，删除即删除整组依赖：
 
 - 平铺存放：wheel 与源码包同层，uv 按 wheel tag 自行筛选候选
-- 同名文件按文件名去重，不同路径的同名文件直接报错
+- 同名文件只允许一份：不同路径出现同名 → 直接报错，不静默覆盖
 
 ## 3. local hash
 
@@ -84,74 +84,39 @@ CI 工作目录变化也不会导致永远不命中。
 
 ## 4. BKS_WHEELS_DIR
 
-显式输入，不强制项目目录结构：
+输入只要求「目录里有一堆分发文件」，不要求任何结构：
 
 ```bash
 BKS_WHEELS_DIR=/path/to/wheels just package /path/to/app
 ```
 
-支持结构化：
-
 ```text
 wheels/
-├── common/
-│   ├── pure/
-│   └── abi3/
-├── cp311/
-└── cp312/
+├── flask-3.0.3-py3-none-any.whl
+├── numpy-2.1.3-cp311-cp311-manylinux_2_17_x86_64.whl
+└── docopt-0.6.2.tar.gz
 ```
 
-也支持扁平：
+规则：
 
 ```text
-wheels/
-├── foo-1.0-py3-none-any.whl
-├── bar-1.0-cp311-cp311-manylinux_x86_64.whl
-└── baz-1.0-cp311-abi3-manylinux_x86_64.whl
+只收 .whl / .tar.gz / .zip
+允许子目录，但子目录结构不参与 hash
+同名文件只能出现一份，重复即报错
 ```
 
-扁平模式按文件名分类：
+## 5. find-links 来源
+
+用户侧与平台侧分开，都不再拼接分类子目录：
 
 ```text
-py3-none-any / py2.py3-none-any → common/pure
-*-abi3-*                        → common/abi3
-cp311-cp311                     → cp311
-cp312-cp312                     → cp312
+用户     BP_PIP_FIND_LINKS（空格分隔多目录；PIP_FIND_LINKS 为废弃别名，命中会告警）
+平台     BKS_PY_WHEELS_ROOT → pymirror/local-<hash>（单一扁平目录）
+构建后端 pip-install/bootstrap/（setuptools、wheel），固定追加在最后
 ```
 
-分类失败时保留在 `local-<hash>/flat/`，由 uv 按 tag 过滤，并输出 warning。
-
-## 5. PIP_FIND_LINKS
-
-当前构建只选一个 Python ABI，因此固定三条：
-
-```text
-<root>/common/pure
-<root>/common/abi3
-<root>/cp311
-```
-
-其中 `root`：
-
-```text
-/layers/cache/targets/<target>/pymirror/local-<hash>
-```
-
-不遍历所有 cpXXX：
-
-```text
-不会随支持的 Python 版本数量线性增长
-```
-
-如果某个工具只接受单路径，在 workspace 做文件级聚合：
-
-```text
-/cnb/work/wheels/
-├── foo.whl -> .../common/pure/foo.whl
-├── bar.whl -> .../cp311/bar.whl
-```
-
-不把聚合目录写入 cache，也不使用目录级 symlink。
+不再按 `common/pure`、`common/abi3`、`cpXXX` 拼多条路径：uv 自己按 wheel tag
+筛选候选。也不需要把多目录聚合成一个目录。
 
 ## 6. uv 缓存
 
@@ -252,45 +217,48 @@ ensurepip 带来的 pip / setuptools
 
 ```text
 BKS_WHEELS_DIR 输入
-内容 hash + local-<hash>
-common/pure、common/abi3、cp311 分类
-BKS_PY_WHEELS_ROOT 注入
-pip-install 计算 python tag 并组装 find-links
-源码包（.tar.gz / .zip）纳入 hash 与 staging，统一落 flat/
-pip-install 在缺 setuptools/wheel 时提示源码包无法离线构建
+内容 hash + local-<hash>（hash 只依赖文件名与内容，内部排序）
+扁平布局 + .layout / .manifest
+临时目录 + 原子 rename 发布，陈旧临时目录回收
+BKS_PY_WHEELS_ROOT 注入为单一目录
+源码包（.tar.gz / .zip）纳入 hash 与 staging
+pip-install/bootstrap 提供构建后端（setuptools、wheel）
+兄弟变量：BP_PIP_FIND_LINKS 为正式名，PIP_FIND_LINKS 仅告警兼容
 ```
 
 ## 10. 实施顺序
 
 ```text
-1. 增加 BKS_WHEELS_DIR 输入和 hash 计算
-2. 同步 wheel 到 pymirror/local-<hash>/{common,cpXXX}
-3. buildpack 计算 python tag，组装 PIP_FIND_LINKS
-4. 更新 cache-layout / private-python-deps 文档
-5. SOPS 私有 wheel 回归
-6. CMDB Go 回归，确认无额外 PIP_FIND_LINKS
-7. 评估是否移除 ensurepip
+1. BKS_WHEELS_DIR 输入与内容 hash
+2. staging 扁平布局与清单校验
+3. 原子 rename 发布
+4. buildpack 侧收敛为单一 find-links 入口
+5. 源码包支持与 bootstrap 构建后端
+6. 文档同步（cache-layout / 排查指南）
 ```
+
+已完成；后续改动按第 17 节的取舍判断。
 
 ## 11. 验收
 
 ```text
 SOPS:
-  BKS_WHEELS_DIR 指向 pkgs
+  BKS_WHEELS_DIR 指向本地 wheel 目录
   just package 成功
-  日志 find-links 指向 local-<hash>/cp311
+  日志 find-links 指向 local-<hash> 与 bootstrap
   最终镜像不包含未使用 wheel
 
 CMDB:
   无 BKS_WHEELS_DIR
-  不注入 PIP_FIND_LINKS
+  不注入 find-links
 
 重复构建:
-  相同 wheel 集合命中同一 local-<hash>
-  uv cache 命中
+  相同文件集合命中同一 local-<hash>
+  目录 mtime 不变（未重写）
+  命中 uv cache
 
 版本隔离:
-  cp311 二进制不进入 cp312 目录
+  cp311 与 cp312 的 wheel 不混用（uv 按 tag 拒绝）
   amd64 / arm64 目录不混用
 ```
 
@@ -480,7 +448,7 @@ https://github.com/paketo-buildpacks/pip-install
 可验证：manifest 可校验，日志可核对
 ```
 
-### 17.2 现状问题（依据）
+### 17.2 改造前的问题（已解决）
 
 | 位置 | 事实 | 问题 |
 |---|---|---|
@@ -543,7 +511,7 @@ pip-install 只做安装，不再感知 pymirror 布局
   → 报错退出，提示改用 BP_PIP_FIND_LINKS 或 BKS_WHEELS_DIR
 ```
 
-### 17.5 删除清单
+### 17.5 删除清单（已删除）
 
 ```text
 变量       PIP_FIND_LINKS（含 alias）、BKS_PY_WHEELS_ROOT
