@@ -139,36 +139,24 @@ build() {
     timeout 1800 just package >"$LOG/$f.log" 2>&1 )
 }
 
-staged_dir() { grep -oE 'local-[0-9a-f]{12}' "$LOG/$1.log" | head -1; }
+find_links() { grep -oE 'find-links: .*' "$LOG/$1.log" | head -1; }
 
 case_ok() {
   local f=$1
   prepare_wheels "$f" || { sk "$f 依赖未就绪（网络或仓库不可用）"; return; }
   if build "$f"; then ok "$f 构建成功"; else no "$f 构建失败"; return; fi
   has "$f" "no-index: true" && ok "$f 离线模式生效" || no "$f 未走离线模式"
-  [ -n "$(staged_dir "$f")" ] && ok "$f 命中内容寻址目录" || no "$f 未生成 local-<hash>"
+  has "$f" "find-links: /cnb/wheels" && ok "$f find-links 指向挂载的 wheel 目录" || no "$f find-links 未指向 /cnb/wheels"
 }
 
-# 每个源分发文件都必须能在缓存目录里找到（不依赖具体布局）
-case_complete() {
-  local f=$1 dir hash missing=0 name
-  hash=$(staged_dir "$f")
-  [ -n "$hash" ] || { no "$f 未生成 local-<hash>，无法校验入库"; return; }
-  dir="$MIRROR/$hash"
-  for name in $(find "$WHEELS/$f" -maxdepth 1 -type f \( -name '*.whl' -o -name '*.tar.gz' -o -name '*.zip' \) -printf '%f\n'); do
-    find "$dir" -name "$name" | grep -q . || { missing=$((missing+1)); echo "    缺失: $name"; }
-  done
-  [ "$missing" -eq 0 ] && ok "$f 分发文件全部入库" || no "$f 有 $missing 个文件未入库"
-}
-
-# 复用：两次构建解析到同一个内容寻址目录
+# 复用：两次构建解析到同一个 find-links
 case_reuse() {
   local f=$1 first second
-  first=$(staged_dir "$f")
+  first=$(find_links "$f")
   build "$f" || { no "$f 复用构建失败"; return; }
-  second=$(staged_dir "$f")
-  [ -n "$first" ] && [ "$first" = "$second" ] && ok "$f 二次构建复用同一缓存目录" \
-    || no "$f 二次构建换了目录（$first → $second）"
+  second=$(find_links "$f")
+  [ -n "$first" ] && [ "$first" = "$second" ] && ok "$f 二次构建 find-links 保持一致" \
+    || no "$f 二次构建 find-links 变化（$first → $second）"
 }
 
 echo "== 环境 =="
@@ -184,7 +172,6 @@ targets=("$@")
 for f in "${targets[@]}"; do
   echo "== $f =="
   case_ok "$f"
-  case_complete "$f"
   case_reuse "$f"
 done
 
