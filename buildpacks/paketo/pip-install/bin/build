@@ -61,6 +61,12 @@ if [ -z "${find_links}" ] && [ -n "${BKS_PY_WHEELS_ROOT:-}" ]; then
   done
   find_links="${find_links# }"
 fi
+# 构建后端随 builder 镜像提供：源码包离线构建不应要求用户自己准备 setuptools/wheel
+bootstrap="$(cd "$(dirname "$0")/.." && pwd)/bootstrap"
+if [ -d "${bootstrap}" ]; then
+  find_links="${find_links} ${bootstrap}"
+  find_links="${find_links# }"
+fi
 echo "  index: ${index}" >&2
 [ -n "${find_links}" ] && echo "  find-links: ${find_links}" >&2
 
@@ -84,7 +90,7 @@ if [ -n "${find_links}" ]; then
   done
   if [ "${has_sdist}" = "1" ] && { [ "${has_setuptools}" = "0" ] || [ "${has_wheel}" = "0" ]; }; then
     echo "  ⚠ find-links 含源码包，但缺 setuptools/wheel：离线构建会在构建隔离阶段失败" >&2
-    echo "    处理：把 setuptools 与 wheel 的 wheel 一并放进分发目录" >&2
+    echo "    处理：确认 builder 镜像内含 pip-install/bootstrap（setuptools、wheel）" >&2
   fi
 fi
 [ "${UV_NO_INDEX:-0}" = "1" ] && echo "  no-index: true" >&2
