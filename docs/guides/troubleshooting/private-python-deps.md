@@ -36,6 +36,44 @@ cw-cornerstone 不在公开 PyPI
 
 公开依赖仍可正常自动下载。
 
+## sourceDir 与 /workspace
+
+`/workspace` 不是应用根目录，而是 `app_desc.yaml` 中模块的 `sourceDir`：
+
+```yaml
+modules:
+- name: default
+  sourceDir: ./src
+```
+
+SOPS：
+
+```text
+app root/
+├── app_desc.yaml
+├── pkgs/
+└── src/            ← /workspace
+```
+
+因此 `pkgs/` 不在 `/workspace` 内。
+
+CMDB Go 模块：
+
+```yaml
+sourceDir: "main"
+```
+
+```text
+release-arm64/
+├── app_desc.yaml
+└── main/           ← /workspace
+    ├── go.mod
+    ├── main.go
+    └── Procfile
+```
+
+Go 直接使用 `go.mod` 和模块缓存，没有 Python 的 `pkgs/` 目录，这是语言差异，不是构建异常。
+
 ## 为什么本地 wheel 没自动生效
 
 SOPS 的 `app_desc.yaml`：
