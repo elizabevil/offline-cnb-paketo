@@ -81,15 +81,15 @@ func (e *ContainerExecutor) execute(ctx context.Context) error {
 	if err := e.ensureRuntime(ctx); err != nil {
 		return err
 	}
-	defer e.stopSidecar()
+	defer e.stopSidecar(ctx)
 	if e.runtime.BuilderUser != "" {
 		if err := os.Chmod(e.runtime.Inner.Socket, 0o666); err != nil {
 			return errors.Wrap(err, "failed to make runtime socket accessible to builder user")
 		}
 	}
 	if e.runtime.Driver == container.DriverManaged {
-		cacheBefore := e.snapshotRuntimeCache()
-		defer e.reportRuntimeCache(cacheBefore)
+		cacheBefore := e.snapshotRuntimeCache(ctx)
+		defer e.reportRuntimeCache(ctx, cacheBefore)
 	}
 	log.Info("[2/6] run-image")
 	if err := e.prepareRunImage(ctx); err != nil {
@@ -235,7 +235,7 @@ func (e *ContainerExecutor) runBuild(ctx context.Context, in buildInput) error {
 	log.Info("执行云原生构建", "name", opts.Name, "image", opts.Image)
 	err = e.outerCLI().Run(ctx, opts)
 	if err != nil || ctx.Err() != nil {
-		e.removeContainer(in.RunName)
+		e.removeContainer(ctx, in.RunName)
 	}
 	return err
 }
@@ -316,10 +316,10 @@ func buildContainerName(appCode, module string) string {
 	}, "-")
 }
 
-func (e *ContainerExecutor) removeContainer(name string) {
-	ctx, cancel := context.WithTimeout(context.Background(), containerCleanupTimeout)
+func (e *ContainerExecutor) removeContainer(ctx context.Context, name string) {
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), containerCleanupTimeout)
 	defer cancel()
-	_ = e.outerCLI().Remove(ctx, name)
+	_ = e.outerCLI().Remove(cleanupCtx, name)
 }
 
 func fileURL(pathname string) string {

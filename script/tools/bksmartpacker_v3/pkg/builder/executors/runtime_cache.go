@@ -20,8 +20,8 @@ type runtimeCacheSnapshot struct {
 
 func (s runtimeCacheSnapshot) count() int { return len(s.Images) }
 
-func (e *ContainerExecutor) snapshotRuntimeCache() runtimeCacheSnapshot {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+func (e *ContainerExecutor) snapshotRuntimeCache(parent context.Context) runtimeCacheSnapshot {
+	ctx, cancel := context.WithTimeout(parent, 10*time.Second)
 	defer cancel()
 	cli := e.innerCLI()
 	snapshot := runtimeCacheSnapshot{Images: map[string]bool{}}
@@ -87,8 +87,8 @@ func classifyRuntimeCache(before, after runtimeCacheSnapshot) (state string, reu
 	}
 }
 
-func (e *ContainerExecutor) reportRuntimeCache(before runtimeCacheSnapshot) {
-	after := e.snapshotRuntimeCache()
+func (e *ContainerExecutor) reportRuntimeCache(ctx context.Context, before runtimeCacheSnapshot) {
+	after := e.snapshotRuntimeCache(ctx)
 	state, reused := classifyRuntimeCache(before, after)
 	ids := make([]string, 0, len(after.Images))
 	for id := range after.Images {

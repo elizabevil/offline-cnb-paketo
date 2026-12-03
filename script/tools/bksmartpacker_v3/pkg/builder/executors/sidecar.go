@@ -84,7 +84,7 @@ func (e *ContainerExecutor) startSidecar(ctx context.Context) error {
 	e.sidecarStarted = true
 	if err := e.waitSocket(ctx); err != nil {
 		e.sidecarLogs(ctx, name)
-		e.stopSidecar()
+		e.stopSidecar(ctx)
 		return err
 	}
 	return nil
@@ -145,12 +145,12 @@ func (e *ContainerExecutor) sidecarLogs(ctx context.Context, name string) {
 	_ = e.outerCLI().Logs(ctx, name)
 }
 
-func (e *ContainerExecutor) stopSidecar() {
+func (e *ContainerExecutor) stopSidecar(ctx context.Context) {
 	if !e.sidecarStarted || e.sidecarName == "" {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), containerCleanupTimeout)
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), containerCleanupTimeout)
 	defer cancel()
-	_ = e.outerCLI().Remove(ctx, e.sidecarName)
+	_ = e.outerCLI().Remove(cleanupCtx, e.sidecarName)
 	e.sidecarStarted = false
 }
