@@ -54,14 +54,40 @@ py=""
 install_root="${cache}/install"   # 解释器持久缓存（跨构建复用）
 mkdir -p "${install_root}"
 
+# 请求版本去掉通配后缀：3.12.* → 3.12
+want="${version%\*}"
+want="${want%.}"
+
+# 缓存命中必须校验版本：同 target 下可能同时存在多个解释器，
+# 只按目录取首个会让「请求 3.12 却拿到 3.11」静默通过。
+pick_cached() {
+  local cand v
+  for cand in "${install_root}"/*/bin/python3; do
+    [ -x "${cand}" ] || continue
+    v="$("${cand}" -c 'import sys; print("%d.%d.%d" % sys.version_info[:3])' 2>/dev/null || true)"
+    [ -n "${v}" ] || continue
+    case "${v}" in
+      "${want}" | "${want}".*) printf '%s\n' "${cand}"; return 0 ;;
+    esac
+    mismatch="${mismatch:-${v}}"
+  done
+  return 1
+}
+
 # 1) 挂载的本地运行时
 cand="${CNB_RUNTIME_DIR:-/cnb/runtimes}/python/${version}/bin/python3"
 [ -x "${cand}" ] && py="${cand}"
 
-# 2) 缓存里已有
+# 2) 缓存里已有（版本匹配才算命中）
 if [ -z "${py}" ]; then
-  py="$(ls -d "${install_root}"/*/bin/python3 2>/dev/null | head -1 || true)"
-  [ -n "${py}" ] && echo "  ⏭️  cache hit: ${py}" >&2
+  if py="$(pick_cached)"; then
+    echo "  ⏭️  cache hit: ${py}（请求 ${version}）" >&2
+  else
+    py=""
+    if [ -n "${mismatch:-}" ]; then
+      echo "  ⚠ 缓存只有 ${mismatch}，请求 ${version}，重新安装" >&2
+    fi
+  fi
 fi
 
 # 3) 下载到缓存（不是 layer）
@@ -75,7 +101,11 @@ if [ -z "${py}" ]; then
     echo "  metadata: ${UV_PYTHON_DOWNLOADS_JSON_URL}" >&2
   fi
   uv python install "${version}" >&2 || true
-  py="$(ls -d "${install_root}"/*/bin/python3 2>/dev/null | head -1 || true)"
+  # 安装后同样按版本校验，避免 uv 装了别的版本又被静默采用
+  if ! py="$(pick_cached)"; then
+    py=""
+    echo "  ✗ cpython ${version} 安装后仍不可用（缓存 ${install_root}）" >&2
+  fi
 fi
 [ -n "${py}" ] || { echo "  ✗ cpython not available（缓存 ${install_root}）" >&2; exit 1; }
 

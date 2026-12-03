@@ -15,3 +15,7 @@ modules:
       build:
         buildpacks:
           - name: bk-buildpack-python
+      configuration:
+        env:
+          - name: BP_CPYTHON_VERSION
+            value: "3.11"
