@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 
+	"bksmartpacker/pkg/env"
+
 	"github.com/fatih/color"
 	"github.com/mattn/go-isatty"
 )
@@ -67,12 +69,12 @@ func formatValue(v slog.Value) string {
 // init 统一日志级别与输出；BKS_LOG_LEVEL 支持 debug/info/warn/error。
 func init() {
 	level := slog.LevelInfo
-	if v := strings.TrimSpace(os.Getenv("BKS_LOG_LEVEL")); v != "" {
+	if v := strings.TrimSpace(os.Getenv(env.LogLevel)); v != "" {
 		if err := level.UnmarshalText([]byte(v)); err != nil {
 			level = slog.LevelInfo
 		}
 	}
-	if os.Getenv("NO_COLOR") != "" || !isatty.IsTerminal(os.Stderr.Fd()) {
+	if os.Getenv(env.NoColor) != "" || !isatty.IsTerminal(os.Stderr.Fd()) {
 		color.NoColor = true
 	}
 	slog.SetDefault(slog.New(&handler{level: level, w: os.Stderr}))

@@ -9,6 +9,7 @@ import (
 	"github.com/pkg/errors"
 
 	"bksmartpacker/pkg/container"
+	"bksmartpacker/pkg/env"
 	"bksmartpacker/pkg/log"
 )
 
@@ -63,7 +64,7 @@ func (e *ContainerExecutor) sidecarSpec(name string) sidecarSpec {
 		Image:      e.runtime.RuntimeImage,
 		Network:    e.runtime.Network,
 		Mounts:     mounts,
-		Env:        []string{container.EnvRuntimeContainerRoot + "=" + sidecarRuntimeRoot},
+		Env:        []string{env.RuntimeContainerRoot + "=" + sidecarRuntimeRoot},
 		Privileged: true,
 	}
 }

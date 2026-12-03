@@ -1,6 +1,7 @@
 package container
 
 import (
+	"bksmartpacker/pkg/env"
 	"fmt"
 	"os"
 	"os/exec"
@@ -174,24 +175,24 @@ type envConfig struct {
 
 func readEnv(getenv func(string) string) envConfig {
 	return envConfig{
-		Runtime:           getenv(EnvRuntimeMode),
-		Driver:            getenv(EnvRuntimeDriver),
-		ContainerCLI:      getenv(EnvContainerCLI),
-		InnerContainerCLI: getenv(EnvInnerContainerCLI),
-		DockerSock:        getenv(EnvDockerHostSock),
-		ExportMode:        getenv(EnvImageExportMode),
+		Runtime:           getenv(env.RuntimeMode),
+		Driver:            getenv(env.RuntimeDriver),
+		ContainerCLI:      getenv(env.ContainerCLI),
+		InnerContainerCLI: getenv(env.InnerContainerCLI),
+		DockerSock:        getenv(env.DockerHostSock),
+		ExportMode:        getenv(env.ImageExportMode),
 		Platform:          "",
-		Network:           getenv(EnvNetwork),
-		ExtraMounts:       getenv(EnvContainerMounts),
-		RunImageArchive:   getenv(EnvRunImageArchiveHostFile),
-		CacheDir:          getenv(EnvCacheHostDir),
-		Workspace:         getenv(EnvWorkspaceHostDir),
-		RuntimeImage:      getenv(EnvRuntimeImage),
-		SidecarTimeout:    getenv(EnvSidecarTimeout),
-		BuilderUser:       getenv(EnvBuilderUser),
-		BuilderUserNS:     getenv(EnvBuilderUserNS),
-		BuildpackAliases:  getenv(EnvBuildpackAliases),
-		XDGRuntimeDir:     getenv(EnvXDGRuntimeDir),
+		Network:           getenv(env.ContainerNetwork),
+		ExtraMounts:       getenv(env.ContainerMounts),
+		RunImageArchive:   getenv(env.RunImageArchiveHostFile),
+		CacheDir:          getenv(env.CacheHostDir),
+		Workspace:         getenv(env.WorkspaceHostDir),
+		RuntimeImage:      getenv(env.RuntimeImage),
+		SidecarTimeout:    getenv(env.SidecarTimeout),
+		BuilderUser:       getenv(env.BuilderUser),
+		BuilderUserNS:     getenv(env.BuilderUserNS),
+		BuildpackAliases:  getenv(env.BuildpackAliases),
+		XDGRuntimeDir:     getenv(env.XDGRuntimeDir),
 	}
 }
 

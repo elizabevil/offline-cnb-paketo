@@ -251,35 +251,35 @@ func (e *ContainerExecutor) buildRunOptions(in buildInput) container.RunOptions 
 		Image:      e.cnbBuilderImage,
 		AutoRemove: true,
 	}
-	env := func(key, value string) { o.Env = append(o.Env, key+"="+value) }
+	setEnv := func(key, value string) { o.Env = append(o.Env, key+"="+value) }
 	bind := func(source, target string, readOnly bool) {
 		o.Mounts = append(o.Mounts, container.Mount{Type: container.MountTypeBind, Source: source, Target: target, ReadOnly: readOnly})
 	}
 
-	env(container.EnvRequiredBuildpacks, in.RequiredBuildpacks)
-	env(container.EnvOutputImage, in.OutputImage)
-	env(container.EnvRunImage, container.FakeRunnerImage(e.runtime.Platform))
-	env(container.EnvSourceGetURL, e.workspace.SourceURL())
-	env(container.EnvUseDockerDaemon, "1")
-	env(container.EnvPlatformAPI, "0.11")
-	env(container.EnvCNBBuildpackAliases, e.runtime.BuildpackAliases)
+	setEnv(env.RequiredBuildpacks, in.RequiredBuildpacks)
+	setEnv(env.OutputImage, in.OutputImage)
+	setEnv(env.RunImage, container.FakeRunnerImage(e.runtime.Platform))
+	setEnv(env.SourceGetURL, e.workspace.SourceURL())
+	setEnv(env.UseDockerDaemon, "1")
+	setEnv(env.PlatformAPI, "0.11")
+	setEnv(env.CNBBuildpackAliases, e.runtime.BuildpackAliases)
 
 	if in.CacheRegistry != "" {
 		cacheImage := strings.Join([]string{in.CacheRegistry, e.plan.AppCode, in.Name}, "/") + cacheImageTag
-		env(container.EnvCacheImage, cacheImage)
+		setEnv(env.CacheImage, cacheImage)
 		if in.RegistryAuth != "" {
-			env(container.EnvRegistryAuth, in.RegistryAuth)
+			setEnv(env.RegistryAuth, in.RegistryAuth)
 		}
 	}
 	if pf := e.runtime.Platform; pf != "" {
 		o.Platform = container.PlatformSlash(pf)
 		osName, arch := container.SplitPlatform(pf)
-		env(container.EnvTargetOS, osName)
-		env(container.EnvTargetArch, arch)
+		setEnv(env.TargetOS, osName)
+		setEnv(env.TargetArch, arch)
 	}
 	bind(e.workspace.Host, e.workspace.Container, false)
 	bind(e.runtime.Inner.Socket, container.DockerSocketContainerPath, false)
-	env(container.EnvDockerHost, container.DockerHostURL)
+	setEnv(env.DockerHost, container.DockerHostURL)
 	if e.runtime.BuilderUser != "" {
 		o.User = e.runtime.BuilderUser
 	}
@@ -290,16 +290,16 @@ func (e *ContainerExecutor) buildRunOptions(in buildInput) container.RunOptions 
 	bind(e.workspace.AppDir(), WorkspaceAppMount, false)
 	if e.runtime.Cache.Enabled() && !hasMountTarget(e.runtime.ExtraMountSpecs, e.runtime.Cache.ContainerPath) {
 		bind(e.runtime.Cache.HostPath, e.runtime.Cache.ContainerPath, false)
-		env(container.EnvCacheDir, e.runtime.Cache.ContainerPath)
+		setEnv(env.CacheContainerDir, e.runtime.Cache.ContainerPath)
 	}
 	if e.runtime.ExportMode == container.ExportDaemon {
-		env(container.EnvCNBExportMode, string(container.ExportDaemon))
+		setEnv(env.CNBExportMode, string(container.ExportDaemon))
 	} else {
-		env(container.EnvCNBExportMode, string(container.ExportLayout))
-		env(container.EnvLayerArchive, e.workspace.LayerContainerPath(in.ArchiveName))
+		setEnv(env.CNBExportMode, string(container.ExportLayout))
+		setEnv(env.LayerArchive, e.workspace.LayerContainerPath(in.ArchiveName))
 	}
 	if e.runImageArchive != "" {
-		env(container.EnvRunImageArchive, e.workspace.RunImageContainerPath())
+		setEnv(env.RunImageArchive, e.workspace.RunImageContainerPath())
 	}
 	if e.runtime.Network != "" {
 		o.Network = e.runtime.Network
