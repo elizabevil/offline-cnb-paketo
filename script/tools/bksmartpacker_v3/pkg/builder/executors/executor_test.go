@@ -132,24 +132,35 @@ func hasMount(mounts []container.Mount, source, target string) bool {
 	})
 }
 
-func TestPrepareWheels(t *testing.T) {
-	cache := t.TempDir()
+func TestWheelsDirMountsReadOnly(t *testing.T) {
 	wheelsDir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(wheelsDir, "foo-1.0-py3-none-any.whl"), []byte("wheel"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	e := &ContainerExecutor{runtime: container.Config{
 		Platform:  "linux-amd64",
-		Cache:     container.Cache{HostPath: cache, ContainerPath: "/layers/cache"},
+		Cache:     container.Cache{HostPath: t.TempDir(), ContainerPath: "/layers/cache"},
 		WheelsDir: wheelsDir,
 	}}
 	if err := e.prepareWheels(); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(e.wheelsRoot, "/targets/linux-amd64-gnu/pymirror/local-") {
-		t.Fatalf("wheels root = %q", e.wheelsRoot)
+	if e.wheelsDir != wheelsDir {
+		t.Fatalf("wheelsDir = %q", e.wheelsDir)
 	}
-	if _, err := os.Stat(filepath.Join(cache, "targets", "linux-amd64-gnu", "pymirror", filepath.Base(e.wheelsRoot), "foo-1.0-py3-none-any.whl")); err != nil {
-		t.Fatal(err)
+	e.workspace = &Workspace{Host: t.TempDir(), Container: "/cnb/work"}
+	opts := e.buildRunOptions(buildInput{Name: "t", RunName: "t", OutputImage: "x", RequiredBuildpacks: "y"})
+	if !hasMount(opts.Mounts, wheelsDir, "/cnb/wheels") {
+		t.Fatalf("缺少 wheel 只读挂载: %v", opts.Mounts)
+	}
+	if !hasEnv(opts.Env, "BKS_PY_WHEELS_ROOT=/cnb/wheels") {
+		t.Fatalf("缺少 BKS_PY_WHEELS_ROOT: %v", opts.Env)
+	}
+}
+
+func TestWheelsDirMissing(t *testing.T) {
+	e := &ContainerExecutor{runtime: container.Config{WheelsDir: filepath.Join(t.TempDir(), "nope")}}
+	if err := e.prepareWheels(); err == nil {
+		t.Fatal("不存在的 BKS_WHEELS_DIR 应当报错")
 	}
 }

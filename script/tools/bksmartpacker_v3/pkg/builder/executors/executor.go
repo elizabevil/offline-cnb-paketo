@@ -20,7 +20,6 @@ import (
 	"bksmartpacker/pkg/plan"
 	"bksmartpacker/pkg/smartpkg"
 	"bksmartpacker/pkg/source"
-	"bksmartpacker/pkg/wheels"
 )
 
 // ContainerExecutor 使用 docker 或 podman 执行构建计划。
@@ -29,7 +28,7 @@ type ContainerExecutor struct {
 	runtime         container.Config
 	cnbBuilderImage string
 	runImageArchive string
-	wheelsRoot      string
+	wheelsDir       string
 	workspace       *Workspace
 	sidecarName     string
 	sidecarStarted  bool
@@ -212,17 +211,23 @@ func (e *ContainerExecutor) buildGroupV2(ctx context.Context, group *plan.Module
 	})
 }
 
-// prepareWheels 把 BKS_WHEELS_DIR 同步到 pymirror/local-<hash>。
+// wheelsContainerPath 是 wheel 目录在构建容器内的只读挂载点。
+const wheelsContainerPath = "/cnb/wheels"
+
+// prepareWheels 校验 BKS_WHEELS_DIR，校验通过后只读挂载进构建容器。
 func (e *ContainerExecutor) prepareWheels() error {
 	dir := strings.TrimSpace(e.runtime.WheelsDir)
 	if dir == "" {
 		return nil
 	}
-	root, err := wheels.Stage(e.runtime.Cache.HostPath, e.runtime.Cache.ContainerPath, e.runtime.Platform, dir)
+	info, err := os.Stat(dir)
 	if err != nil {
-		return errors.Wrap(err, "failed to stage wheels")
+		return errors.Wrap(err, "BKS_WHEELS_DIR 不可用: "+dir)
 	}
-	e.wheelsRoot = root
+	if !info.IsDir() {
+		return errors.Errorf("BKS_WHEELS_DIR 不是目录: %s", dir)
+	}
+	e.wheelsDir = dir
 	return nil
 }
 
@@ -252,9 +257,9 @@ func (e *ContainerExecutor) runBuild(ctx context.Context, in buildInput) error {
 	if in.Envs == nil {
 		in.Envs = map[string]string{}
 	}
-	if e.wheelsRoot != "" {
+	if e.wheelsDir != "" {
 		if _, ok := in.Envs[env.PyWheelsRoot]; !ok {
-			in.Envs[env.PyWheelsRoot] = e.wheelsRoot
+			in.Envs[env.PyWheelsRoot] = wheelsContainerPath
 		}
 	}
 	if err := env.WritePlatform(platformDir, in.Envs); err != nil {
@@ -318,6 +323,10 @@ func (e *ContainerExecutor) buildRunOptions(in buildInput) container.RunOptions 
 	if e.runtime.Cache.Enabled() && !hasMountTarget(e.runtime.ExtraMountSpecs, e.runtime.Cache.ContainerPath) {
 		bind(e.runtime.Cache.HostPath, e.runtime.Cache.ContainerPath, false)
 		setEnv(env.CacheContainerDir, e.runtime.Cache.ContainerPath)
+	}
+	if e.wheelsDir != "" {
+		bind(e.wheelsDir, wheelsContainerPath, true)
+		setEnv(env.PyWheelsRoot, wheelsContainerPath)
 	}
 	if e.runtime.ExportMode == container.ExportDaemon {
 		setEnv(env.CNBExportMode, string(container.ExportDaemon))
