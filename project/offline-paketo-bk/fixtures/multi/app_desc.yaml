@@ -18,7 +18,7 @@ modules:
       configuration:
         env:
           - name: BP_GO_MIRROR
-            value: "http://192.168.11.4:5000/"
+            value: "https://mirrors.aliyun.com/golang/"
   - name: worker
     language: "Go"
     sourceDir: "worker"
@@ -32,4 +32,4 @@ modules:
       configuration:
         env:
           - name: BP_GO_MIRROR
-            value: "http://192.168.11.4:5000/"
+            value: "https://mirrors.aliyun.com/golang/"
