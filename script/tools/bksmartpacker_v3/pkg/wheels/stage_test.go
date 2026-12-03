@@ -1,6 +1,7 @@
 package wheels
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -94,5 +95,42 @@ func TestStageRejectsEmptyDir(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), ".whl/.tar.gz/.zip") {
 		t.Fatalf("error not actionable: %v", err)
+	}
+}
+
+type memSource struct{ files map[string]string }
+
+func (m memSource) Files() ([]File, error) {
+	out := make([]File, 0, len(m.files))
+	for name, body := range m.files {
+		body := body
+		out = append(out, File{
+			Name: name,
+			Size: int64(len(body)),
+			Open: func() (io.ReadCloser, error) { return io.NopCloser(strings.NewReader(body)), nil },
+		})
+	}
+	sortFiles(out)
+	return out, nil
+}
+
+func TestStagerFlatLayout(t *testing.T) {
+	src := memSource{files: map[string]string{
+		"a/foo-1.0-py3-none-any.whl": "pure",
+		"a/docopt-0.6.2.tar.gz":      "sdist",
+	}}
+	root := t.TempDir()
+	hash, err := Stager{Source: src, Layout: FlatLayout{}}.Stage(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(root, "local-"+hash)
+	for _, name := range []string{"foo-1.0-py3-none-any.whl", "docopt-0.6.2.tar.gz"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
+			t.Fatalf("flat layout missing %s: %v", name, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "common")); err == nil {
+		t.Fatal("flat layout should not create classification dirs")
 	}
 }
