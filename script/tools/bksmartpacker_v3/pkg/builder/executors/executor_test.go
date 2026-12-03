@@ -2,6 +2,7 @@ package executors
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -129,4 +130,26 @@ func hasMount(mounts []container.Mount, source, target string) bool {
 	return slices.ContainsFunc(mounts, func(m container.Mount) bool {
 		return m.Source == source && m.Target == target
 	})
+}
+
+func TestPrepareWheels(t *testing.T) {
+	cache := t.TempDir()
+	wheelsDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(wheelsDir, "foo-1.0-py3-none-any.whl"), []byte("wheel"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e := &ContainerExecutor{runtime: container.Config{
+		Platform:  "linux-amd64",
+		Cache:     container.Cache{HostPath: cache, ContainerPath: "/layers/cache"},
+		WheelsDir: wheelsDir,
+	}}
+	if err := e.prepareWheels(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(e.wheelsRoot, "/targets/linux-amd64-gnu/pymirror/local-") {
+		t.Fatalf("wheels root = %q", e.wheelsRoot)
+	}
+	if _, err := os.Stat(filepath.Join(cache, "targets", "linux-amd64-gnu", "pymirror", filepath.Base(e.wheelsRoot), "common", "pure", "foo-1.0-py3-none-any.whl")); err != nil {
+		t.Fatal(err)
+	}
 }

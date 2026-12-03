@@ -767,7 +767,7 @@ python/<version>/
 
 尚未统一：
 
-- `pymirror/local-<hash>` 尚未由代码生成，方案见
+- `pymirror/local-<hash>` 已由 bksmartpacker 生成，方案见
   [python-wheel-cache.md](../../proposals/python-wheel-cache.md)
 - 旧缓存目录由使用方手动清理，工具不处理
 

@@ -1,6 +1,6 @@
 # Python wheel 与 uv 缓存方案
 
-> 状态：**已确认，待实施**。
+> 状态：**已实施（基础路径）**。
 > 目标：把 Python 依赖缓存纳入 `BKS_CACHE_HOST_DIR`，用 uv 统一安装与缓存，不再维护第二套 pip 缓存。
 
 ## 1. 结论
@@ -248,6 +248,18 @@ ensurepip 带来的 pip / setuptools
 ```
 
 不会包含 `pymirror` 中未被 requirements 选中的 wheel。
+
+## 9.1 实施状态
+
+已完成：
+
+```text
+BKS_WHEELS_DIR 输入
+内容 hash + local-<hash>
+common/pure、common/abi3、cp311 分类
+BKS_PY_WHEELS_ROOT 注入
+pip-install 计算 python tag 并组装 find-links
+```
 
 ## 10. 实施顺序
 

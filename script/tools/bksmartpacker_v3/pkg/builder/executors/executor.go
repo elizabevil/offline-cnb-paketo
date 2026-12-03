@@ -20,6 +20,7 @@ import (
 	"bksmartpacker/pkg/plan"
 	"bksmartpacker/pkg/smartpkg"
 	"bksmartpacker/pkg/source"
+	"bksmartpacker/pkg/wheels"
 )
 
 // ContainerExecutor 使用 docker 或 podman 执行构建计划。
@@ -28,6 +29,7 @@ type ContainerExecutor struct {
 	runtime         container.Config
 	cnbBuilderImage string
 	runImageArchive string
+	wheelsRoot      string
 	workspace       *Workspace
 	sidecarName     string
 	sidecarStarted  bool
@@ -62,6 +64,9 @@ func NewContainerExecutor(buildPlan plan.BuildPlan, runtimeCfg container.Config)
 // Execute 使用选中的容器运行时执行构建计划。
 func (e *ContainerExecutor) Execute(ctx context.Context) error {
 	if err := e.validateRuntime(ctx); err != nil {
+		return err
+	}
+	if err := e.prepareWheels(); err != nil {
 		return err
 	}
 	err := e.execute(ctx)
@@ -207,6 +212,20 @@ func (e *ContainerExecutor) buildGroupV2(ctx context.Context, group *plan.Module
 	})
 }
 
+// prepareWheels 把 BKS_WHEELS_DIR 同步到 pymirror/local-<hash>。
+func (e *ContainerExecutor) prepareWheels() error {
+	dir := strings.TrimSpace(e.runtime.WheelsDir)
+	if dir == "" {
+		return nil
+	}
+	root, err := wheels.Stage(e.runtime.Cache.HostPath, e.runtime.Cache.ContainerPath, e.runtime.Platform, dir)
+	if err != nil {
+		return errors.Wrap(err, "failed to stage wheels")
+	}
+	e.wheelsRoot = root
+	return nil
+}
+
 // runBuild 执行一次 builder 构建；v1 每模块调用一次，v2 每构建组调用一次。
 func (e *ContainerExecutor) runBuild(ctx context.Context, in buildInput) error {
 	info, err := os.Stat(in.Src)
@@ -229,6 +248,14 @@ func (e *ContainerExecutor) runBuild(ctx context.Context, in buildInput) error {
 	}
 	if err := os.MkdirAll(platformDir, 0o755); err != nil {
 		return errors.Wrap(err, "failed to create platform dir")
+	}
+	if in.Envs == nil {
+		in.Envs = map[string]string{}
+	}
+	if e.wheelsRoot != "" {
+		if _, ok := in.Envs[env.PyWheelsRoot]; !ok {
+			in.Envs[env.PyWheelsRoot] = e.wheelsRoot
+		}
 	}
 	if err := env.WritePlatform(platformDir, in.Envs); err != nil {
 		return errors.Wrap(err, "failed to write platform env")

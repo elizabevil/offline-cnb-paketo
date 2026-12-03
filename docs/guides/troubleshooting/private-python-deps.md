@@ -62,7 +62,17 @@ targets/<target>/python/uv
 完整设计见
 [python-wheel-cache.md](../../proposals/python-wheel-cache.md)。
 
-在实现前，本文下面的手工 cache / mount 方式仍然可用。
+当前已支持 `BKS_WHEELS_DIR`：
+
+```bash
+BKS_WHEELS_DIR=/path/to/wheels \
+just package /path/to/bk_sops
+```
+
+bksmartpacker 会按 target + 内容 hash 归档到 `pymirror/local-<hash>/`，
+不再需要手工设置 `PIP_FIND_LINKS`。
+
+本文下面的手工 cache / mount 方式保留作为兼容手段。
 
 ## sourceDir 与 /workspace
 

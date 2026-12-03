@@ -53,6 +53,10 @@ const (
 	WorkspaceHostDir Key = "BKS_WORKSPACE_HOST_DIR"
 	// RuntimeHostDir 是宿主 SDK 根目录。
 	RuntimeHostDir Key = "BKS_RUNTIME_HOST_DIR"
+	// WheelsDir 是本地 Python wheel 目录。
+	WheelsDir Key = "BKS_WHEELS_DIR"
+	// PyWheelsRoot 是 builder 内 Python wheel 根目录。
+	PyWheelsRoot Key = "BKS_PY_WHEELS_ROOT"
 	// RunImageArchiveHostFile 是宿主 run image 归档文件。
 	RunImageArchiveHostFile Key = "BKS_RUN_IMAGE_ARCHIVE_HOST_FILE"
 	// ImageExportMode 是应用镜像导出方式。

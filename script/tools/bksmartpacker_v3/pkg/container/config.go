@@ -109,6 +109,7 @@ type Config struct {
 	RunImageArchive  string
 	BuildpackAliases string
 	Cache            Cache
+	WheelsDir        string
 	Workspace        string
 	RuntimeImage     string
 	SidecarTimeout   time.Duration
@@ -132,6 +133,9 @@ func (c Config) Validate() error {
 	}
 	if c.Driver == DriverManaged && strings.TrimSpace(c.Workspace) == "" {
 		return fmt.Errorf("managed runtime requires workspace")
+	}
+	if c.WheelsDir != "" && !c.Cache.Enabled() {
+		return fmt.Errorf("BKS_WHEELS_DIR requires BKS_CACHE_HOST_DIR")
 	}
 	if c.Cache.Enabled() {
 		info, err := os.Stat(c.Cache.HostPath)
@@ -164,6 +168,7 @@ type envConfig struct {
 	ExtraMounts       string
 	RunImageArchive   string
 	CacheDir          string
+	WheelsDir         string
 	Workspace         string
 	RuntimeImage      string
 	SidecarTimeout    string
@@ -186,6 +191,7 @@ func readEnv(getenv func(string) string) envConfig {
 		ExtraMounts:       getenv(env.ContainerMounts),
 		RunImageArchive:   getenv(env.RunImageArchiveHostFile),
 		CacheDir:          getenv(env.CacheHostDir),
+		WheelsDir:         getenv(env.WheelsDir),
 		Workspace:         getenv(env.WorkspaceHostDir),
 		RuntimeImage:      getenv(env.RuntimeImage),
 		SidecarTimeout:    getenv(env.SidecarTimeout),
@@ -351,6 +357,7 @@ func newConfig(outerBackend, innerBackend Backend, environment Environment, driv
 		RunImageArchive:  strings.TrimSpace(env.RunImageArchive),
 		BuildpackAliases: buildpackAliases(env.BuildpackAliases),
 		Cache:            cache,
+		WheelsDir:        strings.TrimSpace(env.WheelsDir),
 		Workspace:        workspace,
 		RuntimeImage:     strings.TrimSpace(env.RuntimeImage),
 		SidecarTimeout:   sidecarTimeout,

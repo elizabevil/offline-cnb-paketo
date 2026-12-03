@@ -44,6 +44,7 @@ py_bin="$(ls -d "${root}"/*/python/bin 2>/dev/null | head -1)"
 [ -n "${py_bin}" ] || { echo "  ✗ 未找到 python 层" >&2; exit 1; }
 export PATH="${py_bin}:${PATH}"
 export UV_CACHE_DIR="${cache}/uv"
+py_tag="$("${py_bin}/python3" -c 'import sys; print(f"cp{sys.version_info.major}{sys.version_info.minor}")')"
 # 源与本地 wheels 都可配置：
 #   UV_INDEX_URL / PIP_INDEX_URL      主索引
 #   UV_EXTRA_INDEX_URL                额外索引
@@ -53,6 +54,12 @@ index="${UV_INDEX_URL:-${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple
 find_links="${PIP_FIND_LINKS:-}"
 if [ -z "${find_links}" ] && [ -d "${app_dir}/pkgs" ]; then
   find_links="${app_dir}/pkgs"
+fi
+if [ -z "${find_links}" ] && [ -n "${BKS_PY_WHEELS_ROOT:-}" ]; then
+  for d in "${BKS_PY_WHEELS_ROOT}/common/pure" "${BKS_PY_WHEELS_ROOT}/common/abi3" "${BKS_PY_WHEELS_ROOT}/${py_tag}" "${BKS_PY_WHEELS_ROOT}/flat"; do
+    [ -d "${d}" ] && find_links="${find_links} ${d}"
+  done
+  find_links="${find_links# }"
 fi
 echo "  index: ${index}" >&2
 [ -n "${find_links}" ] && echo "  find-links: ${find_links}" >&2
@@ -68,7 +75,7 @@ venv="${layer}/venv"
 cd "${app_dir}"
 set -- --python "${venv}/bin/python" --index-url "${index}"
 [ -n "${UV_EXTRA_INDEX_URL:-}" ] && set -- "$@" --extra-index-url "${UV_EXTRA_INDEX_URL}"
-[ -n "${find_links}" ] && set -- "$@" --find-links "${find_links}"
+[ -n "${find_links}" ] && for d in ${find_links}; do set -- "$@" --find-links "${d}"; done
 [ "${UV_NO_INDEX:-0}" = "1" ] && set -- "$@" --no-index
 
 if [ -f requirements.txt ]; then
