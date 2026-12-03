@@ -1,0 +1,17 @@
+specVersion: 3
+appVersion: 0.0.1
+app:
+  bkAppCode: "fixture-py-real"
+  bkAppName: "真实 Python 项目夹具（microblog）"
+modules:
+  - name: default
+    language: "Python"
+    isDefault: true
+    sourceDir: "app"
+    spec:
+      processes:
+        - name: web
+          procCommand: python microblog.py
+      build:
+        buildpacks:
+          - name: bk-buildpack-python

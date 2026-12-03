@@ -1,0 +1,27 @@
+specVersion: 3
+appVersion: 0.0.1
+app:
+  bkAppCode: "fixture-py-multi"
+  bkAppName: "Python 多模块夹具"
+modules:
+  - name: web
+    language: "Python"
+    isDefault: true
+    sourceDir: "web"
+    spec:
+      processes:
+        - name: web
+          procCommand: python app.py
+      build:
+        buildpacks:
+          - name: bk-buildpack-python
+  - name: worker
+    language: "Python"
+    sourceDir: "worker"
+    spec:
+      processes:
+        - name: worker
+          procCommand: python app.py
+      build:
+        buildpacks:
+          - name: bk-buildpack-python
