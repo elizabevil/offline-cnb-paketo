@@ -261,7 +261,7 @@ host + dind  = 当前外部 docker daemon
 managed + dind = 完整 docker-in-docker
 ```
 
-这样现有 `RUNTIME=pind` 不会突然变成“启动 Podman”，默认行为保持不变。
+这样现有 `BKS_RUNTIME_MODE=pind` 不会突然变成“启动 Podman”，默认行为保持不变。
 
 建议环境变量：
 
@@ -797,14 +797,14 @@ host 模式必须长期保持一等支持，managed 只能是显式 opt-in。
 | `BKS_RUNTIME_DRIVER` | 未设置 = host | 使用宿主机已有运行时 |
 | `CNB_RUNTIME_WORKSPACE` | 未设置 | 继续使用临时目录 |
 | `BKS_CONTAINER_CLI=podman` | 现有用法 | 宿主机 podman |
-| `RUNTIME=pind` | 现有用法 | podman rootful socket 预设，不启动 daemon |
+| `BKS_RUNTIME_MODE=pind` | 现有用法 | podman rootful socket 预设，不启动 daemon |
 | builder 镜像 | `offline-builder-build-bk:<arch>` | 不包含 daemon，不改变 |
 
 验收标准：
 
 ```text
 不设置任何新变量
-→ just smart 与当前完全一致
+→ just package 与当前完全一致
 → socket 路径不变
 → builder 镜像不变
 → artifact.json / s-mart 不变
@@ -862,7 +862,7 @@ managed 启动失败时：
 
 1. `BKS_CONTAINER_CLI=podman` 构建 SOPS
 2. 不设置 `BKS_RUNTIME_DRIVER` 时行为不变
-3. `RUNTIME=pind` 仍只作为 socket 预设
+3. `BKS_RUNTIME_MODE=pind` 仍只作为 socket 预设
 4. 包结构、artifact、进程入口不变
 5. builder 镜像 tag 不变
 
@@ -1155,7 +1155,7 @@ RUNTIME_WORKSPACE 或 executor 临时目录
 | `<workspace>/run/podman.sock` | 不单独挂 | — | managed 模式，随根挂载可见 |
 | `<cache>` | `/layers/cache` | rw | 配置了缓存 |
 | `<runtimes>` | `/cnb/runtimes` | ro | 配置了 runtimes |
-| 用户额外挂载 | 原样 | 原样 | `BKS_EXTRA_MOUNTS` |
+| 用户额外挂载 | 原样 | 原样 | `BKS_CONTAINER_MOUNTS` |
 
 说明：
 
@@ -1240,7 +1240,7 @@ executor：
 - s-mart 结构和 artifact 不变
 - sidecar 模式 builder/runtime 看到同一 `/cnb/work`
 - cache/runtimes 挂载行为不变
-- `BKS_EXTRA_MOUNTS` 仍可用
+- `BKS_CONTAINER_MOUNTS` 仍可用
 
 
 ## 16. 路径命名的取舍：为什么不用 /bks

@@ -1,6 +1,6 @@
 # cf13c246 之后的文档同步分析
 
-> 状态：**提案 / 待实施**。本文只分析差异与处理方式，不直接改文档。
+> 状态：**历史 / 已实施**。本文保留为 cf13c246 之后的文档同步记录。
 
 ## 1. 分析范围
 
@@ -167,3 +167,16 @@ archive 例外
 - 不改 archive 历史
 - 不改 proposals 中的过期设计内容，除非决定继续推进
 - 不修改代码
+
+
+## 10. 实施结果
+
+已完成：
+
+```text
+工具 README / ARCHITECTURE
+fork 维护路径
+build.env 注释
+三处 builder tag
+run-image / module-build-dedup 中的旧命令
+```

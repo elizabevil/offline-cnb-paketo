@@ -17,7 +17,7 @@
 - 支持 docker / podman 与目标平台
 - 组装 `.Version=cnb-image-layers` 的 S-Mart 包
 
-命令与参数见 [`docs/guides/bksmartpacker-cli.md`](../../../docs/guides/bksmartpacker-cli.md)。
+命令与参数见 [`docs/guides/binaries/bksmartpacker.md`](../../../docs/guides/binaries/bksmartpacker.md)。
 
 ## 代码逻辑
 
@@ -28,7 +28,10 @@ pkg/cmd/             # build / inspect 编排
 pkg/builder/         # 构建计划与执行器
 pkg/source/          # 源码 tar 打包
 pkg/plan/            # 模块分组与构建计划
-pkg/types/           # 数据结构
+pkg/model/           # 协议 schema 与构建参数
+pkg/fsutil/          # 文件复制
+pkg/archive/         # tar/tar.gz 归档
+pkg/log/             # 日志
 ```
 
 产物：`script/bin/bksmartpacker-<os>-<arch>`。

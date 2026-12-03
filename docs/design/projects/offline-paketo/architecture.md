@@ -38,7 +38,7 @@ flowchart LR
     B --> C["pipeline.toml 的 builder stage"]
     C -->|"just builder（cnb pipeline run）"| D["base stage：podman build base.dockerfile"]
     D --> E["builder stage：podman build builder.dockerfile"]
-    E --> F["镜像 localhost/offline-paketo/builder:&lt;arch&gt;-&lt;variant&gt;"]
+    E --> F["镜像 localhost/offline-paketo/builder:&lt;arch&gt;-&lt;variant&gt;-&lt;libc&gt;"]
 ```
 
 常用命令：
@@ -56,7 +56,7 @@ just test          # 对 fixtures 跑四次 lifecycle 构建
 | stage | Dockerfile | 产物 tag | 内容 |
 |---|---|---|---|
 | base | `docker/variants/<variant>/base.dockerfile` | `localhost/offline-paketo/base:<arch>-<variant>` | 系统包与 apt 源替换 |
-| builder | `docker/variants/<variant>/builder.dockerfile` | `localhost/offline-paketo/builder:<arch>-<variant>` | lifecycle、cnb CLI、fnm/uv、自研 buildpack |
+| builder | `docker/variants/<variant>/builder.dockerfile` | `localhost/offline-paketo/builder:<arch>-<variant>-<libc>` | lifecycle、cnb CLI、fnm/uv、自研 buildpack |
 
 builder 的关键约定：
 

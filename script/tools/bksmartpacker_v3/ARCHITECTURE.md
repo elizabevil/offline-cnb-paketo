@@ -18,8 +18,10 @@ pkg/env                  dotenv 解析、env 合并、环境变量校验与写�
 pkg/builder              PrepareBuildPlan 编排
 pkg/builder/executors    fake runner、构建、导出、打包
 pkg/container            运行时配置（backend + environment、socket、export mode）
-pkg/types                协议 schema 与构建参数
-pkg/utils                文件、归档、环境变量工具
+pkg/model                协议 schema 与构建参数
+pkg/fsutil               文件复制
+pkg/archive              tar/tar.gz 归档
+pkg/log                  日志
 pkg/smartpkg             S-Mart 包结构检查（inspect）
 ```
 
@@ -29,7 +31,7 @@ pkg/smartpkg             S-Mart 包结构检查（inspect）
 main
  └─ cli.Parse                  → Options
  └─ cli.Options.Validate       → 跨字段校验
- └─ cli.Options.Params         → types.Params
+ └─ cli.Options.Params         → model.Params
  └─ cmd.BuildSMartPackage
      ├─ builder.PrepareBuildPlan
      │   ├─ appdesc.Load        读取 app_desc

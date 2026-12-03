@@ -19,9 +19,12 @@
    - `pkg/builder/executors/docker.go`
    - `pkg/builder/executors/constants.go`
    - `pkg/smartpkg/`（inspect）
-   - `pkg/utils/pack.go`（确定性打包）
+   - `pkg/archive/`（确定性打包）
+   - `pkg/fsutil/`（文件复制）
+   - `pkg/log/`（日志）
+   - `pkg/env/keys.go`（环境变量）
    - `cmd/bksmartpacker/main.go`
-2. `pkg/builder` 的 plan、types、config、conf 保持与上游一致。
+2. `pkg/builder` 的 plan、model、config、conf 保持与上游一致。
 3. 新增能力优先做成环境变量或 executor 分支，不污染通用逻辑。
 4. 每次改动同步更新：
    - `README.md`（使用）
@@ -34,7 +37,7 @@
 ```bash
 # 1. 查看上游改了什么
 git -C <upstream> log --oneline e2025de..HEAD -- \
-  pkg/builder/executors pkg/types pkg/config pkg/cmd conf
+  pkg/builder/executors pkg/model pkg/config pkg/cmd conf
 
 # 2. 以新提交为基线重放本 fork 的差异
 # 3. 更新 NOTICE 的基线提交与差异规模

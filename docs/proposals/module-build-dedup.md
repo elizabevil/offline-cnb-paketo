@@ -7,7 +7,7 @@
 入口：
 
 ```
-just smart → bksmartpacker --src <app> [--module ...] --dest s-mart.tar.gz
+just package → bksmartpacker --src <app> [--module ...] --dest s-mart.tar.gz
 ```
 
 流程：

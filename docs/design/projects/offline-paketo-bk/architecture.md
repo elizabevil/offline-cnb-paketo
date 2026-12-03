@@ -39,7 +39,7 @@ buildpack 组件在仓库级 `buildpacks/paketo/`，通过
 
 ```mermaid
 flowchart TD
-    A["pipeline.toml"] -->|"just builder<br/>cnb pipeline run --until builder"| B["镜像 localhost/offline-paketo-bk/builder:&lt;arch&gt;-&lt;variant&gt;"]
+    A["pipeline.toml"] -->|"just builder<br/>cnb pipeline run --until builder"| B["镜像 localhost/offline-paketo-bk/builder:&lt;arch&gt;-&lt;variant&gt;-&lt;libc&gt;"]
     C["fixtures/single<br/>app_desc.yaml"] --> D["bksmartpacker --src"]
     B --> D
     D -->|"podman run builder<br/>注入 REQUIRED_BUILDPACKS 等"| E["lifecycle-entrypoint.sh<br/>生成 order → 四阶段"]
@@ -63,7 +63,7 @@ just package                # 使用默认 fixtures/single 打包
 | stage | Dockerfile | 产物 tag | 内容 |
 |---|---|---|---|
 | base | `docker/variants/<variant>/base.dockerfile` | `localhost/offline-paketo-bk/base:<arch>-<variant>` | 系统包、apt 源、locale |
-| builder | `docker/variants/<variant>/builder.dockerfile` | `localhost/offline-paketo-bk/builder:<arch>-<variant>` | lifecycle、cnb、jq/yq/pack、自研 buildpack |
+| builder | `docker/variants/<variant>/builder.dockerfile` | `localhost/offline-paketo-bk/builder:<arch>-<variant>-<libc>` | lifecycle、cnb、jq/yq/pack、自研 buildpack |
 
 与 offline-paketo 的差异：本项目 tag 前缀为 `offline-paketo-bk`，目录与变体结构保持一致。
 

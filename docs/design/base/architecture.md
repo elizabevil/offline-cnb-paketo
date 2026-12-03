@@ -69,7 +69,7 @@ flowchart TD
     C -->|"cnb pipeline plan<br/>展开占位符 → argv"| D["计划：base → builder 两条 podman build"]
     D -->|"cnb pipeline run"| E["podman build base.dockerfile<br/>--build-arg BASE_IMAGE=${spec.project.base}"]
     E --> F["镜像 localhost/offline-paketo/base:&lt;arch&gt;-&lt;variant&gt;"]
-    F -->|"podman build builder.dockerfile<br/>--build-context bundle/buildpacks"| G["镜像 localhost/offline-paketo/builder:&lt;arch&gt;-&lt;variant&gt;<br/>含 lifecycle + 自建 buildpacks"]
+    F -->|"podman build builder.dockerfile<br/>--build-context bundle/buildpacks"| G["镜像 localhost/offline-paketo/builder:&lt;arch&gt;-&lt;variant&gt;-&lt;libc&gt;<br/>含 lifecycle + 自建 buildpacks"]
     G -->|"test/e2e/lifecycle.sh"| H["detector → builder → analyzer → exporter<br/>产出应用镜像 offline-test-&lt;case&gt;"]
 ```
 
@@ -87,7 +87,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["project/offline-paketo-bk/pipeline.toml"] -->|"just builder<br/>cnb pipeline run --until builder"| B["镜像 localhost/offline-paketo-bk/builder:&lt;arch&gt;-&lt;variant&gt;"]
+    A["project/offline-paketo-bk/pipeline.toml"] -->|"just builder<br/>cnb pipeline run --until builder"| B["镜像 localhost/offline-paketo-bk/builder:&lt;arch&gt;-&lt;variant&gt;-&lt;libc&gt;"]
     C["fixtures/single<br/>app_desc.yaml + logo.png + 源码"] --> D["bksmartpacker --src"]
     B --> D
     D -->|"podman run builder<br/>REQUIRED_BUILDPACKS → order.toml"| E["detector → builder → analyzer → exporter<br/>CNB_RUN_IMAGE=fake run image"]
