@@ -34,34 +34,62 @@ func (p BuildPlan) Validate() error {
 		return fmt.Errorf("build plan has no modules")
 	}
 	for _, step := range p.Steps {
-		if err := validateModule("module "+step.ModuleName, step.Src, step.ModuleName, step.AppCode); err != nil {
+		if err := step.Validate(); err != nil {
 			return err
 		}
 	}
 	for _, group := range p.Groups {
-		if err := validateModule("group "+group.ModuleName, group.Src, group.ModuleName, group.AppCode); err != nil {
+		if err := group.Validate(); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func validateModule(label, src, module, appCode string) error {
-	if strings.TrimSpace(module) == "" {
-		return fmt.Errorf("%s: module name is required", label)
+// Validate 检查 v1 模块的源目录与标识。
+func (s *ModuleBuildStep) Validate() error {
+	if s == nil {
+		return fmt.Errorf("module step is nil")
 	}
-	if strings.TrimSpace(appCode) == "" {
-		return fmt.Errorf("%s: app code is required", label)
+	if strings.TrimSpace(s.ModuleName) == "" {
+		return fmt.Errorf("module step: module name is required")
 	}
-	if strings.TrimSpace(src) == "" {
-		return fmt.Errorf("%s: source is required", label)
+	if strings.TrimSpace(s.AppCode) == "" {
+		return fmt.Errorf("module step %s: app code is required", s.ModuleName)
 	}
-	info, err := os.Stat(src)
+	if strings.TrimSpace(s.Src) == "" {
+		return fmt.Errorf("module %s: source is required", s.ModuleName)
+	}
+	info, err := os.Stat(s.Src)
 	if err != nil {
-		return fmt.Errorf("%s source %s: %w", label, src, err)
+		return fmt.Errorf("module %s source %s: %w", s.ModuleName, s.Src, err)
 	}
 	if !info.IsDir() {
-		return fmt.Errorf("%s source %s is not a directory", label, src)
+		return fmt.Errorf("module %s source %s is not a directory", s.ModuleName, s.Src)
+	}
+	return nil
+}
+
+// Validate 检查 v2 构建组的源目录与标识。
+func (g *ModuleBuildGroup) Validate() error {
+	if g == nil {
+		return fmt.Errorf("module group is nil")
+	}
+	if strings.TrimSpace(g.ModuleName) == "" {
+		return fmt.Errorf("module group: module name is required")
+	}
+	if strings.TrimSpace(g.AppCode) == "" {
+		return fmt.Errorf("module group %s: app code is required", g.ModuleName)
+	}
+	if strings.TrimSpace(g.Src) == "" {
+		return fmt.Errorf("module group %s: source is required", g.ModuleName)
+	}
+	info, err := os.Stat(g.Src)
+	if err != nil {
+		return fmt.Errorf("module group %s source %s: %w", g.ModuleName, g.Src, err)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("module group %s source %s is not a directory", g.ModuleName, g.Src)
 	}
 	return nil
 }
