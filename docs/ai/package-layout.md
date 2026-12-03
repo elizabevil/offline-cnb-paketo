@@ -53,7 +53,7 @@
 | 有副作用（写文件/写标准输出） | `Write*` | `lock.WriteList` |
 | 纯计算返回数据 | 名词或 `Get*` | `plan.Summary` |
 | 判断 | `Is*` / `Has*` | `Platform.IsLinux` |
-| 构造 | `New*` | `render.NewLogger` |
+| 构造 | `New*` | `log.NewLogger` |
 | 协议枚举 | 自定义类型 + 常量 | `lock.Kind`、`profile.StageKind`、`materials.Action` |
 
 ## 六、协议常量归属

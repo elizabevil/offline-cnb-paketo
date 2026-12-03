@@ -12,8 +12,8 @@ import (
 
 	"learn-cnb-paketo/tools/cnb/internal/exec"
 	"learn-cnb-paketo/tools/cnb/internal/lock"
+	"learn-cnb-paketo/tools/cnb/internal/log"
 	"learn-cnb-paketo/tools/cnb/internal/plan"
-	"learn-cnb-paketo/tools/cnb/internal/render"
 	specprofile "learn-cnb-paketo/tools/cnb/internal/spec/profile"
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
 )
@@ -148,10 +148,9 @@ func writePlanJSON(out io.Writer, project string, p *plan.Plan) error {
 // newRunCmd executes the plan stage by stage.
 func newRunCmd() *cobra.Command {
 	var (
-		dryRun   bool
-		from     string
-		until    string
-		logLevel string
+		dryRun bool
+		from   string
+		until  string
 	)
 	cmd := &cobra.Command{
 		Use:   "run <profile>",
@@ -162,21 +161,19 @@ func newRunCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			logger := render.NewLogger(os.Stderr, logLevel)
 			if dryRun {
-				_, err := exec.Run(context.Background(), p, exec.Options{DryRun: true}, logger)
+				_, err := exec.Run(context.Background(), p, exec.Options{DryRun: true})
 				return err
 			}
-			if _, err := exec.Run(context.Background(), p, exec.Options{From: from, Until: until}, logger); err != nil {
+			if _, err := exec.Run(context.Background(), p, exec.Options{From: from, Until: until}); err != nil {
 				return failExecution(err)
 			}
-			logger.Info("pipeline done", "project", p.Project)
+			log.Info("pipeline done", "project", p.Project)
 			return nil
 		},
 	}
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "print commands without executing")
 	cmd.Flags().StringVar(&from, "from", "", "start at this stage, skipping earlier ones")
 	cmd.Flags().StringVar(&until, "until", "", "stop after this stage (inclusive)")
-	cmd.Flags().StringVar(&logLevel, "log-level", "info", "log level: debug|info|warn|error")
 	return cmd
 }

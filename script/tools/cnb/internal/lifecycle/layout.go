@@ -1,12 +1,12 @@
 package lifecycle
 
 import (
-	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/errs"
+	cnblog "learn-cnb-paketo/tools/cnb/internal/log"
 	"learn-cnb-paketo/tools/cnb/internal/spec/imagefmt"
 )
 
@@ -16,7 +16,7 @@ import (
 // layout 目录按「一镜像一目录」的标准 OCI layout 组织：
 //
 //	<layout>/<registry>/<repo>/<tag|sha256/<digest>>/index.json
-func PrepareRunImage(layoutDir, runRef, runArchive string, log *slog.Logger) (string, error) {
+func PrepareRunImage(layoutDir, runRef, runArchive string) (string, error) {
 	if runArchive == "" {
 		return "", &errs.Missing{What: "run image archive for layout export"}
 	}
@@ -43,7 +43,7 @@ func PrepareRunImage(layoutDir, runRef, runArchive string, log *slog.Logger) (st
 		return "", errs.Wrap("write run image to layout", err)
 	}
 	ref := repo + "@sha256:" + hex
-	log.Info("run image prepared", "ref", ref, "path", target)
+	cnblog.Info("run image prepared", "ref", ref, "path", target)
 	return ref, nil
 }
 

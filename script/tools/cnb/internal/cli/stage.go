@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"learn-cnb-paketo/tools/cnb/internal/log"
 	"os"
 	"path/filepath"
 
@@ -71,9 +72,9 @@ func newStageCmd() *cobra.Command {
 				return &exitError{code: 1, msg: err.Error()}
 			}
 			changed := true
-			logr.Info("published", "ref", a.Ref(), "dest", dst)
+			log.Info("published", "ref", a.Ref(), "dest", dst)
 			if changed {
-				logr.Info("pinned local sha256", "ref", a.Ref(), "sha256", sum)
+				log.Info("pinned local sha256", "ref", a.Ref(), "sha256", sum)
 			}
 			return nil
 		},

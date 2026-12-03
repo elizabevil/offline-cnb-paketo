@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"learn-cnb-paketo/tools/cnb/internal/archive"
 	"learn-cnb-paketo/tools/cnb/internal/errs"
-	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,7 +14,7 @@ import (
 	"golang.org/x/mod/semver"
 
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
-	"learn-cnb-paketo/tools/cnb/internal/render"
+	cnblog "learn-cnb-paketo/tools/cnb/internal/log"
 	"learn-cnb-paketo/tools/cnb/internal/spec/imagefmt"
 	platformspec "learn-cnb-paketo/tools/cnb/internal/spec/platform"
 	"learn-cnb-paketo/tools/cnb/internal/user"
@@ -91,7 +90,7 @@ func (c Config) packLayout() error {
 	if _, statErr := os.Stat(filepath.Join(imageDir, "index.json")); statErr != nil {
 		return &errs.NotFound{Kind: "layout image", Ref: imageDir}
 	}
-	c.log().Info("pack layout", "dir", imageDir, "archive", c.Export.OutputArchive)
+	cnblog.Info("pack layout", "dir", imageDir, "archive", c.Export.OutputArchive)
 	// 重新写出一次：imagefmt 会补 docker 兼容文件（manifest.json / repositories），
 	// 与参考包保持一致；同时避免把 layout 根下的其它镜像带进包。
 	img, _, err := imagefmt.Open(imageDir)
@@ -136,7 +135,7 @@ func (c *Config) prepareRunImage() error {
 		return nil
 	}
 	if c.Export.Mode == ExportLayout {
-		ref, err := PrepareRunImage(c.layoutDir(), c.Export.RunImage, c.Export.RunImageArchive, c.log())
+		ref, err := PrepareRunImage(c.layoutDir(), c.Export.RunImage, c.Export.RunImageArchive)
 		if err != nil {
 			return err
 		}
@@ -170,10 +169,10 @@ func (c Config) prepareWorkDirs() error {
 // runPhase 执行单个阶段。
 func (c Config) runPhase(p Phase) error {
 	if c.DryRun {
-		c.log().Info("phase", "name", p.Name, "bin", p.Bin, "args", strings.Join(p.Args, " "))
+		cnblog.Info("phase", "name", p.Name, "bin", p.Bin, "args", strings.Join(p.Args, " "))
 		return nil
 	}
-	c.log().Info("phase", "name", p.Name)
+	cnblog.Info("phase", "name", p.Name)
 	cmd := exec.CommandContext(context.Background(), p.Bin, p.Args...)
 	env := []string{
 		envPlatformAPI + "=" + c.effectivePlatformAPI(),
@@ -211,12 +210,4 @@ func (c Config) effectivePlatformAPI() string {
 		return minLayoutPlatformAPI
 	}
 	return c.Runtime.PlatformAPI
-}
-
-// log 返回日志器（未注入时用默认 stderr 日志）。
-func (c Config) log() *slog.Logger {
-	if c.Log != nil {
-		return c.Log
-	}
-	return slog.New(render.NewCompactHandler(os.Stderr, slog.LevelInfo))
 }

@@ -2,17 +2,11 @@ package exec
 
 import (
 	"context"
-	"log/slog"
-	"os"
 	"strings"
 	"testing"
 
 	"learn-cnb-paketo/tools/cnb/internal/plan"
 )
-
-func logger() *slog.Logger {
-	return slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError}))
-}
 
 func mkPlan(stages ...plan.Stage) *plan.Plan {
 	for i := range stages {
@@ -28,7 +22,7 @@ func TestRunSuccess(t *testing.T) {
 		plan.Stage{Name: "a", Argv: []string{"true"}, Workdir: "."},
 		plan.Stage{Name: "b", Argv: []string{"true"}, Workdir: "."},
 	)
-	res, err := Run(context.Background(), p, Options{}, logger())
+	res, err := Run(context.Background(), p, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +36,7 @@ func TestRunStopsOnFailure(t *testing.T) {
 		plan.Stage{Name: "a", Argv: []string{"false"}, Workdir: "."},
 		plan.Stage{Name: "b", Argv: []string{"true"}, Workdir: "."},
 	)
-	_, err := Run(context.Background(), p, Options{}, logger())
+	_, err := Run(context.Background(), p, Options{})
 	if err == nil || !strings.Contains(err.Error(), "stage a failed") {
 		t.Fatalf("应报 stage a 失败: %v", err)
 	}
@@ -53,7 +47,7 @@ func TestRunContinueOnError(t *testing.T) {
 		plan.Stage{Name: "a", Argv: []string{"false"}, Workdir: ".", ContinueOnError: true},
 		plan.Stage{Name: "b", Argv: []string{"true"}, Workdir: "."},
 	)
-	res, err := Run(context.Background(), p, Options{}, logger())
+	res, err := Run(context.Background(), p, Options{})
 	if err == nil {
 		t.Fatal("最终应返回失败计数")
 	}
@@ -67,7 +61,7 @@ func TestRunFrom(t *testing.T) {
 		plan.Stage{Name: "a", Argv: []string{"false"}, Workdir: "."},
 		plan.Stage{Name: "b", Argv: []string{"true"}, Workdir: "."},
 	)
-	res, err := Run(context.Background(), p, Options{From: "b"}, logger())
+	res, err := Run(context.Background(), p, Options{From: "b"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +72,7 @@ func TestRunFrom(t *testing.T) {
 
 func TestRunFromUnknown(t *testing.T) {
 	p := mkPlan(plan.Stage{Name: "a", Argv: []string{"true"}, Workdir: "."})
-	if _, err := Run(context.Background(), p, Options{From: "nope"}, logger()); err == nil {
+	if _, err := Run(context.Background(), p, Options{From: "nope"}); err == nil {
 		t.Fatal("未知 stage 应报错")
 	}
 }

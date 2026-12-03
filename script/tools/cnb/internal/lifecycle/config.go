@@ -1,8 +1,6 @@
 package lifecycle
 
 import (
-	"log/slog"
-
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 )
 
@@ -30,8 +28,6 @@ type Config struct {
 	Export  ExportTarget
 	Runtime RuntimeOptions
 
-	// Log 是日志器（默认输出到 os.Stderr，级别 info）。
-	Log *slog.Logger
 	// DryRun 只打印将要执行的命令，不做任何落盘或执行。
 	DryRun bool
 }

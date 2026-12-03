@@ -1,4 +1,4 @@
-package render
+package log
 
 import (
 	"io"
@@ -32,3 +32,21 @@ func ParseLevel(level string) slog.Level {
 		return slog.LevelInfo
 	}
 }
+
+// Default 返回进程级日志器。
+func Default() *slog.Logger { return slog.Default() }
+
+// SetDefault 设置进程级日志器。
+func SetDefault(logger *slog.Logger) { slog.SetDefault(logger) }
+
+// Info 输出 info 日志。
+func Info(msg string, args ...any) { slog.Info(msg, args...) }
+
+// Warn 输出 warn 日志。
+func Warn(msg string, args ...any) { slog.Warn(msg, args...) }
+
+// Error 输出 error 日志。
+func Error(msg string, args ...any) { slog.Error(msg, args...) }
+
+// Debug 输出 debug 日志。
+func Debug(msg string, args ...any) { slog.Debug(msg, args...) }

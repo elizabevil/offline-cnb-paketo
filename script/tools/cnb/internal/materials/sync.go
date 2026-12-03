@@ -6,13 +6,13 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"sync"
 
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"learn-cnb-paketo/tools/cnb/internal/lock"
+	cnblog "learn-cnb-paketo/tools/cnb/internal/log"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
@@ -32,7 +32,6 @@ type Options struct {
 	Jobs         int
 	Offline      bool
 	Check        bool
-	Logger       *slog.Logger
 }
 
 // Pin 是待回填的 sha256 与大小。
@@ -77,9 +76,6 @@ func Sync(l *lock.File, ids []string, opts Options) ([]Result, error) {
 	if opts.Jobs <= 0 {
 		opts.Jobs = 4
 	}
-	if opts.Logger == nil {
-		opts.Logger = slog.Default()
-	}
 
 	results := make([]Result, len(assets))
 	sem := make(chan struct{}, opts.Jobs)
@@ -104,7 +100,7 @@ func Sync(l *lock.File, ids []string, opts Options) ([]Result, error) {
 	for _, r := range results {
 		if r.Err != nil {
 			failed++
-			opts.Logger.Error("sync failed", "ref", r.Ref, "err", r.Err)
+			cnblog.Error("sync failed", "ref", r.Ref, "err", r.Err)
 		}
 	}
 	if failed > 0 {
@@ -259,7 +255,7 @@ func writePins(results []Result, opts Options) error {
 		opts.LockFile.Set(asset, string(opts.Platform), manifest.LockedSource{
 			URL: url, SHA256: r.Pinned.SHA256, Size: r.Pinned.Size,
 		})
-		opts.Logger.Info("pinned", "ref", r.Ref, "platform", opts.Platform, "sha256", r.Pinned.SHA256)
+		cnblog.Info("pinned", "ref", r.Ref, "platform", opts.Platform, "sha256", r.Pinned.SHA256)
 	}
 	opts.LockFile.Manifest.SHA256 = opts.ManifestHash
 	return manifest.SaveLockFile(opts.LockFilePath, opts.LockFile)

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"learn-cnb-paketo/tools/cnb/internal/log"
 	"strings"
 	"time"
 
@@ -51,10 +52,9 @@ func newMaterialsFetchCmd() *cobra.Command {
 				Jobs:         jobs,
 				Offline:      offline,
 				Check:        check,
-				Logger:       logr,
 			})
 			for _, r := range results {
-				logr.Info("material", "ref", r.Ref, "action", r.Action.String())
+				log.Info("material", "ref", r.Ref, "action", r.Action.String())
 			}
 			if err != nil {
 				return failExecution(err)

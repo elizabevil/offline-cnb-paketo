@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"learn-cnb-paketo/tools/cnb/internal/lock"
+	cnblog "learn-cnb-paketo/tools/cnb/internal/log"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
@@ -31,7 +32,7 @@ func Generate(m *manifest.File, lf *manifest.LockFile, ids []string, opts Option
 		}
 	}
 	lf.Manifest.SHA256 = opts.ManifestHash
-	opts.Logger.Info("lock written", "path", opts.LockFilePath)
+	cnblog.Info("lock written", "path", opts.LockFilePath)
 	return manifest.SaveLockFile(opts.LockFilePath, lf)
 }
 

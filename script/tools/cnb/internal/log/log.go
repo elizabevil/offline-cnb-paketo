@@ -1,4 +1,4 @@
-package render
+package log
 
 import (
 	"context"

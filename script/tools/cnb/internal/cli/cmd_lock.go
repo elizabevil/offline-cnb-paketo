@@ -45,7 +45,6 @@ func newLockCmd() *cobra.Command {
 				ManifestHash: ctx.ManifestHash,
 				Fetch:        fetch,
 				Jobs:         jobs,
-				Logger:       logr,
 			}); err != nil {
 				return failExecution(err)
 			}

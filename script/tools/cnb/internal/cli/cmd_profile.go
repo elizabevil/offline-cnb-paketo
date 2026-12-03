@@ -4,8 +4,6 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
-
-	"learn-cnb-paketo/tools/cnb/internal/render"
 )
 
 // newProfileCmd covers pipeline config: generate, validate, show.
@@ -19,7 +17,7 @@ func newProfileCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			out, err := render.FormatStruct(f, showOpts.format)
+			out, err := formatStruct(f, showOpts.format)
 			if err != nil {
 				return failUsage(err)
 			}

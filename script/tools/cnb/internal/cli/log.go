@@ -3,17 +3,10 @@ package cli
 import (
 	"os"
 
-	"log/slog"
-
-	"learn-cnb-paketo/tools/cnb/internal/render"
+	"learn-cnb-paketo/tools/cnb/internal/log"
 )
 
-// logr is the shared command logger, initialized in root PersistentPreRun.
-var logr = render.NewLogger(os.Stderr, render.LevelInfo)
-
-// setupLogger initializes the logger from --log-level.
+// setupLogger initializes the process logger from --log-level.
 func setupLogger(level string) {
-	logr = render.NewLogger(os.Stderr, level)
+	log.SetDefault(log.NewLogger(os.Stderr, level))
 }
-
-var _ = slog.LevelInfo

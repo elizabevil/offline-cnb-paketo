@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"learn-cnb-paketo/tools/cnb/internal/log"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -60,7 +61,7 @@ func newUpdateCmd() *cobra.Command {
 				return failExecution(err)
 			}
 			if !changed {
-				logr.Info("no change", "ref", req.ID)
+				log.Info("no change", "ref", req.ID)
 				return nil
 			}
 			m, err := lock.Load(ctx.LockPath)
@@ -73,11 +74,11 @@ func newUpdateCmd() *cobra.Command {
 			}
 			if err := materials.Generate(m, ctx.LockFile, []string{req.ID}, materials.Options{
 				BundleDir: ctx.Bundle, Platform: ctx.Platform, LockFile: ctx.LockFile,
-				LockFilePath: ctx.LockFilePath, Manifest: m, ManifestHash: hash, Logger: logr,
+				LockFilePath: ctx.LockFilePath, Manifest: m, ManifestHash: hash,
 			}); err != nil {
 				return failExecution(err)
 			}
-			logr.Info("updated", "ref", req.ID, "version", newVersion)
+			log.Info("updated", "ref", req.ID, "version", newVersion)
 			return nil
 		},
 	}

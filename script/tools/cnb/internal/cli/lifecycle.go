@@ -1,12 +1,6 @@
 package cli
 
-import (
-	"os"
-
-	"github.com/spf13/cobra"
-
-	"learn-cnb-paketo/tools/cnb/internal/render"
-)
+import "github.com/spf13/cobra"
 
 // newLifecycleCmd runs one build (four phases) from env and flags.
 // Flag parsing lives in lifecycle_flags.go; env defaults in lifecycle_env.go.
@@ -22,7 +16,6 @@ func newLifecycleCmd() *cobra.Command {
 		if err != nil {
 			return failUsage(err)
 		}
-		cfg.Log = render.NewLogger(os.Stderr, flags.logLevel)
 		if err := cfg.Prepare(); err != nil {
 			return failExecution(err)
 		}

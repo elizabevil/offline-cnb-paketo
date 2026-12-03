@@ -4,12 +4,12 @@ package exec
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"os"
 	"os/exec"
 	"time"
 
 	"learn-cnb-paketo/tools/cnb/internal/errs"
+	cnblog "learn-cnb-paketo/tools/cnb/internal/log"
 	"learn-cnb-paketo/tools/cnb/internal/plan"
 )
 
@@ -35,7 +35,7 @@ type Result struct {
 
 // Run 按计划顺序执行阶段，返回每个阶段的结果。
 // 任一阶段失败且未声明 continueOnError 时立即返回错误。
-func Run(ctx context.Context, p *plan.Plan, opts Options, log *slog.Logger) ([]Result, error) {
+func Run(ctx context.Context, p *plan.Plan, opts Options) ([]Result, error) {
 	startIdx, err := indexOf(p, opts.From)
 	if err != nil {
 		return nil, err
@@ -54,19 +54,19 @@ func Run(ctx context.Context, p *plan.Plan, opts Options, log *slog.Logger) ([]R
 	for i, st := range p.Stages {
 		if i < startIdx {
 			results = append(results, Result{Stage: st.Name, Skipped: true})
-			log.Info("stage skipped", "stage", st.Name, "reason", "before --from")
+			cnblog.Info("stage skipped", "stage", st.Name, "reason", "before --from")
 			continue
 		}
 		if i > stopIdx {
 			results = append(results, Result{Stage: st.Name, Skipped: true})
-			log.Info("stage skipped", "stage", st.Name, "reason", "after --until")
+			cnblog.Info("stage skipped", "stage", st.Name, "reason", "after --until")
 			continue
 		}
-		res := runStage(ctx, st, opts, log)
+		res := runStage(ctx, st, opts)
 		results = append(results, res)
 		if res.Err != nil {
 			failed++
-			log.Error("stage failed", "stage", st.Name, "err", res.Err)
+			cnblog.Error("stage failed", "stage", st.Name, "err", res.Err)
 			if !st.ContinueOnError {
 				return results, fmt.Errorf("stage %s failed: %w", st.Name, res.Err)
 			}
@@ -96,7 +96,7 @@ func indexOf(p *plan.Plan, name string) (int, error) {
 }
 
 // runStage 执行单个阶段。
-func runStage(ctx context.Context, st plan.Stage, opts Options, log *slog.Logger) Result {
+func runStage(ctx context.Context, st plan.Stage, opts Options) Result {
 	start := time.Now()
 	res := Result{Stage: st.Name}
 	if len(st.Argv) == 0 {
@@ -118,7 +118,7 @@ func runStage(ctx context.Context, st plan.Stage, opts Options, log *slog.Logger
 	if opts.Out != nil {
 		cmd.Stdout = opts.Out
 	}
-	log.Info("stage start", "stage", st.Name, "argv", len(st.Argv), "workdir", st.Workdir)
+	cnblog.Info("stage start", "stage", st.Name, "argv", len(st.Argv), "workdir", st.Workdir)
 	if err := cmd.Run(); err != nil {
 		res.Err = errs.Wrap("run "+st.Name, err)
 	}

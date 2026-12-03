@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"learn-cnb-paketo/tools/cnb/internal/log"
 
 	"github.com/spf13/cobra"
 
@@ -20,7 +21,7 @@ func newBuildpackLayoutCmd() *cobra.Command {
 			if err := buildpack.Layout(dir, out); err != nil {
 				return failExecution(err)
 			}
-			logr.Info("buildpack layout written", "dir", dir, "out", out)
+			log.Info("buildpack layout written", "dir", dir, "out", out)
 			return nil
 		},
 	}

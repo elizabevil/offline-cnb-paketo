@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"learn-cnb-paketo/tools/cnb/internal/log"
 	"os"
 	"strings"
 
@@ -20,7 +21,7 @@ func configFromEnv() (lifecycle.Config, error) {
 		return lifecycle.Config{}, err
 	}
 	for _, w := range warns {
-		logr.Warn("platform env", "warning", w.String())
+		log.Warn("platform env", "warning", w.String())
 	}
 	dir := defaultLifecycleDir
 	return lifecycle.Config{
