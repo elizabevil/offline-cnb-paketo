@@ -1,6 +1,6 @@
 # executor 辅助函数边界
 
-> 状态：**提案 / 待实施**。本文分析 `loadedImageName`、`hasMountTarget`、`fileURL` 的替代方案，不改代码。
+> 状态：**历史 / 已实施**。保留为辅助函数边界分析记录。
 
 ## 1. 问题
 
@@ -371,3 +371,14 @@ OCI archive 无 reference 时明确报错
 - 不改变 Docker/Podman CLI 兼容范围
 - 不引入容器 SDK
 - 不改变 bksmartpacker 对外参数
+
+
+## 10. 实施结果
+
+```text
+loadedImageName        已删除
+fileURL                已删除，改用 Workspace.SourceURL
+hasMountTarget         改为 []container.Mount 精确匹配
+LoadAs                 已加入 container 接口
+ParseMountArgs         已加入 container 包
+```
