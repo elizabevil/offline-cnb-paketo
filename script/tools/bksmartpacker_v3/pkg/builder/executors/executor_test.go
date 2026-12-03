@@ -149,7 +149,7 @@ func TestPrepareWheels(t *testing.T) {
 	if !strings.Contains(e.wheelsRoot, "/targets/linux-amd64-gnu/pymirror/local-") {
 		t.Fatalf("wheels root = %q", e.wheelsRoot)
 	}
-	if _, err := os.Stat(filepath.Join(cache, "targets", "linux-amd64-gnu", "pymirror", filepath.Base(e.wheelsRoot), "common", "pure", "foo-1.0-py3-none-any.whl")); err != nil {
+	if _, err := os.Stat(filepath.Join(cache, "targets", "linux-amd64-gnu", "pymirror", filepath.Base(e.wheelsRoot), "foo-1.0-py3-none-any.whl")); err != nil {
 		t.Fatal(err)
 	}
 }

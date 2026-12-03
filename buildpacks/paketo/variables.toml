@@ -54,10 +54,11 @@ defined_in = "pip-install/bin/build"
 description = "PyPI 额外索引"
 
 [[variable]]
-name = "PIP_FIND_LINKS"
+name = "BP_PIP_FIND_LINKS"
 buildpack = "paketo-buildpacks/pip-install"
+aliases = ["PIP_FIND_LINKS"]
 defined_in = "pip-install/bin/build"
-description = "本地 wheel 目录；未设置时自动探测应用根目录的 pkgs/"
+description = "本地分发目录（wheel 与 sdist），空格分隔多目录；PIP_FIND_LINKS 为废弃别名"
 
 [[variable]]
 name = "UV_NO_INDEX"

@@ -1,6 +1,7 @@
 package wheels
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -21,13 +22,15 @@ type Source interface {
 	Files() ([]File, error)
 }
 
-// DirSource 从本地目录收集 .whl / .tar.gz / .zip。
+// DirSource 从本地目录收集 .whl / .tar.gz / .zip，按文件名去重。
+// 文件名即内容标识，因此哈希不随源目录布局变化。
 type DirSource struct {
 	Path string
 }
 
-// Files 返回按相对路径排序的分发文件。
+// Files 返回按文件名排序的分发文件。
 func (d DirSource) Files() ([]File, error) {
+	seen := map[string]string{}
 	var out []File
 	err := filepath.Walk(d.Path, func(p string, info os.FileInfo, err error) error {
 		if err != nil {
@@ -36,11 +39,11 @@ func (d DirSource) Files() ([]File, error) {
 		if info.IsDir() || !DistFile(info.Name()) {
 			return nil
 		}
-		rel, err := filepath.Rel(d.Path, p)
-		if err != nil {
-			return err
+		name := info.Name()
+		if prev, ok := seen[name]; ok {
+			return fmt.Errorf("duplicate distribution file %q: %s 与 %s", name, prev, p)
 		}
-		name := filepath.ToSlash(rel)
+		seen[name] = p
 		out = append(out, File{
 			Name: name,
 			Size: info.Size(),
@@ -51,7 +54,7 @@ func (d DirSource) Files() ([]File, error) {
 	if err != nil {
 		return nil, err
 	}
-	sortFiles(out)
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
 }
 
@@ -60,8 +63,4 @@ func DistFile(name string) bool {
 	return strings.HasSuffix(name, wheelExt) ||
 		strings.HasSuffix(name, ".tar.gz") ||
 		strings.HasSuffix(name, ".zip")
-}
-
-func sortFiles(files []File) {
-	sort.Slice(files, func(i, j int) bool { return files[i].Name < files[j].Name })
 }

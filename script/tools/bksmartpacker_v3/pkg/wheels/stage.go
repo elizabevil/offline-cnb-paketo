@@ -9,7 +9,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strings"
 )
@@ -19,23 +18,15 @@ const (
 	DefaultLibc = "gnu"
 	// HashLength 是 local-<hash> 的长度。
 	HashLength = 12
-	// FlatDir 是无法分类的分发文件的兜底目录。
-	FlatDir = "flat"
 
-	commonDir = "common"
-	pureDir   = "pure"
-	abi3Dir   = "abi3"
-	wheelExt  = ".whl"
-	dirMode   = 0o775
+	wheelExt = ".whl"
+	dirMode  = 0o775
 
-	wheelMinFields = 5
-	py3Tag         = "py3"
-	py2py3Tag      = "py2.py3"
-	noneTag        = "none"
-	anyTag         = "any"
+	// layoutMarker 记录目录使用的布局；manifestFile 记录文件清单。
+	// 两者任一不符即重建目录，避免旧布局或半成品混入。
+	layoutMarker = ".layout"
+	manifestFile = ".manifest"
 )
-
-var cpTag = regexp.MustCompile(`^cp\d{3}t?$`)
 
 // Target 返回缓存 target 键。
 func Target(platform string) string {
@@ -49,7 +40,7 @@ func Target(platform string) string {
 // 返回该目录在容器内的路径。
 func Stage(cacheHost, cacheContainer, platform, source string) (string, error) {
 	target := Target(platform)
-	stager := Stager{Source: DirSource{Path: source}, Layout: ClassifiedLayout{}}
+	stager := Stager{Source: DirSource{Path: source}, Layout: FlatLayout{}}
 	hash, err := stager.Stage(filepath.Join(cacheHost, "targets", target, "pymirror"))
 	if err != nil {
 		return "", err
@@ -78,8 +69,12 @@ func (s Stager) Stage(root string) (string, error) {
 		return "", err
 	}
 	dest := filepath.Join(root, "local-"+hash)
-	if err := os.MkdirAll(dest, dirMode); err != nil {
-		return "", fmt.Errorf("create wheels cache: %w", err)
+	reuse, err := prepareDest(dest, layoutName(s.Layout), files)
+	if err != nil {
+		return "", err
+	}
+	if reuse {
+		return hash, nil
 	}
 	for _, f := range files {
 		target := filepath.Join(dest, s.Layout.Path(f.Name))
@@ -87,10 +82,77 @@ func (s Stager) Stage(root string) (string, error) {
 			return "", err
 		}
 	}
+	if err := writeManifest(dest, files); err != nil {
+		return "", err
+	}
 	return hash, nil
 }
 
-// contentHash 对「相对路径 + 内容 sha256」求摘要，与目录布局解耦。
+// layoutName 返回布局标识，用于判断目录是否需要重建。
+func layoutName(l Layout) string {
+	if named, ok := l.(interface{ Name() string }); ok {
+		return named.Name()
+	}
+	return "custom"
+}
+
+// prepareDest 判断目录能否直接复用：布局与清单都一致才跳过拷贝。
+// 不一致（旧布局、缺清单、文件缺失或大小变化）时整体重建。
+func prepareDest(dest, layout string, files []File) (bool, error) {
+	if marker, err := os.ReadFile(filepath.Join(dest, layoutMarker)); err == nil {
+		if strings.TrimSpace(string(marker)) == layout && manifestMatches(dest, files) {
+			return true, nil
+		}
+	}
+	if _, err := os.Stat(dest); err == nil {
+		if err := os.RemoveAll(dest); err != nil {
+			return false, fmt.Errorf("reset wheels cache: %w", err)
+		}
+	}
+	if err := os.MkdirAll(dest, dirMode); err != nil {
+		return false, fmt.Errorf("create wheels cache: %w", err)
+	}
+	if err := os.WriteFile(filepath.Join(dest, layoutMarker), []byte(layout+"\n"), 0o644); err != nil {
+		return false, fmt.Errorf("write layout marker: %w", err)
+	}
+	return false, nil
+}
+
+// manifestMatches 校验清单与实际文件：清单存在、条目一致、每个文件大小相符。
+func manifestMatches(dest string, files []File) bool {
+	raw, err := os.ReadFile(filepath.Join(dest, manifestFile))
+	if err != nil {
+		return false
+	}
+	lines := strings.Split(strings.TrimSpace(string(raw)), "\n")
+	if len(lines) != len(files) {
+		return false
+	}
+	for i, f := range files {
+		if lines[i] != fmt.Sprintf("%s:%d", f.Name, f.Size) {
+			return false
+		}
+		info, err := os.Stat(filepath.Join(dest, f.Name))
+		if err != nil || info.Size() != f.Size {
+			return false
+		}
+	}
+	return true
+}
+
+// writeManifest 记录文件清单，供下次构建判断能否复用。
+func writeManifest(dest string, files []File) error {
+	var b strings.Builder
+	for _, f := range files {
+		fmt.Fprintf(&b, "%s:%d\n", f.Name, f.Size)
+	}
+	if err := os.WriteFile(filepath.Join(dest, manifestFile), []byte(b.String()), 0o644); err != nil {
+		return fmt.Errorf("write manifest: %w", err)
+	}
+	return nil
+}
+
+// contentHash 对「文件名 + 内容 sha256」求摘要，与目录布局解耦。
 func contentHash(files []File) (string, error) {
 	sum := sha256.New()
 	for _, f := range files {
@@ -107,31 +169,6 @@ func contentHash(files []File) (string, error) {
 		_, _ = io.WriteString(sum, f.Name+":"+hex.EncodeToString(h.Sum(nil))+"\n")
 	}
 	return hex.EncodeToString(sum.Sum(nil))[:HashLength], nil
-}
-
-func classify(rel string) string {
-	parts := strings.Split(rel, "/")
-	if len(parts) > 1 && (parts[0] == commonDir || parts[0] == FlatDir || cpTag.MatchString(parts[0])) {
-		return rel
-	}
-	name := strings.TrimSuffix(path.Base(rel), wheelExt)
-	fields := strings.Split(name, "-")
-	if len(fields) < wheelMinFields {
-		return path.Join(FlatDir, path.Base(rel))
-	}
-	pyTag := fields[len(fields)-3]
-	abiTag := fields[len(fields)-2]
-	platformTag := fields[len(fields)-1]
-	switch {
-	case (pyTag == py3Tag || pyTag == py2py3Tag) && abiTag == noneTag && platformTag == anyTag:
-		return path.Join(commonDir, pureDir, path.Base(rel))
-	case abiTag == "abi3":
-		return path.Join(commonDir, abi3Dir, path.Base(rel))
-	case cpTag.MatchString(pyTag) && abiTag == pyTag:
-		return path.Join(pyTag, path.Base(rel))
-	default:
-		return path.Join(FlatDir, path.Base(rel))
-	}
 }
 
 func copyFile(f File, dest string) error {

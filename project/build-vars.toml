@@ -113,7 +113,7 @@ default_policy = "none"
 description = "Python package index URL"
 
 [[var]]
-name = "PIP_FIND_LINKS"
+name = "BP_PIP_FIND_LINKS"
 type = "string"
 kind = "infra"
 allowed_sources = ["environment"]
@@ -122,7 +122,7 @@ phase = "build"
 required = false
 sensitive = false
 default_policy = "none"
-description = "Offline Python package directory"
+description = "Offline Python distribution directory"
 
 [[var]]
 name = "HTTP_PROXY"

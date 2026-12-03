@@ -44,22 +44,25 @@ py_bin="$(ls -d "${root}"/*/python/bin 2>/dev/null | head -1)"
 [ -n "${py_bin}" ] || { echo "  ✗ 未找到 python 层" >&2; exit 1; }
 export PATH="${py_bin}:${PATH}"
 export UV_CACHE_DIR="${cache}/uv"
-py_tag="$("${py_bin}/python3" -c 'import sys; print(f"cp{sys.version_info.major}{sys.version_info.minor}")')"
 # 源与本地 wheels 都可配置：
 #   UV_INDEX_URL / PIP_INDEX_URL      主索引
 #   UV_EXTRA_INDEX_URL                额外索引
-#   PIP_FIND_LINKS / 自动探测 pkgs/   本地 wheel 目录
+#   BP_PIP_FIND_LINKS                 本地分发目录（正式接口）
+#   PIP_FIND_LINKS                    已废弃，仅告警兼容
+#   BKS_PY_WHEELS_ROOT                平台注入的缓存目录（扁平布局）
 #   UV_NO_INDEX=1                     只从 find-links 安装
 index="${UV_INDEX_URL:-${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}}"
-find_links="${PIP_FIND_LINKS:-}"
+find_links="${BP_PIP_FIND_LINKS:-}"
+if [ -z "${find_links}" ] && [ -n "${PIP_FIND_LINKS:-}" ]; then
+  echo "  ⚠ PIP_FIND_LINKS 已废弃：请改用 BP_PIP_FIND_LINKS" >&2
+  find_links="${PIP_FIND_LINKS}"
+fi
 if [ -z "${find_links}" ] && [ -d "${app_dir}/pkgs" ]; then
-  find_links="${app_dir}/pkgs"
+  echo "  ✗ 已移除 app/pkgs 自动探测：请用 BKS_WHEELS_DIR 或 BP_PIP_FIND_LINKS" >&2
+  exit 1
 fi
 if [ -z "${find_links}" ] && [ -n "${BKS_PY_WHEELS_ROOT:-}" ]; then
-  for d in "${BKS_PY_WHEELS_ROOT}/common/pure" "${BKS_PY_WHEELS_ROOT}/common/abi3" "${BKS_PY_WHEELS_ROOT}/${py_tag}" "${BKS_PY_WHEELS_ROOT}/flat"; do
-    [ -d "${d}" ] && find_links="${find_links} ${d}"
-  done
-  find_links="${find_links# }"
+  find_links="${BKS_PY_WHEELS_ROOT}"
 fi
 # 构建后端随 builder 镜像提供：源码包离线构建不应要求用户自己准备 setuptools/wheel
 bootstrap="$(cd "$(dirname "$0")/.." && pwd)/bootstrap"
