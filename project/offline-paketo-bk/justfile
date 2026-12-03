@@ -44,9 +44,9 @@ smart_builder := env_var_or_default("BUILDER_IMAGE", _registry + "/offline-paket
 builder_user := env_var_or_default("BKS_BUILDER_USER", "1000:1000")
 builder_userns := env_var_or_default("BKS_BUILDER_USERNS", "keep-id")
 # 运行时（Go/Node/Python SDK）禁止打进镜像，只能在这里挂载：
-#   BKS_RUNTIMES=/opt/cnb-runtimes just package
+#   BKS_RUNTIME_HOST_DIR=/opt/cnb-runtimes just package
 # 宿主机目录需按 <lang>/<version>/... 组织，容器内挂到 /cnb/runtimes
-runtimes := env_var_or_default("BKS_RUNTIMES", "")
+runtimes := env_var_or_default("BKS_RUNTIME_HOST_DIR", "")
 # 跨构建缓存：宿主目录挂到 /layers/cache，首次下载、后续命中
 cache_dir := env_var_or_default("BKS_CACHE_HOST_DIR", _root / ".cache/cnb-cache")
 # 容器网络：host 可直接访问宿主机内网（如 192.168.11.4 镜像源）
@@ -54,7 +54,7 @@ network := env_var_or_default("BKS_CONTAINER_NETWORK", "")
 # 容器运行时 socket：podman 用户态 socket（不存在则用默认 docker.sock）
 _uid := shell("id -u")
 podman_sock := env_var_or_default("XDG_RUNTIME_DIR", "/run/user/" + _uid) / "podman/podman.sock"
-docker_sock := env_var_or_default("BKS_DOCKER_SOCK", podman_sock)
+docker_sock := env_var_or_default("BKS_DOCKER_HOST_SOCK", podman_sock)
 runtimes_mount := if runtimes != "" { "--mount type=bind,source=" + runtimes + ",target=/cnb/runtimes,readonly " } else { "" }
 mounts := runtimes_mount
 # 注入构建容器的变量（与源码无关；BKS_BUILD_ENV 空格分隔 KEY=VALUE）
@@ -102,12 +102,12 @@ package src=(_fx): package-bps
     @{{_cnb}} image exists --cli auto --image "{{smart_builder}}" || { echo "  ✗ 缺少 builder: {{smart_builder}}"; echo "    先执行 just builder [debian|distroless]"; exit 1; }
     @umask 022
     @if [ -n "{{runtimes}}" ] && [ ! -d "{{runtimes}}" ]; then \
-        echo "  ✗ BKS_RUNTIMES 指向的目录不存在: {{runtimes}}"; exit 1; fi
+        echo "  ✗ BKS_RUNTIME_HOST_DIR 指向的目录不存在: {{runtimes}}"; exit 1; fi
     @mkdir -p {{cache_dir}} {{_out}}
     @echo "  · 输出: {{_out}}/s-mart.tar.gz"
     @rm -f {{_out}}/s-mart.tar.gz
     @test -x {{_bps}} || { echo "  ✗ 缺少 bksmartpacker"; exit 1; }
-    @BKS_CONTAINER_CLI=podman BKS_CONTAINER_NETWORK="{{network}}" BKS_DOCKER_SOCK="{{docker_sock}}" BKS_CACHE_HOST_DIR="{{cache_dir}}" BKS_CONTAINER_MOUNTS="{{mounts}}" BKS_BUILDER_USER="{{builder_user}}" BKS_BUILDER_USERNS="{{builder_userns}}" {{_bps}} --src {{src}} \
+    @BKS_CONTAINER_CLI=podman BKS_CONTAINER_NETWORK="{{network}}" BKS_DOCKER_HOST_SOCK="{{docker_sock}}" BKS_CACHE_HOST_DIR="{{cache_dir}}" BKS_CONTAINER_MOUNTS="{{mounts}}" BKS_BUILDER_USER="{{builder_user}}" BKS_BUILDER_USERNS="{{builder_userns}}" {{_bps}} --src {{src}} \
         {{env_file_flag}} {{env_flags}} {{module_flags}} \
         --builder-image "{{smart_builder}}" \
         --platform "{{_platform}}" \

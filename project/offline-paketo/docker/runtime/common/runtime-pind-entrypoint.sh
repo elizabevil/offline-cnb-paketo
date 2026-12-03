@@ -2,7 +2,7 @@
 set -eu
 
 socket="${BKS_RUNTIME_SOCKET:-/cnb/work/run/podman.sock}"
-cache_root="${BKS_RUNTIME_ROOT:-/layers/cache}"
+cache_root="${BKS_RUNTIME_CONTAINER_ROOT:-/layers/cache}"
 
 # runtime storage 必须与 /cnb/work 编排工作区隔离：
 # - 有持久 cache/volume 时放在 cache，跨构建复用；

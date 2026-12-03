@@ -22,7 +22,7 @@
 | 能力 | 上游 | fork |
 |---|---|---|
 | 容器运行时 | 硬编码 `docker` | `BKS_CONTAINER_CLI`，缺省探测 docker/podman |
-| socket | 固定 `/var/run/docker.sock` | `BKS_DOCKER_SOCK` 可覆盖 |
+| socket | 固定 `/var/run/docker.sock` | `BKS_DOCKER_HOST_SOCK` 可覆盖 |
 | 导出方式 | 仅 daemon | layout（默认）/ daemon |
 | 层包回传 | `docker image save` | layout 直接写文件；daemon 仍用 save |
 | fake runner | `FROM scratch` 构建 | `image import` 构造单层镜像 |
@@ -40,10 +40,10 @@
 | fork | 上游对应 |
 |---|---|
 | `BKS_CONTAINER_CLI` | 无（固定 docker） |
-| `BKS_DOCKER_SOCK` | 无（固定路径） |
-| `BKS_EXPORT_MODE` | 无（固定 daemon） |
+| `BKS_DOCKER_HOST_SOCK` | 无（固定路径） |
+| `BKS_IMAGE_EXPORT_MODE` | 无（固定 daemon） |
 | `CNB_PLATFORM` | 无 |
-| `BKS_RUN_IMAGE_ARCHIVE_FILE` | 无 |
+| `BKS_RUN_IMAGE_ARCHIVE_HOST_FILE` | 无 |
 | `BKS_CONTAINER_MOUNTS` | 无 |
 | `BKS_NETWORK` | 无 |
 | `BKS_BUILDPACK_ALIASES` | 无 |

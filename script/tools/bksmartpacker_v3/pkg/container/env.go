@@ -6,28 +6,27 @@ type EnvKey = string
 
 // 环境变量 key 列表。
 const (
-	EnvRuntime                EnvKey = "RUNTIME"
-	EnvBksRuntime             EnvKey = "BKS_RUNTIME"
-	EnvRuntimeDriver          EnvKey = "BKS_RUNTIME_DRIVER"
-	EnvContainerCLI           EnvKey = "BKS_CONTAINER_CLI"
-	EnvInnerContainerCLI      EnvKey = "BKS_INNER_CONTAINER_CLI"
-	EnvBuilderUser            EnvKey = "BKS_BUILDER_USER"
-	EnvBuilderUserNS          EnvKey = "BKS_BUILDER_USERNS"
-	EnvDockerSock             EnvKey = "BKS_DOCKER_SOCK"
-	EnvExportMode             EnvKey = "BKS_EXPORT_MODE"
-	EnvNetwork                EnvKey = "BKS_CONTAINER_NETWORK"
-	EnvContainerMounts        EnvKey = "BKS_CONTAINER_MOUNTS"
-	EnvBksRunImageArchiveFile EnvKey = "BKS_RUN_IMAGE_ARCHIVE_FILE"
-	EnvCacheDir               EnvKey = "CNB_CACHE_DIR"
-	EnvBksCacheHostDir        EnvKey = "BKS_CACHE_HOST_DIR"
-	EnvWorkspace              EnvKey = "BKS_RUNTIME_WORKSPACE"
-	EnvRuntimeImage           EnvKey = "BKS_RUNTIME_IMAGE"
-	EnvSidecarTimeout         EnvKey = "BKS_SIDECAR_TIMEOUT"
-	EnvBuildpackAliases       EnvKey = "BKS_BUILDPACK_ALIASES"
-	EnvXDGRuntimeDir          EnvKey = "XDG_RUNTIME_DIR"
+	EnvRuntimeMode             EnvKey = "BKS_RUNTIME_MODE"
+	EnvRuntimeDriver           EnvKey = "BKS_RUNTIME_DRIVER"
+	EnvContainerCLI            EnvKey = "BKS_CONTAINER_CLI"
+	EnvInnerContainerCLI       EnvKey = "BKS_INNER_CONTAINER_CLI"
+	EnvBuilderUser             EnvKey = "BKS_BUILDER_USER"
+	EnvBuilderUserNS           EnvKey = "BKS_BUILDER_USERNS"
+	EnvDockerHostSock          EnvKey = "BKS_DOCKER_HOST_SOCK"
+	EnvImageExportMode         EnvKey = "BKS_IMAGE_EXPORT_MODE"
+	EnvNetwork                 EnvKey = "BKS_CONTAINER_NETWORK"
+	EnvContainerMounts         EnvKey = "BKS_CONTAINER_MOUNTS"
+	EnvRunImageArchiveHostFile EnvKey = "BKS_RUN_IMAGE_ARCHIVE_HOST_FILE"
+	EnvCacheDir                EnvKey = "CNB_CACHE_DIR"
+	EnvCacheHostDir            EnvKey = "BKS_CACHE_HOST_DIR"
+	EnvWorkspaceHostDir        EnvKey = "BKS_WORKSPACE_HOST_DIR"
+	EnvRuntimeImage            EnvKey = "BKS_RUNTIME_IMAGE"
+	EnvSidecarTimeout          EnvKey = "BKS_SIDECAR_TIMEOUT"
+	EnvBuildpackAliases        EnvKey = "BKS_BUILDPACK_ALIASES"
+	EnvXDGRuntimeDir           EnvKey = "XDG_RUNTIME_DIR"
 
-	// EnvRuntimeRoot 是 sidecar 内 runtime volume 的挂载根。
-	EnvRuntimeRoot EnvKey = "BKS_RUNTIME_ROOT"
+	// EnvRuntimeContainerRoot 是 sidecar 内 runtime volume 的挂载根。
+	EnvRuntimeContainerRoot EnvKey = "BKS_RUNTIME_CONTAINER_ROOT"
 	// EnvDockerHost 是 builder 容器内访问运行时 socket 的地址。
 	EnvDockerHost EnvKey = "DOCKER_HOST"
 

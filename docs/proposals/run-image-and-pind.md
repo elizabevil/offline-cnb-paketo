@@ -1191,7 +1191,7 @@ PLATFORM_DIR=/platform                             # lifecycle 固定路径
 - host 模式仍然默认使用临时 workspace
 - 只是内部布局改为单一根，CLI 和产物不变
 - `CNB_RUNTIME_WORKSPACE` 可选；未设置时 executor 创建临时根
-- 用户提供的 `BKS_RUN_IMAGE_ARCHIVE_FILE` 复制或挂载到 `<workspace>/run/run-image.tar`
+- 用户提供的 `BKS_RUN_IMAGE_ARCHIVE_HOST_FILE` 复制或挂载到 `<workspace>/run/run-image.tar`
 - `--dest` 保持在宿主机，不进入 workspace
 - cache/runtimes 仍独立挂载，不强制放进 workspace
 
@@ -1280,7 +1280,7 @@ executor：
 
 ```text
 CNB_RUNTIME_WORKSPACE=<host path>
-BKS_RUNTIME_WORKSPACE=<host path>   # 兼容别名
+BKS_WORKSPACE_HOST_DIR=<host path>   # 兼容别名
 ```
 
 两者都只表示宿主机目录；容器内固定 `/cnb/work`。

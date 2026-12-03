@@ -1,6 +1,6 @@
 # 环境变量命名收敛
 
-> 状态：**提案 / 待实施**。本文只定命名，不改代码。
+> 状态：**历史 / 已实施**。命名已落地，保留为变更记录。
 
 ## 1. 背景
 
@@ -14,9 +14,9 @@
 典型歧义：
 
 ```text
-BKS_RUNTIME              不知道指运行时模式还是镜像
-BKS_EXPORT_MODE          不知道导出的是什么
-BKS_RUN_IMAGE_ARCHIVE_FILE
+BKS_RUNTIME_MODE              不知道指运行时模式还是镜像
+BKS_IMAGE_EXPORT_MODE          不知道导出的是什么
+BKS_RUN_IMAGE_ARCHIVE_HOST_FILE
                          不知道是宿主文件还是容器路径
 ```
 
@@ -136,7 +136,14 @@ BKS_RUNTIME_CONTAINER_ROOT
 
 `DOCKER_HOST` 保持标准变量，不新增 `BKS_DOCKER_HOST`。
 
-## 8. 不兼容策略
+## 8. 已实施
+
+```text
+代码、justfile、tests、当前文档已使用新名
+旧名不保留
+```
+
+## 9. 不兼容策略
 
 ```text
 不保留旧名
@@ -144,7 +151,7 @@ BKS_RUNTIME_CONTAINER_ROOT
 旧变量出现时直接忽略
 ```
 
-## 9. 影响文件
+## 10. 影响文件
 
 ```text
 script/tools/bksmartpacker_v3/pkg/container/env.go
@@ -160,7 +167,7 @@ docs/design/base/cache-layout.md
 docs/guides/*
 ```
 
-## 10. 验收
+## 11. 验收
 
 ```text
 go test ./...

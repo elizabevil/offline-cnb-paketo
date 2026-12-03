@@ -107,7 +107,7 @@ exec /cnb/tools/cnb lifecycle run "$@"
 
 导出默认走 **OCI layout + 层归档**：容器内 exporter 写 layout，
 `cnb` 再把镜像目录打包为 `<module>.tgz`（`CNB_LAYER_ARCHIVE`），
-bksmartpacker 直接复制该文件进 s-mart。`BKS_EXPORT_MODE=daemon` 时才退回
+bksmartpacker 直接复制该文件进 s-mart。`BKS_IMAGE_EXPORT_MODE=daemon` 时才退回
 `image save`（仅真 dockerd 适用）。
 
 其中**不可替代**的是：

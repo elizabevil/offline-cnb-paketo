@@ -69,7 +69,7 @@ CNB_RUNTIMES=/opt/cnb-runtimes just package
 | 取值 | 行为 | 适用 |
 |---|---|---|
 | `layout`（BK 默认） | 写 OCI layout，再打包为层归档（`CNB_LAYER_ARCHIVE`） | bksmartpacker 直接取用 |
-| `daemon` | 通过容器运行时导出 | 仅真 dockerd（`BKS_EXPORT_MODE=daemon`） |
+| `daemon` | 通过容器运行时导出 | 仅真 dockerd（`BKS_IMAGE_EXPORT_MODE=daemon`） |
 | `none` | 只构建不导出 | 仅验证 detect/build |
 
 BK 默认路径不需要 daemon：bksmartpacker 挂载 `<workspace>/layers` 到 `/cnb-layer`，

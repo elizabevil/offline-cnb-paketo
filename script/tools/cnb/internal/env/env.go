@@ -47,5 +47,5 @@ const (
 	// ContainerCLI 指定容器运行时 CLI（podman/docker）。
 	ContainerCLI = "CNB_CONTAINER_CLI"
 	// MaterialsMirror 是物料下载镜像前缀。
-	MaterialsMirror = "MATERIALS_MIRROR"
+	MaterialsMirror = "CNB_MATERIALS_MIRROR"
 )

@@ -120,5 +120,5 @@ bksmartpacker 组装 s-mart.tar.gz（.Version / app_desc / artifact.json / web.t
 
 - 为什么默认 layout：podman 的 Docker 兼容层会让 lifecycle 的单连接客户端
   报 `singleton connection already in use`（详见生命周期 issue #1763）
-- 需要回到运行时导出时可用 `BKS_EXPORT_MODE=daemon`（适用于真 dockerd）
+- 需要回到运行时导出时可用 `BKS_IMAGE_EXPORT_MODE=daemon`（适用于真 dockerd）
 - cnb 不读 `BKS_*`；平台差异全部留在 bksmartpacker

@@ -2,49 +2,100 @@
 
 > 状态：**当前实现**。
 
-## 问题
-
-```text
-BKS_NETWORK 看不出属于谁、作用于哪个容器、在哪个阶段生效
-不同工具的参数混用同一前缀
-环境变量与 CLI 优先级不统一
-```
-
-## 规则
+## 1. 规则
 
 ```text
 1. CLI 是唯一事实来源；环境变量只作为默认值
 2. 优先级：CLI > 环境变量 > 配置文件 > 内置默认
-3. 命名：<OWNER>_<SCOPE>_<ATTR>
-4. 每个变量在常量定义处注明：作用对象、生效阶段、默认值
-5. 文档维护一张全局表，变量不得跨工具复用
+3. 命名：<OWNER>_<SCOPE>_<ROLE>
+4. 宿主路径带 HOST，容器路径带 CONTAINER 或使用 CNB_ 协议名
+5. 不保留旧名别名
 ```
 
-## 命名
+角色：
 
 ```text
-OWNER   BKS = bksmartpacker
-        CNB = cnb 工具
-SCOPE   CONTAINER = 构建容器 / sidecar
-        BUILD     = 镜像构建
-        RUNTIME   = pind / dind 运行时
-        CACHE     = 缓存
-        EXPORT    = 导出方式
+MODE              模式
+IMAGE             镜像名
+HOST_DIR          宿主目录
+HOST_FILE         宿主文件
+HOST_SOCK         宿主 socket
+CONTAINER_*       容器内路径或参数
 ```
 
-示例：
+## 2. bksmartpacker 变量
+
+| 变量 | 作用 |
+|---|---|
+| `BKS_RUNTIME_MODE` | 运行时模式：`host-podman` / `host-docker` / `pind` / `dind` |
+| `BKS_RUNTIME_DRIVER` | 运行时驱动：`host` / `managed` |
+| `BKS_CONTAINER_CLI` | outer runtime CLI |
+| `BKS_INNER_CONTAINER_CLI` | inner runtime CLI |
+| `BKS_BUILDER_USER` | builder 用户 |
+| `BKS_BUILDER_USERNS` | builder userns |
+| `BKS_DOCKER_HOST_SOCK` | 宿主 Docker/Podman socket |
+| `BKS_IMAGE_EXPORT_MODE` | 应用镜像导出：`layout` / `daemon` |
+| `BKS_CONTAINER_NETWORK` | 构建容器 / sidecar 网络 |
+| `BKS_CONTAINER_MOUNTS` | 额外容器挂载 |
+| `BKS_RUN_IMAGE_ARCHIVE_HOST_FILE` | 宿主 run image 归档文件 |
+| `BKS_CACHE_HOST_DIR` | 宿主缓存根目录 |
+| `BKS_WORKSPACE_HOST_DIR` | 宿主构建工作区 |
+| `BKS_RUNTIME_HOST_DIR` | 宿主 SDK 根目录，由 just 挂载 |
+| `BKS_RUNTIME_IMAGE` | managed runtime sidecar 镜像 |
+| `BKS_SIDECAR_TIMEOUT` | sidecar 启动超时 |
+| `BKS_BUILDPACK_ALIASES` | buildpack 别名输入 |
+| `BKS_RUNTIME_CONTAINER_ROOT` | sidecar 内 runtime volume 根 |
+
+## 3. 宿主与容器对照
+
+| 宿主 | 容器 | 说明 |
+|---|---|---|
+| `BKS_CACHE_HOST_DIR` | `CNB_CACHE_DIR` | 缓存根 / `/layers/cache` |
+| `BKS_RUN_IMAGE_ARCHIVE_HOST_FILE` | `CNB_RUN_IMAGE_ARCHIVE` | run image 归档 |
+| `BKS_RUNTIME_HOST_DIR` | `CNB_RUNTIME_DIR` | SDK 根目录 |
+| `BKS_WORKSPACE_HOST_DIR` | `/cnb/work` | 构建工作区 |
+| `BKS_DOCKER_HOST_SOCK` | `DOCKER_HOST` | 容器内 socket 地址 |
+
+## 4. cnb 变量
+
+| 变量 | 作用 |
+|---|---|
+| `CNB_REPO_ROOT` | 仓库根目录覆盖 |
+| `CNB_ROOT_MARKERS` | 仓库根标记 |
+| `LOCK_FILE` | lock 文件路径 |
+| `CNB_LAYOUT_DIR` | layout 输出目录 |
+| `CNB_RUN_USER` | lifecycle 运行用户 |
+| `CNB_OCI_TOOL` | OCI 镜像工具 |
+| `CNB_CONTAINER_CLI` | 容器 CLI |
+| `CNB_MATERIALS_MIRROR` | 物料镜像前缀 |
+
+## 5. 外部协议变量
+
+这些属于 Docker / CNB / lifecycle，不能改名：
 
 ```text
-BKS_CONTAINER_NETWORK     bksmartpacker 启动的容器网络
-BKS_RUNTIME_DRIVER        运行时驱动
-BKS_EXPORT_MODE           导出方式
-CNB_BUILD_NETWORK         cnb 镜像构建网络
-CNB_BUILD_PLATFORM        cnb 构建镜像的目标平台
+DOCKER_HOST
+XDG_RUNTIME_DIR
+CNB_PLATFORM_API
+CNB_TARGET_OS
+CNB_TARGET_ARCH
+CNB_TARGET_LIBC
+CNB_APP_DIR
+CNB_LAYERS_DIR
+CNB_PLATFORM_DIR
+CNB_REGISTRY_AUTH
+CNB_RUN_IMAGE
+CNB_RUN_IMAGE_ARCHIVE
+CNB_LAYER_ARCHIVE
+CNB_EXPORT_MODE
+CNB_BUILDPACK_ALIASES
+SOURCE_GET_URL
+REQUIRED_BUILDPACKS
+OUTPUT_IMAGE
+CACHE_IMAGE
 ```
 
-## 网络参数补齐
-
-### bksmartpacker
+## 6. 网络参数
 
 ```text
 CLI   --network host|bridge|none
@@ -53,55 +104,32 @@ ENV   BKS_CONTAINER_NETWORK
 默认  不传，使用运行时默认
 ```
 
-### 范围说明
+取值：
 
 ```text
-本期只处理“打包产物”的网络：bksmartpacker 启动的容器
-不处理 cnb 构建工具镜像本身的网络
+host     共享宿主网络
+bridge   运行时桥接网络
+none     仅 loopback
+（不传）  不添加 --network
 ```
 
-## 网络取值
+## 7. 兼容
 
 ```text
-host     容器共享宿主网络，适合直连内网镜像源
-bridge   容器走运行时桥接网络（Docker 默认）
-none     容器无外部网络，仅 loopback
-（不传）  不添加 --network，由运行时决定
+不保留旧变量
+出现旧变量不会生效
 ```
 
-`default` 不作为字面值，避免与 docker run 的实际取值混淆；
-“默认”用“不传参数”表达。
-
-## 变量登记表
-
-| 变量 | 归属 | 作用对象 | 阶段 |
-|---|---|---|---|
-| `BKS_CONTAINER_NETWORK` | bksmartpacker | 构建容器 / sidecar | 打包 |
-| `BKS_RUNTIME_DRIVER` | bksmartpacker | 运行时 | 打包 |
-| `BKS_EXPORT_MODE` | bksmartpacker | 镜像导出 | 打包 |
-| `CNB_BUILD_PLATFORM` | cnb | 镜像构建 | 建镜像 |
-
-## 影响范围
+旧名到新名：
 
 ```text
-pkg/container/env.go       BKS_NETWORK → BKS_CONTAINER_NETWORK
-pkg/cli/options.go         新增 --network
-tests / docs               同步
-```
-
-## 遗留歧义
-
-目前 bksmartpacker 还用了 `CNB_RUNTIME_DRIVER`、`CNB_CACHE_DIR`、`CNB_RUNTIME_IMAGE`、
-`CNB_SIDECAR_TIMEOUT` 等 `CNB_` 前缀变量，但它们属于 bksmartpacker，不是 CNB 协议。
-
-```text
-CNB_ 前缀只保留给 CNB 协议规定变量（CNB_APP_DIR / CNB_LAYERS_DIR / CNB_PLATFORM_API 等）
-bksmartpacker 自有变量统一改为 BKS_<SCOPE>_<ATTR>
-```
-
-## 兼容
-
-```text
-不保留旧变量（BKS_NETWORK、CNB_RUNTIME_DRIVER 等）
-出现旧变量不会生效，按新变量配置
+RUNTIME                    → 删除
+BKS_RUNTIME                → BKS_RUNTIME_MODE
+BKS_EXPORT_MODE            → BKS_IMAGE_EXPORT_MODE
+BKS_DOCKER_SOCK            → BKS_DOCKER_HOST_SOCK
+BKS_RUN_IMAGE_ARCHIVE_FILE → BKS_RUN_IMAGE_ARCHIVE_HOST_FILE
+BKS_RUNTIME_WORKSPACE      → BKS_WORKSPACE_HOST_DIR
+BKS_RUNTIMES               → BKS_RUNTIME_HOST_DIR
+BKS_RUNTIME_ROOT           → BKS_RUNTIME_CONTAINER_ROOT
+MATERIALS_MIRROR           → CNB_MATERIALS_MIRROR
 ```

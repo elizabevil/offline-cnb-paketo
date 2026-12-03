@@ -60,7 +60,7 @@ SOPS 四模块实测：
 | 架构 | `--architecture`，默认按平台推断 | `ARCHITECTURE` |
 | 构建变量 | `--env-file` / `--env` | 固定环境 + 平台注入 |
 | 缓存 | `--cache-registry`，可选 | `CACHE_REGISTRY` |
-| 运行时 | `BKS_RUNTIME` / `RUNTIME` | `RUNTIME=pind\|dind` |
+| 运行时 | `BKS_RUNTIME_MODE` | `BKS_RUNTIME_MODE=pind\|dind` |
 | CLI | Kong 结构体 | 环境变量驱动 |
 
 当前 CLI 由 `pkg/cli` 负责：

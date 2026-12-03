@@ -139,18 +139,18 @@ type envConfig struct {
 
 func readEnv(getenv func(string) string) envConfig {
 	return envConfig{
-		Runtime:           firstNonEmpty(getenv(EnvBksRuntime), getenv(EnvRuntime)),
+		Runtime:           getenv(EnvRuntimeMode),
 		Driver:            getenv(EnvRuntimeDriver),
 		ContainerCLI:      getenv(EnvContainerCLI),
 		InnerContainerCLI: getenv(EnvInnerContainerCLI),
-		DockerSock:        getenv(EnvDockerSock),
-		ExportMode:        getenv(EnvExportMode),
+		DockerSock:        getenv(EnvDockerHostSock),
+		ExportMode:        getenv(EnvImageExportMode),
 		Platform:          "",
 		Network:           getenv(EnvNetwork),
 		ExtraMounts:       getenv(EnvContainerMounts),
-		RunImageArchive:   getenv(EnvBksRunImageArchiveFile),
-		CacheDir:          getenv(EnvBksCacheHostDir),
-		Workspace:         getenv(EnvWorkspace),
+		RunImageArchive:   getenv(EnvRunImageArchiveHostFile),
+		CacheDir:          getenv(EnvCacheHostDir),
+		Workspace:         getenv(EnvWorkspaceHostDir),
 		RuntimeImage:      getenv(EnvRuntimeImage),
 		SidecarTimeout:    getenv(EnvSidecarTimeout),
 		BuilderUser:       getenv(EnvBuilderUser),
@@ -219,7 +219,7 @@ func parseRuntimeSelection(runtimeName string) (runtimeSelection, error) {
 	case runtimeNameDocker, runtimeNameHostDocker:
 		return runtimeSelection{Environment: EnvironmentHost, Backend: BackendDocker}, nil
 	default:
-		return runtimeSelection{}, fmt.Errorf("unsupported BKS_RUNTIME %q: must be pind, dind, host-podman or host-docker", runtimeName)
+		return runtimeSelection{}, fmt.Errorf("unsupported BKS_RUNTIME_MODE %q: must be pind, dind, host-podman or host-docker", runtimeName)
 	}
 }
 
@@ -290,7 +290,7 @@ func newConfig(outerBackend, innerBackend Backend, environment Environment, driv
 	}
 	workspace := strings.TrimSpace(env.Workspace)
 	if driver == DriverManaged && workspace == "" {
-		return Config{}, fmt.Errorf("BKS_RUNTIME_DRIVER=managed requires BKS_RUNTIME_WORKSPACE")
+		return Config{}, fmt.Errorf("BKS_RUNTIME_DRIVER=managed requires BKS_WORKSPACE_HOST_DIR")
 	}
 	innerSocket := resolveInnerSocket(innerBackend, environment, driver, env.DockerSock, env.XDGRuntimeDir, workspace)
 	outerSocket := ""
@@ -398,11 +398,11 @@ func resolveExportMode(backend Backend, environment Environment, value string) (
 			return ExportLayout, nil
 		case ExportDaemon:
 			if backend != BackendDocker && environment != EnvironmentPind {
-				return "", fmt.Errorf("BKS_EXPORT_MODE=daemon requires the docker backend, got %s", backend)
+				return "", fmt.Errorf("BKS_IMAGE_EXPORT_MODE=daemon requires the docker backend, got %s", backend)
 			}
 			return ExportDaemon, nil
 		default:
-			return "", fmt.Errorf("invalid BKS_EXPORT_MODE %q: must be layout or daemon", raw)
+			return "", fmt.Errorf("invalid BKS_IMAGE_EXPORT_MODE %q: must be layout or daemon", raw)
 		}
 	}
 	if environment == EnvironmentDind {

@@ -95,7 +95,7 @@ Environment:  host | pind | dind
 
 - `pind` / `dind` 由 managed driver 启动 sidecar（`BKS_RUNTIME_IMAGE`），
   sidecar 与 builder 共享 `/cnb/work`，socket 位于 `/cnb/work/run/`。
-- `BKS_DOCKER_SOCK` 可覆盖 inner socket；host 模式默认用宿主 socket。
+- `BKS_DOCKER_HOST_SOCK` 可覆盖 inner socket；host 模式默认用宿主 socket。
 - 完整拓扑、rootless/rootful 与非 root 方案见
   `docs/design/runtime/`。
 

@@ -63,7 +63,7 @@ func (e *ContainerExecutor) sidecarSpec(name string) sidecarSpec {
 		Image:      e.runtime.RuntimeImage,
 		Network:    e.runtime.Network,
 		Mounts:     mounts,
-		Env:        []string{string(container.EnvRuntimeRoot) + "=" + sidecarRuntimeRoot},
+		Env:        []string{container.EnvRuntimeContainerRoot + "=" + sidecarRuntimeRoot},
 		Privileged: true,
 	}
 }

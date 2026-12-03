@@ -23,7 +23,7 @@ echo "layout exit=$?"
 cp -f "$PB/dist/$PLATFORM/s-mart.tar.gz" "$OUT/s-mart-host-layout-$ARCH.tar.gz" 2>/dev/null || true
 
 echo "===== daemon ====="
-BKS_EXPORT_MODE=daemon CNB_PLATFORM="$PLATFORM" \
+BKS_IMAGE_EXPORT_MODE=daemon CNB_PLATFORM="$PLATFORM" \
   just --justfile "$PB/justfile" smart "$APP" >"$OUT/daemon.log" 2>&1 || true
 echo "daemon exit=$?"
 cp -f "$PB/dist/$PLATFORM/s-mart.tar.gz" "$OUT/s-mart-host-daemon-$ARCH.tar.gz" 2>/dev/null || true

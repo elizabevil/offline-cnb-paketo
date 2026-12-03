@@ -117,7 +117,7 @@ func TestResolveDriver(t *testing.T) {
 func TestParseWithInjectedEnv(t *testing.T) {
 	cacheDir := t.TempDir()
 	env := map[string]string{
-		"BKS_RUNTIME":           "host-podman",
+		"BKS_RUNTIME_MODE":      "host-podman",
 		"BKS_CACHE_HOST_DIR":    cacheDir,
 		"BKS_CONTAINER_NETWORK": "host",
 		"BKS_CONTAINER_MOUNTS":  "--mount type=bind,source=/tmp,target=/tmp",
@@ -136,7 +136,7 @@ func TestParseWithInjectedEnv(t *testing.T) {
 
 func TestParseManagedRequiresWorkspace(t *testing.T) {
 	env := map[string]string{
-		"BKS_RUNTIME":        "pind",
+		"BKS_RUNTIME_MODE":   "pind",
 		"BKS_RUNTIME_DRIVER": "managed",
 		"BKS_CONTAINER_CLI":  "podman",
 	}
@@ -164,7 +164,7 @@ func TestParseDind(t *testing.T) {
 		t.Fatal(err)
 	}
 	env := map[string]string{
-		"RUNTIME":           "dind",
+		"BKS_RUNTIME_MODE":  "dind",
 		"BKS_CONTAINER_CLI": docker,
 	}
 	cfg, err := Parse(func(key string) string { return env[key] })
@@ -183,9 +183,9 @@ func TestParseOuterPodmanInnerDocker(t *testing.T) {
 		t.Fatal(err)
 	}
 	env := map[string]string{
-		"RUNTIME":                 "dind",
+		"BKS_RUNTIME_MODE":        "dind",
 		"BKS_RUNTIME_DRIVER":      "managed",
-		"BKS_RUNTIME_WORKSPACE":   filepath.Join(dir, "workspace"),
+		"BKS_WORKSPACE_HOST_DIR":  filepath.Join(dir, "workspace"),
 		"BKS_RUNTIME_IMAGE":       "runtime-dind:test",
 		"BKS_CONTAINER_CLI":       "podman",
 		"BKS_INNER_CONTAINER_CLI": docker,

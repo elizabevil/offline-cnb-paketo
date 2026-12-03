@@ -2,7 +2,7 @@
 set -eu
 
 socket="${BKS_RUNTIME_SOCKET:-/cnb/work/run/docker.sock}"
-cache_root="${BKS_RUNTIME_ROOT:-/layers/cache}"
+cache_root="${BKS_RUNTIME_CONTAINER_ROOT:-/layers/cache}"
 
 # data-root 必须跨构建保留并与 /cnb/work 隔离。
 if [ -d "$cache_root" ]; then

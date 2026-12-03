@@ -56,9 +56,9 @@
 
 | 文档 | 说明 |
 |---|---|
-| [env-vars-naming.md](proposals/env-vars-naming.md) | 环境变量命名收敛：host/container/mode 区分（待办） |
 | [python-runtime-source.md](proposals/python-runtime-source.md) | Python 运行时来源与内置默认（待办） |
 | [runtime-provider-abstraction.md](proposals/runtime-provider-abstraction.md) | uv/fnm 可替换：运行时提供者抽象 |
+| [env-vars-naming.md](archive/env-vars-naming.md) | 环境变量命名收敛（已实施） |
 | [module-build-dedup.md](proposals/module-build-dedup.md) | 模块重复构建与产物去重（待办） |
 | [run-image-and-pind.md](proposals/run-image-and-pind.md) | 真实 run image、pind/dind 与 RUNTIME_WORKSPACE |
 

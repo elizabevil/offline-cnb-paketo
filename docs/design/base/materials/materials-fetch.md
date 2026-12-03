@@ -78,7 +78,7 @@ cnb materials fetch --jobs 4
 
 | 步骤 | 状态 |
 |---|---|
-| HTTP 下载（重试 3 次、指数退避、MATERIALS_MIRROR 前缀） | ✅ |
+| HTTP 下载（重试 3 次、指数退避、CNB_MATERIALS_MIRROR 前缀） | ✅ |
 | sha256 + size 校验，不通过不覆盖 | ✅ |
 | 解包：tgz / zip / bin、strip、include 通配、软链、防路径逃逸 | ✅ |
 | JSON marker（含 extractor 版本，规则变化自动失效） | ✅ |

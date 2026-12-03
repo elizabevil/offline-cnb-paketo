@@ -36,7 +36,7 @@ rootful Docker 只用于功能验证，不作为非 root 门禁。
 ### 3.1 host-podman
 
 ```bash
-RUNTIME=host-podman \
+BKS_RUNTIME_MODE=host-podman \
 BKS_CONTAINER_CLI=podman \
 BKS_BUILDER_USER=1000:1000 \
 BKS_BUILDER_USERNS=keep-id \
@@ -57,7 +57,7 @@ cache/workspace 对 builder 用户可写
 ### 3.2 pind
 
 ```bash
-RUNTIME=pind \
+BKS_RUNTIME_MODE=pind \
 BKS_RUNTIME_DRIVER=managed \
 BKS_RUNTIME_IMAGE=offline-runtime-pind-bk:amd64 \
 BKS_CONTAINER_CLI=podman \
@@ -74,7 +74,7 @@ bksmartpacker \
 ### 3.3 dind
 
 ```bash
-RUNTIME=dind \
+BKS_RUNTIME_MODE=dind \
 BKS_RUNTIME_DRIVER=managed \
 BKS_RUNTIME_IMAGE=offline-runtime-dind-bk:amd64 \
 BKS_CONTAINER_CLI=podman \
@@ -83,7 +83,7 @@ BKS_BUILDER_USER=1000:1000 \
 BKS_BUILDER_USERNS=keep-id \
 CNB_RUNTIME_WORKSPACE=/path/to/workspace \
 BKS_CACHE_HOST_DIR=/path/to/cache \
-BKS_EXPORT_MODE=layout \
+BKS_IMAGE_EXPORT_MODE=layout \
 bksmartpacker \
   --src /path/to/app \
   --builder-image localhost/offline-paketo-bk/builder:amd64-debian-gnu \
@@ -93,15 +93,15 @@ bksmartpacker \
 需要 daemon 导出时：
 
 ```bash
-BKS_EXPORT_MODE=daemon
+BKS_IMAGE_EXPORT_MODE=daemon
 ```
 
 ### 3.4 rootless Docker host（受限）
 
 ```bash
 DOCKER_HOST=unix:///run/user/1000/docker.sock \
-BKS_DOCKER_SOCK=/run/user/1000/docker.sock \
-RUNTIME=host-docker \
+BKS_DOCKER_HOST_SOCK=/run/user/1000/docker.sock \
+BKS_RUNTIME_MODE=host-docker \
 BKS_CONTAINER_CLI=docker \
 BKS_BUILDER_USER=1000:1000 \
 BKS_CACHE_HOST_DIR=/path/to/cache \

@@ -41,13 +41,13 @@ sha256sum -c SHA256SUMS
 
 ```bash
 # pind（默认）
-BKS_RUNTIME=pind ./bin/bksmartpacker-linux-amd64 ...
+BKS_RUNTIME_MODE=pind ./bin/bksmartpacker-linux-amd64 ...
 
 # dind
-BKS_RUNTIME=dind BKS_EXPORT_MODE=daemon ./bin/bksmartpacker-linux-amd64 ...
+BKS_RUNTIME_MODE=dind BKS_IMAGE_EXPORT_MODE=daemon ./bin/bksmartpacker-linux-amd64 ...
 
 # 宿主 docker
-BKS_RUNTIME=host-docker BKS_DOCKER_SOCK=/var/run/docker.sock ./bin/bksmartpacker-linux-amd64 ...
+BKS_RUNTIME_MODE=host-docker BKS_DOCKER_HOST_SOCK=/var/run/docker.sock ./bin/bksmartpacker-linux-amd64 ...
 ```
 
 ## 仓库内使用
@@ -90,18 +90,18 @@ host 侧输入统一用 `BKS_<SCOPE>_<ATTR>`；`CNB_*` 只用于容器内协议�
 
 | 变量 | 作用 |
 |---|---|
-| `BKS_RUNTIME` | `pind` / `dind` / `host-podman` / `host-docker` |
+| `BKS_RUNTIME_MODE` | `pind` / `dind` / `host-podman` / `host-docker` |
 | `BKS_CONTAINER_CLI` | 覆盖后端二进制 |
-| `BKS_DOCKER_SOCK` | 宿主 socket |
+| `BKS_DOCKER_HOST_SOCK` | 宿主 socket |
 | `BKS_CONTAINER_NETWORK` | 构建容器与 sidecar 网络：`host` / `bridge` / `none`，不传用运行时默认 |
 | `BKS_CACHE_HOST_DIR` | 文件缓存目录，挂到 `/layers/cache` |
-| `BKS_RUNTIME_WORKSPACE` | workspace 根，容器内 `/cnb/work` |
+| `BKS_WORKSPACE_HOST_DIR` | workspace 根，容器内 `/cnb/work` |
 | `BKS_RUNTIME_DRIVER` | `host` / `managed` |
 | `BKS_RUNTIME_IMAGE` | managed sidecar 镜像 |
 | `BKS_INNER_CONTAINER_CLI` | inner runtime CLI |
 | `BKS_BUILDER_USER` / `BKS_BUILDER_USERNS` | builder 用户 / namespace |
 | `BKS_SIDECAR_TIMEOUT` | sidecar socket 就绪超时 |
-| `BKS_EXPORT_MODE` | `layout` / `daemon` |
+| `BKS_IMAGE_EXPORT_MODE` | `layout` / `daemon` |
 | `BKS_CONTAINER_MOUNTS` | 追加 `--mount` |
 | `BKS_BUILDPACK_ALIASES` | buildpack 别名 |
 | `BKS_LOG_LEVEL` | `debug` / `info` / `warn` / `error` |

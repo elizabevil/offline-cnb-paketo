@@ -38,5 +38,5 @@ podman 下 lifecycle 的 `-daemon` 有单连接限制，因此 BK 默认走 layo
 宿主：  bksmartpacker 复制 <module>.tgz → workspace → s-mart.tar.gz
 ```
 
-`BKS_EXPORT_MODE=daemon` 才会退回 `image save`（仅真 dockerd）。
+`BKS_IMAGE_EXPORT_MODE=daemon` 才会退回 `image save`（仅真 dockerd）。
 cnb 不读 `BKS_*` 变量；`BKS_*` 是 bksmartpacker 自己的开关。
