@@ -101,13 +101,16 @@ and you require setuptools>=40.8.0
 
 ### 修法
 
-把构建后端一并下载进分发目录：
+构建后端随 builder 镜像提供：`pip-install/bootstrap/` 内的
+`setuptools` 与 `wheel` 会被自动追加到 find-links 末尾，通常无需处理。
+
+只有自制 builder、未带 bootstrap 时，才需要自己补：
 
 ```bash
 pip download -d wheels setuptools wheel
 ```
 
-再补源码包本身（`pip download` 默认会取源码包）：
+源码包本身这样取（`pip download --no-binary` 才会拿 sdist）：
 
 ```bash
 pip download -d wheels --no-deps --no-binary=:all: docopt==0.6.2
@@ -115,6 +118,25 @@ pip download -d wheels --no-deps --no-binary=:all: docopt==0.6.2
 
 之后按 [统一方案](#统一方案提案待实施) 用 `BKS_WHEELS_DIR` 构建即可；
 源码包会被归到 `pymirror/local-<hash>/flat/`。
+
+## 断网构建的前置条件
+
+`--network none` 下构建要求解释器已经在缓存里，否则 uv 无法下载 CPython：
+
+```text
+✗ cpython 3.11 安装后仍不可用
+cause: Failed to download cpython-3.11...tar.gz
+```
+
+两条路：
+
+```bash
+# 1) 先在联网环境预热一次缓存
+BKS_CACHE_HOST_DIR=/path/to/cache just package /path/to/app
+
+# 2) 或挂载本地运行时（按 <lang>/<version> 组织）
+BKS_RUNTIME_HOST_DIR=/opt/cnb-runtimes just package /path/to/app
+```
 
 ## sourceDir 与 /workspace
 
