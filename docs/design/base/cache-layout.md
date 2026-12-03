@@ -57,12 +57,7 @@ $BKS_CACHE_HOST_DIR/
     │   │   │   └── cpython-3.11-linux-x86_64-gnu/   # uv 生成的别名目录
     │   │   ├── uv/               # UV_CACHE_DIR，uv 自管
     │   │   └── sdists-v11/       # uv 内部桶，版本化
-    │   └── pymirror/
-    │       └── local-<hash>/     # 本地分发文件（扁平，见下）
-    │           ├── <wheel>.whl
-    │           ├── <sdist>.tar.gz
-    │           ├── .layout       # 布局标识，当前为 flat
-    │           └── .manifest     # 文件名:大小
+    │   └── (无 pymirror)          # 本地 wheel 目录只读挂载，不进缓存
     └── linux-arm64-gnu/          # 同上，独立一份
 ```
 
@@ -127,7 +122,6 @@ npm-install 按锁文件选择包管理器（pnpm / yarn / npm），依赖装进
 | `targets/<t>/python/install/` | cpython（`uv python install`） | 解释器，目录名带版本与平台 |
 | `targets/<t>/python/uv/` | pip-install（`UV_CACHE_DIR`） | uv 自管，不解析 |
 | `targets/<t>/python/sdists-v11/` | uv | sdist 构建桶，uv 版本化 |
-| `targets/<t>/pymirror/local-<hash>/` | bksmartpacker | 本地 wheel / sdist |
 
 **解释器**
 
@@ -151,23 +145,14 @@ find-links   BP_PIP_FIND_LINKS（用户） / BKS_PY_WHEELS_ROOT（平台注入�
 源码包需要的构建后端（setuptools、wheel）随 builder 提供
 （`pip-install/bootstrap/`），不要求使用方准备。
 
-**pymirror**
+**本地 wheel 目录**
 
-目录结构见第 2 节。要点：wheel 与 sdist 平铺，不按 tag 分类，uv 自行按
-tag 选轮。
+`BKS_WHEELS_DIR` 是**输入**，不是缓存：bksmartpacker 校验目录存在后，把它只读挂载
+到构建容器的 `/cnb/wheels`，注入 `BKS_PY_WHEELS_ROOT`；pip-install 把它作为
+find-links 使用。目录内容不进缓存、不做哈希、不做复制。
 
-```text
-hash = sha256(排序后的「文件名:内容 sha256」)[:12]
-```
-
-只依赖文件名与内容：同一批文件换个源目录布局仍命中同一目录。
-`.layout` 或 `.manifest` 不一致、文件缺失或大小不符时整目录重建。
-同名不同路径的文件直接报错，不静默覆盖。
-
-写入遵守 C9：先写 `pymirror/.tmp-<hash>-<随机>`，写完 `.layout` 与 `.manifest`
-后整体 rename 到 `local-<hash>`。所以最终路径要么不存在、要么内容完整，
-并发构建不会读到半成品。目标目录已存在但校验不通过时，先 rename 成
-`.stale-*` 再替换；中断遗留的 `.tmp-*` 超过一小时会在下次 staging 时回收。
+包的去重由 uv 缓存负责：同一批 wheel 被装进不同项目时，uv 从自己的缓存里取，
+不会重复下载。索引里没有的私有包才需要用这个目录提供文件。
 
 ## 4. 配置
 
@@ -184,7 +169,7 @@ hash = sha256(排序后的「文件名:内容 sha256」)[:12]
 | 变量 | 来源 | 作用 |
 |---|---|---|
 | `CNB_CACHE_DIR` | 平台注入，默认 `/layers/cache` | buildpack 侧的缓存根 |
-| `BKS_PY_WHEELS_ROOT` | 平台注入 | 指向 `pymirror/local-<hash>`，扁平单目录 |
+| `BKS_PY_WHEELS_ROOT` | 平台注入 | 指向只读挂载的 `/cnb/wheels` |
 
 ### 4.3 buildpack 变量
 
@@ -215,7 +200,6 @@ BKS_CACHE_HOST_DIR=/tmp/cnb-cache-<case> bash test/python-matrix.sh
 按 C10，清理由使用方负责：
 
 ```text
-pymirror/local-*       纯派生物，可整删，下次构建按 BKS_WHEELS_DIR 重建
 python/install/        可删，代价是重新下载解释器
 python/uv/             uv 自管，可删，代价是重新下载依赖
 shared/gomod、gocache  可删，代价是重新拉模块与重新编译

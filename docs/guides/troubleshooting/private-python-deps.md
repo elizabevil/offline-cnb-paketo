@@ -44,14 +44,8 @@ cw-cornerstone 不在公开 PyPI
 BKS_WHEELS_DIR=/path/to/wheels
 ```
 
-wheel 落到：
-
-```text
-targets/<target>/pymirror/local-<hash>/
-├── common/pure/
-├── common/abi3/
-└── cp311/
-```
+wheel 目录只读挂载到构建容器的 `/cnb/wheels`，作为 find-links 使用，
+不复制进缓存。
 
 uv 负责安装和自身缓存：
 
@@ -69,8 +63,8 @@ BKS_WHEELS_DIR=/path/to/wheels \
 just package /path/to/bk_sops
 ```
 
-bksmartpacker 会按 target + 内容 hash 归档到 `pymirror/local-<hash>/`，
-不再需要手工设置 find-links。
+bksmartpacker 会把目录只读挂载进构建容器并注入 find-links，
+不再需要手工设置 `BP_PIP_FIND_LINKS`。
 
 本文下面的手工 cache / mount 方式保留作为兼容手段。
 
@@ -117,7 +111,7 @@ pip download -d wheels --no-deps --no-binary=:all: docopt==0.6.2
 ```
 
 之后按 [统一方案](#统一方案提案待实施) 用 `BKS_WHEELS_DIR` 构建即可；
-源码包会被归到 `pymirror/local-<hash>/flat/`。
+源码包与 wheel 一起留在挂载目录里，uv 直接使用。
 
 ## 断网构建的前置条件
 

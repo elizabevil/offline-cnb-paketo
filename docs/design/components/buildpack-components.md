@@ -80,7 +80,7 @@ Python 依赖的取法：
 
 ```text
 官方变量   BP_PIP_FIND_LINKS（本地分发目录，空格分隔）
-平台注入   BKS_PY_WHEELS_ROOT（单一扁平目录，指向 pymirror/local-<hash>）
+平台注入   BKS_PY_WHEELS_ROOT（只读挂载的 /cnb/wheels）
 构建后端   pip-install/bootstrap/（setuptools、wheel）随 builder 提供
 ```
 

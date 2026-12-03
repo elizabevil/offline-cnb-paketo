@@ -10,7 +10,7 @@
 Python SDK         uv python install
 Python 依赖        uv pip install
 uv 缓存            targets/<target>/python/uv，由 uv 自己管理
-本地 wheel         targets/<target>/pymirror/local-<hash>/
+本地 wheel         只读挂载到 /cnb/wheels（不进缓存）
 pip               只保留 ensurepip，作为运行期兼容
 ```
 
@@ -22,65 +22,25 @@ python/wheels/
 pymirror/shared/
 ```
 
-## 2. 目录
+## 2. 缓存归属
 
 ```text
-$BKS_CACHE_HOST_DIR/
-└── targets/
-    └── linux-amd64-gnu/
-        ├── python/
-        │   ├── install/
-        │   │   └── 3.11.10/
-        │   └── uv/                         # uv 自己管理
-        └── pymirror/
-            └── local-<hash>/
-                ├── <wheel>.whl           # 平铺，不按 tag 分类
-                ├── <sdist>.tar.gz
-                ├── .layout               # 布局标识
-                └── .manifest             # 文件名:大小
+包缓存   targets/<target>/python/uv（uv 自管，跨项目共享，负责去重）
+解释器   targets/<target>/python/install/<version>
+wheel 目录 BKS_WHEELS_DIR 只读挂载到 /cnb/wheels，不进缓存
 ```
 
-说明：
+早期设计里的 `pymirror/local-<hash>`（整组内容 hash + 清单 + 原子发布）已废弃：
+它既不去重也不下载，只是把目录复制一份，跨项目反而重复存储。
+
+## 3. 命中与去重
 
 ```text
-target       = linux-<arch>-<libc>
-local-<hash> = 一组本地分发文件的内容 hash
+同一包被多个项目安装 → uv 缓存命中，只下载一次
+不同 Python 版本       → wheel 文件名自带 cp311/cp313，uv 按 tag 选
+私有索引               → 按索引地址区分，互不干扰
+私有包（索引里没有）    → BKS_WHEELS_DIR 提供文件，作为额外 find-links
 ```
-
-`local-<hash>` 自包含，删除即删除整组依赖：
-
-- 平铺存放：wheel 与源码包同层，uv 按 wheel tag 自行筛选候选
-- 同名文件只允许一份：不同路径出现同名 → 直接报错，不静默覆盖
-
-## 3. local hash
-
-按内容寻址：
-
-```text
-hash = sha256(
-  sorted(
-    file_name + ":" + sha256(file)
-  )
-)[:12]
-```
-
-示例：
-
-```text
-local-8c1d2e3f4a5b/
-```
-
-特点：
-
-```text
-同一组 wheel → 同一个 hash
-换目录 → 仍复用
-内容变化 → 新 hash
-不同项目 → 不混淆
-```
-
-不使用绝对路径或目录结构参与 hash：同一批文件换个摆放方式仍命中同一条目，
-CI 工作目录变化也不会导致永远不命中。
 
 ## 4. BKS_WHEELS_DIR
 

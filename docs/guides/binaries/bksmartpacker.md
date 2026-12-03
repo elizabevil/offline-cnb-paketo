@@ -87,17 +87,10 @@ BKS_WHEELS_DIR=/path/to/wheels \
 ./bin/bksmartpacker-linux-amd64 ... --src /path/to/app
 ```
 
-归档到：
+目录只读挂载到构建容器的 `/cnb/wheels`，由 `pip-install` 作为
+`--find-links` 使用；内容不进缓存、不复制。
 
-```text
-$BKS_CACHE_HOST_DIR/targets/<target>/pymirror/local-<hash>/
-├── common/pure/
-├── common/abi3/
-├── cp311/
-└── flat/
-```
-
-`pip-install` 会按实际 Python tag 自动组合 `--find-links`，不需要设置
+不需要设置
 `PIP_FIND_LINKS`，也不需要挂载 wheel 目录。
 
 需要兼容旧方式时仍可使用
@@ -194,7 +187,7 @@ host 侧输入统一用 `BKS_<SCOPE>_<ATTR>`；`CNB_*` 只用于容器内协议�
 | `BKS_DOCKER_HOST_SOCK` | 宿主 socket |
 | `BKS_CONTAINER_NETWORK` | 构建容器与 sidecar 网络：`host` / `bridge` / `none`，不传用运行时默认 |
 | `BKS_CACHE_HOST_DIR` | 宿主缓存目录，挂到 `/layers/cache`；目录需预先存在，未设置则不挂载 |
-| `BKS_WHEELS_DIR` | 本地 Python wheel 目录，按 target/pymirror 归档 |
+| `BKS_WHEELS_DIR` | 本地 Python wheel 目录，只读挂载为 find-links |
 | `BKS_WORKSPACE_HOST_DIR` | workspace 根，容器内 `/cnb/work` |
 | `BKS_RUNTIME_DRIVER` | `host` / `managed` |
 | `BKS_RUNTIME_IMAGE` | managed sidecar 镜像 |
