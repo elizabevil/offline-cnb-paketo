@@ -101,11 +101,11 @@ func (e *ContainerExecutor) execute(ctx context.Context) error {
 	if e.plan.PackagingVersion == plan.PackagingVersionV2 {
 		for _, group := range e.plan.Groups {
 			log.Info("[3/6] build", "module", group.ModuleName)
-			if err := e.buildGroup(ctx, group); err != nil {
+			if err := e.buildGroupV2(ctx, group); err != nil {
 				return errors.Wrapf(err, "failed to build group<%s>", group.ModuleName)
 			}
 			log.Info("[4/6] export", "module", group.ModuleName)
-			if err := e.exportGroupImage(ctx, group); err != nil {
+			if err := e.exportGroupImageV2(ctx, group); err != nil {
 				return errors.Wrapf(err, "failed to export image of group<%s>", group.ModuleName)
 			}
 		}
@@ -117,11 +117,11 @@ func (e *ContainerExecutor) execute(ctx context.Context) error {
 	}
 	for _, step := range e.plan.Steps {
 		log.Info("[3/6] build", "module", step.ModuleName)
-		if err := e.buildStep(ctx, step); err != nil {
+		if err := e.buildStepV1(ctx, step); err != nil {
 			return errors.Wrapf(err, "failed to build module<%s>", step.ModuleName)
 		}
 		log.Info("[4/6] export", "module", step.ModuleName)
-		if err := e.exportImageLayer(ctx, step); err != nil {
+		if err := e.exportImageLayerV1(ctx, step); err != nil {
 			return errors.Wrapf(err, "failed to export image of module<%s>", step.ModuleName)
 		}
 	}
@@ -177,7 +177,7 @@ type buildInput struct {
 	Envs               map[string]string
 }
 
-func (e *ContainerExecutor) buildStep(ctx context.Context, step *plan.ModuleBuildStep) error {
+func (e *ContainerExecutor) buildStepV1(ctx context.Context, step *plan.ModuleBuildStep) error {
 	return e.runBuild(ctx, buildInput{
 		Name:               step.ModuleName,
 		Src:                step.Src,
@@ -191,7 +191,7 @@ func (e *ContainerExecutor) buildStep(ctx context.Context, step *plan.ModuleBuil
 	})
 }
 
-func (e *ContainerExecutor) buildGroup(ctx context.Context, group *plan.ModuleBuildGroup) error {
+func (e *ContainerExecutor) buildGroupV2(ctx context.Context, group *plan.ModuleBuildGroup) error {
 	return e.runBuild(ctx, buildInput{
 		Name:               group.ModuleName,
 		Src:                group.Src,
@@ -408,11 +408,11 @@ func (e *ContainerExecutor) exportArchive(ctx context.Context, archiveName, imag
 	})
 }
 
-func (e *ContainerExecutor) exportImageLayer(ctx context.Context, step *plan.ModuleBuildStep) error {
+func (e *ContainerExecutor) exportImageLayerV1(ctx context.Context, step *plan.ModuleBuildStep) error {
 	return e.exportArchive(ctx, step.ModuleName+".tgz", step.OutputImage())
 }
 
-func (e *ContainerExecutor) exportGroupImage(ctx context.Context, group *plan.ModuleBuildGroup) error {
+func (e *ContainerExecutor) exportGroupImageV2(ctx context.Context, group *plan.ModuleBuildGroup) error {
 	return e.exportArchive(ctx, group.OutputImageTarName, group.OutputImage())
 }
 

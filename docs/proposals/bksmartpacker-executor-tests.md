@@ -25,8 +25,8 @@
 ```text
 ensureRuntime
 prepareRunImage（fake runner import + export archive）
-  └ v2: 对每个 group：buildGroup → exportGroupImage
-  └ v1: 对每个 step：buildStep → exportImageLayer
+  └ v2: 对每个 group：buildGroupV2 → exportGroupImageV2
+  └ v1: 对每个 step：buildStepV1 → exportImageLayerV1
 buildSMartPackage / buildSMartPackageV2
 ```
 
@@ -34,8 +34,8 @@ buildSMartPackage / buildSMartPackageV2
 
 | 用例 | 断言 |
 |---|---|
-| host + layout + v1 | 序列 = `prepareRunImage → (buildStep → exportImageLayer)×N → buildSMartPackage` |
-| host + layout + v2 | 序列 = `prepareRunImage → (buildGroup → exportGroupImage)×N → buildSMartPackageV2` |
+| host + layout + v1 | 序列 = `prepareRunImage → (buildStepV1 → exportImageLayerV1)×N → buildSMartPackage` |
+| host + layout + v2 | 序列 = `prepareRunImage → (buildGroupV2 → exportGroupImageV2)×N → buildSMartPackageV2` |
 | managed + pind | `ensureRuntime` 先于 `prepareRunImage`；启动 sidecar 后注入 inner socket |
 | run image 只准备一次 | 多个 step/group 时 `prepareRunImage` 只出现一次 |
 
@@ -43,7 +43,7 @@ buildSMartPackage / buildSMartPackageV2
 
 | 用例 | 断言 |
 |---|---|
-| layout 导出 | `exportImageLayer/exportGroupImage` 写 `CNB_LAYER_ARCHIVE`，不调 daemon `image save` |
+| layout 导出 | `exportImageLayerV1/exportGroupImageV2` 写 `CNB_LAYER_ARCHIVE`，不调 daemon `image save` |
 | daemon 导出 | 调 inner `image save`，不写 layer archive |
 | managed 有 BuilderUser | socket 被 `chmod 0666`；`loadRunImageIntoInner` 被调用 |
 
