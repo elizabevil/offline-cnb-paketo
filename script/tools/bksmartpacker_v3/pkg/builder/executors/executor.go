@@ -1,10 +1,8 @@
 package executors
 
 import (
-	"archive/tar"
 	"context"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -150,7 +148,7 @@ func (e *ContainerExecutor) prepareFakeRunner(ctx context.Context) error {
 		return err
 	}
 	tarPath := filepath.Join(dir, "rootfs.tar")
-	if err := tarDir(dir, tarPath); err != nil {
+	if err := utils.TarDir(dir, tarPath); err != nil {
 		return err
 	}
 
@@ -494,42 +492,6 @@ func (e *ContainerExecutor) packPackage(out string) error {
 		return errors.Wrap(err, "failed to archive package")
 	}
 	return nil
-}
-
-// tarDir 把目录打包成 tar（供 image import 使用）。
-func tarDir(src, dest string) error {
-	out, err := os.Create(dest)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = out.Close() }()
-
-	tw := tar.NewWriter(out)
-	defer func() { _ = tw.Close() }()
-
-	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
-		if err != nil || info.IsDir() {
-			return err
-		}
-		if path == dest {
-			return nil // 不要把自己打进 tar
-		}
-		rel, err := filepath.Rel(src, path)
-		if err != nil {
-			return err
-		}
-		hdr := &tar.Header{Name: rel, Mode: 0o644, Size: info.Size()}
-		if err := tw.WriteHeader(hdr); err != nil {
-			return err
-		}
-		f, err := os.Open(path)
-		if err != nil {
-			return err
-		}
-		defer func() { _ = f.Close() }()
-		_, err = io.Copy(tw, f)
-		return err
-	})
 }
 
 // exportFakeRunnerArchive 把 fake runner 导出为 docker-archive，供容器内使用。
