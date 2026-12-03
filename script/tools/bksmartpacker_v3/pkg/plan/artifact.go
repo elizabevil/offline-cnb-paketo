@@ -3,30 +3,20 @@ package plan
 import (
 	"encoding/json"
 	"fmt"
-	"path"
 
 	"bksmartpacker/pkg/model"
 )
 
-// processDir 是 lifecycle 生成 process symlink 的固定目录。
-// artifact 的值会直接作为容器 command，因此必须使用绝对路径，避免依赖基础镜像 PATH。
-const processDir = "/cnb/process"
-
-// processEntrypoint 生成容器内可直接执行的 process 路径。
-func processEntrypoint(moduleName, processName string) string {
-	return path.Join(processDir, moduleName+"-"+processName)
-}
-
 var artifactFieldSetters = map[string]func(*model.ArtifactRuntime, string){
-	"base_image_id": func(r *model.ArtifactRuntime, v string) { r.BaseImageID = v },
-	"architecture":  func(r *model.ArtifactRuntime, v string) { r.Architecture = v },
+	model.ArtifactFieldBaseImageID:  func(r *model.ArtifactRuntime, v string) { r.BaseImageID = v },
+	model.ArtifactFieldArchitecture: func(r *model.ArtifactRuntime, v string) { r.Architecture = v },
 }
 
 func applyArtifactOverrides(runtime *model.ArtifactRuntime, overrides map[string]string) error {
 	for key, value := range overrides {
 		set, ok := artifactFieldSetters[key]
 		if !ok {
-			return fmt.Errorf("unsupported artifact field %q (allowed: base_image_id, architecture)", key)
+			return fmt.Errorf("unsupported artifact field %q (allowed: %s, %s)", key, model.ArtifactFieldBaseImageID, model.ArtifactFieldArchitecture)
 		}
 		set(runtime, value)
 	}
@@ -57,7 +47,7 @@ func BuildArtifactJSON(plan *BuildPlan) ([]byte, error) {
 			return nil, fmt.Errorf("module %s is not assigned to any build group", moduleName)
 		}
 		for _, process := range processes {
-			entry.ProcEntrypoints[process.Name] = []string{processEntrypoint(moduleName, process.Name)}
+			entry.ProcEntrypoints[process.Name] = []string{model.ArtifactProcessEntrypoint(moduleName, process.Name)}
 		}
 		artifact.AppArtifacts[moduleName] = entry
 	}
