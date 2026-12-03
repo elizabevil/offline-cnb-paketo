@@ -1,4 +1,4 @@
-// Package wheels 把本地 wheel 目录整理到构建缓存的 pymirror 布局。
+// Package wheels 把本地分发目录（wheel 与 sdist）整理到构建缓存的 pymirror 布局。
 package wheels
 
 import (
@@ -27,6 +27,7 @@ const (
 	pureDir   = "pure"
 	abi3Dir   = "abi3"
 	wheelExt  = ".whl"
+	sdistExts = ".tar.gz|.zip"
 	dirMode   = 0o775
 
 	wheelMinFields = 5
@@ -46,7 +47,7 @@ func Target(platform string) string {
 	return strings.ReplaceAll(platform, "/", "-") + "-" + DefaultLibc
 }
 
-// Stage 同步 wheel 目录到 <cache>/targets/<target>/pymirror/local-<hash>。
+// Stage 同步分发文件目录到 <cache>/targets/<target>/pymirror/local-<hash>。
 // 返回该目录在容器内的路径。
 func Stage(cacheHost, cacheContainer, platform, source string) (string, error) {
 	target := Target(platform)
@@ -58,19 +59,19 @@ func Stage(cacheHost, cacheContainer, platform, source string) (string, error) {
 	if err := os.MkdirAll(root, dirMode); err != nil {
 		return "", fmt.Errorf("create wheels cache: %w", err)
 	}
-	if err := copyWheels(source, root); err != nil {
+	if err := copyDists(source, root); err != nil {
 		return "", err
 	}
 	return path.Join(cacheContainer, "targets", target, "pymirror", "local-"+hash), nil
 }
 
 func contentHash(source string) (string, error) {
-	files, err := wheelFiles(source)
+	files, err := distFiles(source)
 	if err != nil {
 		return "", err
 	}
 	if len(files) == 0 {
-		return "", fmt.Errorf("no wheel files in %s", source)
+		return "", fmt.Errorf("no distribution files (.whl/.tar.gz/.zip) in %s", source)
 	}
 	sum := sha256.New()
 	for _, file := range files {
@@ -88,13 +89,14 @@ func contentHash(source string) (string, error) {
 	return hex.EncodeToString(sum.Sum(nil))[:HashLength], nil
 }
 
-func wheelFiles(source string) ([]string, error) {
+// distFiles 收集可安装的分发文件：wheel 与 sdist。
+func distFiles(source string) ([]string, error) {
 	var files []string
 	err := filepath.Walk(source, func(p string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
-		if !info.IsDir() && strings.HasSuffix(info.Name(), wheelExt) {
+		if !info.IsDir() && isDistFile(info.Name()) {
 			files = append(files, p)
 		}
 		return nil
@@ -120,8 +122,15 @@ func fileHash(filename string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-func copyWheels(source, root string) error {
-	files, err := wheelFiles(source)
+// isDistFile 判断文件是否为可安装的分发文件。
+func isDistFile(name string) bool {
+	return strings.HasSuffix(name, wheelExt) ||
+		strings.HasSuffix(name, ".tar.gz") ||
+		strings.HasSuffix(name, ".zip")
+}
+
+func copyDists(source, root string) error {
+	files, err := distFiles(source)
 	if err != nil {
 		return err
 	}
@@ -130,12 +139,21 @@ func copyWheels(source, root string) error {
 		if err != nil {
 			return err
 		}
-		dest := filepath.Join(root, classify(filepath.ToSlash(rel)))
+		dest := filepath.Join(root, distPath(filepath.ToSlash(rel)))
 		if err := copyFile(file, dest); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// distPath 决定分发文件在 local-<hash> 下的落点：
+// wheel 按 tag 分类，sdist 无法分类，统一进 flat。
+func distPath(rel string) string {
+	if !strings.HasSuffix(rel, wheelExt) {
+		return path.Join(FlatDir, path.Base(rel))
+	}
+	return classify(rel)
 }
 
 func classify(rel string) string {

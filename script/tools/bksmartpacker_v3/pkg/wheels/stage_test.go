@@ -59,3 +59,40 @@ func TestStageChangesHashWithContent(t *testing.T) {
 		t.Fatalf("hash did not change: %s", first)
 	}
 }
+
+func TestStageStagesSdists(t *testing.T) {
+	src := t.TempDir()
+	cache := t.TempDir()
+	write := func(name, body string) {
+		if err := os.WriteFile(filepath.Join(src, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("foo-1.0-py3-none-any.whl", "pure")
+	write("docopt-0.6.2.tar.gz", "sdist")
+	write("zipsdist-1.0.zip", "zip")
+	root, err := Stage(cache, "/layers/cache", "linux-amd64", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(cache, "targets", "linux-amd64-gnu", "pymirror", filepath.Base(root))
+	for _, rel := range []string{
+		"common/pure/foo-1.0-py3-none-any.whl",
+		"flat/docopt-0.6.2.tar.gz",
+		"flat/zipsdist-1.0.zip",
+	} {
+		if _, err := os.Stat(filepath.Join(dir, rel)); err != nil {
+			t.Fatalf("missing %s: %v", rel, err)
+		}
+	}
+}
+
+func TestStageRejectsEmptyDir(t *testing.T) {
+	_, err := Stage(t.TempDir(), "/layers/cache", "linux-amd64", t.TempDir())
+	if err == nil {
+		t.Fatal("expected error for empty source")
+	}
+	if !strings.Contains(err.Error(), ".whl/.tar.gz/.zip") {
+		t.Fatalf("error not actionable: %v", err)
+	}
+}
