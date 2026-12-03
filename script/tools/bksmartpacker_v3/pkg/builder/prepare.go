@@ -27,10 +27,17 @@ func PrepareBuildPlan(params *types.Params) (*plan.BuildPlan, error) {
 	} else {
 		log.Info("检测到 logo 文件", "file", logoFileName)
 	}
-	return plan.New(plan.Input{
+	buildPlan, err := plan.New(plan.Input{
 		AppDesc:      appDesc,
 		RawAppDesc:   rawAppDesc,
 		LogoFileName: logoFileName,
 		Params:       params,
 	})
+	if err != nil {
+		return nil, err
+	}
+	if err := buildPlan.Validate(); err != nil {
+		return nil, err
+	}
+	return buildPlan, nil
 }

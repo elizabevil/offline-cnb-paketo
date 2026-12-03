@@ -44,6 +44,9 @@ func (e *ContainerExecutor) innerCLI() *container.Client {
 
 // NewContainerExecutor 使用已解析的运行时配置创建执行器。
 func NewContainerExecutor(buildPlan plan.BuildPlan, runtimeCfg container.Config) (*ContainerExecutor, error) {
+	if err := runtimeCfg.Validate(); err != nil {
+		return nil, errors.Wrap(err, "invalid runtime configuration")
+	}
 	builderImage := DefaultCNBBuilderImage
 	if buildPlan.BuilderImage != "" {
 		builderImage = buildPlan.BuilderImage

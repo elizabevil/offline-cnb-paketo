@@ -117,6 +117,40 @@ type Config struct {
 
 // envConfig 是环境变量的唯一读取结果。
 // 解析函数只接收该结构，不再各自调用 os.Getenv。
+// Validate 在不启动容器前检查运行时配置。
+func (c Config) Validate() error {
+	if c.Outer.Binary == "" {
+		return fmt.Errorf("outer container CLI is required")
+	}
+	if c.Inner.Binary == "" {
+		return fmt.Errorf("inner container CLI is required")
+	}
+	if c.Driver != DriverHost && c.Driver != DriverManaged {
+		return fmt.Errorf("unsupported runtime driver %q", c.Driver)
+	}
+	if c.ExportMode != ExportLayout && c.ExportMode != ExportDaemon {
+		return fmt.Errorf("unsupported export mode %q", c.ExportMode)
+	}
+	if c.Driver == DriverManaged && strings.TrimSpace(c.Workspace) == "" {
+		return fmt.Errorf("managed runtime requires workspace")
+	}
+	if c.Cache.Enabled() {
+		info, err := os.Stat(c.Cache.HostPath)
+		if err != nil {
+			return fmt.Errorf("cache %s: %w", c.Cache.HostPath, err)
+		}
+		if !info.IsDir() {
+			return fmt.Errorf("cache %s is not a directory", c.Cache.HostPath)
+		}
+	}
+	for _, m := range c.ExtraMountSpecs {
+		if m.Source == "" || m.Target == "" {
+			return fmt.Errorf("mount requires source and target: %#v", m)
+		}
+	}
+	return nil
+}
+
 type envConfig struct {
 	Runtime           string
 	Driver            string
