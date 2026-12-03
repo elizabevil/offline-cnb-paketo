@@ -10,6 +10,7 @@ import (
 	"bksmartpacker/pkg/cli"
 	"bksmartpacker/pkg/cmd"
 	"bksmartpacker/pkg/log"
+	"bksmartpacker/pkg/version"
 )
 
 func main() {
@@ -31,6 +32,15 @@ func run() int {
 	if err := opts.Validate(); err != nil {
 		log.Error("invalid args", "error", err)
 		return 1
+	}
+	if opts.Version {
+		data, err := version.Get().JSON()
+		if err != nil {
+			log.Error("version failed", "error", err)
+			return 1
+		}
+		_, _ = os.Stdout.Write(append(data, '\n'))
+		return 0
 	}
 	if opts.Inspect != "" {
 		if err := cli.Inspect(opts.Inspect); err != nil {

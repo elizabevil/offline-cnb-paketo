@@ -1,8 +1,30 @@
 # bksmartpacker 命令参考
 
-> 适用 **bksmartpacker_v3 fork**（无 `--version`）。版本以 git 为准，本文基于 commit `41ad163`。
+> 适用 **bksmartpacker_v3 fork**。版本见 `--version`（JSON）；本文基于 commit `41ad163`。
 
 > 把基于 `app_desc.yaml` 的应用打包成蓝鲸 S-Mart 包。
+
+## 版本
+
+```bash
+./bin/bksmartpacker-linux-amd64 --version
+```
+
+输出 JSON：
+
+```json
+{
+  "version": "dev",
+  "commit": "6ffe41ac7b05bb05c6ae59445730e45b0965752e",
+  "commit_time": "2026-12-03T10:17:30Z",
+  "modified": true,
+  "go_version": "go1.27.4",
+  "os": "linux",
+  "arch": "amd64"
+}
+```
+
+`version` 可由构建时 `VERSION` 覆盖；其余字段来自 Go buildinfo。
 
 ## 构建工具
 
@@ -132,6 +154,7 @@ bksmartpacker \
 | `--module <name>` | 只构建指定模块，可重复 |
 | `--allow-partial` | 允许生成部分调试包 |
 | `--timeout` | 单次构建总超时，默认 `2h` |
+| `--version` | 输出版本 JSON 并退出 |
 | `--inspect <pkg>` | 只检查已有包 |
 
 ## 环境变量

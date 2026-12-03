@@ -32,6 +32,7 @@ type Options struct {
 	BuilderImage     string        `name:"builder-image" default:"${defaultBuilderImage}" help:"cnb builder 镜像"`
 	CacheRegistry    string        `name:"cache-registry" help:"缓存镜像仓库，如 mirrors.tencent.com/bkapps"`
 	RegistryAuth     string        `name:"registry-auth" help:"镜像仓库凭证 JSON，如 {\"host\":\"Basic xxx\"}"`
+	Version          bool          `name:"version" help:"输出版本 JSON 并退出"`
 	Inspect          string        `name:"inspect" help:"只检查已有 s-mart 包，不构建"`
 	Envs             []string      `name:"env" sep:"none" help:"构建容器环境变量 KEY=VALUE，可重复"`
 	EnvFiles         []string      `name:"env-file" sep:"none" help:"dotenv 配置文件，可重复；后加载覆盖先加载"`
@@ -75,6 +76,9 @@ func Parse(args []string) (Options, error) {
 
 // Validate 校验跨字段规则。
 func (o Options) Validate() error {
+	if o.Version {
+		return nil
+	}
 	if o.Inspect != "" {
 		if o.Src != "" {
 			return fmt.Errorf("--inspect and --src are mutually exclusive")

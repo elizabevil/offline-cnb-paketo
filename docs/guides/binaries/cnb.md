@@ -1,6 +1,6 @@
 # cnb 命令参考
 
-> 适用 **cnb v3.0.0**（go1.27.4）。版本见 `cnb version`；本文基于 git commit `41ad163`。
+> 适用 **cnb v3.0.0**（go1.27.4）。版本见 `cnb version`（JSON）；本文基于 git commit `41ad163`。
 
 > `cnb` 是仓库自研的基座工具：物料、pipeline、buildpack、check、image、lifecycle 的统一入口。
 > 设计见 [`docs/design/`](../../design/README.md)，这里只讲命令。
@@ -30,8 +30,31 @@ cnb image       镜像与容器操作
 cnb config      构建变量注册表
 cnb lifecycle   CNB lifecycle 运行器
 cnb sbom        生成 buildpack SBOM
-cnb version     版本信息
+cnb version     版本信息（JSON）
 ```
+
+## 版本
+
+```bash
+cnb version
+cnb --version
+```
+
+两者都输出 JSON：
+
+```json
+{
+  "version": "3.0.0",
+  "commit": "6ffe41ac7b05bb05c6ae59445730e45b0965752e",
+  "commit_time": "2026-12-03T10:17:30Z",
+  "modified": true,
+  "go_version": "go1.27.4",
+  "os": "linux",
+  "arch": "amd64"
+}
+```
+
+`commit` / `commit_time` / `modified` 来自 Go buildinfo 的 VCS 信息。
 
 ## materials
 

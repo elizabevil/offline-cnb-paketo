@@ -17,7 +17,7 @@ func newRootCmd() *cobra.Command {
 			"providing material resolution, pipeline rendering, and SmartPackage normalization.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		Version:       version.Get().Short(),
+		Version:       version.Get().JSONString(),
 		PersistentPreRunE: func(_ *cobra.Command, _ []string) error {
 			// Inside containers (e.g. the lifecycle runner) there is no repo marker; do not fail here.
 			// Subcommands that need the repo root report their own errors.
@@ -28,7 +28,7 @@ func newRootCmd() *cobra.Command {
 			return nil
 		},
 	}
-	root.SetVersionTemplate("cnb {{.Version}}\n")
+	root.SetVersionTemplate("{{.Version}}\n")
 
 	pf := root.PersistentFlags()
 	pf.StringVar(&logLevel, "log-level", "info", "log level: debug|info|warn|error")
