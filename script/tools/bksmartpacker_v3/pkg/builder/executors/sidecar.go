@@ -15,7 +15,7 @@ import (
 const (
 	sidecarPollInterval = 200 * time.Millisecond
 	runtimeVolumePrefix = "cnb-runtime-"
-	sidecarRuntimeMount = "/cnb/runtime"
+	sidecarRuntimeRoot  = "/cnb/runtime"
 )
 
 // sidecarSpec 是 sidecar 的结构化启动定义。
@@ -56,21 +56,21 @@ func (e *ContainerExecutor) sidecarSpec(name string) sidecarSpec {
 	mounts = append(mounts, container.Mount{
 		Type:   "volume",
 		Source: runtimeVolumeName(e.runtime.Inner.Backend),
-		Target: sidecarRuntimeMount,
+		Target: sidecarRuntimeRoot,
 	})
 	return sidecarSpec{
 		Name:       name,
 		Image:      e.runtime.RuntimeImage,
 		Network:    e.runtime.Network,
 		Mounts:     mounts,
-		Env:        []string{string(container.EnvRuntimeCache) + "=" + sidecarRuntimeMount},
+		Env:        []string{string(container.EnvRuntimeRoot) + "=" + sidecarRuntimeRoot},
 		Privileged: true,
 	}
 }
 
 func (e *ContainerExecutor) startSidecar(ctx context.Context) error {
 	if e.runtime.RuntimeImage == "" {
-		return fmt.Errorf("managed driver requires CNB_RUNTIME_IMAGE when no runtime socket is provided")
+		return fmt.Errorf("managed driver requires BKS_RUNTIME_IMAGE when no runtime socket is provided")
 	}
 	name := buildContainerName(e.plan.AppCode, "runtime")
 	if err := e.ensureRuntimeVolume(ctx); err != nil {

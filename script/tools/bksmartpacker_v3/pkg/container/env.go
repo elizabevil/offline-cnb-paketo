@@ -26,8 +26,8 @@ const (
 	EnvBuildpackAliases       EnvKey = "BKS_BUILDPACK_ALIASES"
 	EnvXDGRuntimeDir          EnvKey = "XDG_RUNTIME_DIR"
 
-	// EnvRuntimeCache 是 sidecar 内 runtime storage 的根目录。
-	EnvRuntimeCache EnvKey = "CNB_RUNTIME_CACHE"
+	// EnvRuntimeRoot 是 sidecar 内 runtime volume 的挂载根。
+	EnvRuntimeRoot EnvKey = "BKS_RUNTIME_ROOT"
 	// EnvDockerHost 是 builder 容器内访问运行时 socket 的地址。
 	EnvDockerHost EnvKey = "DOCKER_HOST"
 

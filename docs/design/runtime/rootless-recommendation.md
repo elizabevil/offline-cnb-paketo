@@ -59,7 +59,7 @@ cache/workspace 对 builder 用户可写
 ```bash
 RUNTIME=pind \
 BKS_RUNTIME_DRIVER=managed \
-CNB_RUNTIME_IMAGE=offline-runtime-pind-bk:amd64 \
+BKS_RUNTIME_IMAGE=offline-runtime-pind-bk:amd64 \
 BKS_CONTAINER_CLI=podman \
 BKS_BUILDER_USER=1000:1000 \
 BKS_BUILDER_USERNS=keep-id \
@@ -76,7 +76,7 @@ bksmartpacker \
 ```bash
 RUNTIME=dind \
 BKS_RUNTIME_DRIVER=managed \
-CNB_RUNTIME_IMAGE=offline-runtime-dind-bk:amd64 \
+BKS_RUNTIME_IMAGE=offline-runtime-dind-bk:amd64 \
 BKS_CONTAINER_CLI=podman \
 BKS_INNER_CONTAINER_CLI=docker \
 BKS_BUILDER_USER=1000:1000 \

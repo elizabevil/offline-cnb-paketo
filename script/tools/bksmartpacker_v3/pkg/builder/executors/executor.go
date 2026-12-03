@@ -344,7 +344,7 @@ func (e *ContainerExecutor) ensureRuntime(ctx context.Context) error {
 		return e.startSidecar(ctx)
 	}
 	if _, err := os.Stat(e.runtime.Inner.Socket); err != nil {
-		return errors.Wrapf(err, "managed runtime socket %s is not ready; set CNB_RUNTIME_IMAGE to start a sidecar", e.runtime.Inner.Socket)
+		return errors.Wrapf(err, "managed runtime socket %s is not ready; set BKS_RUNTIME_IMAGE to start a sidecar", e.runtime.Inner.Socket)
 	}
 	if !e.runtimeHealthy(ctx) {
 		return fmt.Errorf("managed runtime socket %s exists but is not healthy", e.runtime.Inner.Socket)

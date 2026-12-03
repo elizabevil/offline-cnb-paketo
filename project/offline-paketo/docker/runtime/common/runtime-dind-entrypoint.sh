@@ -1,17 +1,17 @@
 #!/bin/sh
 set -eu
 
-socket="${CNB_RUNTIME_SOCKET:-/cnb/work/run/docker.sock}"
-cache_root="${CNB_RUNTIME_CACHE:-/layers/cache}"
+socket="${BKS_RUNTIME_SOCKET:-/cnb/work/run/docker.sock}"
+cache_root="${BKS_RUNTIME_ROOT:-/layers/cache}"
 
 # data-root 必须跨构建保留并与 /cnb/work 隔离。
 if [ -d "$cache_root" ]; then
-  data_root="${CNB_RUNTIME_STORAGE:-$cache_root/docker/data}"
+  data_root="${BKS_RUNTIME_STORAGE_ROOT:-$cache_root/docker/data}"
 else
-  data_root="${CNB_RUNTIME_STORAGE:-/tmp/cnb-runtime/docker/data}"
+  data_root="${BKS_RUNTIME_STORAGE_ROOT:-/tmp/cnb-runtime/docker/data}"
 fi
 # runroot 只放 pid/socket 等临时状态，必须随构建清理，不能留在持久卷里。
-run_root="${CNB_RUNTIME_RUNROOT:-/cnb/work/runtime/docker}"
+run_root="${BKS_RUNTIME_RUNROOT:-/cnb/work/runtime/docker}"
 rm -f "$run_root/docker.pid"
 
 mkdir -p "$data_root" "$run_root" "$(dirname "$socket")"
