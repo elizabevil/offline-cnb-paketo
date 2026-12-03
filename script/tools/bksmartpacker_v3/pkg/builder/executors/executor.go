@@ -273,8 +273,8 @@ func (e *ContainerExecutor) buildRunOptions(in buildInput) container.RunOptions 
 		}
 	}
 	if pf := e.runtime.Platform; pf != "" {
-		o.Platform = containerPlatform(pf)
-		osName, arch := splitPlatform(pf)
+		o.Platform = container.PlatformSlash(pf)
+		osName, arch := container.SplitPlatform(pf)
 		env(container.EnvTargetOS, osName)
 		env(container.EnvTargetArch, arch)
 	}
@@ -429,7 +429,7 @@ func (e *ContainerExecutor) exportGroupImageV2(ctx context.Context, group *plan.
 func (e *ContainerExecutor) buildSMartPackageV2(_ context.Context) error {
 	if e.plan.Architecture == "" {
 		if pf := e.runtime.Platform; pf != "" {
-			_, arch := splitPlatform(pf)
+			_, arch := container.SplitPlatform(pf)
 			e.plan.Architecture = arch
 		} else {
 			e.plan.Architecture = runtime.GOARCH
@@ -544,21 +544,6 @@ func (e *ContainerExecutor) exportFakeRunnerArchive(ctx context.Context) error {
 	}
 	e.runImageArchive = path
 	return nil
-}
-
-// splitPlatform 拆分 os/arch。
-func containerPlatform(platform string) string {
-	return strings.ReplaceAll(platform, "-", "/")
-}
-
-func splitPlatform(p string) (string, string) {
-	if osName, arch, ok := strings.Cut(p, "/"); ok {
-		return osName, arch
-	}
-	if osName, arch, ok := strings.Cut(p, "-"); ok {
-		return osName, arch
-	}
-	return "linux", p
 }
 
 // fakeRunnerImage 按目标平台返回 fake runner 镜像名，避免架构间互相覆盖。
