@@ -58,8 +58,8 @@
 |---|---|
 | [python-runtime-source.md](proposals/python-runtime-source.md) | Python 运行时来源与内置默认（待办） |
 | [runtime-provider-abstraction.md](proposals/runtime-provider-abstraction.md) | uv/fnm 可替换：运行时提供者抽象 |
-| [env-vars-naming.md](archive/env-vars-naming.md) | 环境变量命名收敛（已实施） |
 | [module-build-dedup.md](proposals/module-build-dedup.md) | 模块重复构建与产物去重（待办） |
+| [executor-helper-boundaries.md](proposals/executor-helper-boundaries.md) | executor 辅助函数：输出解析与 mount 结构（待办） |
 | [run-image-and-pind.md](proposals/run-image-and-pind.md) | 真实 run image、pind/dind 与 RUNTIME_WORKSPACE |
 
 ### archive（历史）
@@ -67,6 +67,7 @@
 | 文档 | 说明 |
 |---|---|
 | [buildpack-split-progress.md](archive/buildpack-split-progress.md) | buildpack 拆分进度（已完成） |
+| [env-vars-naming.md](archive/env-vars-naming.md) | 环境变量命名收敛（已实施） |
 | [bk-build-logic.md](archive/bk-build-logic.md) | pack 时代的 BK 构建逻辑 |
 | [bk-export-layout.md](archive/bk-export-layout.md) | layout 导出实验 |
 | [paketo-vs-heroku.md](archive/paketo-vs-heroku.md) | Paketo 与 Heroku 对比 |
