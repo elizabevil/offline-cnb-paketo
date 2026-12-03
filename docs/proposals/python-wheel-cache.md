@@ -2,6 +2,7 @@
 
 > 状态：**已实施（基础路径）**。
 > 目标：把 Python 依赖缓存纳入 `BKS_CACHE_HOST_DIR`，用 uv 统一安装与缓存，不再维护第二套 pip 缓存。
+> target 键的职责边界见 [cache-target-contract.md](cache-target-contract.md)。
 
 ## 1. 结论
 
