@@ -68,12 +68,24 @@ buildpacks/                 # 仓库级共享，按格式分组
 
 ```
 1. 挂载的本地运行时   /cnb/runtimes/<lang>/<version>/
-2. 持久缓存           /layers/cache/<lang>/{download,sdk,...}
+2. 持久缓存           /layers/cache/targets/<target>/<lang>/...
 3. 镜像源下载（兜底）  GH_MIRROR / 国内镜像
 ```
 
-缓存目录统一在 `/layers/cache`，由平台挂载；launch 层必须自包含
+缓存按 `targets/<os>-<arch>-<libc>/` 分目录，见
+[cache-layout.md](../base/cache-layout.md)；launch 层必须自包含
 （不能软链到 cache，cache 不进产物镜像）。
+
+Python 依赖的取法：
+
+```text
+官方变量   BP_PIP_FIND_LINKS（本地分发目录，空格分隔）
+平台注入   BKS_PY_WHEELS_ROOT（单一扁平目录，指向 pymirror/local-<hash>）
+构建后端   pip-install/bootstrap/（setuptools、wheel）随 builder 提供
+```
+
+源码包（sdist）与 wheel 同处 find-links，构建隔离所需的 setuptools/wheel
+由 bootstrap 提供，不要求使用方自己准备。
 
 ## 四、detect 契约
 

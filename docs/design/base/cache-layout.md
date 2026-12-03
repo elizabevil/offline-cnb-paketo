@@ -293,7 +293,7 @@ targets    按 target 共享的工具链与包缓存
 |---|---|
 | `targets/linux-<arch>-<libc>/python/install/<version>` | target |
 | `targets/linux-<arch>-<libc>/python/uv` | target，uv 自己管理 |
-| `targets/linux-<arch>-<libc>/pymirror/local-<hash>` | target，本地 wheel（提案） |
+| `targets/linux-<arch>-<libc>/pymirror/local-<hash>` | target，本地分发文件（当前实现） |
 
 `UV_CACHE_DIR` 指向 `python/uv`，内部结构由 uv 管理：
 
@@ -306,6 +306,20 @@ wheel 缓存
 ```
 
 本项目只创建目录，不解析 uv cache，也不再维护第二套 pip 缓存（`http-v2` / `wheels`）。
+
+`pymirror/local-<hash>` 由 bksmartpacker 写入，结构为：
+
+```text
+local-<hash>/
+├── <wheel>.whl          # 平铺，不按 tag 分类（uv 自行筛选）
+├── <sdist>.tar.gz
+├── .layout              # 布局标识，当前为 flat
+└── .manifest            # 文件名:大小
+```
+
+`hash = sha256(排序后的「文件名:内容 sha256」)[:12]`：只依赖文件名与内容，
+同一批文件换个源目录布局仍命中同一目录。`.layout` 或 `.manifest` 不一致、
+文件缺失或大小不符时整目录重建。清理由使用方负责，见第 9 节。
 
 Python wheel 的完整方案见
 [python-wheel-cache.md](../../proposals/python-wheel-cache.md)。
@@ -518,16 +532,20 @@ sdk/<version>/
 
 不能直接解压到最终路径。
 
+`pymirror/local-<hash>` 目前仍是就地重建（先删目录再逐文件写入），尚未改成本节的
+临时目录 + 原子 rename；在此之前依赖 `.manifest` 在下一次构建时自愈。
+
 ### 完整性 marker
 
-每个缓存目录写：
+每个缓存目录都要有判断「内容完整、且与当前请求匹配」的依据，形式随目录而定：
 
 ```text
-.sha256
-.complete
+pymirror/local-<hash>   .layout（布局）+ .manifest（文件名:大小）
+物料 bundle             binaries/.meta/<id>@<version>.sha256
+python/install/<ver>    目录名即版本，命中前用 sys.version_info 校验
 ```
 
-只有 marker 存在才算命中。
+只有标记与内容校验都通过才算命中。
 
 ### 并发
 
@@ -764,11 +782,10 @@ python/<version>/
 4. Go module / build cache 落到 `shared/`
 5. builder tag 使用 `<arch>-<variant>-<libc>`
 6. just / 测试默认缓存统一为 `.cache/cnb-cache`
+7. `pymirror/local-<hash>` 扁平布局与清单校验，见第 5 节
 
-尚未统一：
+未覆盖：
 
-- `pymirror/local-<hash>` 已由 bksmartpacker 生成，方案见
-  [python-wheel-cache.md](../../proposals/python-wheel-cache.md)
 - 旧缓存目录由使用方手动清理，工具不处理
 
 ## 12. 非目标
