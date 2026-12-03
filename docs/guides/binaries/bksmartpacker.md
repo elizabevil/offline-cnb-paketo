@@ -13,6 +13,49 @@ TARGET=linux-arm64 just --justfile script/tools/bksmartpacker_v3/justfile build
 
 产物：`script/bin/bksmartpacker-<os>-<arch>`。
 
+## 缓存目录
+
+bksmartpacker 不默认创建或挂载文件缓存。直接调用二进制时，要显式指定：
+
+```bash
+export BKS_CACHE_HOST_DIR="$PWD/.cache/cnb-cache"
+mkdir -p "$BKS_CACHE_HOST_DIR"
+```
+
+宿主目录会挂到容器内：
+
+```text
+BKS_CACHE_HOST_DIR  ->  /layers/cache
+```
+
+`CNB_CACHE_DIR` 是容器内目标路径，由 bksmartpacker 设置，不要用它代替宿主目录。
+
+缓存内容：
+
+```text
+/layers/cache/shared/           跨 target 的下载、GOMODCACHE、GOCACHE
+/layers/cache/targets/<target>/ 按 linux-<arch>-<libc> 隔离的 Go/Node/Python SDK
+```
+
+不设置 `BKS_CACHE_HOST_DIR` 时：
+
+```text
+每次构建重新下载 Go/Node/Python SDK
+不会复用 Go module、npm、pip 缓存
+```
+
+仓库内 `just package` 默认使用：
+
+```text
+<repo>/.cache/cnb-cache
+```
+
+等价于设置：
+
+```bash
+BKS_CACHE_HOST_DIR=<repo>/.cache/cnb-cache
+```
+
 ## 交付包内直接使用
 
 交付包（`offline-paketo-bk-<ver>-<arch>-<variant>.tar.gz`）内已带
@@ -26,14 +69,18 @@ sha256sum -c SHA256SUMS
 # 1. 加载 builder + runtime
 ./bin/cnb-linux-amd64 image load --archive images/images-amd64-debian.tar
 
-# 2. 打包
+# 2. 准备缓存
+export BKS_CACHE_HOST_DIR="$PWD/.cache/cnb-cache"
+mkdir -p "$BKS_CACHE_HOST_DIR"
+
+# 3. 打包
 ./bin/bksmartpacker-linux-amd64 \
   --src /path/to/app \
   --builder-image localhost/offline-paketo-bk/builder:amd64-debian-gnu \
   --packaging-version v2 \
   --dest ./s-mart.tar.gz
 
-# 3. 校验
+# 4. 校验
 ./bin/bksmartpacker-linux-amd64 --inspect ./s-mart.tar.gz
 ```
 
@@ -41,18 +88,22 @@ sha256sum -c SHA256SUMS
 
 ```bash
 # pind（默认）
+BKS_CACHE_HOST_DIR="$PWD/.cache/cnb-cache" \
 BKS_RUNTIME_MODE=pind ./bin/bksmartpacker-linux-amd64 ...
 
 # dind
+BKS_CACHE_HOST_DIR="$PWD/.cache/cnb-cache" \
 BKS_RUNTIME_MODE=dind BKS_IMAGE_EXPORT_MODE=daemon ./bin/bksmartpacker-linux-amd64 ...
 
 # 宿主 docker
+BKS_CACHE_HOST_DIR="$PWD/.cache/cnb-cache" \
 BKS_RUNTIME_MODE=host-docker BKS_DOCKER_HOST_SOCK=/var/run/docker.sock ./bin/bksmartpacker-linux-amd64 ...
 ```
 
 ## 仓库内使用
 
 ```bash
+BKS_CACHE_HOST_DIR="$PWD/.cache/cnb-cache" \
 bksmartpacker \
   --src /path/to/app \
   --dest ./s-mart.tar.gz \
@@ -93,7 +144,7 @@ host 侧输入统一用 `BKS_<SCOPE>_<ATTR>`；`CNB_*` 只用于容器内协议�
 | `BKS_CONTAINER_CLI` | 覆盖后端二进制 |
 | `BKS_DOCKER_HOST_SOCK` | 宿主 socket |
 | `BKS_CONTAINER_NETWORK` | 构建容器与 sidecar 网络：`host` / `bridge` / `none`，不传用运行时默认 |
-| `BKS_CACHE_HOST_DIR` | 文件缓存目录，挂到 `/layers/cache` |
+| `BKS_CACHE_HOST_DIR` | 宿主缓存目录，挂到 `/layers/cache`；目录需预先存在，未设置则不挂载 |
 | `BKS_WORKSPACE_HOST_DIR` | workspace 根，容器内 `/cnb/work` |
 | `BKS_RUNTIME_DRIVER` | `host` / `managed` |
 | `BKS_RUNTIME_IMAGE` | managed sidecar 镜像 |
