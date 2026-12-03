@@ -85,12 +85,12 @@ func TestBuildRunOptionsManagedSocket(t *testing.T) {
 	}
 }
 
-func TestEnsureRuntimeManagedRequiresSocket(t *testing.T) {
+func TestValidateRuntimeManagedRequiresSocket(t *testing.T) {
 	e := &ContainerExecutor{runtime: container.Config{
 		Driver: container.DriverManaged,
 		Inner:  container.RuntimeConfig{Socket: filepath.Join(t.TempDir(), "missing.sock")},
 	}}
-	if err := e.ensureRuntime(context.Background()); err == nil {
+	if err := e.validateRuntime(context.Background()); err == nil {
 		t.Fatal("expected missing managed socket error")
 	}
 }

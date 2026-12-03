@@ -62,6 +62,9 @@ func NewContainerExecutor(buildPlan plan.BuildPlan, runtimeCfg container.Config)
 
 // Execute 使用选中的容器运行时执行构建计划。
 func (e *ContainerExecutor) Execute(ctx context.Context) error {
+	if err := e.validateRuntime(ctx); err != nil {
+		return err
+	}
 	err := e.execute(ctx)
 	if err != nil {
 		log.Error("✗ failed")
@@ -333,18 +336,25 @@ func hasMountTarget(mounts []container.Mount, target string) bool {
 	return false
 }
 
-func (e *ContainerExecutor) ensureRuntime(ctx context.Context) error {
-	if e.runtime.Driver != container.DriverManaged {
+func (e *ContainerExecutor) validateRuntime(ctx context.Context) error {
+	if e.runtime.Driver != container.DriverManaged || e.runtime.RuntimeImage != "" {
 		return nil
-	}
-	if e.runtime.RuntimeImage != "" {
-		return e.startSidecar(ctx)
 	}
 	if _, err := os.Stat(e.runtime.Inner.Socket); err != nil {
 		return errors.Wrapf(err, "managed runtime socket %s is not ready; set BKS_RUNTIME_IMAGE to start a sidecar", e.runtime.Inner.Socket)
 	}
 	if !e.runtimeHealthy(ctx) {
 		return fmt.Errorf("managed runtime socket %s exists but is not healthy", e.runtime.Inner.Socket)
+	}
+	return nil
+}
+
+func (e *ContainerExecutor) ensureRuntime(ctx context.Context) error {
+	if e.runtime.Driver != container.DriverManaged {
+		return nil
+	}
+	if e.runtime.RuntimeImage != "" {
+		return e.startSidecar(ctx)
 	}
 	return nil
 }
