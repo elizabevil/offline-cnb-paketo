@@ -4,8 +4,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
+	"time"
 )
 
 func writeFile(t *testing.T, dir, name, body string) {
@@ -208,4 +210,124 @@ func TestStageRepairsMissingFile(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dest, "foo-1.0-py3-none-any.whl")); err != nil {
 		t.Fatalf("缺失文件未被修复: %v", err)
 	}
+}
+
+// flakySource 在第 failAt 次 Open 时失败，用于模拟写入中断。
+type flakySource struct {
+	files  map[string]string
+	opens  int
+	failAt int
+}
+
+func (f *flakySource) Files() ([]File, error) {
+	names := make([]string, 0, len(f.files))
+	for name := range f.files {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	out := make([]File, 0, len(names))
+	for _, name := range names {
+		body := f.files[name]
+		out = append(out, File{Name: name, Size: int64(len(body)), Open: func() (io.ReadCloser, error) {
+			f.opens++
+			if f.opens == f.failAt {
+				return nil, os.ErrPermission
+			}
+			return io.NopCloser(strings.NewReader(body)), nil
+		}})
+	}
+	return out, nil
+}
+
+func TestStagePublishesWithoutTempLeftover(t *testing.T) {
+	src, root := t.TempDir(), t.TempDir()
+	writeFile(t, src, "foo-1.0-py3-none-any.whl", "pure")
+	hash, err := Stager{Source: DirSource{Path: src}, Layout: FlatLayout{}}.Stage(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), tempPrefix) {
+			t.Fatalf("临时目录未清理: %s", e.Name())
+		}
+		if strings.HasPrefix(filepath.Base(e.Name()), ".stale-") {
+			t.Fatalf("旧目录残留: %s", e.Name())
+		}
+	}
+	if !stagedValid(filepath.Join(root, "local-"+hash), "flat", mustFiles(t, src)) {
+		t.Fatal("发布后的目录未通过校验")
+	}
+}
+
+func TestStageFailureDoesNotPublish(t *testing.T) {
+	root := t.TempDir()
+	src := &flakySource{files: map[string]string{
+		"a-1.0-py3-none-any.whl": "a",
+		"b-1.0-py3-none-any.whl": "b",
+	}, failAt: 4} // 2 次哈希 + 第 2 次拷贝失败
+	if _, err := (Stager{Source: src, Layout: FlatLayout{}}).Stage(root); err == nil {
+		t.Fatal("预期失败")
+	}
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("失败后不应留下任何目录: %v", entries)
+	}
+}
+
+func TestStageSweepsStaleTemps(t *testing.T) {
+	src, root := t.TempDir(), t.TempDir()
+	writeFile(t, src, "foo-1.0-py3-none-any.whl", "pure")
+	stale := filepath.Join(root, tempPrefix+"dead-1")
+	if err := os.MkdirAll(stale, 0o775); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-2 * staleTempAge)
+	if err := os.Chtimes(stale, old, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (Stager{Source: DirSource{Path: src}, Layout: FlatLayout{}}).Stage(root); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(stale); err == nil {
+		t.Fatal("陈旧临时目录未被回收")
+	}
+}
+
+func TestStageConcurrently(t *testing.T) {
+	src, root := t.TempDir(), t.TempDir()
+	writeFile(t, src, "foo-1.0-py3-none-any.whl", "pure")
+	stager := Stager{Source: DirSource{Path: src}, Layout: FlatLayout{}}
+	errs := make(chan error, 2)
+	for i := 0; i < 2; i++ {
+		go func() { _, err := stager.Stage(root); errs <- err }()
+	}
+	for i := 0; i < 2; i++ {
+		if err := <-errs; err != nil {
+			t.Fatalf("并发构建失败: %v", err)
+		}
+	}
+	files, err := (DirSource{Path: src}).Files()
+	if err != nil {
+		t.Fatal(err)
+	}
+	hash, _ := contentHash(files)
+	if !stagedValid(filepath.Join(root, "local-"+hash), "flat", files) {
+		t.Fatal("并发发布后目录不完整")
+	}
+}
+
+func mustFiles(t *testing.T, dir string) []File {
+	t.Helper()
+	files, err := (DirSource{Path: dir}).Files()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return files
 }

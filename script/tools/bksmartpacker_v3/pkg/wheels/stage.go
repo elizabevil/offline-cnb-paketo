@@ -10,7 +10,9 @@ import (
 	"path"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
+	"time"
 )
 
 const (
@@ -26,6 +28,12 @@ const (
 	// 两者任一不符即重建目录，避免旧布局或半成品混入。
 	layoutMarker = ".layout"
 	manifestFile = ".manifest"
+
+	// tempPrefix 是写入中的临时目录前缀；发布时整体 rename。
+	// stalePrefix 是待删除的旧目录前缀；staleTempAge 是临时目录的回收阈值。
+	tempPrefix   = ".tmp-"
+	stalePrefix  = ".stale-"
+	staleTempAge = time.Hour
 )
 
 // Target 返回缓存 target 键。
@@ -68,24 +76,85 @@ func (s Stager) Stage(root string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	dest := filepath.Join(root, "local-"+hash)
-	reuse, err := prepareDest(dest, layoutName(s.Layout), files)
-	if err != nil {
-		return "", err
+	if err := os.MkdirAll(root, dirMode); err != nil {
+		return "", fmt.Errorf("create wheels cache: %w", err)
 	}
-	if reuse {
+	layout := layoutName(s.Layout)
+	dest := filepath.Join(root, "local-"+hash)
+	if stagedValid(dest, layout, files) {
 		return hash, nil
 	}
+	sweepTemps(root)
+
+	// 先写到临时目录：最终路径要么不存在，要么是完整内容。
+	tmp, err := os.MkdirTemp(root, tempPrefix+hash+"-")
+	if err != nil {
+		return "", fmt.Errorf("create staging dir: %w", err)
+	}
+	defer func() { _ = os.RemoveAll(tmp) }()
+
 	for _, f := range files {
-		target := filepath.Join(dest, s.Layout.Path(f.Name))
-		if err := copyFile(f, target); err != nil {
+		if err := copyFile(f, filepath.Join(tmp, s.Layout.Path(f.Name))); err != nil {
 			return "", err
 		}
 	}
-	if err := writeManifest(dest, files); err != nil {
+	if err := os.WriteFile(filepath.Join(tmp, layoutMarker), []byte(layout+"\n"), 0o644); err != nil {
+		return "", fmt.Errorf("write layout marker: %w", err)
+	}
+	if err := writeManifest(tmp, files); err != nil {
+		return "", err
+	}
+	if err := publish(tmp, dest); err != nil {
+		// 竞争失败但目标已完整，视为命中
+		if stagedValid(dest, layout, files) {
+			return hash, nil
+		}
 		return "", err
 	}
 	return hash, nil
+}
+
+// stagedValid 判断目录能否直接复用：布局、清单与文件大小都一致。
+func stagedValid(dest, layout string, files []File) bool {
+	marker, err := os.ReadFile(filepath.Join(dest, layoutMarker))
+	if err != nil || strings.TrimSpace(string(marker)) != layout {
+		return false
+	}
+	return manifestMatches(dest, files)
+}
+
+// publish 用 rename 把临时目录发布为最终目录。
+// 目标已存在时先挪到 stale 名字，避免 rename 无法覆盖非空目录。
+func publish(tmp, dest string) error {
+	if _, err := os.Stat(dest); err == nil {
+		stale := dest + stalePrefix + strconv.FormatInt(time.Now().UnixNano(), 10)
+		if err := os.Rename(dest, stale); err != nil {
+			return fmt.Errorf("move stale wheels cache: %w", err)
+		}
+		defer func() { _ = os.RemoveAll(stale) }()
+	}
+	if err := os.Rename(tmp, dest); err != nil {
+		return fmt.Errorf("publish wheels cache: %w", err)
+	}
+	return nil
+}
+
+// sweepTemps 回收上次中断遗留的临时目录。
+func sweepTemps(root string) {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if !e.IsDir() || !strings.HasPrefix(e.Name(), tempPrefix) {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil || time.Since(info.ModTime()) < staleTempAge {
+			continue
+		}
+		_ = os.RemoveAll(filepath.Join(root, e.Name()))
+	}
 }
 
 // layoutName 返回布局标识，用于判断目录是否需要重建。
@@ -94,28 +163,6 @@ func layoutName(l Layout) string {
 		return named.Name()
 	}
 	return "custom"
-}
-
-// prepareDest 判断目录能否直接复用：布局与清单都一致才跳过拷贝。
-// 不一致（旧布局、缺清单、文件缺失或大小变化）时整体重建。
-func prepareDest(dest, layout string, files []File) (bool, error) {
-	if marker, err := os.ReadFile(filepath.Join(dest, layoutMarker)); err == nil {
-		if strings.TrimSpace(string(marker)) == layout && manifestMatches(dest, files) {
-			return true, nil
-		}
-	}
-	if _, err := os.Stat(dest); err == nil {
-		if err := os.RemoveAll(dest); err != nil {
-			return false, fmt.Errorf("reset wheels cache: %w", err)
-		}
-	}
-	if err := os.MkdirAll(dest, dirMode); err != nil {
-		return false, fmt.Errorf("create wheels cache: %w", err)
-	}
-	if err := os.WriteFile(filepath.Join(dest, layoutMarker), []byte(layout+"\n"), 0o644); err != nil {
-		return false, fmt.Errorf("write layout marker: %w", err)
-	}
-	return false, nil
 }
 
 // manifestMatches 校验清单与实际文件：清单存在、条目一致、每个文件大小相符。
