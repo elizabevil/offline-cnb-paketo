@@ -3,16 +3,16 @@ package plan
 import (
 	"testing"
 
-	"bksmartpacker/pkg/types"
+	"bksmartpacker/pkg/model"
 )
 
 func TestGenerateAppProcfile(t *testing.T) {
-	modules := []types.ModuleDescription{
-		{Name: "default", Spec: types.BkAppSpec{Processes: []types.Process{
+	modules := []model.ModuleDescription{
+		{Name: "default", Spec: model.BkAppSpec{Processes: []model.Process{
 			{Name: "web", ProcCommand: "bin/start_web.sh"},
 			{Name: "beat", ProcCommand: "python manage.py celery beat"},
 		}}},
-		{Name: "pipeline", Spec: types.BkAppSpec{Processes: []types.Process{
+		{Name: "pipeline", Spec: model.BkAppSpec{Processes: []model.Process{
 			{Name: "web", ProcCommand: "bin/start_exporter.sh"},
 			{Name: "node-timeout", ProcCommand: "python manage.py node_timeout_process"},
 		}}},

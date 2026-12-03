@@ -2,6 +2,7 @@ package source
 
 import (
 	"archive/tar"
+	"bksmartpacker/pkg/archive"
 	"compress/gzip"
 	"io/fs"
 	"os"
@@ -9,8 +10,6 @@ import (
 	"time"
 
 	"github.com/pkg/errors"
-
-	"bksmartpacker/pkg/utils"
 )
 
 const procfileName = "Procfile"
@@ -107,6 +106,6 @@ func writeSourceEntries(tw *tar.Writer, src string) error {
 		if !info.Mode().IsRegular() {
 			return nil
 		}
-		return utils.CopyFileToTar(tw, path)
+		return archive.CopyFileToTar(tw, path)
 	})
 }

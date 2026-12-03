@@ -1,6 +1,7 @@
 package executors
 
 import (
+	"bksmartpacker/pkg/archive"
 	"context"
 	"fmt"
 	"os"
@@ -14,11 +15,11 @@ import (
 
 	"bksmartpacker/pkg/container"
 	"bksmartpacker/pkg/env"
+	"bksmartpacker/pkg/fsutil"
 	"bksmartpacker/pkg/log"
 	"bksmartpacker/pkg/plan"
 	"bksmartpacker/pkg/smartpkg"
 	"bksmartpacker/pkg/source"
-	"bksmartpacker/pkg/utils"
 )
 
 // ContainerExecutor 使用 docker 或 podman 执行构建计划。
@@ -148,7 +149,7 @@ func (e *ContainerExecutor) prepareFakeRunner(ctx context.Context) error {
 		return err
 	}
 	tarPath := filepath.Join(dir, "rootfs.tar")
-	if err := utils.TarDir(dir, tarPath); err != nil {
+	if err := archive.TarDir(dir, tarPath); err != nil {
 		return err
 	}
 
@@ -218,7 +219,7 @@ func (e *ContainerExecutor) runBuild(ctx context.Context, in buildInput) error {
 		if err := source.Build(in.Src, in.Procfile, sourcePath); err != nil {
 			return errors.Wrap(err, "failed to archive src")
 		}
-	} else if err := utils.Copy(in.Src, sourcePath); err != nil {
+	} else if err := fsutil.Copy(in.Src, sourcePath); err != nil {
 		return errors.Wrap(err, "failed to copy source archive")
 	}
 
@@ -360,7 +361,7 @@ func (e *ContainerExecutor) ensureRuntime(ctx context.Context) error {
 func (e *ContainerExecutor) prepareRunImage(ctx context.Context) error {
 	if e.runImageArchive != "" {
 		if e.runImageArchive != e.workspace.RunImagePath() {
-			if err := utils.Copy(e.runImageArchive, e.workspace.RunImagePath()); err != nil {
+			if err := fsutil.Copy(e.runImageArchive, e.workspace.RunImagePath()); err != nil {
 				return errors.Wrap(err, "failed to copy run image archive")
 			}
 		}
@@ -400,7 +401,7 @@ func (e *ContainerExecutor) exportArchive(ctx context.Context, archiveName, imag
 	produced := filepath.Join(layerDir, archiveName)
 	if fi, err := os.Stat(produced); err == nil && fi.Size() > 0 {
 		fmt.Printf("using layer archive from cnb: %s\n", produced)
-		if err := utils.Copy(produced, filepath.Join(e.workspace.OutDir(), archiveName)); err != nil {
+		if err := fsutil.Copy(produced, filepath.Join(e.workspace.OutDir(), archiveName)); err != nil {
 			return err
 		}
 		return os.Remove(produced)
@@ -461,7 +462,7 @@ func (e *ContainerExecutor) buildSMartPackageV1(_ context.Context) error {
 
 	artifactPath := filepath.Join(e.plan.Src, smartpkg.ArtifactFile)
 	if _, err := os.Stat(artifactPath); err == nil {
-		if err := utils.Copy(artifactPath, filepath.Join(out, smartpkg.ArtifactFile)); err != nil {
+		if err := fsutil.Copy(artifactPath, filepath.Join(out, smartpkg.ArtifactFile)); err != nil {
 			return errors.Wrap(err, "failed to copy artifact.json")
 		}
 	}
@@ -477,7 +478,7 @@ func (e *ContainerExecutor) writeCommonPackageFiles(out string) error {
 		return errors.Wrap(err, "failed to write .Version")
 	}
 	if e.plan.LogoFileName != "" {
-		if err := utils.Copy(filepath.Join(e.plan.Src, e.plan.LogoFileName), filepath.Join(out, e.plan.LogoFileName)); err != nil {
+		if err := fsutil.Copy(filepath.Join(e.plan.Src, e.plan.LogoFileName), filepath.Join(out, e.plan.LogoFileName)); err != nil {
 			return errors.Wrapf(err, "failed to copy logo %s", e.plan.LogoFileName)
 		}
 	}
@@ -488,7 +489,7 @@ func (e *ContainerExecutor) packPackage(out string) error {
 	if err := os.RemoveAll(e.plan.Dest); err != nil {
 		return errors.Wrap(err, "failed to reset dest")
 	}
-	if err := utils.PackDirTarGz(out, e.plan.Dest); err != nil {
+	if err := archive.PackDirTarGz(out, e.plan.Dest); err != nil {
 		return errors.Wrap(err, "failed to archive package")
 	}
 	return nil

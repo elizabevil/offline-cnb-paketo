@@ -6,12 +6,12 @@ import (
 
 	"github.com/samber/lo"
 
-	"bksmartpacker/pkg/types"
+	"bksmartpacker/pkg/model"
 )
 
 // Merge 合并 app_desc 环境变量与命令行注入项，后者覆盖前者。
-func Merge(declared []types.AppEnvVar, extra []string) map[string]string {
-	out := lo.Associate(declared, func(item types.AppEnvVar) (string, string) {
+func Merge(declared []model.AppEnvVar, extra []string) map[string]string {
+	out := lo.Associate(declared, func(item model.AppEnvVar) (string, string) {
 		return item.Name, item.Value
 	})
 	for _, kv := range extra {
@@ -25,7 +25,7 @@ func Merge(declared []types.AppEnvVar, extra []string) map[string]string {
 }
 
 // MergeModule 合并 app_desc、env-file、CLI 三层，后者覆盖前者。
-func MergeModule(declared []types.AppEnvVar, envFiles []string, extra []string) (map[string]string, error) {
+func MergeModule(declared []model.AppEnvVar, envFiles []string, extra []string) (map[string]string, error) {
 	out := Merge(declared, nil)
 	for _, path := range envFiles {
 		values, err := LoadFile(path)

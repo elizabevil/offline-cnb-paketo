@@ -8,15 +8,15 @@ import (
 
 	"bksmartpacker/pkg/buildpack"
 	"bksmartpacker/pkg/env"
-	"bksmartpacker/pkg/types"
+	"bksmartpacker/pkg/model"
 )
 
 // Input 是构建计划生成的输入。
 type Input struct {
-	AppDesc      types.ApplicationDescription
+	AppDesc      model.ApplicationDescription
 	RawAppDesc   string
 	LogoFileName string
-	Params       *types.Params
+	Params       *model.Params
 }
 
 // New 根据输入生成构建计划。
@@ -91,7 +91,7 @@ func prepareSteps(in Input, p *BuildPlan) error {
 			RegistryAuth:  params.RegistryAuth,
 		}
 		p.Steps = append(p.Steps, &step)
-		p.ModuleProcesses[moduleDesc.Name] = lo.Map(moduleDesc.Spec.Processes, func(proc types.Process, _ int) ModuleProcess {
+		p.ModuleProcesses[moduleDesc.Name] = lo.Map(moduleDesc.Spec.Processes, func(proc model.Process, _ int) ModuleProcess {
 			return ModuleProcess{Name: proc.Name, Command: proc.ProcCommand}
 		})
 	}

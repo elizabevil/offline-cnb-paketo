@@ -9,8 +9,8 @@ import (
 	"github.com/alecthomas/kong"
 
 	"bksmartpacker/pkg/builder/executors"
+	"bksmartpacker/pkg/model"
 	"bksmartpacker/pkg/plan"
-	"bksmartpacker/pkg/types"
 )
 
 // Options 是 bksmartpacker 的命令行参数。
@@ -114,7 +114,7 @@ func parseArtifactFields(items []string) (map[string]string, error) {
 }
 
 // Params 转换为构建参数，并规范化输出路径。
-func (o Options) Params() (*types.Params, error) {
+func (o Options) Params() (*model.Params, error) {
 	dest, err := filepath.Abs(o.Dest)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get absolute dest path: %w", err)
@@ -123,7 +123,7 @@ func (o Options) Params() (*types.Params, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &types.Params{
+	return &model.Params{
 		Src:              o.Src,
 		Dest:             dest,
 		BuilderImage:     o.BuilderImage,

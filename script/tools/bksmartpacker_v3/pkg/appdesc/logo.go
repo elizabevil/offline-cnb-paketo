@@ -1,4 +1,4 @@
-package utils
+package appdesc
 
 import (
 	"os"

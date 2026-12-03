@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"path"
 
-	"bksmartpacker/pkg/types"
+	"bksmartpacker/pkg/model"
 )
 
 // processDir 是 lifecycle 生成 process symlink 的固定目录。
@@ -17,12 +17,12 @@ func processEntrypoint(moduleName, processName string) string {
 	return path.Join(processDir, moduleName+"-"+processName)
 }
 
-var artifactFieldSetters = map[string]func(*types.ArtifactRuntime, string){
-	"base_image_id": func(r *types.ArtifactRuntime, v string) { r.BaseImageID = v },
-	"architecture":  func(r *types.ArtifactRuntime, v string) { r.Architecture = v },
+var artifactFieldSetters = map[string]func(*model.ArtifactRuntime, string){
+	"base_image_id": func(r *model.ArtifactRuntime, v string) { r.BaseImageID = v },
+	"architecture":  func(r *model.ArtifactRuntime, v string) { r.Architecture = v },
 }
 
-func applyArtifactOverrides(runtime *types.ArtifactRuntime, overrides map[string]string) error {
+func applyArtifactOverrides(runtime *model.ArtifactRuntime, overrides map[string]string) error {
 	for key, value := range overrides {
 		set, ok := artifactFieldSetters[key]
 		if !ok {
@@ -35,17 +35,17 @@ func applyArtifactOverrides(runtime *types.ArtifactRuntime, overrides map[string
 
 // BuildArtifactJSON 根据构建组生成 artifact.json。
 func BuildArtifactJSON(plan *BuildPlan) ([]byte, error) {
-	artifact := types.ArtifactJSON{
-		Version: types.ArtifactJSONVersion,
-		Runtime: types.ArtifactRuntime{
+	artifact := model.ArtifactJSON{
+		Version: model.ArtifactJSONVersion,
+		Runtime: model.ArtifactRuntime{
 			BaseImageID:  plan.BaseImageID,
 			Architecture: plan.Architecture,
 		},
-		AppArtifacts: map[string]types.ArtifactModule{},
+		AppArtifacts: map[string]model.ArtifactModule{},
 	}
 	for _, group := range plan.Groups {
 		for _, moduleName := range group.ModuleNames {
-			artifact.AppArtifacts[moduleName] = types.ArtifactModule{
+			artifact.AppArtifacts[moduleName] = model.ArtifactModule{
 				ImageTar:        group.OutputImageTarName,
 				ProcEntrypoints: map[string][]string{},
 			}

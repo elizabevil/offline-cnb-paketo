@@ -3,7 +3,7 @@ package buildpack
 import (
 	"github.com/samber/lo"
 
-	"bksmartpacker/pkg/types"
+	"bksmartpacker/pkg/model"
 )
 
 // 本地 order 只包含以下 Paketo 组件；不再兼容 BK 自带 buildpack。
@@ -33,9 +33,9 @@ func Defaults() map[string]Buildpack {
 }
 
 // ForModule 生成模块需要的 buildpacks。
-func ForModule(moduleDesc *types.ModuleDescription) []Buildpack {
+func ForModule(moduleDesc *model.ModuleDescription) []Buildpack {
 	if len(moduleDesc.Spec.Build.Buildpacks) > 0 {
-		return lo.Map(moduleDesc.Spec.Build.Buildpacks, func(item types.Buildpack, _ int) Buildpack {
+		return lo.Map(moduleDesc.Spec.Build.Buildpacks, func(item model.Buildpack, _ int) Buildpack {
 			return Buildpack{Name: item.Name, Version: item.Version}
 		})
 	}

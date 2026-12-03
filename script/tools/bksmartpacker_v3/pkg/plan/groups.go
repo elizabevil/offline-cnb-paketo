@@ -5,11 +5,11 @@ import (
 	"strings"
 
 	"bksmartpacker/pkg/buildpack"
-	"bksmartpacker/pkg/types"
+	"bksmartpacker/pkg/model"
 )
 
 // buildGroups 按 sourceDir + buildpacks 合并模块，生成 v2 构建组。
-func buildGroups(modules []types.ModuleDescription, plan *BuildPlan) error {
+func buildGroups(modules []model.ModuleDescription, plan *BuildPlan) error {
 	appProcfile, err := GenerateAppProcfile(modules)
 	if err != nil {
 		return err

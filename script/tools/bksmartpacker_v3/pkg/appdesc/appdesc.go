@@ -9,8 +9,8 @@ import (
 	"github.com/samber/lo"
 	"gopkg.in/yaml.v3"
 
-	"bksmartpacker/pkg/types"
-	"bksmartpacker/pkg/utils"
+	"bksmartpacker/pkg/fsutil"
+	"bksmartpacker/pkg/model"
 )
 
 const (
@@ -19,18 +19,18 @@ const (
 )
 
 // Load 读取并解析 app_desc.yaml。
-func Load(src string) (types.ApplicationDescription, string, error) {
+func Load(src string) (model.ApplicationDescription, string, error) {
 	if err := ensureYAML(src); err != nil {
-		return types.ApplicationDescription{}, "", errors.Wrap(err, appDescFileName+" not found")
+		return model.ApplicationDescription{}, "", errors.Wrap(err, appDescFileName+" not found")
 	}
 
 	data, err := os.ReadFile(filepath.Join(src, appDescFileName))
 	if err != nil {
-		return types.ApplicationDescription{}, "", errors.Wrap(err, "failed to read "+appDescFileName)
+		return model.ApplicationDescription{}, "", errors.Wrap(err, "failed to read "+appDescFileName)
 	}
-	appDesc := types.ApplicationDescription{}
+	appDesc := model.ApplicationDescription{}
 	if err := yaml.Unmarshal(data, &appDesc); err != nil {
-		return types.ApplicationDescription{}, "", errors.Wrap(err, "failed to parse "+appDescFileName)
+		return model.ApplicationDescription{}, "", errors.Wrap(err, "failed to parse "+appDescFileName)
 	}
 	return appDesc, string(data), nil
 }
@@ -48,14 +48,14 @@ func ensureYAML(src string) error {
 	if _, err := os.Stat(alt); err != nil {
 		return err
 	}
-	if err := utils.Copy(alt, path); err != nil {
+	if err := fsutil.Copy(alt, path); err != nil {
 		return err
 	}
 	return os.Remove(alt)
 }
 
 // Filter 按 --module 过滤模块；部分包默认禁止生成。
-func Filter(appDesc *types.ApplicationDescription, modules []string, allowPartial bool) error {
+func Filter(appDesc *model.ApplicationDescription, modules []string, allowPartial bool) error {
 	if len(modules) == 0 {
 		return nil
 	}
@@ -63,7 +63,7 @@ func Filter(appDesc *types.ApplicationDescription, modules []string, allowPartia
 		return fmt.Errorf("--module generates a partial package which cannot be deployed; use --allow-partial for debug builds")
 	}
 	want := lo.SliceToMap(modules, func(name string) (string, bool) { return name, true })
-	filtered := make([]types.ModuleDescription, 0, len(modules))
+	filtered := make([]model.ModuleDescription, 0, len(modules))
 	for _, m := range appDesc.Modules {
 		if want[m.Name] {
 			filtered = append(filtered, m)

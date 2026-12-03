@@ -6,7 +6,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"bksmartpacker/pkg/types"
+	"bksmartpacker/pkg/model"
 )
 
 var (
@@ -15,7 +15,7 @@ var (
 )
 
 // GenerateAppProcfile 生成应用级 Procfile，key 为 <module>-<process>。
-func GenerateAppProcfile(modules []types.ModuleDescription) (string, error) {
+func GenerateAppProcfile(modules []model.ModuleDescription) (string, error) {
 	procfile := make(map[string]string)
 	for _, module := range modules {
 		if !moduleNameRe.MatchString(module.Name) {
@@ -39,7 +39,7 @@ func GenerateAppProcfile(modules []types.ModuleDescription) (string, error) {
 }
 
 // generateProcfile 生成单模块 Procfile（仅 v1 使用）。
-func generateProcfile(moduleDesc types.ModuleDescription) (string, error) {
+func generateProcfile(moduleDesc model.ModuleDescription) (string, error) {
 	procfile := make(map[string]string)
 	for _, process := range moduleDesc.Spec.Processes {
 		if process.ProcCommand == "" {

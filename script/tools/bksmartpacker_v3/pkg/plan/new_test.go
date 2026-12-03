@@ -3,18 +3,18 @@ package plan
 import (
 	"testing"
 
-	"bksmartpacker/pkg/types"
+	"bksmartpacker/pkg/model"
 )
 
 func TestNew(t *testing.T) {
-	appDesc := types.ApplicationDescription{
+	appDesc := model.ApplicationDescription{
 		AppVersion: "1.0",
-		AppInfo:    types.AppInfo{Code: "demo"},
-		Modules: []types.ModuleDescription{{
+		AppInfo:    model.AppInfo{Code: "demo"},
+		Modules: []model.ModuleDescription{{
 			Name:      "web",
 			Language:  "Python",
 			SourceDir: ".",
-			Spec: types.BkAppSpec{Processes: []types.Process{{
+			Spec: model.BkAppSpec{Processes: []model.Process{{
 				Name:        "web",
 				ProcCommand: "bin/start_web.sh",
 			}}},
@@ -23,7 +23,7 @@ func TestNew(t *testing.T) {
 	p, err := New(Input{
 		AppDesc:    appDesc,
 		RawAppDesc: "raw",
-		Params:     &types.Params{Src: t.TempDir(), PackagingVersion: PackagingVersionV2},
+		Params:     &model.Params{Src: t.TempDir(), PackagingVersion: PackagingVersionV2},
 	})
 	if err != nil {
 		t.Fatal(err)

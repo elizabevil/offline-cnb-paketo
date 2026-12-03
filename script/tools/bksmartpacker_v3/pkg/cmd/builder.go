@@ -9,8 +9,8 @@ import (
 	"bksmartpacker/pkg/builder/executors"
 	"bksmartpacker/pkg/container"
 	"bksmartpacker/pkg/log"
+	"bksmartpacker/pkg/model"
 	"bksmartpacker/pkg/plan"
-	"bksmartpacker/pkg/types"
 )
 
 // Executor 是构建计划执行器。
@@ -19,7 +19,7 @@ type Executor interface {
 }
 
 // BuildSMartPackage 业务逻辑
-func BuildSMartPackage(params *types.Params) error {
+func BuildSMartPackage(params *model.Params) error {
 	timeout := params.BuildTimeout
 	if timeout <= 0 {
 		timeout = plan.DefaultBuildTimeout

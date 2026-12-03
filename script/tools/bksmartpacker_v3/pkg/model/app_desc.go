@@ -1,4 +1,4 @@
-package types
+package model
 
 import (
 	"github.com/blang/semver/v4"

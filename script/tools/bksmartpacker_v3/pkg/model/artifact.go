@@ -1,4 +1,4 @@
-package types
+package model
 
 // ArtifactJSONVersion 是 artifact.json 的协议版本。
 const ArtifactJSONVersion = "1.0"

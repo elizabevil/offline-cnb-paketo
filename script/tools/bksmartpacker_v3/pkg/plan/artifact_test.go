@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"bksmartpacker/pkg/types"
+	"bksmartpacker/pkg/model"
 )
 
 func TestBuildArtifactJSON(t *testing.T) {
@@ -24,7 +24,7 @@ func TestBuildArtifactJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var artifact types.ArtifactJSON
+	var artifact model.ArtifactJSON
 	if err := json.Unmarshal(data, &artifact); err != nil {
 		t.Fatal(err)
 	}
