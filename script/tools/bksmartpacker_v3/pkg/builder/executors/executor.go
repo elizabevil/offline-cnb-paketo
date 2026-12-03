@@ -160,7 +160,7 @@ func (e *ContainerExecutor) prepareFakeRunner(ctx context.Context) error {
 
 	return e.outerCLI().Import(ctx, container.ImportOptions{
 		Platform: e.runtime.Platform,
-		Image:    fakeRunnerImage(e.runtime.Platform),
+		Image:    container.FakeRunnerImage(e.runtime.Platform),
 		Stdin:    f,
 	})
 }
@@ -257,7 +257,7 @@ func (e *ContainerExecutor) buildRunOptions(in buildInput) container.RunOptions 
 
 	env(container.EnvRequiredBuildpacks, in.RequiredBuildpacks)
 	env(container.EnvOutputImage, in.OutputImage)
-	env(container.EnvRunImage, fakeRunnerImage(e.runtime.Platform))
+	env(container.EnvRunImage, container.FakeRunnerImage(e.runtime.Platform))
 	env(container.EnvSourceGetURL, e.workspace.SourceURL())
 	env(container.EnvUseDockerDaemon, "1")
 	env(container.EnvPlatformAPI, "0.11")
@@ -373,7 +373,7 @@ func (e *ContainerExecutor) prepareRunImage(ctx context.Context) error {
 	if err := e.exportFakeRunnerArchive(ctx); err != nil {
 		return errors.Wrap(err, "failed to export fake runner")
 	}
-	return e.loadRunImageIntoInner(ctx, fakeRunnerImage(e.runtime.Platform))
+	return e.loadRunImageIntoInner(ctx, container.FakeRunnerImage(e.runtime.Platform))
 }
 
 // loadRunImageIntoInner 在 daemon 导出模式下把 run image 放进 inner runtime。
@@ -498,7 +498,7 @@ func (e *ContainerExecutor) packPackage(out string) error {
 func (e *ContainerExecutor) exportFakeRunnerArchive(ctx context.Context) error {
 	path := e.workspace.RunImagePath()
 	if err := e.outerCLI().Save(ctx, container.SaveOptions{
-		Images:  []string{fakeRunnerImage(e.runtime.Platform)},
+		Images:  []string{container.FakeRunnerImage(e.runtime.Platform)},
 		Archive: path,
 		Format:  container.FormatDockerArchive,
 	}); err != nil {
@@ -506,12 +506,4 @@ func (e *ContainerExecutor) exportFakeRunnerArchive(ctx context.Context) error {
 	}
 	e.runImageArchive = path
 	return nil
-}
-
-// fakeRunnerImage 按目标平台返回 fake runner 镜像名，避免架构间互相覆盖。
-func fakeRunnerImage(platform string) string {
-	if pf := platform; pf != "" {
-		return cnbFakeRunnerImageBase + ":" + strings.ReplaceAll(pf, "/", "-")
-	}
-	return cnbFakeRunnerImageBase + ":latest"
 }
