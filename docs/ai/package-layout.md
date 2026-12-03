@@ -78,8 +78,39 @@
 ## 八、当前快照（17 个包）
 
 ```
-archive checks errs fsutil lifecycle lock materials pipeline
-profile render repack strutil timefmt tomledit user version workspace
+archive checks errs fsutil lifecycle lock log materials pipeline
+profile repack strutil timefmt tomledit user version workspace
 ```
 
 历史合并记录：25 → 23（bundle/apparchive）→ 20（检查类）→ 17（基础设施类）。
+
+
+## 九、bksmartpacker_v3 包布局
+
+`script/tools/bksmartpacker_v3` 是独立 module，包名同样按职责命名：
+
+```text
+cmd/bksmartpacker   入口
+pkg/cli             参数解析
+pkg/cmd             构建/检查编排
+pkg/appdesc         app_desc 读取、过滤、logo 探测
+pkg/model           协议 schema 与构建参数
+pkg/plan            构建计划、分组、校验
+pkg/builder         计划准备
+pkg/builder/executors  容器执行与打包
+pkg/container       容器协议：平台、fake runner、mount、CLI
+pkg/smartpkg        s-mart 包结构
+pkg/source          源码归档
+pkg/archive         tar/tar.gz 归档
+pkg/fsutil          文件复制
+pkg/env             环境变量名、dotenv 合并、platform env
+pkg/log             进程级日志
+```
+
+约束：
+
+- 禁止 `pkg/types`、`pkg/utils`：协议模型放 `pkg/model`，文件操作放 `pkg/fsutil`，归档放 `pkg/archive`。
+- 环境变量常量统一 `pkg/env/keys.go`，按功能分组，类型为 `env.Key`。
+- 日志使用 `pkg/log`，不把 `*slog.Logger` 放进 Config/Options。
+- 校验逻辑定义在结构体上，如 `BuildPlan.Validate`、`ModuleBuildGroup.Validate`。
+- 协议字段名、process 路径、fake runner 命名放 `pkg/model` / `pkg/container`，不散落在 `pkg/plan` / executor。

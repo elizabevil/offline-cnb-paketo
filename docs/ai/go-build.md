@@ -1,6 +1,6 @@
 # Go 开发规范
 
-> 版本：v1.3
+> 版本：v1.4
 > 适用 Go 版本：1.27.x
 > 适用范围：团队所有 Go 项目
 > 强制工具：gofmt、go vet、golangci-lint
@@ -54,7 +54,7 @@ DBQueryTimeout = 5 * time.Second
 
 | 类别 | 唯一来源 | 禁止写法 |
 |---|---|---|
-| 环境变量名 | `internal/env/env.go` | `os.Getenv("CNB_XXX")` |
+| 环境变量名 | `internal/env/env.go`（cnb）<br>`pkg/env/keys.go`（bksmartpacker） | `os.Getenv("CNB_XXX")`、`os.Getenv("BKS_XXX")` |
 | 协议 scheme / transport | `internal/env` 或专用常量 | `strings.TrimPrefix(raw, "docker://")` |
 | 外部工具名 | 组件常量（如 `OCIToolSkopeo`） | `case "skopeo"` |
 | 包格式 | `archive.FormatDeb` 等 | `case "deb"` |
@@ -62,7 +62,10 @@ DBQueryTimeout = 5 * time.Second
 
 规则：
 
-- 新增环境变量先登记 `internal/env`，再在业务代码用常量。
+- 新增环境变量先登记 `internal/env` 或 `pkg/env/keys.go`，再在业务代码用常量。
+- 环境变量名类型使用别名 `type Key = string`，禁止在各功能包重复定义。
+- 环境变量常量按功能分组，不集中成单个大 const 块。
+- `CNB_` 只用于 CNB / lifecycle 协议；bksmartpacker 自有变量使用 `BKS_`。
 - 协议解析用 `net/url`，不用字符串截断。
 - 外部命令名、包格式、镜像 transport 都必须是常量。
 - 归档名必须稳定：显式 `file` 优先，其次 URL path，最后确定性回退。
@@ -119,6 +122,24 @@ return fmt.Errorf("%s: %w", op, err)
 errors.New("user not found")   // 正确
 errors.New("User not found.")  // 错误
 ```
+### 2.4 结构体校验
+
+校验逻辑定义在类型上，不把结构体字段拆成参数列表：
+
+```go
+func (p BuildPlan) Validate() error
+func (s *ModuleBuildStep) Validate() error
+func (g *ModuleBuildGroup) Validate() error
+```
+
+禁止：
+
+```go
+func validateModule(label, src, module, appCode string) error
+```
+
+不同传输结构体各自维护 `Validate` 是允许的，因为字段集合不同。
+
 ## 三、接口与外部调用封装
 ### 3.1 接口定义位置
 接口定义在使用方（consumer），而非实现方（producer）。实现方通常返回具体类型。
@@ -161,6 +182,25 @@ func (c *PaymentClient) Charge(ctx context.Context, req ChargeRequest) (*ChargeR
 var _ io.Reader = (*MyReader)(nil)
 var _ http.Handler = (*MyHandler)(nil)
 ```
+### 3.4 日志器
+
+日志器是进程级依赖，不进入配置结构或业务参数：
+
+```text
+入口初始化 slog.Default
+业务代码使用 log.Info / log.Warn / log.Error
+测试替换默认 logger
+```
+
+禁止：
+
+```go
+type Config struct { Log *slog.Logger }
+func Run(..., logger *slog.Logger)
+```
+
+日志构造函数（如 `NewLogger`）只保留在日志包，用于入口初始化或测试替换。
+
 ## 四、命名规范
 ### 4.1 缩写词保持大小写一致
 缩写	正确	错误
@@ -199,10 +239,28 @@ _ = someFunc() 仅在明确安全时允许，且必须加注释说明原因：
 _ = resp.Body.Close()
 ```
 ## 六、并发与 Context
-### 6.1 Context 必须传递
+### 6.1 清理必须继承 task context
+
+容器、临时目录等清理动作要接收调用方 `ctx`：
+
+```go
+func (e *Executor) remove(ctx context.Context, name string) {
+    cleanupCtx, cancel := context.WithTimeout(
+        context.WithoutCancel(ctx),
+        cleanupTimeout,
+    )
+    defer cancel()
+    _ = e.cli.Remove(cleanupCtx, name)
+}
+```
+
+`WithoutCancel` 保留上下文值、去掉取消信号，再加独立超时；
+清理不会因父 context 已取消而跳过。
+
+### 6.2 Context 必须传递
 所有可能阻塞的调用（外部 API、数据库、time.Sleep 替代品）必须接受 context.Context 作为第一个参数，并在调用链中透传。
 
-### 6.2 Goroutine 必须可终止
+### 6.3 Goroutine 必须可终止
 禁止启动无法取消的 goroutine。启动 goroutine 时必须明确其退出条件，通常通过 ctx.Done() 监听：
 
 ```go
@@ -271,6 +329,11 @@ go mod tidy 行为变化：Go 1.27 起，go mod tidy 会自动将 go.mod 中多�
 □ go vet ./... 通过
 □ golangci-lint run 通过
 □ 新增字面量已提取为常量
+□ 环境变量已登记 pkg/env 或 internal/env，并使用 Key 别名
+□ 结构体校验使用 Validate 方法
+□ 日志器未放入配置结构或函数参数
+□ 未解析 docker/podman 人类输出
+□ 挂载参数已结构化，未做字符串 target 扫描
 □ 重复逻辑已封装或说明无需封装的理由
 □ 外部调用均在 client 层
 □ 接口定义在使用方
@@ -290,14 +353,16 @@ go mod tidy 行为变化：Go 1.27 起，go mod tidy 会自动将 go.mod 中多�
 | 规则 | 工具 / 检查 | 阈值或范围 |
 |---|---|---|
 | 1.1 禁止魔法字面量 | `goconst`（min-occurrences=3，忽略测试） | 重复 3 次以上必须常量化 |
-| 1.3 环境变量字面量 | `just check` grep `os.Getenv("` | 仅允许 `internal/env` |
+| 1.3 环境变量字面量 | `just check` grep `os.Getenv("` | 仅允许 `internal/env`、`pkg/env` |
 | 1.3 协议/格式字面量 | 人工评审 + `goconst` | scheme/tool/format 必须常量化 |
 | 2.1 重复逻辑 | `dupl`（threshold=150） | 超过 150 token 的重复块 |
 | 2.2 函数边界 | `funlen`（80 行 / 50 语句）、`gocognit`（45）、`cyclop`（22） | 超限需拆分或 `//nolint` 说明 |
+| 2.4 结构体校验 | 人工评审 | 校验必须是类型方法 |
 | 3.1 接口定义位置 | 人工评审 | — |
 | 3.3 接口编译期断言 | 人工评审 | — |
+| 3.4 日志器 | 人工评审 | Config/Options 不得携带 logger |
 | 4.1 缩写词大小写 | `revive`（var-naming） | — |
-| 4.2 包名 | `just check`：禁止 util/common/misc/types/api 目录 | 硬失败 |
+| 4.2 包名 | `just check`：禁止 util/common/misc/types/api/utils 目录 | 硬失败 |
 | 5.1 错误流程缩进 | `revive` / `gocritic` | — |
 | 5.2 禁止丢弃错误 | `errcheck` | 仅排除 fmt 输出 |
 | 7.1 禁止 io/ioutil | `just check` grep | 硬失败 |
@@ -450,6 +515,44 @@ path = "docker/variants/debian/builder.dockerfile"
 - 规则：`internal/cli` 与 `internal/checks` 不得出现中文（`just check` 已加门禁）
 - 错误信息必须英文（既有规则）
 - 文档可以中文，代码不行
+
+### 8.11 解析人类可读输出
+
+```go
+// ✗ 依赖 docker/podman 的 "Loaded image:" 文案
+loadedImageName(output string)
+```
+
+调用方本来就知道目标引用：
+
+```text
+fake runner → 已知 tag
+run image  → CNB_RUN_IMAGE
+输出镜像   → step.OutputImage()
+```
+
+正确接口：
+
+```go
+LoadAs(ctx, archive, reference)
+```
+
+禁止解析 stdout、枚举全部镜像、加载前后做差。
+
+### 8.12 字符串扫描协议参数
+
+```go
+// ✗ target=/cache-extra 会误命中 target=/cache
+strings.Contains(mount, "target="+target)
+```
+
+挂载参数应在 config 边界解析为：
+
+```go
+[]container.Mount{Type, Source, Target, ReadOnly}
+```
+
+执行器只做结构化精确匹配。
 
 ## 九、代码检查清单（提交前）
 

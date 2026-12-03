@@ -10,6 +10,8 @@
 3. 命名：<OWNER>_<SCOPE>_<ROLE>
 4. 宿主路径带 HOST，容器路径带 CONTAINER 或使用 CNB_ 协议名
 5. 不保留旧名别名
+6. 变量名统一使用 env.Key 类型别名
+7. 常量按功能分组，不集中成单个大 const 块
 ```
 
 角色：
@@ -45,6 +47,8 @@ CONTAINER_*       容器内路径或参数
 | `BKS_SIDECAR_TIMEOUT` | sidecar 启动超时 |
 | `BKS_BUILDPACK_ALIASES` | buildpack 别名输入 |
 | `BKS_RUNTIME_CONTAINER_ROOT` | sidecar 内 runtime volume 根 |
+| `BKS_LOG_LEVEL` | 日志级别：`debug` / `info` / `warn` / `error` |
+| `NO_COLOR` | 禁用彩色日志（标准变量） |
 
 ## 3. 宿主与容器对照
 
