@@ -74,6 +74,48 @@ bksmartpacker 会按 target + 内容 hash 归档到 `pymirror/local-<hash>/`，
 
 本文下面的手工 cache / mount 方式保留作为兼容手段。
 
+## 源码包（sdist）依赖
+
+### 现象
+
+离线构建失败，日志停在构建隔离阶段：
+
+```text
+Failed to download and build `docopt==0.6.2`
+Because setuptools was not found in the provided package locations
+and you require setuptools>=40.8.0
+```
+
+### 原因
+
+源码包（`.tar.gz` / `.zip`）安装前要建隔离环境，uv 会先解析
+`pyproject.toml` / `setup.py` 的构建依赖。离线时这些构建依赖
+（通常 `setuptools`、`wheel`）也必须来自 find-links。
+
+分发目录里只有源码包、没有构建后端时就会失败；pip-install 会在
+构建前打印提示：
+
+```text
+⚠ find-links 含源码包，但缺 setuptools/wheel：离线构建会在构建隔离阶段失败
+```
+
+### 修法
+
+把构建后端一并下载进分发目录：
+
+```bash
+pip download -d wheels setuptools wheel
+```
+
+再补源码包本身（`pip download` 默认会取源码包）：
+
+```bash
+pip download -d wheels --no-deps --no-binary=:all: docopt==0.6.2
+```
+
+之后按 [统一方案](#统一方案提案待实施) 用 `BKS_WHEELS_DIR` 构建即可；
+源码包会被归到 `pymirror/local-<hash>/flat/`。
+
 ## sourceDir 与 /workspace
 
 `/workspace` 不是应用根目录，而是 `app_desc.yaml` 中模块的 `sourceDir`：
