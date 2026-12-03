@@ -385,11 +385,11 @@ go mod tidy 行为变化：Go 1.27 起，go mod tidy 会自动将 go.mod 中多�
 | `lock.Validate` | 认知复杂度 46，按 storage/asset/引用分节 |
 | `repack.extractTar` | 圈复杂度 26，条目类型分支拆成处理函数 |
 
-## 八、实战反模式（来自本仓库的真实返工）
+## 十、实战反模式（来自本仓库的真实返工）
 
 以下每一条都是重构中真实出现、被 review 打回的问题。写代码时就按这里自查。
 
-### 8.1 列举型判断写成 switch
+### 10.1 列举型判断写成 switch
 
 ```go
 // ✗ 同一份知识可能出现在两处，且立刻漂移
@@ -408,7 +408,7 @@ var containerBuildCommands = map[string][]string{
 判断标准：**"哪些 X 会被当作 Y" 是数据，不是控制流**。加一个 X 应该是加一行表项，
 而不是在 N 个 switch 里各加一个 case。
 
-### 8.2 删除函数时留下孤立注释
+### 10.2 删除函数时留下孤立注释
 
 删除函数体后，函数上方的文档注释仍留在原处，形成"注释指向空气"。
 
@@ -416,7 +416,7 @@ var containerBuildCommands = map[string][]string{
 - 或删完 grep 被删符号名——注释里通常还带着它
 - `just check` 不覆盖此类问题，靠 review
 
-### 8.3 同类检查各写一个函数
+### 10.3 同类检查各写一个函数
 
 ```go
 // ✗ 7 个函数，形状完全相同，只是取的字段不同
@@ -432,7 +432,7 @@ func checkIDDeclared(…)      // 同样 5 行
 判断标准：**同形状 ≥2 次就必须抽组合子**（对应 2.1），但抽出来的是"参数化的检查"，
 不是"把所有检查塞进一个 kind 字符串分派器"。
 
-### 8.4 把"配置化"做成"逻辑进配置"
+### 10.4 把"配置化"做成"逻辑进配置"
 
 ```go
 // ✗ 规则写成 TOML 的 kind 字符串，代码里 map[string]func 分派
@@ -446,7 +446,7 @@ func checkIDDeclared(…)      // 同样 5 行
 
 **边界**：逻辑的枚举属于代码，频繁变化的策略参数（级别、开关、文案、名单）属于配置。
 
-### 8.5 基础能力在多个包里重复实现
+### 10.5 基础能力在多个包里重复实现
 
 ```go
 // ✗ 每个包各写一份
@@ -459,7 +459,7 @@ func exists(p string) bool { _, err := os.Stat(p); return err == nil }
 **但不要机械替换**：`os.Stat(...) != nil` 有的是"读失败要报错"，有的是"不存在则回退"，
 语义不同，替换会丢错误上下文。
 
-### 8.6 谓词命名不表达返回值语义
+### 10.6 谓词命名不表达返回值语义
 
 | ✗ | ✓ |
 |---|---|
@@ -468,7 +468,7 @@ func exists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 布尔返回值的函数用 `Is/Has/Can/Should` 开头；返回"未通过原因"的函数用 `check/require/validate` 开头。
 
-### 8.7 命令参数散落为局部变量
+### 10.7 命令参数散落为局部变量
 
 ```go
 // ✗
@@ -482,14 +482,14 @@ var opts profileInitOptions
 initCmd.Flags().StringVar(&opts.dir, "dir", "", …)
 ```
 
-### 8.8 命令路径在文档里过期
+### 10.8 命令路径在文档里过期
 
 CLI 分层调整后（`cnb profile validate` → `cnb pipeline profile validate`），
 文档仍在写旧路径。**改命令层级时必须全局 grep 文档与脚本。**
 
 自查方式：把文档里出现的每条命令跑一遍 `--help`，能执行才算通过。
 
-### 8.9 为工具方便给统一结构加类型分派
+### 10.9 为工具方便给统一结构加类型分派
 
 ```toml
 # ✗ stage 出现两种形态：image 块 / run 数组 → 执行器要分派
@@ -508,7 +508,7 @@ path = "docker/variants/debian/builder.dockerfile"
 判断标准：**结构的分支数决定理解成本**。为 checker 便利新增一种 stage 形态，
 会让"列表顺序即执行、每条一条命令"这条最简规则失效。
 
-### 8.10 语言不一致
+### 10.10 语言不一致
 
 同一包内注释/帮助文本中英文混排，对外工具尤其突兀。
 
@@ -516,7 +516,7 @@ path = "docker/variants/debian/builder.dockerfile"
 - 错误信息必须英文（既有规则）
 - 文档可以中文，代码不行
 
-### 8.11 解析人类可读输出
+### 10.11 解析人类可读输出
 
 ```go
 // ✗ 依赖 docker/podman 的 "Loaded image:" 文案
@@ -539,7 +539,7 @@ LoadAs(ctx, archive, reference)
 
 禁止解析 stdout、枚举全部镜像、加载前后做差。
 
-### 8.12 字符串扫描协议参数
+### 10.12 字符串扫描协议参数
 
 ```go
 // ✗ target=/cache-extra 会误命中 target=/cache
@@ -554,7 +554,7 @@ strings.Contains(mount, "target="+target)
 
 执行器只做结构化精确匹配。
 
-## 九、代码检查清单（提交前）
+## 十一、代码检查清单（提交前）
 
 ```bash
 just lint        # golangci-lint（含 funlen/cyclop/dupl/goconst/revive）
@@ -571,9 +571,9 @@ go test ./...    # 单测
 5. 重复的基础能力是否已在 `fsutil` 等公共包？
 6. 命令/参数变更是否同步了文档？
 
-## 八、提交与变更边界
+## 十二、提交与变更边界
 
-### 8.1 Refactor 必须按功能拆分
+### 12.1 Refactor 必须按功能拆分
 
 评审、review、重构产生的改动，禁止压成一个提交。
 
@@ -596,7 +596,7 @@ fix(lint): ...
 - 纯格式化、lint 修复单独提交
 - 目的是出现脏态时能按功能回滚或 cherry-pick，降低合并冲突
 
-### 8.2 常量去重
+### 12.2 常量去重
 
 新增常量前先检查已有定义。
 
