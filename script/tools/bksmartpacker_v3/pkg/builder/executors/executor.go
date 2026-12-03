@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -255,7 +254,7 @@ func (e *ContainerExecutor) buildRunOptions(in buildInput) container.RunOptions 
 	env(container.EnvRequiredBuildpacks, in.RequiredBuildpacks)
 	env(container.EnvOutputImage, in.OutputImage)
 	env(container.EnvRunImage, fakeRunnerImage(e.runtime.Platform))
-	env(container.EnvSourceGetURL, fileURL(e.workspace.SourceContainerPath()))
+	env(container.EnvSourceGetURL, e.workspace.SourceURL())
 	env(container.EnvUseDockerDaemon, "1")
 	env(container.EnvPlatformAPI, "0.11")
 	env(container.EnvCNBBuildpackAliases, e.runtime.BuildpackAliases)
@@ -284,7 +283,7 @@ func (e *ContainerExecutor) buildRunOptions(in buildInput) container.RunOptions 
 	}
 	bind(e.workspace.PlatformDir(), e.workspace.PlatformContainerPath(), true)
 	bind(e.workspace.AppDir(), WorkspaceAppMount, false)
-	if e.runtime.Cache.Enabled() && !hasMountTarget(e.runtime.ExtraMounts, e.runtime.Cache.ContainerPath) {
+	if e.runtime.Cache.Enabled() && !hasMountTarget(e.runtime.ExtraMountSpecs, e.runtime.Cache.ContainerPath) {
 		bind(e.runtime.Cache.HostPath, e.runtime.Cache.ContainerPath, false)
 		env(container.EnvCacheDir, e.runtime.Cache.ContainerPath)
 	}
@@ -322,14 +321,9 @@ func (e *ContainerExecutor) removeContainer(ctx context.Context, name string) {
 	_ = e.outerCLI().Remove(cleanupCtx, name)
 }
 
-func fileURL(pathname string) string {
-	u := &url.URL{Scheme: "file", Path: pathname}
-	return u.String()
-}
-
-func hasMountTarget(mounts []string, target string) bool {
+func hasMountTarget(mounts []container.Mount, target string) bool {
 	for _, mount := range mounts {
-		if strings.Contains(mount, "target="+target) {
+		if mount.Target == target {
 			return true
 		}
 	}
@@ -350,15 +344,6 @@ func (e *ContainerExecutor) ensureRuntime(ctx context.Context) error {
 		return fmt.Errorf("managed runtime socket %s exists but is not healthy", e.runtime.Inner.Socket)
 	}
 	return nil
-}
-
-func loadedImageName(output string) string {
-	for line := range strings.SplitSeq(output, "\n") {
-		if value, ok := strings.CutPrefix(strings.TrimSpace(line), "Loaded image:"); ok {
-			return strings.TrimSpace(value)
-		}
-	}
-	return ""
 }
 
 func (e *ContainerExecutor) prepareRunImage(ctx context.Context) error {
@@ -386,28 +371,13 @@ func (e *ContainerExecutor) loadRunImageIntoInner(ctx context.Context, imageName
 	if e.runtime.ExportMode != container.ExportDaemon {
 		return nil
 	}
-	cli := e.innerCLI()
-	output, err := cli.Output(ctx, "image", "load", "-i", e.runImageArchive)
-	if err != nil {
+	// 调用方已经知道目标引用；不解析 docker/podman 的人类输出。
+	if err := e.innerCLI().LoadAs(ctx, e.runImageArchive, imageName); err != nil {
 		return errors.Wrap(err, "failed to load run image into inner runtime")
 	}
-	log.Info("load run image into inner runtime", "output", strings.TrimSpace(output))
-	if imageName == "" {
-		return nil
+	if imageName != "" {
+		log.Info("loaded run image into inner runtime", "image", imageName)
 	}
-	// docker load 可能把镜像保存为 localhost/name，需要显式补上无前缀 tag。
-	source := loadedImageName(output)
-	if source == "" {
-		ids, listErr := cli.Images(ctx)
-		if listErr != nil || len(ids) == 0 {
-			return errors.Wrapf(errors.New("loaded image name not found"), "run image %s not found in inner runtime after load", imageName)
-		}
-		source = ids[0]
-	}
-	if tagErr := cli.Tag(ctx, source, imageName); tagErr != nil {
-		return errors.Wrapf(tagErr, "failed to tag run image %s from %s", imageName, source)
-	}
-	log.Info("tag run image in inner runtime", "source", source, "image", imageName)
 	return nil
 }
 

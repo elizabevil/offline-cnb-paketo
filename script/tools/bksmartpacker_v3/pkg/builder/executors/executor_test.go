@@ -35,8 +35,9 @@ func TestBuildRunOptionsAddsCache(t *testing.T) {
 
 func TestBuildRunOptionsDoesNotDuplicateCacheMount(t *testing.T) {
 	e := newOptionsTestExecutor(t, container.Config{
-		Cache:       container.Cache{HostPath: "/tmp/cache", ContainerPath: "/layers/cache"},
-		ExtraMounts: []string{"--mount", "type=bind,source=/custom,target=/layers/cache"},
+		Cache:           container.Cache{HostPath: "/tmp/cache", ContainerPath: "/layers/cache"},
+		ExtraMounts:     []string{"--mount", "type=bind,source=/custom,target=/layers/cache"},
+		ExtraMountSpecs: []container.Mount{{Type: container.MountTypeBind, Source: "/custom", Target: "/layers/cache"}},
 	})
 	opts := e.buildRunOptions(buildInput{})
 	var count int

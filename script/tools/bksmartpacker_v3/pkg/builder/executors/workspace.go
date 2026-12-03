@@ -1,6 +1,7 @@
 package executors
 
 import (
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -104,6 +105,12 @@ func (w *Workspace) SourcePath() string { return filepath.Join(w.SourceDir(), so
 // SourceContainerPath 是 builder 容器内源码 tar。
 func (w *Workspace) SourceContainerPath() string {
 	return path.Join(w.Container, sourceDirName, sourceArchiveName)
+}
+
+// SourceURL 是 builder 内读取源码归档的 file URL。
+func (w *Workspace) SourceURL() string {
+	u := &url.URL{Scheme: "file", Path: w.SourceContainerPath()}
+	return u.String()
 }
 
 // PlatformDir 是宿主机 platform 目录。
