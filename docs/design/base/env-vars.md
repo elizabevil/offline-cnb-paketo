@@ -43,7 +43,7 @@ CONTAINER_*       容器内路径或参数
 | `BKS_CACHE_HOST_DIR` | 宿主缓存根目录 |
 | `BKS_WORKSPACE_HOST_DIR` | 宿主构建工作区 |
 | `BKS_RUNTIME_HOST_DIR` | 宿主 SDK 根目录，由 just 挂载 |
-| `BKS_WHEELS_DIR` | 本地 Python wheel 目录，显式输入 |
+| `BKS_WHEELS_DIR` | 本地 Python 分发目录（wheel 与 sdist），显式输入 |
 | `BKS_RUNTIME_IMAGE` | managed runtime sidecar 镜像 |
 | `BKS_SIDECAR_TIMEOUT` | sidecar 启动超时 |
 | `BKS_BUILDPACK_ALIASES` | buildpack 别名输入 |

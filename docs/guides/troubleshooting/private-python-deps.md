@@ -70,7 +70,7 @@ just package /path/to/bk_sops
 ```
 
 bksmartpacker 会按 target + 内容 hash 归档到 `pymirror/local-<hash>/`，
-不再需要手工设置 `PIP_FIND_LINKS`。
+不再需要手工设置 find-links。
 
 本文下面的手工 cache / mount 方式保留作为兼容手段。
 
@@ -225,7 +225,7 @@ cp <bk_sops>/pkgs/* "$CACHE/pkgs/"
 ```bash
 BKS_CACHE_HOST_DIR="$CACHE" \
 BKS_PACKAGING_VERSION=v2 \
-BKS_BUILD_ENV="PIP_FIND_LINKS=file:///layers/cache/pkgs UV_HTTP_TIMEOUT=600" \
+BKS_BUILD_ENV="BP_PIP_FIND_LINKS=file:///layers/cache/pkgs UV_HTTP_TIMEOUT=600" \
 just package <bk_sops>
 ```
 
@@ -251,7 +251,7 @@ just package <bk_sops>
 
 ```bash
 BKS_CONTAINER_MOUNTS='--mount type=bind,source=/path/to/bk_sops/pkgs,target=/cnb-pkgs,readonly' \
-BKS_BUILD_ENV='PIP_FIND_LINKS=/cnb-pkgs UV_HTTP_TIMEOUT=600' \
+BKS_BUILD_ENV='BP_PIP_FIND_LINKS=/cnb-pkgs UV_HTTP_TIMEOUT=600' \
 just package /path/to/bk_sops
 ```
 
@@ -263,7 +263,7 @@ just package /path/to/bk_sops
 ## 方案二：完全离线
 
 ```bash
-BKS_BUILD_ENV="PIP_FIND_LINKS=file:///layers/cache/pkgs UV_NO_INDEX=1" \
+BKS_BUILD_ENV="BP_PIP_FIND_LINKS=file:///layers/cache/pkgs UV_NO_INDEX=1" \
 just package <bk_sops>
 ```
 

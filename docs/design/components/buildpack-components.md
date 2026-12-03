@@ -134,7 +134,7 @@ env:
     value: "3.11"
   - name: UV_PYTHON_INSTALL_MIRROR
     value: "https://your-mirror/python-build-standalone/releases/download"
-  - name: PIP_FIND_LINKS
+  - name: BP_PIP_FIND_LINKS
     value: "/workspace/pkgs"
   - name: UV_NO_INDEX
     value: "1"

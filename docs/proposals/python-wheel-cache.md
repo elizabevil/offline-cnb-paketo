@@ -1,6 +1,6 @@
 # Python wheel 与 uv 缓存方案
 
-> 状态：**基础路径已实施（含源码包）**；§16 二轮外部对照、§17 目标形态均未实施，待评审。
+> 状态：**基础路径已实施**；§17 目标形态已实施主体（扁平布局、单一入口、清单校验）；§16 为外部对照记录。
 > 目标：把 Python 依赖缓存纳入 `BKS_CACHE_HOST_DIR`，用 uv 统一安装与缓存，不再维护第二套 pip 缓存。
 > target 键的职责边界见 [cache-target-contract.md](cache-target-contract.md)。
 
@@ -34,11 +34,10 @@ $BKS_CACHE_HOST_DIR/
         │   └── uv/                         # uv 自己管理
         └── pymirror/
             └── local-<hash>/
-                ├── common/
-                │   ├── pure/
-                │   └── abi3/
-                ├── cp311/
-                └── cp312/
+                ├── <wheel>.whl           # 平铺，不按 tag 分类
+                ├── <sdist>.tar.gz
+                ├── .layout               # 布局标识
+                └── .manifest             # 文件名:大小
 ```
 
 说明：
@@ -46,17 +45,12 @@ $BKS_CACHE_HOST_DIR/
 ```text
 target       = linux-<arch>-<libc>
 local-<hash> = 一组本地分发文件的内容 hash
-common/pure  = py3-none-any / py2.py3-none-any
-common/abi3  = *-abi3-*.whl
-cp311/       = cp311 binary wheel
-flat/        = 无法分类的 wheel，以及全部源码包（.tar.gz / .zip）
 ```
 
-`common` 放在 `local-<hash>` 内部，不放到 `pymirror/` 顶层：
+`local-<hash>` 自包含，删除即删除整组依赖：
 
-- hash 目录自包含，删除即删除整组依赖
-- 不同项目的同名 wheel 不互相覆盖
-- 并发构建只读，不需要跨项目锁
+- 平铺存放：wheel 与源码包同层，uv 按 wheel tag 自行筛选候选
+- 同名文件按文件名去重，不同路径的同名文件直接报错
 
 ## 3. local hash
 
@@ -65,7 +59,7 @@ flat/        = 无法分类的 wheel，以及全部源码包（.tar.gz / .zip）
 ```text
 hash = sha256(
   sorted(
-    relative_path + ":" + sha256(file)
+    file_name + ":" + sha256(file)
   )
 )[:12]
 ```
@@ -85,7 +79,8 @@ local-8c1d2e3f4a5b/
 不同项目 → 不混淆
 ```
 
-不使用绝对路径 hash，因为 CI 工作目录变化会导致永远不命中。
+不使用绝对路径或目录结构参与 hash：同一批文件换个摆放方式仍命中同一条目，
+CI 工作目录变化也不会导致永远不命中。
 
 ## 4. BKS_WHEELS_DIR
 
@@ -468,10 +463,11 @@ https://buildpacks.io/docs/for-app-developers/how-to/build-inputs/use-cache-imag
 https://github.com/paketo-buildpacks/pip-install
 ```
 
-## 17. 目标形态（提案，待实施）
+## 17. 目标形态（已实施）
 
 > 前提：允许放弃历史兼容，按最优收敛。
 > 本节取代 §16.3 的候选；§16 仍作为外部依据保留。
+> 扁平布局、单一入口、清单校验均已落地；缓存清理由使用方负责，见 [cache-layout.md](../design/base/cache-layout.md) 第 9 节。
 
 ### 17.1 判据
 
@@ -563,7 +559,8 @@ pip-install 只做安装，不再感知 pymirror 布局
 不做索引   静态 simple/ 索引要维护 HTML 与 hash，find-links 已够用
 不做 vendor 不把 wheel 放进应用源码（Paketo 的 ./vendor 风格），仓库会膨胀
 不做 cache image  缓存按宿主态设计，跨项目共享是主要价值
-不做 assets 暂不把 wheel 纳入 assets.toml；若需要版本治理再单独提案
+不打包 wheel   产物是 builder 镜像与 s-mart；wheel 是构建输入，
+              装进 s-mart 后不再需要单独交付
 ```
 
 ### 17.7 影响面
