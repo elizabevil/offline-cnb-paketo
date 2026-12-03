@@ -149,6 +149,26 @@ case_ok() {
   has "$f" "find-links: /cnb/wheels" && ok "$f find-links 指向挂载的 wheel 目录" || no "$f find-links 未指向 /cnb/wheels"
 }
 
+# 在线构建：不提供 wheel 目录，uv 从索引下载并写自己的缓存
+build_online() {
+  local f=$1 dir
+  dir=$(fixture_of "$f") || return 1
+  mkdir -p "$LOG" "$OUT/$f" "$CACHE"
+  ( cd "$PB" && BKS_CACHE_HOST_DIR="$CACHE" \
+    S_MART_OUT="$OUT/$f-online" S_MART_SRC="$dir" \
+    timeout 1800 just package >"$LOG/$f-online.log" 2>&1 )
+}
+
+case_online() {
+  local f=$1 uvdir
+  build_online "$f" || { no "$f 在线构建失败"; return; }
+  ok "$f 在线构建成功"
+  uvdir="$CACHE/targets/linux-amd64-gnu/python/uv"
+  [ -n "$(find "$uvdir" -type f -print -quit 2>/dev/null)" ] \
+    && ok "$f uv 缓存已写入" || no "$f uv 缓存为空"
+  has "$f-online" "Download" && ok "$f 首次在线构建有下载" || sk "$f 首次构建未触发下载（可能已缓存）"
+}
+
 # 复用：两次构建解析到同一个 find-links
 case_reuse() {
   local f=$1 first second
@@ -171,6 +191,7 @@ targets=("$@")
 
 for f in "${targets[@]}"; do
   echo "== $f =="
+  case_online "$f" || true
   case_ok "$f"
   case_reuse "$f"
 done
