@@ -4,107 +4,179 @@
 # 用法：
 #   bash test/python-matrix.sh              # 全量
 #   bash test/python-matrix.sh py-sdist     # 单个夹具
+#   BKS_TEST_UPDATE_HASHES=1 bash test/python-matrix.sh   # 重建哈希清单
 #
-# 前置：builder 镜像已存在（just builder）、podman 可用、首次运行能联网下载 wheel。
-# 约定：夹具的 app/sdists.txt（可选）列出只有源码包的依赖，用于下载与过滤。
+# 前置：builder 镜像已存在（just builder）、podman 可用、首次运行能联网取依赖。
+# 隔离：缓存与产物都在 .cache/test-* 下，不碰生产缓存。
+# 夹具：py-real 不存第三方源码，按 microblog.sha 钉住的提交现场拉取。
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PB="$ROOT/project/offline-paketo-bk"
 FX="$PB/fixtures"
 WHEELS="${BKS_TEST_WHEELS:-$ROOT/.cache/test-wheels}"
-CACHE="${BKS_CACHE_HOST_DIR:-$ROOT/.cache/cnb-cache}"
-MIRROR="$CACHE/targets/linux-amd64-gnu/pymirror"
+CACHE="${BKS_TEST_CACHE:-$ROOT/.cache/test-cache}"
+OUT="$ROOT/.cache/test-out"
 LOG="$ROOT/.cache/test-logs"
+SRC="$ROOT/.cache/test-src"
+MIRROR="$CACHE/targets/linux-amd64-gnu/pymirror"
+HASHES="$ROOT/test/wheel-hashes"
 
-pass=0 fail=0
+pass=0 fail=0 skip=0
 ok() { printf '  PASS   %s\n' "$1"; pass=$((pass+1)); }
 no() { printf '  FAIL   %s\n' "$1"; fail=$((fail+1)); }
+sk() { printf '  SKIP   %s\n' "$1"; skip=$((skip+1)); }
 has() { grep -q "$2" "$LOG/$1.log"; }
 
 app_dirs() {
-  local f=$1 d
-  for d in "$FX/$f/app" "$FX/$f/web" "$FX/$f/worker"; do
-    [ -d "$d" ] && printf '%s\n' "$d"
-  done
+  local d
+  for d in "$1/app" "$1/web" "$1/worker"; do [ -d "$d" ] && printf '%s\n' "$d"; done
 }
 
-# ── web 准备（幂等：目录非空则跳过）──────────────────────────────────────
+# ── py-real：按钉住的提交拉取 microblog 并组装夹具 ─────────────────────────
+prepare_pyreal() {
+  local sha work fixture
+  sha=$(tr -d '[:space:]' <"$FX/py-real/microblog.sha")
+  work="$SRC/microblog-$sha"
+  if [ ! -d "$work/app" ]; then
+    rm -rf "$work.tmp" "$work"
+    mkdir -p "$work.tmp"
+    git -C "$work.tmp" init -q
+    git -C "$work.tmp" remote add origin https://github.com/miguelgrinberg/microblog.git
+    local i
+    for i in 1 2 3; do
+      git -C "$work.tmp" fetch -q --depth 1 origin "$sha" && break
+      echo "    · 拉取 microblog 失败（第 $i 次），重试" >&2
+      sleep 5
+    done
+    git -C "$work.tmp" rev-parse -q --verify FETCH_HEAD >/dev/null || return 1
+    git -C "$work.tmp" checkout -q FETCH_HEAD || return 1
+    mkdir -p "$work"
+    cp -r "$work.tmp/app" "$work.tmp/requirements.txt" "$work.tmp/config.py" \
+          "$work.tmp/microblog.py" "$work.tmp/babel.cfg" "$work/" || return 1
+    rm -rf "$work.tmp"
+  fi
+  fixture="$SRC/py-real"
+  rm -rf "$fixture"
+  mkdir -p "$fixture/app"
+  cp "$FX/py-real/app_desc.yaml" "$fixture/"
+  cp -r "$work/app" "$work/config.py" "$work/microblog.py" "$work/babel.cfg" "$fixture/app/"
+  cp "$work/requirements.txt" "$fixture/app/"
+  cp "$FX/py-real/app/sdists.txt" "$fixture/app/"
+  # 上游 0.9.1 已下架，钉到可用版本
+  sed -i 's/^Flask-Mail==0.9.1$/Flask-Mail==0.10.0/' "$fixture/app/requirements.txt"
+  printf 'web: python microblog.py\n' >"$fixture/app/Procfile"
+  printf '%s\n' "$fixture"
+}
+
+fixture_of() {
+  if [ "$1" = "py-real" ]; then prepare_pyreal; else printf '%s\n' "$FX/$1"; fi
+}
+
+# ── 依赖下载与校验 ────────────────────────────────────────────────────────
+verify_hashes() {
+  local f=$1 dst=$2 manifest="$HASHES/$1.sha256"
+  mkdir -p "$HASHES"
+  if [ "${BKS_TEST_UPDATE_HASHES:-0}" = "1" ] || [ ! -f "$manifest" ]; then
+    ( cd "$dst" && sha256sum * >"$manifest" ) && printf '  · 哈希清单已写入 %s\n' "${manifest#$ROOT/}"
+    return 0
+  fi
+  ( cd "$dst" && sha256sum -c --quiet "$manifest" ) >/dev/null 2>&1 \
+    && ok "$f 依赖哈希校验通过" || no "$f 依赖哈希不匹配（确认无篡改后 BKS_TEST_UPDATE_HASHES=1）"
+}
+
 prepare_wheels() {
-  local f=$1 dst="$WHEELS/$1" tmp app
-  [ -n "$(ls -A "$dst" 2>/dev/null)" ] && return 0
+  local f=$1 dst="$WHEELS/$1" dir tmp app
+  [ -n "$(ls -A "$dst" 2>/dev/null)" ] && { verify_hashes "$f" "$dst"; return 0; }
+  dir=$(fixture_of "$f") || { no "$f 夹具准备失败"; return 1; }
   mkdir -p "$dst"
   tmp=$(mktemp -d)
-  local wheel_reqs=()
+  local reqs=()
   while read -r app; do
     [ -f "$app/requirements.txt" ] || continue
-    local out="$tmp/$(basename "$app").txt"
     if [ -f "$app/sdists.txt" ]; then
-      grep -hvF -f "$app/sdists.txt" "$app/requirements.txt" >"$out"
+      grep -hvF -f "$app/sdists.txt" "$app/requirements.txt" >"$tmp/$(basename "$app").txt"
     else
-      cp "$app/requirements.txt" "$out"
+      cp "$app/requirements.txt" "$tmp/$(basename "$app").txt"
     fi
-    wheel_reqs+=(-r "$out")
-  done < <(app_dirs "$f")
+    reqs+=(-r "$tmp/$(basename "$app").txt")
+  done < <(app_dirs "$dir")
   pip3 download -q --only-binary=:all: \
     --platform manylinux_2_28_x86_64 --platform manylinux2014_x86_64 \
     --python-version 3.11 --implementation cp --abi cp311 \
-    "${wheel_reqs[@]}" -d "$dst" >/dev/null 2>&1
-  # 源码包（sdist-only 依赖）
+    "${reqs[@]}" -d "$dst" >/dev/null 2>&1 || { rm -rf "$tmp"; no "$f wheel 下载失败"; return 1; }
   while read -r app; do
     [ -f "$app/sdists.txt" ] || continue
-    pip3 download -q --no-deps --no-binary=:all: -r "$app/sdists.txt" -d "$dst" >/dev/null 2>&1
-  done < <(app_dirs "$f")
-  # 源码包的构建后端：离线构建隔离需要
-  pip3 download -q --only-binary=:all: \
-    --platform manylinux_2_28_x86_64 --platform manylinux2014_x86_64 \
-    --python-version 3.11 --implementation cp --abi cp311 \
-    setuptools wheel -d "$dst" >/dev/null 2>&1
+    pip3 download -q --no-deps --no-binary=:all: -r "$app/sdists.txt" -d "$dst" >/dev/null 2>&1 \
+      || { rm -rf "$tmp"; no "$f 源码包下载失败"; return 1; }
+  done < <(app_dirs "$dir")
   rm -rf "$tmp"
+  [ -n "$(ls -A "$dst")" ] || { no "$f 未取到任何依赖"; return 1; }
+  verify_hashes "$f" "$dst"
 }
 
-# ── 构建（真断网 + 离线安装）──────────────────────────────────────────────
+# ── 解释器预热 ────────────────────────────────────────────────────────────
+# 真断网构建要求 CPython 已在缓存里；全新缓存必须先联网预热一次。
+ensure_interpreter() {
+  local install="$CACHE/targets/linux-amd64-gnu/python/install"
+  [ -n "$(ls -A "$install" 2>/dev/null)" ] && return 0
+  echo "  · 缓存无 CPython，联网预热一次"
+  mkdir -p "$LOG" "$OUT/warmup" "$CACHE"
+  ( cd "$PB" && BKS_WHEELS_DIR="$WHEELS/py-pure" BKS_BUILD_ENV="UV_NO_INDEX=1" \
+    BKS_CACHE_HOST_DIR="$CACHE" S_MART_OUT="$OUT/warmup" S_MART_SRC="$FX/py-pure" \
+    timeout 1800 just package >"$LOG/warmup.log" 2>&1 )
+}
+
+# ── 构建（真断网 + 离线安装 + 独立缓存）──────────────────────────────────
 build() {
-  local f=$1
-  mkdir -p "$LOG"
+  local f=$1 dir
+  dir=$(fixture_of "$f") || return 1
+  [ -n "$dir" ] || return 1
+  mkdir -p "$LOG" "$OUT/$f" "$CACHE"
   ( cd "$PB" && BKS_WHEELS_DIR="$WHEELS/$f" BKS_BUILD_ENV="UV_NO_INDEX=1" \
-    BKS_CONTAINER_NETWORK=none S_MART_SRC="$FX/$f" \
+    BKS_CONTAINER_NETWORK=none BKS_CACHE_HOST_DIR="$CACHE" \
+    S_MART_OUT="$OUT/$f" S_MART_SRC="$dir" \
     timeout 1800 just package >"$LOG/$f.log" 2>&1 )
 }
 
+staged_dir() { grep -oE 'local-[0-9a-f]{12}' "$LOG/$1.log" | head -1; }
+
 case_ok() {
   local f=$1
-  prepare_wheels "$f"
+  prepare_wheels "$f" || { sk "$f 依赖未就绪（网络或仓库不可用）"; return; }
   if build "$f"; then ok "$f 构建成功"; else no "$f 构建失败"; return; fi
-  has "$f" "find-links: .*local-" && ok "$f find-links 指向 local-<hash>" || no "$f find-links 未指向 local-<hash>"
   has "$f" "no-index: true" && ok "$f 离线模式生效" || no "$f 未走离线模式"
+  [ -n "$(staged_dir "$f")" ] && ok "$f 命中内容寻址目录" || no "$f 未生成 local-<hash>"
 }
 
-case_staging() {
-  local f=$1 src dst n hash
-  hash=$(grep -oE 'local-[0-9a-f]{12}' "$LOG/$f.log" | head -1)
-  src=$(find "$WHEELS/$f" -name '*.whl' | wc -l)
-  n=$(find "$MIRROR/$hash" -name '*.whl' 2>/dev/null | wc -l)
-  [ "$src" = "$n" ] && ok "$f 缓存 wheel 数与源一致（$n）" || no "$f 缓存 wheel 数 $n ≠ 源 $src"
-  src=$(find "$WHEELS/$f" -name '*.tar.gz' -o -name '*.zip' | wc -l)
-  if [ "$src" -gt 0 ]; then
-    n=$(find "$MIRROR/$hash" -name '*.tar.gz' -o -name '*.zip' 2>/dev/null | wc -l)
-    [ "$src" = "$n" ] && ok "$f 缓存 sdist 数与源一致（$n）" || no "$f 缓存 sdist 数 $n ≠ 源 $src"
-  fi
+# 每个源分发文件都必须能在缓存目录里找到（不依赖具体布局）
+case_complete() {
+  local f=$1 dir hash missing=0 name
+  hash=$(staged_dir "$f")
+  [ -n "$hash" ] || { no "$f 未生成 local-<hash>，无法校验入库"; return; }
+  dir="$MIRROR/$hash"
+  for name in $(find "$WHEELS/$f" -maxdepth 1 -type f \( -name '*.whl' -o -name '*.tar.gz' -o -name '*.zip' \) -printf '%f\n'); do
+    find "$dir" -name "$name" | grep -q . || { missing=$((missing+1)); echo "    缺失: $name"; }
+  done
+  [ "$missing" -eq 0 ] && ok "$f 分发文件全部入库" || no "$f 有 $missing 个文件未入库"
 }
 
+# 复用：两次构建解析到同一个内容寻址目录
 case_reuse() {
-  local f=$1 before after
-  before=$(ls -d "$MIRROR"/local-* 2>/dev/null | wc -l)
+  local f=$1 first second
+  first=$(staged_dir "$f")
   build "$f" || { no "$f 复用构建失败"; return; }
-  after=$(ls -d "$MIRROR"/local-* 2>/dev/null | wc -l)
-  [ "$before" = "$after" ] && ok "$f 二次构建复用缓存" || no "$f 二次构建新增目录（$before→$after）"
+  second=$(staged_dir "$f")
+  [ -n "$first" ] && [ "$first" = "$second" ] && ok "$f 二次构建复用同一缓存目录" \
+    || no "$f 二次构建换了目录（$first → $second）"
 }
 
-echo "== builder =="
+echo "== 环境 =="
 "$ROOT/script/bin/cnb-linux-amd64" image exists --cli auto \
   --image "localhost/offline-paketo-bk/builder:amd64-debian-gnu" >/dev/null 2>&1 \
   && ok "builder 镜像存在" || { echo "  ✗ 缺少 builder，请先 just builder"; exit 1; }
+command -v podman >/dev/null 2>&1 || { echo "  ✗ 缺少 podman"; exit 1; }
+ensure_interpreter
 
 targets=("$@")
 [ ${#targets[@]} -eq 0 ] && targets=(py-pure py-native py-multi py-sdist py-real)
@@ -112,10 +184,10 @@ targets=("$@")
 for f in "${targets[@]}"; do
   echo "== $f =="
   case_ok "$f"
-  case_staging "$f"
+  case_complete "$f"
   case_reuse "$f"
 done
 
 echo
-echo "PASS=$pass FAIL=$fail"
+echo "PASS=$pass FAIL=$fail SKIP=$skip"
 [ "$fail" -eq 0 ]

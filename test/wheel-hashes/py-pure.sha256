@@ -1,0 +1,12 @@
+ba0efaa9080b619ff2f3459d1d500c57bddea4a6b424b60a91141db6fd2f08bc  blinker-1.9.0-py3-none-any.whl
+7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f  certifi-2026.11.20-py3-none-any.whl
+2a6f937e0b70133d1f826d0a253331b6fe1a4c874808cc12e16f2fb8177042f4  charset_normalizer-3.5.3-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl
+8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37  click-8.5.1-py3-none-any.whl
+34e815dfaa43340d1d15a5c3a02b8476004037eb4840b34910c6e21679d288f3  flask-3.0.3-py3-none-any.whl
+ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c  idna-3.20-py3-none-any.whl
+c6242fc49e35958c8b15141343aa660db5fc54d4f13a1db01a3f5891b98700ef  itsdangerous-2.2.0-py3-none-any.whl
+85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67  jinja2-3.1.6-py3-none-any.whl
+6da83a088f8ef93b2d483a8232a4dbf4d69d3d8496b568a03c56becac43e1808  markupsafe-3.0.4-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
+70761cfe03c773ceb22aa2f671b4757976145175cdfca038c02654d061d6dcc6  requests-2.32.3-py3-none-any.whl
+0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3  urllib3-2.8.0-py3-none-any.whl
+6392e50c78460ba618e5b21f08a71f59c99ce99cdc6cf6e3dd7e6ccca8754fab  werkzeug-3.1.9-py3-none-any.whl
