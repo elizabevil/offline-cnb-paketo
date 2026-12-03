@@ -13,3 +13,4 @@
 | [run-image-and-pind.md](run-image-and-pind.md) | 方案分析：真实 run image 与 RUNTIME_WORKSPACE |
 | [runtime-lighter-base.md](runtime-lighter-base.md) | 提案：sidecar base 轻量化（distroless） |
 | [runtime-provider-abstraction.md](runtime-provider-abstraction.md) | 提案：uv/fnm 工具可替换 |
+| [python-wheel-cache.md](python-wheel-cache.md) | 已确认，待实施：Python wheel 与 uv 缓存 |

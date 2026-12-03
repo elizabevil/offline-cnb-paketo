@@ -36,6 +36,34 @@ cw-cornerstone 不在公开 PyPI
 
 公开依赖仍可正常自动下载。
 
+## 统一方案（提案，待实施）
+
+后续统一为：
+
+```text
+BKS_WHEELS_DIR=/path/to/wheels
+```
+
+wheel 落到：
+
+```text
+targets/<target>/pymirror/local-<hash>/
+├── common/pure/
+├── common/abi3/
+└── cp311/
+```
+
+uv 负责安装和自身缓存：
+
+```text
+targets/<target>/python/uv
+```
+
+完整设计见
+[python-wheel-cache.md](../../proposals/python-wheel-cache.md)。
+
+在实现前，本文下面的手工 cache / mount 方式仍然可用。
+
 ## sourceDir 与 /workspace
 
 `/workspace` 不是应用根目录，而是 `app_desc.yaml` 中模块的 `sourceDir`：

@@ -90,6 +90,10 @@ BKS_BUILD_ENV='PIP_FIND_LINKS=/cnb-pkgs' \
 
 不要挂到 `/workspace/pkgs`：`/workspace` 由 lifecycle 解压源码，嵌套挂载可能被覆盖。
 
+后续统一方案见
+[python-wheel-cache.md](../../proposals/python-wheel-cache.md)：使用 `BKS_WHEELS_DIR` +
+`pymirror/local-<hash>`，不再需要手工挂载。
+
 ## 交付包内直接使用
 
 交付包（`offline-paketo-bk-<ver>-<arch>-<variant>.tar.gz`）内已带

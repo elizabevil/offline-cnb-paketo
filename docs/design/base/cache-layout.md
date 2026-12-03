@@ -206,6 +206,14 @@ sha256("https://pypi.example.com/simple")[:12]
 
 不是账号，不是租户。
 
+本地 wheel 不使用 URL source-id，而使用内容 hash：
+
+```text
+pymirror/local-<hash>/
+```
+
+方案见 [python-wheel-cache.md](../../proposals/python-wheel-cache.md)。
+
 两个账号只要有相同权限，就共享同一份缓存。
 
 ### 凭据不进入缓存
@@ -283,9 +291,24 @@ targets    按 target 共享的工具链与包缓存
 
 | 路径 | 归属 |
 |---|---|
-| `targets/linux-<arch>-<libc>/python/<version>` | target |
+| `targets/linux-<arch>-<libc>/python/install/<version>` | target |
+| `targets/linux-<arch>-<libc>/python/uv` | target，uv 自己管理 |
+| `targets/linux-<arch>-<libc>/pymirror/local-<hash>` | target，本地 wheel（提案） |
 
-uv 自身缓存有架构感知，由 uv 管理，本项目不复制、不维护。
+`UV_CACHE_DIR` 指向 `python/uv`，内部结构由 uv 管理：
+
+```text
+下载内容
+索引元数据
+sdist 构建产物
+wheel 缓存
+解析结果
+```
+
+本项目只创建目录，不解析 uv cache，也不再维护第二套 pip 缓存（`http-v2` / `wheels`）。
+
+Python wheel 的完整方案见
+[python-wheel-cache.md](../../proposals/python-wheel-cache.md)。
 
 ## 5.1 libc / variant 的区分
 
@@ -744,7 +767,8 @@ python/<version>/
 
 尚未统一：
 
-- pymirror/source-id 目录尚未由代码生成
+- `pymirror/local-<hash>` 尚未由代码生成，方案见
+  [python-wheel-cache.md](../../proposals/python-wheel-cache.md)
 - 旧缓存目录由使用方手动清理，工具不处理
 
 ## 12. 非目标
