@@ -38,6 +38,13 @@ jobs:
           args: --config ../.golangci.yml ./...
 
       # GitHub 上不下载/校验物料（需要内网制品源与 bundle），只跑结构与 Go 校验。
+      - name: golangci-lint bksmartpacker
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.15.0
+          working-directory: script/tools/bksmartpacker_v3
+          args: --config ../.golangci.yml ./...
+
       - name: 结构 + 配置 + Go 校验
         env:
           CNB_SKIP_LINT: "1"
