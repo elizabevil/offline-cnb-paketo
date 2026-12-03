@@ -29,7 +29,7 @@ _fx := _dir / "fixtures" / "go-app"
 _default:
     @just --list
 
-# 构建 builder（不打包应用）
+# 构建 builder（不打包应用）；variant: debian | distroless（默认 debian）
 builder variant="debian": generate-order layout
     @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until {{ if variant == "debian" { "builder" } else if variant == "distroless" { "builder-distroless" } else { error("unsupported builder variant: " + variant) } }}
 
@@ -50,7 +50,7 @@ test-case dir *args:
     @E2E_PROFILE={{_profile}} E2E_SKIP_BUILD=1 {{_root}}/test/e2e/lifecycle.sh {{dir}} "$(basename {{dir}})" {{args}}
 
 # ── runtime sidecar 生产者 ────────────────────────────────────────────────
-# 生产 runtime sidecar（component × variant）
+# 生产 runtime sidecar；component: pind | dind，variant: debian | distroless
 runtime component="pind" variant="debian":
     @CNB_BIN={{_cnb}} BUNDLE_DIR={{_bundle}} PLATFORM={{_platform}} REGISTRY={{_registry}} \
       RUNTIME_BASE={{_runtime_base}} \

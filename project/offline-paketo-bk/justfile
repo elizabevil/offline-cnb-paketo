@@ -67,7 +67,7 @@ env_flags := if bp_env != "" { " --env " + replace(bp_env, " ", " --env ") } els
 module_flags := if bp_modules != "" { " --module " + replace(bp_modules, " ", " --module ") } else { "" }
 packaging_version := env_var_or_default("BKS_PACKAGING_VERSION", "v2")
 
-# 构建 builder（不打包应用）
+# 构建 builder（不打包应用）；variant: debian | distroless（默认 debian）
 builder variant="debian": generate-order layout
     @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until {{ if variant == "debian" { "builder" } else if variant == "distroless" { "builder-distroless" } else { error("unsupported builder variant: " + variant) } }}
 
@@ -131,8 +131,7 @@ package-clean:
 test-runtime-variants app="" platform="":
     @BKS_APP="{{app}}" CNB_PLATFORM="{{platform}}" {{_dir}}/tests/variants.sh
 
-# 生成对外交付包（构建方案 + builder/runtime 镜像 + 工具）
-#   just deliver 1.0.0 debian
+# 生成对外交付包；version=版本号，variant: debian | distroless，allow_missing: true | false
 deliver version="dev" variant="debian" allow_missing="false":
     @CNB_BIN={{_cnb}} BPS_BIN={{_bps}} CNB_PLATFORM={{_platform}} REGISTRY={{_registry}} \
       S_MART_OUT={{_out}} BUNDLE_DIR={{_bundle}} CNB_ASSETS={{_manifest}} \
