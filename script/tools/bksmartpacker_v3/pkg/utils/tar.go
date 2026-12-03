@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 )
 
+const tarFileMode = 0o644
+
 // CopyFileToTar 把普通文件内容写入当前 tar 条目。
 // tar header 由调用方写入。
 func CopyFileToTar(tw *tar.Writer, path string) error {
@@ -43,7 +45,7 @@ func TarDir(src, dest string) error {
 		if err != nil {
 			return err
 		}
-		hdr := &tar.Header{Name: rel, Mode: 0o644, Size: info.Size()}
+		hdr := &tar.Header{Name: rel, Mode: tarFileMode, Size: info.Size()}
 		if err := tw.WriteHeader(hdr); err != nil {
 			return err
 		}

@@ -115,8 +115,6 @@ type Config struct {
 	BuilderUserNS    string
 }
 
-// envConfig 是环境变量的唯一读取结果。
-// 解析函数只接收该结构，不再各自调用 os.Getenv。
 // Validate 在不启动容器前检查运行时配置。
 func (c Config) Validate() error {
 	if c.Outer.Binary == "" {
@@ -151,6 +149,8 @@ func (c Config) Validate() error {
 	return nil
 }
 
+// envConfig 是环境变量的唯一读取结果。
+// 解析函数只接收该结构，不再各自调用 os.Getenv。
 type envConfig struct {
 	Runtime           string
 	Driver            string
@@ -482,15 +482,6 @@ func podmanSocket(xdgRuntimeDir string) string {
 		}
 	}
 	return candidates[0]
-}
-
-func firstNonEmpty(values ...string) string {
-	for _, value := range values {
-		if value = strings.TrimSpace(value); value != "" {
-			return value
-		}
-	}
-	return ""
 }
 
 func buildpackAliases(value string) string {

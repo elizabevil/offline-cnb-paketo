@@ -5,6 +5,18 @@ import (
 	"strings"
 )
 
+const (
+	mountFlag             = "--mount"
+	mountFlagPrefix       = "--mount="
+	mountFieldType        = "type"
+	mountFieldSource      = "source"
+	mountFieldSourceShort = "src"
+	mountFieldTarget      = "target"
+	mountFieldTargetDst   = "dst"
+	mountFieldTargetDest  = "destination"
+	mountFieldReadOnly    = "readonly"
+)
+
 // spec 生成 --mount 参数值。
 func (m Mount) spec() string {
 	parts := []string{"type=" + m.Type, "source=" + m.Source, "target=" + m.Target}
@@ -25,14 +37,14 @@ func ParseMountArgs(args []string) ([]Mount, error) {
 	for i := 0; i < len(args); i++ {
 		var spec string
 		switch {
-		case args[i] == "--mount":
+		case args[i] == mountFlag:
 			i++
 			if i >= len(args) {
 				return nil, fmt.Errorf("--mount requires a value")
 			}
 			spec = args[i]
-		case strings.HasPrefix(args[i], "--mount="):
-			spec = strings.TrimPrefix(args[i], "--mount=")
+		case strings.HasPrefix(args[i], mountFlagPrefix):
+			spec = strings.TrimPrefix(args[i], mountFlagPrefix)
 		default:
 			return nil, fmt.Errorf("unsupported mount argument %q", args[i])
 		}
@@ -47,23 +59,23 @@ func ParseMountArgs(args []string) ([]Mount, error) {
 
 func parseMountSpec(spec string) (Mount, error) {
 	var m Mount
-	for _, field := range strings.Split(spec, ",") {
+	for field := range strings.SplitSeq(spec, ",") {
 		key, value, ok := strings.Cut(field, "=")
 		if !ok {
-			if field == "readonly" {
+			if field == mountFieldReadOnly {
 				m.ReadOnly = true
 				continue
 			}
 			return Mount{}, fmt.Errorf("invalid mount field %q", field)
 		}
 		switch key {
-		case "type":
+		case mountFieldType:
 			m.Type = value
-		case "source", "src":
+		case mountFieldSource, mountFieldSourceShort:
 			m.Source = value
-		case "target", "dst", "destination":
+		case mountFieldTarget, mountFieldTargetDst, mountFieldTargetDest:
 			m.Target = value
-		case "readonly":
+		case mountFieldReadOnly:
 			m.ReadOnly = value == "true" || value == "1"
 		default:
 			return Mount{}, fmt.Errorf("unsupported mount field %q", key)
