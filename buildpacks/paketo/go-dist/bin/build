@@ -111,10 +111,17 @@ if [ -z "${go_root}" ]; then
   for base in ${mirrors}; do
     url="${base%/}/go${version}.linux-${arch}.tar.gz"
     echo "  ⬇️  ${url}" >&2
-    if mkdir -p "${sdk}/go${version}" && \
-       fetch "$url" | tar -xz --strip-components=1 -C "${sdk}/go${version}" 2>/dev/null; then
-      ok=1; break
+    tmp="${sdk}/.tmp-go${version}.$$"
+    rm -rf "${tmp}"
+    if mkdir -p "${tmp}" && \
+       fetch "$url" | tar -xz --strip-components=1 -C "${tmp}" 2>/dev/null; then
+      rm -rf "${sdk}/go${version}"
+      if mv "${tmp}" "${sdk}/go${version}"; then
+        ok=1
+        break
+      fi
     fi
+    rm -rf "${tmp}"
     echo "  · 失败，尝试下一个源" >&2
   done
   [ -n "${ok}" ] || { echo "  ✗ 所有下载源均失败（可设 BP_GO_MIRROR）" >&2; exit 1; }

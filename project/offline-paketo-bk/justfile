@@ -110,6 +110,7 @@ package src=(_fx): package-bps
     @BKS_CONTAINER_CLI=podman BKS_CONTAINER_NETWORK="{{network}}" BKS_DOCKER_SOCK="{{docker_sock}}" BKS_CACHE_HOST_DIR="{{cache_dir}}" BKS_CONTAINER_MOUNTS="{{mounts}}" BKS_BUILDER_USER="{{builder_user}}" BKS_BUILDER_USERNS="{{builder_userns}}" {{_bps}} --src {{src}} \
         {{env_file_flag}} {{env_flags}} {{module_flags}} \
         --builder-image "{{smart_builder}}" \
+        --platform "{{_platform}}" \
         --packaging-version "{{packaging_version}}" \
         --dest {{_out}}/s-mart.tar.gz
     @echo
