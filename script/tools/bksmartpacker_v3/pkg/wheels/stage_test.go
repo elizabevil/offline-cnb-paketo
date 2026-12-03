@@ -331,3 +331,27 @@ func mustFiles(t *testing.T, dir string) []File {
 	}
 	return files
 }
+
+func TestContentHashOrderIndependent(t *testing.T) {
+	a := memSource{files: map[string]string{"b-1.0-py3-none-any.whl": "b", "a-1.0-py3-none-any.whl": "a"}}
+	b := memSource{files: map[string]string{"a-1.0-py3-none-any.whl": "a", "b-1.0-py3-none-any.whl": "b"}}
+	fa, err := a.Files()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fb, err := b.Files()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ha, err := contentHash(fa)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hb, err := contentHash(fb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ha != hb {
+		t.Fatalf("hash 依赖输入顺序: %s != %s", ha, hb)
+	}
+}

@@ -10,6 +10,7 @@ import (
 	"path"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -201,8 +202,12 @@ func writeManifest(dest string, files []File) error {
 
 // contentHash 对「文件名 + 内容 sha256」求摘要，与目录布局解耦。
 func contentHash(files []File) (string, error) {
+	// 排序在 hash 内部完成：来源实现不需要保证顺序，换来源也不会改变 hash
+	sorted := make([]File, len(files))
+	copy(sorted, files)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Name < sorted[j].Name })
 	sum := sha256.New()
-	for _, f := range files {
+	for _, f := range sorted {
 		h := sha256.New()
 		rc, err := f.Open()
 		if err != nil {
