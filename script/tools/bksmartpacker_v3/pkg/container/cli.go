@@ -14,7 +14,8 @@ type runtimeBackend interface {
 	Run(ctx context.Context, opts RunOptions) error
 	Remove(ctx context.Context, name string) error
 	Save(ctx context.Context, opts SaveOptions) error
-	Load(ctx context.Context, archive string) error
+	LoadAs(ctx context.Context, archive, reference string) error
+	ImageExists(ctx context.Context, reference string) (bool, error)
 	Import(ctx context.Context, opts ImportOptions) error
 	Tag(ctx context.Context, source, target string) error
 	Images(ctx context.Context) ([]string, error)

@@ -104,6 +104,7 @@ type Config struct {
 	Platform         string
 	Network          string
 	ExtraMounts      []string
+	ExtraMountSpecs  []Mount
 	RunImageArchive  string
 	BuildpackAliases string
 	Cache            Cache
@@ -292,6 +293,11 @@ func newConfig(outerBackend, innerBackend Backend, environment Environment, driv
 	if driver == DriverManaged && workspace == "" {
 		return Config{}, fmt.Errorf("BKS_RUNTIME_DRIVER=managed requires BKS_WORKSPACE_HOST_DIR")
 	}
+	rawMounts := strings.Fields(env.ExtraMounts)
+	mountSpecs, err := ParseMountArgs(rawMounts)
+	if err != nil {
+		return Config{}, err
+	}
 	innerSocket := resolveInnerSocket(innerBackend, environment, driver, env.DockerSock, env.XDGRuntimeDir, workspace)
 	outerSocket := ""
 	if driver == DriverHost {
@@ -305,7 +311,8 @@ func newConfig(outerBackend, innerBackend Backend, environment Environment, driv
 		ExportMode:       exportMode,
 		Platform:         strings.TrimSpace(env.Platform),
 		Network:          strings.TrimSpace(env.Network),
-		ExtraMounts:      strings.Fields(env.ExtraMounts),
+		ExtraMounts:      rawMounts,
+		ExtraMountSpecs:  mountSpecs,
 		RunImageArchive:  strings.TrimSpace(env.RunImageArchive),
 		BuildpackAliases: buildpackAliases(env.BuildpackAliases),
 		Cache:            cache,

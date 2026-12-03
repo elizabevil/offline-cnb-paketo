@@ -83,9 +83,28 @@ func (b base) Remove(ctx context.Context, name string) error {
 	return err
 }
 
-func (b base) Load(ctx context.Context, archive string) error {
-	_, err := b.run(ctx, nil, "load", "-i", archive)
-	return err
+func (b base) LoadAs(ctx context.Context, archive, reference string) error {
+	if _, err := b.run(ctx, nil, "load", "-i", archive); err != nil {
+		return err
+	}
+	if reference == "" {
+		return nil
+	}
+	ok, err := b.ImageExists(ctx, reference)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return fmt.Errorf("archive did not load expected image %s", reference)
+	}
+	return nil
+}
+
+func (b base) ImageExists(ctx context.Context, reference string) (bool, error) {
+	if _, err := b.run(ctx, nil, "image", "inspect", reference); err != nil {
+		return false, nil
+	}
+	return true, nil
 }
 
 func (b base) Tag(ctx context.Context, source, target string) error {
