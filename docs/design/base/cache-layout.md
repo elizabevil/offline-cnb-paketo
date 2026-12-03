@@ -52,11 +52,17 @@ $BKS_CACHE_HOST_DIR/
     │   ├── node/                 # fnm 安装目录（node-versions/*/installation）
     │   ├── npm/                  # npm_config_cache
     │   ├── python/
-    │   │   ├── install/          # 解释器，cpython-<ver>-linux-x86_64-gnu/
+    │   │   ├── install/          # 解释器
+    │   │   │   ├── cpython-3.11.10-linux-x86_64-gnu/
+    │   │   │   └── cpython-3.11-linux-x86_64-gnu/   # uv 生成的别名目录
     │   │   ├── uv/               # UV_CACHE_DIR，uv 自管
     │   │   └── sdists-v11/       # uv 内部桶，版本化
     │   └── pymirror/
-    │       └── local-<hash>/     # 本地分发文件（扁平）
+    │       └── local-<hash>/     # 本地分发文件（扁平，见下）
+    │           ├── <wheel>.whl
+    │           ├── <sdist>.tar.gz
+    │           ├── .layout       # 布局标识，当前为 flat
+    │           └── .manifest     # 文件名:大小
     └── linux-arm64-gnu/          # 同上，独立一份
 ```
 
@@ -147,13 +153,8 @@ find-links   BP_PIP_FIND_LINKS（用户） / BKS_PY_WHEELS_ROOT（平台注入�
 
 **pymirror**
 
-```text
-local-<hash>/
-├── <wheel>.whl          # 平铺，不按 tag 分类；uv 自行按 tag 选轮
-├── <sdist>.tar.gz
-├── .layout              # 布局标识，当前为 flat
-└── .manifest            # 文件名:大小
-```
+目录结构见第 2 节。要点：wheel 与 sdist 平铺，不按 tag 分类，uv 自行按
+tag 选轮。
 
 ```text
 hash = sha256(排序后的「文件名:内容 sha256」)[:12]
