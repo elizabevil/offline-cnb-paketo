@@ -80,19 +80,29 @@ BKS_CACHE_HOST_DIR=<repo>/.cache/cnb-cache
 
 ## 私有 wheel 目录
 
-需要本地 wheel 时，可以挂载到独立目录：
+显式指定 wheel 目录：
 
 ```bash
-BKS_CONTAINER_MOUNTS='--mount type=bind,source=/path/to/pkgs,target=/cnb-pkgs,readonly' \
-BKS_BUILD_ENV='PIP_FIND_LINKS=/cnb-pkgs' \
+BKS_WHEELS_DIR=/path/to/wheels \
 ./bin/bksmartpacker-linux-amd64 ... --src /path/to/app
 ```
 
-不要挂到 `/workspace/pkgs`：`/workspace` 由 lifecycle 解压源码，嵌套挂载可能被覆盖。
+归档到：
 
-后续统一方案见
-[python-wheel-cache.md](../../proposals/python-wheel-cache.md)：使用 `BKS_WHEELS_DIR` +
-`pymirror/local-<hash>`，不再需要手工挂载。
+```text
+$BKS_CACHE_HOST_DIR/targets/<target>/pymirror/local-<hash>/
+├── common/pure/
+├── common/abi3/
+├── cp311/
+└── flat/
+```
+
+`pip-install` 会按实际 Python tag 自动组合 `--find-links`，不需要设置
+`PIP_FIND_LINKS`，也不需要挂载 wheel 目录。
+
+需要兼容旧方式时仍可使用
+`BKS_CONTAINER_MOUNTS` + `PIP_FIND_LINKS`，见
+[python-wheel-cache.md](../../proposals/python-wheel-cache.md)。
 
 ## 交付包内直接使用
 

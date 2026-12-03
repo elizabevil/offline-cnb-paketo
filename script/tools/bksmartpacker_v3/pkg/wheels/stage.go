@@ -22,6 +22,18 @@ const (
 	HashLength = 12
 	// FlatDir 是无法分类 wheel 的兜底目录。
 	FlatDir = "flat"
+
+	commonDir = "common"
+	pureDir   = "pure"
+	abi3Dir   = "abi3"
+	wheelExt  = ".whl"
+	dirMode   = 0o775
+
+	wheelMinFields = 5
+	py3Tag         = "py3"
+	py2py3Tag      = "py2.py3"
+	noneTag        = "none"
+	anyTag         = "any"
 )
 
 var cpTag = regexp.MustCompile(`^cp\d{3}t?$`)
@@ -43,7 +55,7 @@ func Stage(cacheHost, cacheContainer, platform, source string) (string, error) {
 		return "", err
 	}
 	root := filepath.Join(cacheHost, "targets", target, "pymirror", "local-"+hash)
-	if err := os.MkdirAll(root, 0o775); err != nil {
+	if err := os.MkdirAll(root, dirMode); err != nil {
 		return "", fmt.Errorf("create wheels cache: %w", err)
 	}
 	if err := copyWheels(source, root); err != nil {
@@ -70,6 +82,7 @@ func contentHash(source string) (string, error) {
 		if err != nil {
 			return "", err
 		}
+		// hash.Hash.Write 不会返回错误。
 		_, _ = io.WriteString(sum, filepath.ToSlash(rel)+":"+fileSum+"\n")
 	}
 	return hex.EncodeToString(sum.Sum(nil))[:HashLength], nil
@@ -77,12 +90,12 @@ func contentHash(source string) (string, error) {
 
 func wheelFiles(source string) ([]string, error) {
 	var files []string
-	err := filepath.Walk(source, func(path string, info os.FileInfo, err error) error {
+	err := filepath.Walk(source, func(p string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
-		if !info.IsDir() && strings.HasSuffix(info.Name(), ".whl") {
-			files = append(files, path)
+		if !info.IsDir() && strings.HasSuffix(info.Name(), wheelExt) {
+			files = append(files, p)
 		}
 		return nil
 	})
@@ -93,11 +106,12 @@ func wheelFiles(source string) ([]string, error) {
 	return files, nil
 }
 
-func fileHash(path string) (string, error) {
-	f, err := os.Open(path)
+func fileHash(filename string) (string, error) {
+	f, err := os.Open(filename)
 	if err != nil {
 		return "", err
 	}
+	// 只读文件关闭失败不影响内容哈希。
 	defer func() { _ = f.Close() }()
 	h := sha256.New()
 	if _, err := io.Copy(h, f); err != nil {
@@ -126,22 +140,22 @@ func copyWheels(source, root string) error {
 
 func classify(rel string) string {
 	parts := strings.Split(rel, "/")
-	if len(parts) > 1 && (parts[0] == "common" || parts[0] == FlatDir || cpTag.MatchString(parts[0])) {
+	if len(parts) > 1 && (parts[0] == commonDir || parts[0] == FlatDir || cpTag.MatchString(parts[0])) {
 		return rel
 	}
 	name := strings.TrimSuffix(path.Base(rel), ".whl")
 	fields := strings.Split(name, "-")
-	if len(fields) < 5 {
+	if len(fields) < wheelMinFields {
 		return path.Join(FlatDir, path.Base(rel))
 	}
 	pyTag := fields[len(fields)-3]
 	abiTag := fields[len(fields)-2]
 	platformTag := fields[len(fields)-1]
 	switch {
-	case (pyTag == "py3" || pyTag == "py2.py3") && abiTag == "none" && platformTag == "any":
-		return path.Join("common", "pure", path.Base(rel))
+	case (pyTag == py3Tag || pyTag == py2py3Tag) && abiTag == noneTag && platformTag == anyTag:
+		return path.Join(commonDir, pureDir, path.Base(rel))
 	case abiTag == "abi3":
-		return path.Join("common", "abi3", path.Base(rel))
+		return path.Join(commonDir, abi3Dir, path.Base(rel))
 	case cpTag.MatchString(pyTag) && abiTag == pyTag:
 		return path.Join(pyTag, path.Base(rel))
 	default:
@@ -150,18 +164,20 @@ func classify(rel string) string {
 }
 
 func copyFile(source, dest string) error {
-	if err := os.MkdirAll(filepath.Dir(dest), 0o775); err != nil {
+	if err := os.MkdirAll(filepath.Dir(dest), dirMode); err != nil {
 		return fmt.Errorf("create wheel dir: %w", err)
 	}
 	in, err := os.Open(source)
 	if err != nil {
 		return err
 	}
+	// 只读源文件关闭失败不影响已复制内容。
 	defer func() { _ = in.Close() }()
 	out, err := os.Create(dest)
 	if err != nil {
 		return err
 	}
+	// 目标文件在写入完成后关闭；调用方通过返回值判断写入结果。
 	defer func() { _ = out.Close() }()
 	if _, err := io.Copy(out, in); err != nil {
 		return err
