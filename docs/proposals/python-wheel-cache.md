@@ -467,7 +467,7 @@ https://github.com/paketo-buildpacks/pip-install
 
 > 前提：允许放弃历史兼容，按最优收敛。
 > 本节取代 §16.3 的候选；§16 仍作为外部依据保留。
-> 扁平布局、单一入口、清单校验均已落地；缓存清理由使用方负责，见 [cache-layout.md](../design/base/cache-layout.md) 第 9 节。
+> 扁平布局、单一入口、清单校验均已落地；缓存清理由使用方负责，见 [cache-layout.md](../design/base/cache-layout.md) 第 5 节。
 
 ### 17.1 判据
 
