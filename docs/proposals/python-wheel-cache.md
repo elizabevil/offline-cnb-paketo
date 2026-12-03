@@ -302,3 +302,106 @@ CMDB:
 - 不把 uv cache 解析成自定义结构
 - 不做跨项目 wheel 去重
 - 不自动扫描应用目录
+
+## 13. 外部实践对照
+
+### uv 官方 storage
+
+uv cache 是**可丢弃缓存**，由 `UV_CACHE_DIR` 指定，内部结构不承诺稳定：
+
+```text
+https://docs.astral.sh/uv/reference/storage/
+```
+
+官方明确：
+
+```text
+cache 目录最好与 venv 在同一文件系统
+cache 由 uv 自己管理，可用 uv cache prune / clean
+```
+
+当前 `BKS_CACHE_HOST_DIR` 是独立 bind mount，`/layers` 与
+`/layers/cache` 可能位于不同文件系统，实测 uv 会退化为 copy：
+
+```text
+Failed to hardlink files; falling back to full copy
+```
+
+因此需要显式选择：
+
+```text
+UV_LINK_MODE=copy
+```
+
+或调整挂载，让 cache 与 venv 同文件系统。第一版建议显式 copy，
+避免依赖运行时自动回退。
+
+### Paketo pip-install
+
+官方 buildpack 使用：
+
+```text
+BP_PIP_FIND_LINKS
+BP_PIP_DEST_PATH
+BP_PIP_REQUIREMENT
+```
+
+其中 `BP_PIP_FIND_LINKS` 是标准的本地 wheel 目录入口，支持多个路径。
+我们的 `pip-install` 目前只读 `PIP_FIND_LINKS`，可增加：
+
+```text
+BP_PIP_FIND_LINKS 优先
+PIP_FIND_LINKS 兼容
+```
+
+这样和 Paketo 生态保持一致。
+
+参考：
+
+```text
+https://pkg.go.dev/github.com/paketo-buildpacks/pip-install@v0.7.38
+```
+
+### pip 的 http-v2 / wheels
+
+pip cache 目录包含：
+
+```text
+http-v2    HTTP 响应缓存
+wheels     从 sdist 构建的 wheel
+```
+
+这属于 pip 实现细节；当前安装器是 uv，不复制、不解析，避免两套缓存。
+
+## 14. 可纳入当前方案的优化
+
+```text
+1. UV_LINK_MODE=copy
+   解决 cache 与 venv 跨文件系统时 hardlink 失败告警
+
+2. BP_PIP_FIND_LINKS 兼容
+   与 Paketo pip-install 配置习惯保持一致
+
+3. uv cache 维护文档
+   uv cache dir / uv cache prune / uv cache clean
+
+4. 不解析 uv cache 内部
+   只提供 UV_CACHE_DIR
+```
+
+不纳入：
+
+```text
+pip http-v2 复制
+pip wheels 复制
+自定义 uv cache 结构
+```
+
+## 15. 结论补充
+
+```text
+uv 缓存目录：保留 targets/<target>/python/uv
+uv 链接模式：显式 copy，避免 hardlink 告警
+find-links：BP_PIP_FIND_LINKS + PIP_FIND_LINKS
+维护：uv cache prune 由使用方执行
+```
