@@ -95,12 +95,15 @@ if [ -z "${py}" ]; then
   export UV_CACHE_DIR="${cache}"
   export UV_PYTHON_INSTALL_DIR="${install_root}"
   export UV_PYTHON_INSTALL_MIRROR="${UV_PYTHON_INSTALL_MIRROR:-https://gh-proxy.com/https://github.com/astral-sh/python-build-standalone/releases/download}"
-  echo "  ⬇️  uv python install ${version} (install-dir=${install_root})" >&2
+  # 下载必须有上限：镜像不可达时不能让构建无限挂住
+  install_timeout="${CPYTHON_INSTALL_TIMEOUT:-600}"
+  export UV_HTTP_TIMEOUT="${UV_HTTP_TIMEOUT:-60}"
+  echo "  ⬇️  uv python install ${version} (install-dir=${install_root}, timeout=${install_timeout}s)" >&2
   echo "  mirror: ${UV_PYTHON_INSTALL_MIRROR}" >&2
   if [ -n "${UV_PYTHON_DOWNLOADS_JSON_URL:-}" ]; then
     echo "  metadata: ${UV_PYTHON_DOWNLOADS_JSON_URL}" >&2
   fi
-  uv python install "${version}" >&2 || true
+  timeout "${install_timeout}" uv python install "${version}" >&2 || true
   # 安装后同样按版本校验，避免 uv 装了别的版本又被静默采用
   if ! py="$(pick_cached)"; then
     py=""
