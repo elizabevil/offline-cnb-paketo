@@ -47,7 +47,7 @@ func TestCLIOptionsValidate(t *testing.T) {
 			}
 		})
 	}
-	valid := Options{Inspect: "pkg.tgz", InspectFormat: "json"}
+	valid := Options{Inspect: "pkg.tgz"}
 	if err := valid.Validate(); err != nil {
 		t.Fatal(err)
 	}

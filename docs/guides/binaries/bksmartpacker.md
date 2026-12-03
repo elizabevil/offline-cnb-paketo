@@ -82,7 +82,6 @@ bksmartpacker \
 | `--allow-partial` | 允许生成部分调试包 |
 | `--timeout` | 单次构建总超时，默认 `2h` |
 | `--inspect <pkg>` | 只检查已有包 |
-| `--inspect-format` | `text` / `json` |
 
 ## 环境变量
 
@@ -110,7 +109,7 @@ host 侧输入统一用 `BKS_<SCOPE>_<ATTR>`；`CNB_*` 只用于容器内协议�
 
 ```bash
 bksmartpacker --inspect dist/linux-amd64/s-mart.tar.gz
-bksmartpacker --inspect dist/s-mart.tar.gz --inspect-format json
+bksmartpacker --inspect dist/s-mart.tar.gz
 ```
 
 输出含 `path`、`size`、`.Version`、`app_desc`、文件清单与层包摘要。

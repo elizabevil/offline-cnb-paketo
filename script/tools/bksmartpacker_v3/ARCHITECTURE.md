@@ -218,7 +218,7 @@ s-mart.tar.gz
 
 ```bash
 bksmartpacker --inspect dist/linux-amd64/s-mart.tar.gz
-bksmartpacker --inspect dist/linux-amd64/s-mart.tar.gz --inspect-format json
+bksmartpacker --inspect dist/linux-amd64/s-mart.tar.gz
 ```
 
 `--inspect` 输出：

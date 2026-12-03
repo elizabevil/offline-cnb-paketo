@@ -32,7 +32,7 @@
 | 额外挂载/网络 | 无 | `BKS_CONTAINER_MOUNTS`、`BKS_NETWORK` |
 | buildpack 别名 | 无 | `BKS_BUILDPACK_ALIASES` |
 | 打包元数据 | archiver 默认 | 属主/时间/权限归一 |
-| 包自检 | 无 | `--inspect`（text/json） |
+| 包自检 | 无 | `--inspect`（JSON） |
 | 默认 dest | `./s-mart.tar.gz` | `./s-mart.tar.gz`（一致） |
 
 ## 三、环境变量对照

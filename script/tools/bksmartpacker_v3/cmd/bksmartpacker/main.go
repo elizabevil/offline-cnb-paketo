@@ -33,7 +33,7 @@ func run() int {
 		return 1
 	}
 	if opts.Inspect != "" {
-		if err := cli.Inspect(opts.Inspect, opts.InspectFormat); err != nil {
+		if err := cli.Inspect(opts.Inspect); err != nil {
 			log.Error("inspect failed", "error", err)
 			return 1
 		}

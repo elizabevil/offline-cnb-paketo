@@ -33,7 +33,6 @@ type Options struct {
 	CacheRegistry    string        `name:"cache-registry" help:"缓存镜像仓库，如 mirrors.tencent.com/bkapps"`
 	RegistryAuth     string        `name:"registry-auth" help:"镜像仓库凭证 JSON，如 {\"host\":\"Basic xxx\"}"`
 	Inspect          string        `name:"inspect" help:"只检查已有 s-mart 包，不构建"`
-	InspectFormat    string        `name:"inspect-format" default:"${defaultInspectFormat}" enum:"text,json" help:"检查输出格式"`
 	Envs             []string      `name:"env" sep:"none" help:"构建容器环境变量 KEY=VALUE，可重复"`
 	EnvFiles         []string      `name:"env-file" sep:"none" help:"dotenv 配置文件，可重复；后加载覆盖先加载"`
 	Modules          []string      `name:"module" sep:"none" help:"只构建指定模块，可重复；部分包默认不可部署"`
@@ -60,7 +59,6 @@ func Parse(args []string) (Options, error) {
 		kong.Vars{
 			"defaultDest":             "./s-mart.tar.gz",
 			"defaultBuilderImage":     executors.DefaultCNBBuilderImage,
-			"defaultInspectFormat":    "text",
 			"defaultPackagingVersion": plan.PackagingVersionV2,
 			"defaultBaseImageID":      plan.DefaultBaseImageID,
 			"defaultTimeout":          plan.DefaultBuildTimeout.String(),

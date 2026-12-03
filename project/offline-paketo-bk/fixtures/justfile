@@ -41,7 +41,7 @@ inspect case:
 
 # 同上，机器可读输出
 inspect-json case:
-    @{{_bps}} --inspect {{_out}}/s-mart-{{case}}.tgz --inspect-format json
+    @{{_bps}} --inspect {{_out}}/s-mart-{{case}}.tgz
 
 # 清理产物
 clean:
