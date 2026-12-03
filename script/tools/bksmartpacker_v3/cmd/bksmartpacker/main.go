@@ -54,7 +54,7 @@ func run() int {
 		log.Error("invalid args", "error", err)
 		return 1
 	}
-	log.Info("build params", "params", params)
+	log.Debug("build params", "params", params)
 	log.Info("start BuildSMartPackage")
 	if err := cmd.BuildSMartPackage(params); err != nil {
 		log.Error("build failed", "error", errors.Wrap(err, "failed to build smart package"))

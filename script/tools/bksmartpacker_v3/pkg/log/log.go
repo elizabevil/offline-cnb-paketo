@@ -56,7 +56,11 @@ func (h *handler) WithGroup(_ string) slog.Handler      { return h }
 func formatValue(v slog.Value) string {
 	var s string
 	if v.Kind() == slog.KindAny {
-		s = fmt.Sprintf("%+v", v.Any())
+		if err, ok := v.Any().(error); ok {
+			s = err.Error()
+		} else {
+			s = fmt.Sprintf("%+v", v.Any())
+		}
 	} else {
 		s = v.String()
 	}
