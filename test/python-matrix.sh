@@ -85,8 +85,38 @@ verify_hashes() {
     && ok "$f 依赖哈希校验通过" || no "$f 依赖哈希不匹配（确认无篡改后 BKS_TEST_UPDATE_HASHES=1）"
 }
 
+# py-private 的依赖：私库包按真实形态造一个 wheel（PyPI 上不存在），公网包照常下载
+prepare_private_wheels() {
+  local dst="$WHEELS/py-private"
+  [ -n "$(ls -A "$dst" 2>/dev/null)" ] && return 0
+  mkdir -p "$dst"
+  python3 - "$dst" <<'PYEOF'
+import base64, hashlib, pathlib, sys, zipfile
+out = pathlib.Path(sys.argv[1]) / 'cw_cornerstone-0.6.39-py3-none-any.whl'
+files = {
+ 'cw_cornerstone/__init__.py': '__version__ = "0.6.39"\n',
+ 'cw_cornerstone-0.6.39.dist-info/METADATA': 'Metadata-Version: 2.1\nName: cw-cornerstone\nVersion: 0.6.39\n',
+ 'cw_cornerstone-0.6.39.dist-info/WHEEL': 'Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n',
+}
+records = []
+for name, body in files.items():
+    digest = base64.urlsafe_b64encode(hashlib.sha256(body.encode()).digest()).rstrip(b'=').decode()
+    records.append(f"{name},sha256={digest},{len(body)}")
+records.append("cw_cornerstone-0.6.39.dist-info/RECORD,,")
+files['cw_cornerstone-0.6.39.dist-info/RECORD'] = "\n".join(records) + "\n"
+with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+    for name, body in files.items():
+        z.writestr(name, body)
+PYEOF
+  pip3 download -q --only-binary=:all: \
+    --platform manylinux_2_28_x86_64 --platform manylinux2014_x86_64 \
+    --python-version 3.11 --implementation cp --abi cp311 \
+    requests==2.32.3 -d "$dst" >/dev/null 2>&1
+}
+
 prepare_wheels() {
   local f=$1 dst="$WHEELS/$1" dir tmp app
+  if [ "$f" = "py-private" ]; then prepare_private_wheels; verify_hashes "$f" "$dst"; return 0; fi
   [ -n "$(ls -A "$dst" 2>/dev/null)" ] && { verify_hashes "$f" "$dst"; return 0; }
   dir=$(fixture_of "$f") || { no "$f 夹具准备失败"; return 1; }
   mkdir -p "$dst"
@@ -169,6 +199,22 @@ case_online() {
   has "$f-online" "Download" && ok "$f 首次在线构建有下载" || sk "$f 首次构建未触发下载（可能已缓存）"
 }
 
+# 私库缺包：只给公网依赖，构建必须失败并点名缺的包
+case_private_missing() {
+  local f=$1 partial="$WHEELS/py-private-public" log="$LOG/$f-missing.log"
+  mkdir -p "$partial"
+  for name in requests certifi charset_normalizer idna urllib3; do
+    cp "$WHEELS/$f"/${name}-*.whl "$partial"/ 2>/dev/null || true
+  done
+  local dir; dir=$(fixture_of "$f") || return 1
+  ( cd "$PB" && BKS_WHEELS_DIR="$partial" BKS_BUILD_ENV="UV_NO_INDEX=1" \
+    BKS_CONTAINER_NETWORK=none BKS_CACHE_HOST_DIR="$CACHE" \
+    S_MART_OUT="$OUT/$f-missing" S_MART_SRC="$dir" \
+    timeout 1800 just package >"$log" 2>&1 ) && { no "$f 缺私库包时未失败"; return; }
+  grep -q "cw-cornerstone was not found" "$log" \
+    && ok "$f 缺私库包时点名报错" || no "$f 缺包报错不可读"
+}
+
 # 复用：两次构建解析到同一个 find-links
 case_reuse() {
   local f=$1 first second
@@ -187,13 +233,15 @@ command -v podman >/dev/null 2>&1 || { echo "  ✗ 缺少 podman"; exit 1; }
 ensure_interpreter
 
 targets=("$@")
-[ ${#targets[@]} -eq 0 ] && targets=(py-pure py-native py-multi py-sdist py-real)
+[ ${#targets[@]} -eq 0 ] && targets=(py-pure py-native py-multi py-sdist py-real py-private)
 
 for f in "${targets[@]}"; do
   echo "== $f =="
-  case_online "$f" || true
+  # 私库包不在公网索引，在线构建对它没有意义
+  [ "$f" = "py-private" ] || case_online "$f" || true
   case_ok "$f"
   case_reuse "$f"
+  [ "$f" = "py-private" ] && case_private_missing "$f"
 done
 
 echo

@@ -1,0 +1,2 @@
+cw-cornerstone==0.6.39
+requests==2.32.3
