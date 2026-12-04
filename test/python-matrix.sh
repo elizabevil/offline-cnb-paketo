@@ -106,12 +106,15 @@ records.append("cw_cornerstone-0.6.39.dist-info/RECORD,,")
 files['cw_cornerstone-0.6.39.dist-info/RECORD'] = "\n".join(records) + "\n"
 with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
     for name, body in files.items():
-        z.writestr(name, body)
+        info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+        info.compress_type = zipfile.ZIP_DEFLATED
+        info.external_attr = 0o100644 << 16
+        z.writestr(info, body)
 PYEOF
   pip3 download -q --only-binary=:all: \
     --platform manylinux_2_28_x86_64 --platform manylinux2014_x86_64 \
     --python-version 3.11 --implementation cp --abi cp311 \
-    requests==2.32.3 -d "$dst" >/dev/null 2>&1
+    requests==2.32.3 idna==3.20 -d "$dst" >/dev/null 2>&1
 }
 
 prepare_wheels() {
