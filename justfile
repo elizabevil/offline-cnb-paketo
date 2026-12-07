@@ -25,6 +25,10 @@ test-bk-quick *args:
 test-bk-export-modes *args:
     @just --justfile project/offline-paketo-bk/justfile test-export-modes {{args}}
 
+# Python 离线/在线构建矩阵
+test-bk-python-matrix *args:
+    @just --justfile project/offline-paketo-bk/justfile test-python-matrix {{args}}
+
 # 参数顺序：component runtime_variant builder_variant export [app] [platform]
 test-bk-runtime component="pind" runtime_variant="debian" builder_variant="debian" export="layout" app="" platform="":
     @just --justfile project/offline-paketo-bk/justfile test-runtime {{component}} {{runtime_variant}} {{builder_variant}} {{export}} {{app}} {{platform}}

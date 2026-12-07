@@ -2,16 +2,16 @@
 # Python 夹具离线构建矩阵（构建过程与缓存回归）
 #
 # 用法：
-#   bash test/python-matrix.sh              # 全量
-#   bash test/python-matrix.sh py-sdist     # 单个夹具
-#   BKS_TEST_UPDATE_HASHES=1 bash test/python-matrix.sh   # 重建哈希清单
+#   bash project/offline-paketo-bk/tests/python/python-matrix.sh              # 全量
+#   bash project/offline-paketo-bk/tests/python/python-matrix.sh py-sdist     # 单个夹具
+#   BKS_TEST_UPDATE_HASHES=1 bash .../python-matrix.sh   # 重建哈希清单
 #
 # 前置：builder 镜像已存在（just builder）、podman 可用、首次运行能联网取依赖。
 # 隔离：缓存与产物都在 .cache/test-* 下，不碰生产缓存。
 # 夹具：py-real 不存第三方源码，按 microblog.sha 钉住的提交现场拉取。
 set -uo pipefail
 
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 PB="$ROOT/project/offline-paketo-bk"
 FX="$PB/fixtures"
 WHEELS="${BKS_TEST_WHEELS:-$ROOT/.cache/test-wheels}"
@@ -20,7 +20,7 @@ OUT="$ROOT/.cache/test-out"
 LOG="$ROOT/.cache/test-logs"
 SRC="$ROOT/.cache/test-src"
 MIRROR="$CACHE/targets/linux-amd64-gnu/pymirror"
-HASHES="$ROOT/test/wheel-hashes"
+HASHES="$ROOT/project/offline-paketo-bk/tests/python/wheel-hashes"
 
 pass=0 fail=0 skip=0
 ok() { printf '  PASS   %s\n' "$1"; pass=$((pass+1)); }

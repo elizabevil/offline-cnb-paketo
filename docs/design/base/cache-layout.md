@@ -190,7 +190,7 @@ find-links 使用。目录内容不进缓存、不做哈希、不做复制。
 测试可显式覆盖缓存根，避免污染生产缓存：
 
 ```bash
-BKS_CACHE_HOST_DIR=/tmp/cnb-cache-<case> bash test/python-matrix.sh
+BKS_CACHE_HOST_DIR=/tmp/cnb-cache-<case> bash project/offline-paketo-bk/tests/python/python-matrix.sh
 ```
 
 覆盖后不再有其他默认目录回退（C2）。

@@ -133,6 +133,13 @@ package-clean:
 test-runtime-variants app="" platform="":
     @BKS_APP="{{app}}" CNB_PLATFORM="{{platform}}" {{_dir}}/tests/variants.sh
 
+# Python 离线/在线构建矩阵
+#   just test-python-matrix              全量
+#   just test-python-matrix py-sdist     单个夹具
+#   BKS_TEST_UPDATE_HASHES=1 just test-python-matrix   重建哈希清单
+test-python-matrix *args:
+    @{{_dir}}/tests/python/python-matrix.sh {{args}}
+
 # 生成对外交付包；version=版本号，variant: debian | distroless，allow_missing: true | false
 deliver version="dev" variant="debian" allow_missing="false":
     @CNB_BIN={{_cnb}} BPS_BIN={{_bps}} CNB_PLATFORM={{_platform}} REGISTRY={{_registry}} \
