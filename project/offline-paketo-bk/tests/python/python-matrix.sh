@@ -4,7 +4,6 @@
 # 用法：
 #   bash project/offline-paketo-bk/tests/python/python-matrix.sh              # 全量
 #   bash project/offline-paketo-bk/tests/python/python-matrix.sh py-sdist     # 单个夹具
-#   BKS_TEST_UPDATE_HASHES=1 bash .../python-matrix.sh   # 重建哈希清单
 #
 # 前置：builder 镜像已存在（just builder）、podman 可用、首次运行能联网取依赖。
 # 隔离：缓存与产物都在 .cache/test-* 下，不碰生产缓存。
@@ -20,7 +19,6 @@ OUT="$ROOT/.cache/test-out"
 LOG="$ROOT/.cache/test-logs"
 SRC="$ROOT/.cache/test-src"
 MIRROR="$CACHE/targets/linux-amd64-gnu/pymirror"
-HASHES="$PB/tests/python/wheel-hashes"
 
 pass=0 fail=0 skip=0
 ok() { printf '  PASS   %s\n' "$1"; pass=$((pass+1)); }
@@ -73,18 +71,6 @@ fixture_of() {
   if [ "$1" = "py-real" ]; then prepare_pyreal; else printf '%s\n' "$FX/$1"; fi
 }
 
-# ── 依赖下载与校验 ────────────────────────────────────────────────────────
-verify_hashes() {
-  local f=$1 dst=$2 manifest="$HASHES/$1.sha256"
-  mkdir -p "$HASHES"
-  if [ "${BKS_TEST_UPDATE_HASHES:-0}" = "1" ] || [ ! -f "$manifest" ]; then
-    ( cd "$dst" && sha256sum * >"$manifest" ) && printf '  · 哈希清单已写入 %s\n' "${manifest#$ROOT/}"
-    return 0
-  fi
-  ( cd "$dst" && sha256sum -c --quiet "$manifest" ) >/dev/null 2>&1 \
-    && ok "$f 依赖哈希校验通过" || no "$f 依赖哈希不匹配（确认无篡改后 BKS_TEST_UPDATE_HASHES=1）"
-}
-
 # py-private 的依赖：私库包按真实形态造一个 wheel（PyPI 上不存在），公网包照常下载
 prepare_private_wheels() {
   local dst="$WHEELS/py-private"
@@ -119,8 +105,8 @@ PYEOF
 
 prepare_wheels() {
   local f=$1 dst="$WHEELS/$1" dir tmp app
-  if [ "$f" = "py-private" ]; then prepare_private_wheels; verify_hashes "$f" "$dst"; return 0; fi
-  [ -n "$(ls -A "$dst" 2>/dev/null)" ] && { verify_hashes "$f" "$dst"; return 0; }
+  if [ "$f" = "py-private" ]; then prepare_private_wheels; return 0; fi
+  [ -n "$(ls -A "$dst" 2>/dev/null)" ] && return 0
   dir=$(fixture_of "$f") || { no "$f 夹具准备失败"; return 1; }
   mkdir -p "$dst"
   tmp=$(mktemp -d)
@@ -145,7 +131,6 @@ prepare_wheels() {
   done < <(app_dirs "$dir")
   rm -rf "$tmp"
   [ -n "$(ls -A "$dst")" ] || { no "$f 未取到任何依赖"; return 1; }
-  verify_hashes "$f" "$dst"
 }
 
 # ── 解释器预热 ────────────────────────────────────────────────────────────

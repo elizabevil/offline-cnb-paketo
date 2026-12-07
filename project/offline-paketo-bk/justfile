@@ -136,7 +136,6 @@ test-runtime-variants app="" platform="":
 # Python 离线/在线构建矩阵
 #   just test-python-matrix              全量
 #   just test-python-matrix py-sdist     单个夹具
-#   BKS_TEST_UPDATE_HASHES=1 just test-python-matrix   重建哈希清单
 test-python-matrix *args:
     @{{_dir}}/tests/python/python-matrix.sh {{args}}
 

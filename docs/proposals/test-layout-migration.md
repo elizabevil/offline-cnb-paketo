@@ -40,7 +40,7 @@
 |---|---|---|
 | R1 | `test/` 下不得出现 BK 私有协议关键字 | `just check` 增加 grep 断言 |
 | R2 | 通用夹具必须能被 `pack` / `lifecycle` 直接消费（只有源码 + 标准文件），不得含 `app_desc.yaml` | 目录检查 |
-| R3 | BK 夹具、哈希清单、构建脚本一律放在 `project/offline-paketo-bk/` 内 | 目录检查 |
+| R3 | BK 夹具、构建脚本一律放在 `project/offline-paketo-bk/` 内 | 目录检查 |
 | R4 | 私有协议逻辑不得进入 `script/tools/cnb`（通用工具） | 已有断言（`docs/ai/go-build.md` 记录） |
 | R5 | **每个项目只有一个夹具根目录**：`project/<name>/fixtures/`；`project/<name>/tests/` 下不得再出现 `fixtures/` 子目录 | `just check` 断言 |
 
@@ -56,7 +56,6 @@
 | `project/offline-paketo-bk/fixtures/single`、`multi` | 私有（app_desc 结构） |
 | `project/offline-paketo-bk/tests/python/fixtures/py-*` | 私有（app_desc + BK 构建变量） |
 | `project/offline-paketo-bk/tests/python/python-matrix.sh` | 私有 |
-| `project/offline-paketo-bk/tests/python/wheel-hashes/` | 私有 |
 | `project/offline-paketo/fixtures/go-app` | 公共（重复项，见 M4） |
 
 ## 2. 现状盘点
@@ -83,8 +82,7 @@ project/offline-paketo-bk/             ← BK 项目（私有协议）
 ├── tests/
 │   ├── quick.sh export-modes.sh managed.sh variants.sh images/
 │   └── python/
-│       ├── python-matrix.sh
-│       └── wheel-hashes/
+│       └── python-matrix.sh
 ```
 
 ## 3. 已存在的问题
@@ -121,8 +119,7 @@ project/offline-paketo-bk/              BK 项目
 ├── tests/
 │   ├── quick.sh  export-modes.sh  managed.sh  variants.sh  images/
 │   └── python/                         Python 矩阵（脚本与哈希，不含夹具）
-│       ├── python-matrix.sh
-│       └── wheel-hashes/
+│       └── python-matrix.sh
 ```
 
 ## 5. 迁移步骤
@@ -157,15 +154,16 @@ builder := env_var_or_default("BUILDER_IMAGE", _registry + "/offline-paketo-bk/b
 `python-matrix.sh`：
 
 ```bash
-FX="$PB/fixtures"                       # 夹具与其它模块夹具同根
-HASHES="$PB/tests/python/wheel-hashes"  # 哈希清单属测试数据，随脚本
+FX="$PB/fixtures"   # 夹具与其它模块夹具同根
 ```
 
 要点：
 
 - 一个项目只有一个夹具根（R5），避免 `fixtures/` 与 `tests/*/fixtures/` 并存
-- `tests/` 只放脚本与测试数据（哈希清单），不放夹具
-- 脚本通过 `FX` 指向夹具根，通过 `HASHES` 指向自身目录的数据
+- `tests/` 只放脚本，不放夹具
+- 原先的 `wheel-hashes/`（下载后算出的 sha256 清单）已删除：它是解析结果的副产物，
+  传递依赖版本漂移就会失效；artifact 完整性由 uv 自带的索引哈希校验与
+  `requirements.txt` 的 `--hash=sha256:` 负责
 
 ### M4 通用夹具归入通用项目（P1、P3）
 
