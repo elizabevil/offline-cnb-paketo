@@ -2,6 +2,14 @@ package sbom
 
 import "testing"
 
+func TestGolangPURL(t *testing.T) {
+	got := GolangPURL("github.com/spf13/cobra", "v1.10.2")
+	want := "pkg:golang/github.com/spf13/cobra@v1.10.2"
+	if got != want {
+		t.Errorf("GolangPURL() = %q, want %q", got, want)
+	}
+}
+
 func TestPypiPURL(t *testing.T) {
 	cases := []struct {
 		name, version, want string

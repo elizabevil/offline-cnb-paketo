@@ -152,6 +152,9 @@ cnb sbom layer \
   --name go --version 1.27.4 --arch amd64 \
   --purl pkg:generic/go --license BSD-3-Clause --layer-type build
 
+# Go 依赖：读取二进制内嵌的模块信息
+cnb sbom go --binary <binary> --output <layer>.sbom.cdx.json
+
 # Python 依赖：扫描 venv 内的 dist-info
 cnb sbom python --venv <venv> --output <layer>.sbom.cdx.json
 

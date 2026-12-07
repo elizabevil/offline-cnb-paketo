@@ -40,6 +40,13 @@ func newSBOMCmd() *cobra.Command {
 	cmd.AddCommand(
 		newSBOMLayerCmd(),
 		newSBOMCollectCmd(sbomCollector{
+			collect:  sbom.CollectGo,
+			use:      "go",
+			short:    "write a CycloneDX SBOM from a Go binary",
+			flag:     "binary",
+			flagHelp: "Go binary path",
+		}),
+		newSBOMCollectCmd(sbomCollector{
 			collect:  sbom.CollectPython,
 			use:      "python",
 			short:    "write a CycloneDX SBOM from a virtualenv",

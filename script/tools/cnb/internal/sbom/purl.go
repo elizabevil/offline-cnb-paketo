@@ -8,6 +8,7 @@ import (
 const (
 	// purl 前缀与版本分隔符。
 	purlPrefixGeneric = "pkg:generic/"
+	purlPrefixGolang  = "pkg:golang/"
 	purlPrefixPypi    = "pkg:pypi/"
 	purlPrefixNpm     = "pkg:npm/"
 	purlVersionSep    = "@"
@@ -19,6 +20,11 @@ const (
 )
 
 var pypiSeparators = regexp.MustCompile(`[-_.]+`)
+
+// GolangPURL 返回 Go 模块的 purl。
+func GolangPURL(path, version string) string {
+	return purlPrefixGolang + path + purlVersionSep + version
+}
 
 // PypiPURL 返回按 PEP 503 归一化名称的 pypi purl。
 func PypiPURL(name, version string) string {
