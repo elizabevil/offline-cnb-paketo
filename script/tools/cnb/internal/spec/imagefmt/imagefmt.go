@@ -80,8 +80,8 @@ func openTarball(path string) (*Image, error) {
 	return &Image{V1: img, RepoTags: tags}, nil
 }
 
-// DockerScheme 是 registry 镜像引用的 transport scheme。
-const DockerScheme = "docker"
+// dockerScheme 是 registry 镜像引用的 transport scheme。
+const dockerScheme = "docker"
 
 // NormalizeImageRef 规范化 OCI 镜像引用：只接受 registry 引用，
 // docker:// 前缀会被去掉，返回 host/path 形式。
@@ -97,7 +97,7 @@ func NormalizeImageRef(raw string) (string, error) {
 	if u.Scheme == "" {
 		return raw, nil
 	}
-	if u.Scheme != DockerScheme {
+	if u.Scheme != dockerScheme {
 		return "", fmt.Errorf("unsupported image transport %q", u.Scheme)
 	}
 	if u.Host == "" {
