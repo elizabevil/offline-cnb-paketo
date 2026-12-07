@@ -53,6 +53,11 @@ test-e2e name:
 test-e2e-core name:
     @{{_test}}/e2e/lifecycle.sh {{_fixtures}}/{{name}} {{name}}
 
+# 查看某用例的 layers 元数据（e2e 中间产物在 test/.work/<case>）
+# 子项目请调用本 recipe，不要直接写 test/.work 路径
+test-e2e-layers case:
+    @find {{_test}}/.work -maxdepth 4 -path "*{{case}}*" -name '*.toml' 2>/dev/null | sed 's/^/  /' || true
+
 # 全部 lifecycle 直连用例
 test-e2e-core-all:
     @{{_cnb}} pipeline run {{_profile}}

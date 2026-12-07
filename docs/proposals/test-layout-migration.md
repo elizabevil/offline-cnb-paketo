@@ -261,7 +261,21 @@ bad=$(grep -rnE 'app_desc|procCommand|cnb-image-layers|artifact\.json|s-mart' \
 | `docs/archive/package-size-optimization.md` | 无关（包体积） |
 | `docs/archive/offline-paketo-bk-history.md` | 记录了 `config/projects` → `project/<name>/pipeline.toml` 的迁移，本次 M1 是它的收尾 |
 
-## 10. 待定
+## 10. e2e 中间目录归属（已决定：方案 A）
+
+`test/.work/<case>/` 是 e2e 的中间产物目录（`layers` 每次重建、`cache` 跨构建保留、
+`platform` 每次重建），属公共 e2e harness 的 scratch，**不迁入项目目录**。
+
+跨目录引用处理：路径知识留在 `test/` 内。
+
+| 位置 | 处理 |
+|---|---|
+| `test/justfile` | 新增 `test-e2e-layers <case>` recipe，封装 `.work` 路径 |
+| `project/offline-paketo/fixtures/justfile` | `layers` recipe 转发到 `just test-e2e-layers`，不再直接写 `test/.work` |
+
+约定：子项目需要查看 e2e 中间产物时调用公共 recipe，不自行拼接路径。
+
+## 11. 待定
 
 - M4 合并后 `project/offline-paketo/fixtures/justfile` 是否保留（它还承担 build/test/test-all/layers 入口）
 - M5 通用项目的应用覆盖变量最终命名（`PKG_APP` / `TEST_APP`）

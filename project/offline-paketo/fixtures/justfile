@@ -31,6 +31,7 @@ test-all:
     @E2E_PROFILE={{_profile}} E2E_FIXTURES={{_root}} \
       just --justfile {{_repo}}/justfile test-e2e-core-all
 
-# 查看某用例的 layers（构建后保留在 test/.work 下）
+# 查看某用例的 layers（构建后保留在 e2e 中间目录）
+# 路径知识留在 test/ 内：转发到公共 recipe，不直接引用 test/.work
 layers case:
-    @find {{_repo}}/test/.work -maxdepth 4 -path "*{{case}}*" -name '*.toml' 2>/dev/null | sed 's/^/  /' || true
+    @just --justfile {{_repo}}/justfile test-e2e-layers {{case}}
