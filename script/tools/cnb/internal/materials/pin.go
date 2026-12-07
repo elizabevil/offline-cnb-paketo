@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 
-	"learn-cnb-paketo/tools/cnb/internal/lock"
+	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
 // Suggestions 反推本地归档的 sha256（不写回 lock）。
-func Suggestions(l *lock.File, bundleDir string, platform lock.Platform, ids []string) ([]Suggestion, error) {
-	if !lock.KnownPlatforms[string(platform)] {
+func Suggestions(l *manifest.File, bundleDir string, platform manifest.Platform, ids []string) ([]Suggestion, error) {
+	if !manifest.KnownPlatforms[string(platform)] {
 		return nil, fmt.Errorf("unsupported platform: %s", platform)
 	}
 	assets, err := l.Select(ids)

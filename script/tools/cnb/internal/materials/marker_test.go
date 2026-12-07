@@ -5,11 +5,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"learn-cnb-paketo/tools/cnb/internal/lock"
+	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
 func TestUnpackIDChangesWithRules(t *testing.T) {
-	a := &lock.Asset{Unpack: lock.Unpack{Kind: "tgz", Strip: 1, Dir: "x/1", Expect: []string{"bin"}}}
+	a := &manifest.Asset{Unpack: manifest.Unpack{Kind: "tgz", Strip: 1, Dir: "x/1", Expect: []string{"bin"}}}
 	base := unpackID(a)
 
 	b := *a
@@ -36,7 +36,7 @@ func TestCleanTargetRemovesPreviousExtraction(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "old"), []byte("old"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	a := &lock.Asset{Unpack: lock.Unpack{Kind: "tgz", Dir: "x/1"}}
+	a := &manifest.Asset{Unpack: manifest.Unpack{Kind: "tgz", Dir: "x/1"}}
 	if err := cleanTarget(a, bin, "linux-amd64"); err != nil {
 		t.Fatal(err)
 	}

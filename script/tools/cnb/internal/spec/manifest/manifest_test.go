@@ -1,11 +1,11 @@
-package lock
+package manifest
 
 import (
 	"bytes"
 	"testing"
 )
 
-func asset(id, ver string, def bool) Asset {
+func testAsset(id, ver string, def bool) Asset {
 	return Asset{
 		ID: id, Version: ver, Default: def,
 		Unpack:   Unpack{Kind: "tgz", Dir: id + "/" + ver, Expect: []string{"x"}},
@@ -17,10 +17,10 @@ func TestValidate(t *testing.T) {
 	ok := &File{
 		Schema: 1,
 		Meta:   Meta{Platforms: []string{"linux-amd64"}},
-		Assets: []Asset{asset("lifecycle", "0.21.13", true)},
+		Assets: []Asset{testAsset("lifecycle", "0.21.13", true)},
 	}
 	if problems := ok.Validate(); len(problems) != 0 {
-		t.Fatalf("valid lock rejected: %v", problems)
+		t.Fatalf("valid manifest rejected: %v", problems)
 	}
 
 	bad := &File{
@@ -33,12 +33,12 @@ func TestValidate(t *testing.T) {
 		},
 	}
 	if problems := bad.Validate(); len(problems) == 0 {
-		t.Fatal("非法 lock 未被识别")
+		t.Fatal("非法 manifest 未被识别")
 	}
 }
 
 func TestListColumns(t *testing.T) {
-	f := &File{Assets: []Asset{asset("fnm", "1.39.0", true)}}
+	f := &File{Assets: []Asset{testAsset("fnm", "1.39.0", true)}}
 	var buf bytes.Buffer
 	WriteList(&buf, f)
 	want := "fnm\t1.39.0\ttgz\tlinux-amd64\n"
@@ -49,8 +49,8 @@ func TestListColumns(t *testing.T) {
 
 func TestFindByRefAndDefault(t *testing.T) {
 	f := &File{Assets: []Asset{
-		asset("lifecycle", "0.21.13", true),
-		asset("lifecycle", "0.17.6", false),
+		testAsset("lifecycle", "0.21.13", true),
+		testAsset("lifecycle", "0.17.6", false),
 	}}
 	if a, err := Find(f, "lifecycle"); err != nil || a.Version != "0.21.13" {
 		t.Fatalf("默认版本选中错误: %v", err)
@@ -61,7 +61,7 @@ func TestFindByRefAndDefault(t *testing.T) {
 }
 
 func TestDirExpandsVersion(t *testing.T) {
-	a := asset("lifecycle", "0.21.13", true)
+	a := testAsset("lifecycle", "0.21.13", true)
 	if got := a.Dir(); got != "lifecycle/0.21.13" {
 		t.Fatalf("dir 展开错误: %s", got)
 	}

@@ -5,13 +5,12 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"os"
 
-	"learn-cnb-paketo/tools/cnb/internal/lock"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
 // Check 校验物料并返回结构化结果（不打印）。
-func Check(l *lock.File, bundleDir string, platform lock.Platform, ids []string, lockFile *manifest.LockFile, quick bool) (Report, error) {
-	if !lock.KnownPlatforms[string(platform)] {
+func Check(l *manifest.File, bundleDir string, platform manifest.Platform, ids []string, lockFile *manifest.LockFile, quick bool) (Report, error) {
+	if !manifest.KnownPlatforms[string(platform)] {
 		return Report{}, fmt.Errorf("unsupported platform: %s", platform)
 	}
 	assets, err := l.Select(ids)
@@ -28,7 +27,7 @@ func Check(l *lock.File, bundleDir string, platform lock.Platform, ids []string,
 }
 
 // checkOne 校验单个物料。
-func checkOne(bundleDir string, platform lock.Platform, a *lock.Asset, lockFile *manifest.LockFile, quick bool) CheckResult {
+func checkOne(bundleDir string, platform manifest.Platform, a *manifest.Asset, lockFile *manifest.LockFile, quick bool) CheckResult {
 	opts := Options{LockFile: lockFile, Platform: platform}
 	locked := opts.LockFile.Source(a, platform)
 	if a.IsLocal(platform) {
@@ -64,7 +63,7 @@ func checkOne(bundleDir string, platform lock.Platform, a *lock.Asset, lockFile 
 }
 
 // classify 根据问题列表判定状态。
-func classify(ref lock.Ref, problems []string) CheckResult {
+func classify(ref manifest.Ref, problems []string) CheckResult {
 	if len(problems) == 0 {
 		return CheckResult{Ref: ref, Status: StatusOK}
 	}

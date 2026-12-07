@@ -5,12 +5,11 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"learn-cnb-paketo/tools/cnb/internal/lock"
 	cnblog "learn-cnb-paketo/tools/cnb/internal/log"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
-// Generate 根据清单生成/刷新 assets.lock.toml。
+// Generate 根据清单生成/刷新 assets.manifest.toml。
 // 已存在且校验通过的归档会被直接采用，不重复下载。
 func Generate(m *manifest.File, lf *manifest.LockFile, ids []string, opts Options) error {
 	if lf == nil || opts.LockFilePath == "" {
@@ -23,7 +22,7 @@ func Generate(m *manifest.File, lf *manifest.LockFile, ids []string, opts Option
 	for i := range assets {
 		a := &assets[i]
 		for _, p := range m.Meta.Platforms {
-			platform := lock.Platform(p)
+			platform := manifest.Platform(p)
 			src, err := resolveSource(a, platform, opts)
 			if err != nil {
 				return err
@@ -38,7 +37,7 @@ func Generate(m *manifest.File, lf *manifest.LockFile, ids []string, opts Option
 }
 
 // resolveSource 解析某平台应有的来源：已有归档直接取，否则下载并算出哈希。
-func resolveSource(a *manifest.Asset, platform lock.Platform, opts Options) (manifest.LockedSource, error) {
+func resolveSource(a *manifest.Asset, platform manifest.Platform, opts Options) (manifest.LockedSource, error) {
 	binDir := binariesDir(opts.BundleDir, platform)
 	if a.IsLocal(platform) {
 		rel := a.ExpectedPaths(platform)[0]

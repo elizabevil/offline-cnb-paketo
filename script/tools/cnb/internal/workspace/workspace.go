@@ -10,7 +10,6 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/env"
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
-	"learn-cnb-paketo/tools/cnb/internal/lock"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
@@ -20,12 +19,12 @@ const (
 	EnvLockFile    = env.LockFile
 	EnvRootMarkers = env.RootMarkers
 
-	DefaultManifestName = lock.DefaultManifestName
-	DefaultLockName     = lock.DefaultLockName
-	DefaultBundle       = lock.DefaultBundle
+	DefaultManifestName = manifest.DefaultManifestName
+	DefaultLockName     = manifest.DefaultLockName
+	DefaultBundle       = manifest.DefaultBundle
 
-	PlatformAMD64 = lock.PlatformAMD64
-	PlatformARM64 = lock.PlatformARM64
+	PlatformAMD64 = manifest.PlatformAMD64
+	PlatformARM64 = manifest.PlatformARM64
 )
 
 // Options 是调用方显式指定的覆盖项。
@@ -33,7 +32,7 @@ type Options struct {
 	Repo     string
 	LockPath string
 	Bundle   string
-	Platform lock.Platform
+	Platform manifest.Platform
 }
 
 // Context 是一次命令执行所需的路径上下文。
@@ -41,15 +40,15 @@ type Context struct {
 	Root string
 	// LockPath 是物料清单（assets.toml）。
 	LockPath string
-	Lock     *lock.File
-	// LockFilePath 是生成的 assets.lock.toml。
+	Lock     *manifest.File
+	// LockFilePath 是生成的 assets.manifest.toml。
 	LockFilePath string
 	// LockFile 是已解析的校验信息（可能为空锁）。
 	LockFile *manifest.LockFile
 	// ManifestHash 是当前清单的指纹，用于 lock 漂移检测。
 	ManifestHash string
 	Bundle       string
-	Platform     lock.Platform
+	Platform     manifest.Platform
 }
 
 // Open 解析路径并加载物料清单。
@@ -68,7 +67,7 @@ func Open(o Options) (Context, error) {
 		root = filepath.Dir(abs)
 	}
 	lockPath := resolveManifest(o.LockPath, root)
-	l, err := lock.Load(lockPath)
+	l, err := manifest.Load(lockPath)
 	if err != nil {
 		return Context{}, err
 	}
@@ -142,11 +141,11 @@ func resolveRepo(explicit string) (string, error) {
 }
 
 // HostPlatform 返回当前主机的物料平台名。
-func HostPlatform() lock.Platform {
+func HostPlatform() manifest.Platform {
 	if runtime.GOARCH == "arm64" {
-		return lock.Platform(PlatformARM64)
+		return manifest.Platform(PlatformARM64)
 	}
-	return lock.Platform(PlatformAMD64)
+	return manifest.Platform(PlatformAMD64)
 }
 
 // ProfilePath returns <root>/project/<name>/pipeline.toml.
@@ -172,7 +171,7 @@ func UserProfilePath(root, configDir, name string) string {
 }
 
 // resolveBundle resolves [bundle].path against the manifest directory.
-func resolveBundle(lockDir string, l *lock.File) string {
+func resolveBundle(lockDir string, l *manifest.File) string {
 	root := l.Bundle.Path
 	if root == "" {
 		root = DefaultBundle

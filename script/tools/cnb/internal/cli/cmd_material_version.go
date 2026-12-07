@@ -6,8 +6,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"learn-cnb-paketo/tools/cnb/internal/lock"
 	"learn-cnb-paketo/tools/cnb/internal/materials"
+	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
 // newMaterialsVersionCmd prints the default material version for build args.
@@ -22,7 +22,7 @@ func newMaterialsVersionCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			a, err := lock.Find(l, lock.Ref(args[0]))
+			a, err := manifest.Find(l, manifest.Ref(args[0]))
 			if err != nil {
 				return failExecution(err)
 			}
@@ -43,7 +43,7 @@ func newMaterialsPathCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			a, err := lock.Find(l, lock.Ref(args[0]))
+			a, err := manifest.Find(l, manifest.Ref(args[0]))
 			if err != nil {
 				return failExecution(err)
 			}

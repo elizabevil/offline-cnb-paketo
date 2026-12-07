@@ -1,10 +1,9 @@
-package lock
+package manifest
 
 import (
 	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/errs"
-	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
 // errFieldRef 是错误信息里的字段名。
@@ -45,5 +44,5 @@ func (r AssetRef) String() string {
 	if r.Version == "" {
 		return r.ID
 	}
-	return string(manifest.RefOf(r.ID, r.Version))
+	return string(RefOf(r.ID, r.Version))
 }

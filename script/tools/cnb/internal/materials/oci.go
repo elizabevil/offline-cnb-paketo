@@ -11,14 +11,14 @@ import (
 
 	"learn-cnb-paketo/tools/cnb/internal/container"
 	"learn-cnb-paketo/tools/cnb/internal/env"
-	"learn-cnb-paketo/tools/cnb/internal/lock"
+	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
 // ociResolver 把远端镜像保存为 OCI archive。
 // 不假定系统一定有 skopeo：优先 skopeo，其次 podman。
 type ociResolver struct{}
 
-func (ociResolver) Resolve(ctx context.Context, a *lock.Asset, opts Options) (artifact, error) {
+func (ociResolver) Resolve(ctx context.Context, a *manifest.Asset, opts Options) (artifact, error) {
 	src := a.Platform[string(opts.Platform)]
 	image, err := normalizeImageRef(src.Image)
 	if err != nil {
@@ -38,7 +38,7 @@ func (ociResolver) Resolve(ctx context.Context, a *lock.Asset, opts Options) (ar
 		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 			return artifact{}, err
 		}
-		if err := pullOCIWith(ctx, tool, image, lock.ArchOf(opts.Platform), dest); err != nil {
+		if err := pullOCIWith(ctx, tool, image, manifest.ArchOf(opts.Platform), dest); err != nil {
 			return artifact{}, err
 		}
 	}

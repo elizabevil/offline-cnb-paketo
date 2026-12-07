@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"learn-cnb-paketo/tools/cnb/internal/lock"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
@@ -26,12 +25,12 @@ func TestGeneratePrunesStaleEntries(t *testing.T) {
 			{
 				ID: "keep", Version: "1.0",
 				Unpack:   manifest.Unpack{Kind: "tgz", Dir: "keep/{version}"},
-				Platform: map[string]manifest.Source{string(lock.PlatformAMD64): {URL: srv.URL + "/keep"}},
+				Platform: map[string]manifest.Source{string(manifest.PlatformAMD64): {URL: srv.URL + "/keep"}},
 			},
 			{
 				ID: "new", Version: "2.0",
 				Unpack:   manifest.Unpack{Kind: "tgz", Dir: "new/{version}"},
-				Platform: map[string]manifest.Source{string(lock.PlatformAMD64): {URL: srv.URL + "/new"}},
+				Platform: map[string]manifest.Source{string(manifest.PlatformAMD64): {URL: srv.URL + "/new"}},
 			},
 		},
 	}
@@ -39,18 +38,18 @@ func TestGeneratePrunesStaleEntries(t *testing.T) {
 	lf := &manifest.LockFile{Schema: 1}
 	lf.Locked = []manifest.LockedAsset{
 		{ID: "keep", Version: "1.0", Platform: map[string]manifest.LockedSource{
-			string(lock.PlatformAMD64): {URL: srv.URL + "/keep", SHA256: "old"},
+			string(manifest.PlatformAMD64): {URL: srv.URL + "/keep", SHA256: "old"},
 		}},
 		{ID: "gone", Version: "0.1", Platform: map[string]manifest.LockedSource{
-			string(lock.PlatformAMD64): {URL: srv.URL + "/gone", SHA256: "stale"},
+			string(manifest.PlatformAMD64): {URL: srv.URL + "/gone", SHA256: "stale"},
 		}},
 	}
 
-	lockPath := filepath.Join(dir, "assets.lock.toml")
+	lockPath := filepath.Join(dir, "assets.manifest.toml")
 	err := Generate(m, lf, nil, Options{
 		BundleDir:    dir,
 		LockPath:     lockPath,
-		Platform:     lock.PlatformAMD64,
+		Platform:     manifest.PlatformAMD64,
 		LockFile:     lf,
 		LockFilePath: lockPath,
 		Manifest:     m,

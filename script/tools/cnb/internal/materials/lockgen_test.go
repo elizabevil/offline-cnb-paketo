@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"learn-cnb-paketo/tools/cnb/internal/lock"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
@@ -38,19 +37,19 @@ func TestLockedSourceForUsesPlatform(t *testing.T) {
 		ID: "x", Version: "1.0",
 		Unpack: manifest.Unpack{Kind: "tgz", Dir: "x/{version}"},
 		Platform: map[string]manifest.Source{
-			string(lock.PlatformAMD64): {URL: srv.URL + "/amd64"},
-			string(lock.PlatformARM64): {URL: srv.URL + "/arm64"},
+			string(manifest.PlatformAMD64): {URL: srv.URL + "/amd64"},
+			string(manifest.PlatformARM64): {URL: srv.URL + "/arm64"},
 		},
 	}
 	opts := Options{
 		BundleDir: t.TempDir(),
-		LockPath:  "assets.lock.toml", // 允许写回，使未固定分支可下载
+		LockPath:  "assets.manifest.toml", // 允许写回，使未固定分支可下载
 		Fetch:     FetchConfig{},
 		// 故意传错：请求锁定 amd64，但 opts.Platform 是 arm64。
-		Platform: lock.PlatformARM64,
+		Platform: manifest.PlatformARM64,
 	}
 
-	src, err := resolveSource(a, lock.PlatformAMD64, opts)
+	src, err := resolveSource(a, manifest.PlatformAMD64, opts)
 	if err != nil {
 		t.Fatalf("resolveSource(amd64): %v", err)
 	}

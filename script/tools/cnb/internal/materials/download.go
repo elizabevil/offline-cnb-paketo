@@ -10,12 +10,12 @@ import (
 	"path/filepath"
 
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
-	"learn-cnb-paketo/tools/cnb/internal/lock"
+	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
 // ensureArchive 确保归档存在且通过 sha256 + size 校验。
 // 返回需要回填的 sha256/size（空表示已固定）；写回 lock 由 Sync 统一完成。
-func ensureArchive(ctx context.Context, a *lock.Asset, dest string, opts Options) (string, int64, error) {
+func ensureArchive(ctx context.Context, a *manifest.Asset, dest string, opts Options) (string, int64, error) {
 	locked := opts.LockFile.Source(a, opts.Platform)
 	want, wantSize := locked.SHA256, locked.Size
 	writable := !opts.Check && !opts.Offline && opts.LockPath != ""
@@ -114,7 +114,7 @@ func archiveMatches(path, want string, wantSize int64) (bool, error) {
 }
 
 // reuseArchive 从其它平台目录复制同一归档（multi_arch 物料）。
-func reuseArchive(dest string, a *lock.Asset, want string, wantSize int64, opts Options) bool {
+func reuseArchive(dest string, a *manifest.Asset, want string, wantSize int64, opts Options) bool {
 	urls := a.Sources(opts.Platform)
 	if len(urls) == 0 {
 		return false

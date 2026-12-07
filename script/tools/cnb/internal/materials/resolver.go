@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"learn-cnb-paketo/tools/cnb/internal/lock"
+	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
 // artifact 是一次「取得可用产物」的结果。
@@ -22,17 +22,17 @@ type artifact struct {
 // 新增来源类型（如 oci）时实现该接口，并在 resolverFor 中注册即可，
 // sync 主流程不需要再按 kind 分支。
 type resolver interface {
-	Resolve(ctx context.Context, a *lock.Asset, opts Options) (artifact, error)
+	Resolve(ctx context.Context, a *manifest.Asset, opts Options) (artifact, error)
 }
 
 // resolverFor 按 Source.Kind 选择实现。
-func resolverFor(a *lock.Asset, platform lock.Platform) (resolver, error) {
-	switch lock.NormalizeKind(lock.Kind(a.Platform[string(platform)].Kind)) {
-	case "", lock.KindHTTP:
+func resolverFor(a *manifest.Asset, platform manifest.Platform) (resolver, error) {
+	switch manifest.NormalizeKind(manifest.Kind(a.Platform[string(platform)].Kind)) {
+	case "", manifest.KindHTTP:
 		return httpResolver{}, nil
-	case lock.KindLocal:
+	case manifest.KindLocal:
 		return localResolver{}, nil
-	case lock.KindOCI:
+	case manifest.KindOCI:
 		return ociResolver{}, nil
 	default:
 		return nil, fmt.Errorf("%s: 不支持的来源类型 %q", a.Ref(), a.Platform[string(platform)].Kind)
@@ -42,7 +42,7 @@ func resolverFor(a *lock.Asset, platform lock.Platform) (resolver, error) {
 // httpResolver 下载归档（支持 mirrors 与手工预置）。
 type httpResolver struct{}
 
-func (httpResolver) Resolve(ctx context.Context, a *lock.Asset, opts Options) (artifact, error) {
+func (httpResolver) Resolve(ctx context.Context, a *manifest.Asset, opts Options) (artifact, error) {
 	archive := archivePath(opts.BundleDir, opts.Platform, a)
 	sha, size, err := ensureArchive(ctx, a, archive, opts)
 	if err != nil {
@@ -58,7 +58,7 @@ func (httpResolver) Resolve(ctx context.Context, a *lock.Asset, opts Options) (a
 // localResolver 由 materials stage 产出，不下载。
 type localResolver struct{}
 
-func (localResolver) Resolve(_ context.Context, a *lock.Asset, opts Options) (artifact, error) {
+func (localResolver) Resolve(_ context.Context, a *manifest.Asset, opts Options) (artifact, error) {
 	if !hasExpectedFiles(opts.BundleDir, opts.Platform, a) {
 		return artifact{}, fmt.Errorf("%s not staged; run cnb materials stage %s", a.Ref(), a.ID)
 	}

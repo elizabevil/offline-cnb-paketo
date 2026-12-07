@@ -69,7 +69,7 @@ func unknownKeys(data []byte, known map[string]bool) []warn.Warning {
 ```bash
 # 1) TOML 解析只允许出现在 spec 包（迁移期白名单：lock、profile）
 grep -rn 'toml.Unmarshal' --include='*.go' script/tools/cnb/internal \
-  | grep -v 'internal/spec/' | grep -v 'internal/lock/' | grep -v 'internal/profile/'
+  | grep -v 'internal/spec/' | grep -v 'internal/profile/'
 # 2) 通用包不得出现平台私有协议
 grep -rn 'BKS_\|app_desc\|cnb-image-layers' --include='*.go' script/tools/cnb/internal
 ```

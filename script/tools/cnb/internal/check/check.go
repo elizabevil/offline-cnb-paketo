@@ -9,11 +9,11 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/buildconfig"
 	"learn-cnb-paketo/tools/cnb/internal/buildpack"
 	"learn-cnb-paketo/tools/cnb/internal/buildvars"
-	"learn-cnb-paketo/tools/cnb/internal/lock"
 	"learn-cnb-paketo/tools/cnb/internal/project"
 	specbuildconfig "learn-cnb-paketo/tools/cnb/internal/spec/buildconfig"
 	specbuildpack "learn-cnb-paketo/tools/cnb/internal/spec/buildpack"
 	specbuildvars "learn-cnb-paketo/tools/cnb/internal/spec/buildvars"
+	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	specprofile "learn-cnb-paketo/tools/cnb/internal/spec/profile"
 )
 
@@ -202,7 +202,7 @@ func (r *Report) checkMaterials(repo, assets string) {
 	if path == "" {
 		path = filepath.Join(repo, projectDir, assetsFile)
 	}
-	f, err := lock.Load(path)
+	f, err := manifest.Load(path)
 	if err != nil {
 		r.add(ScopeMaterials, path, err.Error())
 		return

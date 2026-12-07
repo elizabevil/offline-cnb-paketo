@@ -1,6 +1,6 @@
 package materials
 
-import "learn-cnb-paketo/tools/cnb/internal/lock"
+import "learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 
 // countStatus counts materials with the given status.
 func (r Report) countStatus(want Status) int {
@@ -27,7 +27,7 @@ const (
 
 // CheckResult 是单个物料的校验条目。
 type CheckResult struct {
-	Ref      lock.Ref
+	Ref      manifest.Ref
 	Status   Status
 	Problems []string
 }
@@ -58,7 +58,7 @@ func (r Report) OK(strict bool) bool {
 
 // Suggestion 是一条待回填的 sha256 建议。
 type Suggestion struct {
-	Ref      lock.Ref
-	Platform lock.Platform
+	Ref      manifest.Ref
+	Platform manifest.Platform
 	SHA256   string
 }

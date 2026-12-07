@@ -1,7 +1,7 @@
 package cli
 
 import (
-	"learn-cnb-paketo/tools/cnb/internal/lock"
+	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 
 	"github.com/spf13/cobra"
 )
@@ -14,7 +14,7 @@ func newListCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			lock.WriteList(cmd.OutOrStdout(), l)
+			manifest.WriteList(cmd.OutOrStdout(), l)
 			return nil
 		},
 	}

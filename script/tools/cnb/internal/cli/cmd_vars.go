@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"learn-cnb-paketo/tools/cnb/internal/lock"
 	"learn-cnb-paketo/tools/cnb/internal/plan"
+	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
 )
 
@@ -28,15 +28,15 @@ func newVariablesCmd() *cobra.Command {
 			if opts.platform != "" {
 				f.Spec.Project.Platform = opts.platform
 			}
-			projectRoot, manifest := projectRoots(f, args[0])
+			projectRoot, manifestPath := projectRoots(f, args[0])
 			ws, err := workspace.Open(workspace.Options{
-				Repo: opts.repo, LockPath: manifest, Platform: lock.Platform(opts.platform),
+				Repo: opts.repo, LockPath: manifestPath, Platform: manifest.Platform(opts.platform),
 			})
 			if err != nil {
 				return failExecution(err)
 			}
 			rows, err := plan.Placeholders(f, ws.Lock, plan.Options{
-				Project: projectRoot, Materials: filepath.Dir(manifest), Repo: ws.Root, Bundle: ws.Bundle,
+				Project: projectRoot, Materials: filepath.Dir(manifestPath), Repo: ws.Root, Bundle: ws.Bundle,
 			})
 			if err != nil {
 				return failExecution(err)

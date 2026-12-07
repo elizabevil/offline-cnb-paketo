@@ -382,7 +382,7 @@ go mod tidy 行为变化：Go 1.27 起，go mod tidy 会自动将 go.mod 中多�
 | `profile.BuildPlan` | 85 行，资产信息与阶段展开拆开 |
 | `profile.render` | 56 语句，按 image/command 分开渲染 |
 | `repack.normalizeWebTar` | 73 语句，manifest/层复制/索引写入拆开 |
-| `lock.Validate` | 认知复杂度 46，按 storage/asset/引用分节 |
+| `manifest.Validate` | 认知复杂度 46，按 storage/asset/引用分节 |
 | `repack.extractTar` | 圈复杂度 26，条目类型分支拆成处理函数 |
 
 ## 十、实战反模式（来自本仓库的真实返工）

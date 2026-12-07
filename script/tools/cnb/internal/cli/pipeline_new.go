@@ -11,9 +11,9 @@ import (
 	"github.com/spf13/cobra"
 
 	"learn-cnb-paketo/tools/cnb/internal/exec"
-	"learn-cnb-paketo/tools/cnb/internal/lock"
 	"learn-cnb-paketo/tools/cnb/internal/log"
 	"learn-cnb-paketo/tools/cnb/internal/plan"
+	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	specprofile "learn-cnb-paketo/tools/cnb/internal/spec/profile"
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
 )
@@ -40,18 +40,18 @@ func loadPipeline(path string) (*specprofile.File, *plan.Plan, error) {
 		}
 		return nil, nil, &exitError{code: ExitFailure}
 	}
-	projectRoot, manifest := projectRoots(f, path)
+	projectRoot, manifestPath := projectRoots(f, path)
 	ctx, err := workspace.Open(workspace.Options{
 		Repo:     opts.repo,
-		LockPath: manifest,
-		Platform: lock.Platform(opts.platform),
+		LockPath: manifestPath,
+		Platform: manifest.Platform(opts.platform),
 	})
 	if err != nil {
 		return nil, nil, err
 	}
 	p, _, err := plan.Build(f, ctx.Lock, plan.Options{
 		Project:   projectRoot,
-		Materials: filepath.Dir(manifest),
+		Materials: filepath.Dir(manifestPath),
 		Repo:      ctx.Root,
 		Bundle:    ctx.Bundle,
 	})

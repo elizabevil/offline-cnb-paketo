@@ -6,12 +6,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"learn-cnb-paketo/tools/cnb/internal/lock"
 	"learn-cnb-paketo/tools/cnb/internal/materials"
+	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
 )
 
-// newLockCmd generates or refreshes assets.lock.toml.
+// newLockCmd generates or refreshes assets.manifest.toml.
 func newLockCmd() *cobra.Command {
 	var (
 		jobs    int
@@ -21,10 +21,10 @@ func newLockCmd() *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "lock [ids...]",
-		Short: "generate or refresh assets.lock.toml (download and hash)",
+		Short: "generate or refresh assets.manifest.toml (download and hash)",
 		RunE: func(cmd *cobra.Command, ids []string) error {
 			ctx, err := workspace.Open(workspace.Options{
-				Repo: opts.repo, LockPath: opts.lockPath, Bundle: opts.bundle, Platform: lock.Platform(opts.platform),
+				Repo: opts.repo, LockPath: opts.lockPath, Bundle: opts.bundle, Platform: manifest.Platform(opts.platform),
 			})
 			if err != nil {
 				return failExecution(err)

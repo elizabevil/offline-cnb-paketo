@@ -11,7 +11,6 @@ import (
 	"sync"
 
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
-	"learn-cnb-paketo/tools/cnb/internal/lock"
 	cnblog "learn-cnb-paketo/tools/cnb/internal/log"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
@@ -23,12 +22,12 @@ type Options struct {
 	Fetch FetchConfig
 	// LockPath 非空且允许写回时，未固定的 sha256/size 会在下载后自动回填。
 	LockPath string
-	// LockFile / LockFilePath / ManifestHash 对应生成的 assets.lock.toml。
+	// LockFile / LockFilePath / ManifestHash 对应生成的 assets.manifest.toml。
 	Manifest     *manifest.File
 	LockFile     *manifest.LockFile
 	LockFilePath string
 	ManifestHash string
-	Platform     lock.Platform
+	Platform     manifest.Platform
 	Jobs         int
 	Offline      bool
 	Check        bool
@@ -62,13 +61,13 @@ func (a Action) String() string { return string(a) }
 type Result struct {
 	// Pinned 非空时表示本次下载需要回填 lock（由 Sync 统一写回）。
 	Pinned *Pin
-	Ref    lock.Ref
+	Ref    manifest.Ref
 	Action Action
 	Err    error
 }
 
 // Sync 同步指定物料（ids 为空表示全部）。
-func Sync(l *lock.File, ids []string, opts Options) ([]Result, error) {
+func Sync(l *manifest.File, ids []string, opts Options) ([]Result, error) {
 	assets, err := l.Select(ids)
 	if err != nil {
 		return nil, err
@@ -110,8 +109,8 @@ func Sync(l *lock.File, ids []string, opts Options) ([]Result, error) {
 }
 
 // syncOne 同步单个物料。
-func syncOne(a *lock.Asset, opts Options) Result {
-	parsed, _ := lock.ParseRef(a.Ref())
+func syncOne(a *manifest.Asset, opts Options) Result {
+	parsed, _ := manifest.ParseRef(a.Ref())
 	res := Result{Ref: a.Ref(), Action: ActionSkipped}
 
 	resolver, err := resolverFor(a, opts.Platform)
@@ -170,7 +169,7 @@ func syncOne(a *lock.Asset, opts Options) Result {
 }
 
 // applyExtraction 清理旧产物、解包、写标记，返回最终结果。
-func applyExtraction(res Result, a *lock.Asset, opts Options, archive, binDir, unpack, sha string, parsed lock.AssetRef, art artifact) Result {
+func applyExtraction(res Result, a *manifest.Asset, opts Options, archive, binDir, unpack, sha string, parsed manifest.AssetRef, art artifact) Result {
 	// 重新解包前先清掉旧目录，避免新旧文件混合
 	if err := cleanTarget(a, binDir, opts.Platform); err != nil {
 		res.Err = err
@@ -207,15 +206,15 @@ func markerConsistent(m *Marker, sha, unpack string) bool {
 }
 
 // unpackID 由解包配置生成指纹，配置变化时 marker 失效。
-func unpackID(a *lock.Asset) string {
+func unpackID(a *manifest.Asset) string {
 	raw := fmt.Sprintf("%s|%d|%s|%v|%v", a.Unpack.Kind, a.Unpack.Strip, a.Unpack.Dir, a.Unpack.Expect, a.Unpack.Include)
 	sum := sha256.Sum256([]byte(raw))
 	return hex.EncodeToString(sum[:])
 }
 
 // cleanTarget 删除该物料的解包目标。
-func cleanTarget(a *lock.Asset, binDir string, platform lock.Platform) error {
-	if a.Unpack.Kind == lock.KindBin {
+func cleanTarget(a *manifest.Asset, binDir string, platform manifest.Platform) error {
+	if a.Unpack.Kind == manifest.KindBin {
 		rel := a.ExpectedPaths(platform)[0]
 		if err := os.Remove(filepath.Join(binDir, rel)); err != nil && !os.IsNotExist(err) {
 			return err
@@ -237,7 +236,7 @@ func writePins(results []Result, opts Options) error {
 		if r.Pinned == nil || opts.Manifest == nil {
 			continue
 		}
-		ref, err := lock.ParseRef(r.Ref)
+		ref, err := manifest.ParseRef(r.Ref)
 		if err != nil {
 			return err
 		}

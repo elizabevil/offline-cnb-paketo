@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"learn-cnb-paketo/tools/cnb/internal/lock"
 	"learn-cnb-paketo/tools/cnb/internal/materials"
+	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
 )
 
@@ -28,7 +28,7 @@ func newMaterialsFetchCmd() *cobra.Command {
 		Short: "download, verify and extract materials",
 		RunE: func(_ *cobra.Command, ids []string) error {
 			ctx, err := workspace.Open(workspace.Options{
-				Repo: opts.repo, LockPath: opts.lockPath, Bundle: opts.bundle, Platform: lock.Platform(opts.platform),
+				Repo: opts.repo, LockPath: opts.lockPath, Bundle: opts.bundle, Platform: manifest.Platform(opts.platform),
 			})
 			if err != nil {
 				return failExecution(err)

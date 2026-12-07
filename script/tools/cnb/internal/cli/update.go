@@ -6,7 +6,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"learn-cnb-paketo/tools/cnb/internal/lock"
 	"learn-cnb-paketo/tools/cnb/internal/materials"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
@@ -21,7 +20,7 @@ func newUpdateCmd() *cobra.Command {
 		Args:  cobra.RangeArgs(1, 2),
 		RunE: func(_ *cobra.Command, args []string) error {
 			ctx, err := workspace.Open(workspace.Options{
-				Repo: opts.repo, LockPath: opts.lockPath, Bundle: opts.bundle, Platform: lock.Platform(opts.platform),
+				Repo: opts.repo, LockPath: opts.lockPath, Bundle: opts.bundle, Platform: manifest.Platform(opts.platform),
 			})
 			if err != nil {
 				return failExecution(err)
@@ -64,7 +63,7 @@ func newUpdateCmd() *cobra.Command {
 				log.Info("no change", "ref", req.ID)
 				return nil
 			}
-			m, err := lock.Load(ctx.LockPath)
+			m, err := manifest.Load(ctx.LockPath)
 			if err != nil {
 				return failExecution(err)
 			}

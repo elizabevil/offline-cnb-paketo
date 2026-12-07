@@ -8,7 +8,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
-	"learn-cnb-paketo/tools/cnb/internal/lock"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
 )
@@ -21,13 +20,13 @@ func newStageCmd() *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			ctx, err := workspace.Open(workspace.Options{
-				Repo: opts.repo, LockPath: opts.lockPath, Bundle: opts.bundle, Platform: lock.Platform(opts.platform),
+				Repo: opts.repo, LockPath: opts.lockPath, Bundle: opts.bundle, Platform: manifest.Platform(opts.platform),
 			})
 			if err != nil {
 				return &exitError{code: 1, msg: err.Error()}
 			}
 			l := ctx.Lock
-			a, err := lock.Find(l, args[0])
+			a, err := manifest.Find(l, args[0])
 			if err != nil {
 				return &exitError{code: 1, msg: err.Error()}
 			}
@@ -35,7 +34,7 @@ func newStageCmd() *cobra.Command {
 			if platform == "" {
 				platform = string(workspace.HostPlatform())
 			}
-			if !a.IsLocal(lock.Platform(platform)) {
+			if !a.IsLocal(manifest.Platform(platform)) {
 				return &exitError{code: 2, msg: a.Ref() + " is not a local material (missing [asset.local])"}
 			}
 			root, err := resolveRepo()

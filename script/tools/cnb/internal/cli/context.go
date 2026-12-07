@@ -7,7 +7,7 @@ import (
 	"os"
 
 	"learn-cnb-paketo/tools/cnb/internal/errs"
-	"learn-cnb-paketo/tools/cnb/internal/lock"
+	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
 )
 
@@ -39,9 +39,9 @@ func (e *exitError) Error() string {
 	return e.msg
 }
 
-func open() (*lock.File, lock.Platform, string, error) {
+func open() (*manifest.File, manifest.Platform, string, error) {
 	ctx, err := workspace.Open(workspace.Options{
-		Repo: opts.repo, LockPath: opts.lockPath, Bundle: opts.bundle, Platform: lock.Platform(opts.platform),
+		Repo: opts.repo, LockPath: opts.lockPath, Bundle: opts.bundle, Platform: manifest.Platform(opts.platform),
 	})
 	if err != nil {
 		return nil, "", "", err
