@@ -24,7 +24,7 @@ project/offline-paketo/
 │       ├── debian/             # base/builder/runtime Dockerfile + apt-sources
 │       └── distroless/         # distroless 变体
 ├── scripts/runtime-build.sh    # 生产单个 runtime sidecar
-└── fixtures/                   # 测试应用（源码在 fixtures-src/）
+└── fixtures/                   # 测试应用（go-app/node-app/procfile-app/python-app）
 ```
 
 buildpack 组件不在本项目内：它们是**仓库级资产**，位于 `buildpacks/paketo/`，

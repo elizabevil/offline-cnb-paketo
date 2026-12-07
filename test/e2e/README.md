@@ -103,7 +103,7 @@ VERBOSE=1 just test-e2e-core go-app
 | 变量 | 默认 | 作用 |
 |---|---|---|
 | `E2E_PROFILE` | `project/offline-paketo/pipeline.toml` | 被测流水线配置（builder/run 镜像由 `pipeline plan` 推导） |
-| `E2E_FIXTURES` | `test/fixtures` | 被测夹具目录 |
+| `E2E_FIXTURES` | `project/offline-paketo/fixtures` | 被测夹具目录 |
 | `E2E_SKIP_BUILD` | `0` | 跳过重建设镜像 |
 | `E2E_ONLY` | 全部阶段 | 只跑指定阶段（复用 layers） |
 | `E2E_FRESH` | `0` | 清空 cache 后重跑 |

@@ -9,7 +9,7 @@
 | 产物 | 完整镜像（含 OS） | **只含应用层**（run=scratch） |
 | 入口契约 | `cnb pipeline run` | `cnb pipeline run` + `lifecycle-entrypoint.sh`（BK 契约） |
 | 交付形式 | 镜像 tag | s-mart.tar.gz（bksmartpacker 打包） |
-| 测试夹具 | `test/fixtures`（普通应用） | `fixtures/`（含 `app_desc.yaml`，BK 结构） |
+| 测试夹具 | `project/offline-paketo/fixtures`（普通应用） | `project/offline-paketo-bk/fixtures`（含 `app_desc.yaml`，BK 结构） |
 | 特有文档 | — | `docs/architecture.md`（历史与 BK 逻辑见 `docs/archive/`） |
 
 ## 保持不变（刻意一致）

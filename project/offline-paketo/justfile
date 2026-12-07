@@ -33,7 +33,7 @@ _default:
 builder variant="debian": generate-order layout
     @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until {{ if variant == "debian" { "builder" } else if variant == "distroless" { "builder-distroless" } else { error("unsupported builder variant: " + variant) } }}
 
-# 夹具（本目录 fixtures/）：build / test / test-all
+# 夹具（本目录 fixtures/）：prebuild / build / test / test-all
 fixtures *args:
     @just --justfile {{_dir}}/fixtures/justfile {{args}}
 

@@ -16,6 +16,11 @@ default:
 build:
     @{{_cnb}} pipeline run {{_profile}} --until builder
 
+# 构建需要预编译二进制的夹具（procfile-app：源码与产物同目录）
+prebuild:
+    @cd {{_root}}/procfile-app && CGO_ENABLED=0 GOOS=linux "$({{_repo}}/script/lib/go.sh)" build -o app server.go
+    @echo "  ✓ procfile-app/app"
+
 # 单个夹具：just test go-app
 test case:
     @E2E_PROFILE={{_profile}} E2E_FIXTURES={{_root}} \

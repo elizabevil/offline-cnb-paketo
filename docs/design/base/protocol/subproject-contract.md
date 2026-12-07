@@ -52,7 +52,7 @@ just --justfile project/<name>/justfile --dry-run verify
 | bk（bksmartpacker 契约） | `fixtures/justfile` 提供 `build/bps/pack/pack-all/inspect/layers` | 打包 s-mart 并校验 |
 
 约定：
-- `E2E_FIXTURES` 默认 `test/fixtures`，子项目通过自己的 `fixtures/justfile` 覆盖为本目录
+- `E2E_FIXTURES` 默认 `project/offline-paketo/fixtures`，子项目通过自己的 `fixtures/justfile` 覆盖为本目录
 - 夹具目录不入库 CI 依赖，只用于本地/发布前验证
 
 ## 六、层级陷阱

@@ -1,22 +1,21 @@
-# ─── test/justfile — 测试入口（被根 justfile import）──────────────────────────
+# ─── test/justfile — 公共测试入口（被根 justfile import）─────────────────────
 # 约定：
-#   fixtures/  自有测试项目（入库，稳定）
+#   contract/  cnb 工具契约测试（公共）
+#   e2e/       pack / lifecycle 驱动流程（公共）
+#   lib/       断言与公共函数（公共）
 #   external/  临时验证项目（不入库，外来代码放这里）
+# 夹具不放这里：通用夹具属 project/offline-paketo/fixtures/，
+# BK 夹具属 project/offline-paketo-bk/。
 
 
 _test := source_directory()
 _cnb := _test / ".." / "script" / "bin" / "cnb"
 # 被测项目配置：默认 offline-paketo，可用 E2E_PROFILE 覆盖（绝对或相对仓库根）
 _profile := env_var_or_default("E2E_PROFILE", _test / ".." / "project" / "offline-paketo" / "pipeline.toml")
-# 被测夹具目录：默认 test/fixtures，可用 E2E_FIXTURES 指向其它目录
-_fixtures := env_var_or_default("E2E_FIXTURES", _test / "fixtures")
+# 被测夹具目录：默认通用项目的夹具目录，可用 E2E_FIXTURES 指向其它目录
+_fixtures := env_var_or_default("E2E_FIXTURES", _test / ".." / "project" / "offline-paketo" / "fixtures")
 
 # just 的 import 之间不共享变量，这里重复一次同样的探测（可用 GO=… 覆盖）
-
-# 构建需要预编译二进制的夹具（源码在 fixtures-src/，产物进 fixtures/）
-fixtures:
-    @cd {{_test}}/fixtures-src/procfile-app && CGO_ENABLED=0 GOOS=linux "$({{_test}}/../script/lib/go.sh)" build -o {{_test}}/fixtures/procfile-app/app server.go
-    @echo "  ✓ procfile-app/app"
 
 # 全部快速测试（单测 + 契约）
 test: test-unit test-contract test-scripts
