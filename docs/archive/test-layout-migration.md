@@ -1,7 +1,21 @@
-# 测试目录分层与迁移方案
+# 测试目录分层与迁移
 
-> 状态：**方案**。先落盘，再按步骤实施。
+> 状态：**已实施**（M1–M6 全部完成，2026-12-07）。
 > 目标：区分「通用 CNB」与「BK 私有协议」，让仓库根的 `test/` 只保留公共内容。
+
+实施结果：
+
+| 步骤 | 结果 |
+|---|---|
+| M1 | 过期路径 `config/projects/*.toml` → `project/<name>/pipeline.toml` |
+| M2 | builder 镜像名统一为 `:<arch>-debian-gnu` |
+| M3 | Python 夹具归项目唯一夹具根 `project/offline-paketo-bk/fixtures/py-*` |
+| M4 | 通用夹具归 `project/offline-paketo/fixtures/`，取消 `test/fixtures-src/` |
+| M5 | 通用项目 `BKS_APP` → `TEST_APP` |
+| M6 | `just check` 增加协议泄漏与"唯一夹具根"断言 |
+
+另经后续演进：依赖预置入库（`fixtures/<case>/wheels/`）、`wheel-hashes/` 删除、
+`tests/python/` 只留用例编排与断言。
 
 ## 1. 分层原则
 

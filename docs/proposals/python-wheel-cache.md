@@ -71,9 +71,12 @@ wheels/
 
 ```text
 用户     BP_PIP_FIND_LINKS（空格分隔多目录；PIP_FIND_LINKS 为废弃别名，命中会告警）
-平台     BKS_PY_WHEELS_ROOT → pymirror/local-<hash>（单一扁平目录）
+平台     BKS_PY_WHEELS_ROOT → 只读挂载的 /cnb/wheels（扁平目录）
 构建后端 pip-install/bootstrap/（setuptools、wheel），固定追加在最后
 ```
+
+平台注入的 wheel 目录是**只读挂载**（`BKS_WHEELS_DIR` → `/cnb/wheels`），
+不复制、不进缓存；目录里既有 wheel 也有 sdist，uv 按 tag 自行筛选。
 
 不再按 `common/pure`、`common/abi3`、`cpXXX` 拼多条路径：uv 自己按 wheel tag
 筛选候选。也不需要把多目录聚合成一个目录。
@@ -171,7 +174,22 @@ ensurepip 带来的 pip / setuptools
 
 不会包含 `pymirror` 中未被 requirements 选中的 wheel。
 
-## 9.1 实施状态
+## 9.1 依赖供给的边界（应用依赖不由本项目提供）
+
+本项目的离线范围是**工具链与构建环境**，不含应用依赖：
+
+| 类别 | 谁提供 | 是否进 `bundle/` |
+|---|---|---|
+| 工具链（go/python/node SDK、buildpack、lifecycle） | 本项目 | ✅ |
+| 构建后端（setuptools、wheel、poetry-core） | 本项目 | ✅（bootstrap） |
+| 应用依赖（flask、requests…） | **应用方** | ❌ |
+
+见 [constraints.md 第零节](../design/base/constraints.md#零离线的边界)。
+
+推论：测试夹具的依赖**预置入库**（`project/offline-paketo-bk/fixtures/<case>/wheels/`），
+离线用例只读挂载、全程断网；真实项目则由应用方自备 wheel 目录或在线获取。
+
+## 9.2 实施状态
 
 已完成：
 

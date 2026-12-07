@@ -59,7 +59,6 @@
 | [python-runtime-source.md](proposals/python-runtime-source.md) | Python 运行时来源与内置默认（待办） |
 | [runtime-provider-abstraction.md](proposals/runtime-provider-abstraction.md) | uv/fnm 可替换：运行时提供者抽象 |
 | [module-build-dedup.md](proposals/module-build-dedup.md) | 模块重复构建与产物去重（待办） |
-| [test-layout-migration.md](proposals/test-layout-migration.md) | 测试目录分层：通用 CNB 与 BK 私有协议 |
 
 | [run-image-and-pind.md](proposals/run-image-and-pind.md) | 真实 run image、pind/dind 与 RUNTIME_WORKSPACE |
 
@@ -68,6 +67,7 @@
 | 文档 | 说明 |
 |---|---|
 | [buildpack-split-progress.md](archive/buildpack-split-progress.md) | buildpack 拆分进度（已完成） |
+| [test-layout-migration.md](archive/test-layout-migration.md) | 测试目录分层：通用 CNB 与 BK 私有协议（已实施） |
 | [env-vars-naming.md](archive/env-vars-naming.md) | 环境变量命名收敛（已实施） |
 | [docs-sync-after-cf13c246.md](archive/docs-sync-after-cf13c246.md) | cf13c246 之后文档同步（已实施） |
 | [executor-helper-boundaries.md](archive/executor-helper-boundaries.md) | executor 辅助函数边界（已实施） |
@@ -84,7 +84,7 @@
 | 文档 | 说明 |
 |---|---|
 | [binaries/](guides/binaries/) | **二进制工具使用**：cnb / bksmartpacker 命令参考 |
-| [verify.md](guides/verify.md) | L1–L5 验证手册（含 libc 一致性检查） |
+| [verify.md](guides/verify.md) | L1–L6 验证手册（含 libc 一致性检查） |
 | [arm64.md](guides/arm64.md) | arm64 验证：架构边界、物料固定、断言步骤 |
 | [troubleshooting/](guides/troubleshooting/) | 故障排查与踩坑（deployment/pitfalls/private-python-deps） |
 

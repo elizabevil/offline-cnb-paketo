@@ -11,7 +11,7 @@
 | [base/cnb-binaries.md](base/cnb-binaries.md) | **cnb 单二进制决策与镜像注入边界** |
 | [base/boundaries.md](base/boundaries.md) | **功能边界与任务归属** |
 | [base/check-command.md](base/check-command.md) | **cnb check 统一校验命令方案** |
-| [base/verification-levels.md](base/verification-levels.md) | **验收分层（L1–L5）** |
+| [base/verification-levels.md](base/verification-levels.md) | **验收分层（L1–L6）** |
 | [base/env-vars.md](base/env-vars.md) | **参数与环境变量管理**：命名、网络、登记表 |
 | [base/pipeline.md](base/pipeline.md) | 流水线如何被执行 |
 | [base/constraints.md](base/constraints.md) | 基座约定：路径、布局、校验规则 |

@@ -41,6 +41,10 @@ s-mart.tar.gz
 
 验收：`<module>.tgz` 中**不含 OS 根层**。
 
+> 上图是 **v1** 形态（每模块一个 tgz）。**v2** 形态按构建组产出 `<group>.tar`，
+> 并用 `artifact.json` 映射模块与进程入口，见
+> [v2-migration-scope.md](v2-migration-scope.md)。
+
 ## 四·五、SDK 不内置，只能挂载
 
 Go / Node / Python 的 SDK **禁止打进 builder 镜像**（体积与升级成本），

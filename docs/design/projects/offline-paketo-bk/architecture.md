@@ -113,6 +113,8 @@ bksmartpacker 直接复制该文件进 s-mart。`BKS_IMAGE_EXPORT_MODE=daemon` �
 其中**不可替代**的是：
 
 1. **s-mart 结构**：`app_desc.yaml`、`.Version = cnb-image-layers`、`<module>.tgz`（docker-save 格式）——由 BK 平台约定，`cnb` 不实现。
+   > 打包有两种形态：**v1** 每模块一个 `<module>.tgz`；**v2** 按构建组产出 `<group>.tar` 并用 `artifact.json` 映射模块。
+   > 本文件描述 v1；v2 见 [v2-migration-scope.md](v2-migration-scope.md)。
 2. **多模块编排**：一个 `app_desc.yaml` 可能有 web/worker 多个模块，每个模块各自构建并导出。
 3. **缓存镜像**：跨构建复用 `/layers/cache` 的载体是镜像，需要工具负责 push/pull。
 

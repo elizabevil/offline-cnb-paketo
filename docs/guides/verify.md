@@ -14,13 +14,13 @@ just check && just verify
 - `just check`：结构层（lock 合法性、脚手架可生成、shell 语法、Go 格式/静态检查/单测）
 - `just verify`：物料层（归档哈希、解压标记、预期产物）
 
-两者都过，说明**基座本身**是健康的。镜像/`pack build` 不在范围内，见文末。
+两者都过，说明**基座本身**是健康的。构建级验收（L6）需 builder 镜像与 podman，单独跑，见 §6。
 
 ---
 
 ## 1. 分层视图
 
-分层模型（L1–L5）见
+分层模型（L1–L6）见
 [`docs/design/base/verification-levels.md`](../design/base/verification-levels.md)。
 本文按该模型给出每层命令与期望。
 
@@ -121,7 +121,44 @@ just verify                      # 恢复
 
 ---
 
-## 6. 三态自愈（物料层最容易被搞坏的地方）
+## 6. L6：构建级验收（Python 离线构建）
+
+验的是**整条链能否走通**：应用能否真的被构建出来，且依赖由本地 wheel 目录提供、
+构建全程断网。定位与用例见
+[`project/offline-paketo-bk/tests/python/README.md`](../../project/offline-paketo-bk/tests/python/README.md)。
+
+前置：builder 镜像存在、podman 可用。
+
+```bash
+# ① 重建 builder（buildpack 或 builder 镜像变动后必跑）
+just --justfile project/offline-paketo-bk/justfile builder
+
+# ② 跑离线用例（依赖已预置，全程断网）
+just --justfile project/offline-paketo-bk/justfile test-python-matrix \
+  py-pure py-native py-multi py-sdist py-private
+```
+
+期望输出：每个夹具 `PASS`（构建成功 / 离线模式生效 / find-links 指向挂载目录），
+末尾 `FAIL=0`。
+
+失败含义：
+
+| 现象 | 多半是 |
+|---|---|
+| 构建失败且报"not found in the provided package locations" | 预置 wheels 缺包（`fixtures/<case>/wheels/`） |
+| 日志无 `no-index: true` | 离线开关未生效（`UV_NO_INDEX` 或网络未断） |
+| `find-links` 未指向 `/cnb/wheels` | wheel 目录未挂载（`BKS_WHEELS_DIR`） |
+| 解释器找不到 | 缓存无 CPython（需先联网预热一次） |
+
+`py-real` 需要联网（现场拉上游源码与依赖），不属于纯离线用例，单独跑：
+
+```bash
+just --justfile project/offline-paketo-bk/justfile test-python-matrix py-real
+```
+
+---
+
+## 7. 三态自愈（物料层最容易被搞坏的地方）
 
 ```bash
 # 只删产物、保留归档：fetch 应重新解压（而不是"归档在就跳过"）
@@ -133,7 +170,7 @@ just fetch lifecycle && ls bundle/linux-amd64/binaries/lifecycle | head -3
 
 ---
 
-## 7. 不在本手册范围
+## 8. 不在本手册范围
 
 - 构建镜像 / 跑 lifecycle：需要容器运行时。
   `cnb pipeline run project/<p>/pipeline.toml`（或项目里的 `just builder`）无法在纯沙箱执行，
@@ -142,7 +179,7 @@ just fetch lifecycle && ls bundle/linux-amd64/binaries/lifecycle | head -3
 
 ---
 
-## 8. CI 门禁建议
+## 9. CI 门禁建议
 
 ```yaml
 - run: just check          # 结构 + 单测，几十秒
