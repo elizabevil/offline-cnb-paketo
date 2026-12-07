@@ -3,7 +3,6 @@ package materials
 import (
 	"context"
 	"fmt"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +10,7 @@ import (
 
 	"learn-cnb-paketo/tools/cnb/internal/container"
 	"learn-cnb-paketo/tools/cnb/internal/env"
+	"learn-cnb-paketo/tools/cnb/internal/spec/imagefmt"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
@@ -20,7 +20,7 @@ type ociResolver struct{}
 
 func (ociResolver) Resolve(ctx context.Context, a *manifest.Asset, opts Options) (artifact, error) {
 	src := a.Platform[string(opts.Platform)]
-	image, err := normalizeImageRef(src.Image)
+	image, err := imagefmt.NormalizeImageRef(src.Image)
 	if err != nil {
 		return artifact{}, fmt.Errorf("%s: %w", a.Ref(), err)
 	}
@@ -47,31 +47,6 @@ func (ociResolver) Resolve(ctx context.Context, a *manifest.Asset, opts Options)
 		return artifact{}, err
 	}
 	return artifact{SHA256: sha, Size: size, Pin: &Pin{SHA256: sha, Size: size}}, nil
-}
-
-// normalizeImageRef 只接受 registry 引用；docker:// 前缀会被规范化。
-func normalizeImageRef(raw string) (string, error) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return "", fmt.Errorf("empty image reference")
-	}
-	u, err := url.Parse(raw)
-	if err != nil {
-		return "", fmt.Errorf("invalid image reference %q: %w", raw, err)
-	}
-	if u.Scheme == "" {
-		return raw, nil
-	}
-	if u.Scheme != "docker" {
-		return "", fmt.Errorf("unsupported image transport %q", u.Scheme)
-	}
-	if u.Host == "" {
-		return "", fmt.Errorf("image reference %q has no registry host", raw)
-	}
-	if u.RawQuery != "" || u.Fragment != "" {
-		return "", fmt.Errorf("image reference %q must not contain query or fragment", raw)
-	}
-	return u.Host + u.Path, nil
 }
 
 // resolveOCITool 解析可用的 OCI 工具：CNB_OCI_TOOL 优先，其次探测。

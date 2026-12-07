@@ -8,7 +8,10 @@
 package imagefmt
 
 import (
+	"fmt"
+	"net/url"
 	"os"
+	"strings"
 
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/tarball"
@@ -75,4 +78,30 @@ func openTarball(path string) (*Image, error) {
 		return nil, err
 	}
 	return &Image{V1: img, RepoTags: tags}, nil
+}
+
+// NormalizeImageRef 规范化 OCI 镜像引用：只接受 registry 引用，
+// docker:// 前缀会被去掉，返回 host/path 形式。
+func NormalizeImageRef(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", fmt.Errorf("empty image reference")
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "", fmt.Errorf("invalid image reference %q: %w", raw, err)
+	}
+	if u.Scheme == "" {
+		return raw, nil
+	}
+	if u.Scheme != "docker" {
+		return "", fmt.Errorf("unsupported image transport %q", u.Scheme)
+	}
+	if u.Host == "" {
+		return "", fmt.Errorf("image reference %q has no registry host", raw)
+	}
+	if u.RawQuery != "" || u.Fragment != "" {
+		return "", fmt.Errorf("image reference %q must not contain query or fragment", raw)
+	}
+	return u.Host + u.Path, nil
 }
