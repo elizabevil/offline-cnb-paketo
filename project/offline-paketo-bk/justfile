@@ -24,6 +24,30 @@ _default:
 fixtures *args:
     @just --justfile {{_dir}}/fixtures/justfile {{args}}
 
+# ── Python 矩阵支撑（供 tests/python/ 调用）────────────────────────────────
+# 测试专用目录：与生产缓存/产物隔离，可各自覆盖
+_test_cache  := env_var_or_default("BKS_TEST_CACHE", _root / ".cache/test-cache")
+_test_wheels := env_var_or_default("BKS_TEST_WHEELS", _root / ".cache/test-wheels")
+_test_out    := env_var_or_default("BKS_TEST_OUT", _root / ".cache/test-out")
+_test_logs   := env_var_or_default("BKS_TEST_LOGS", _root / ".cache/test-logs")
+_test_src    := env_var_or_default("BKS_TEST_SRC", _root / ".cache/test-src")
+_test_timeout := env_var_or_default("BKS_TEST_TIMEOUT", "1800")
+
+# 离线构建：本地 wheels + UV_NO_INDEX + 断网（真离线验证）
+#   just build-offline <应用目录> <wheel 目录> <输出目录>
+build-offline src wheels out:
+    @cd {{_dir}} && BKS_WHEELS_DIR="{{wheels}}" BKS_BUILD_ENV="UV_NO_INDEX=1" \
+      BKS_CONTAINER_NETWORK=none BKS_CACHE_HOST_DIR="{{_test_cache}}" \
+      S_MART_OUT="{{out}}" S_MART_SRC="{{src}}" \
+      timeout {{_test_timeout}} just package
+
+# 在线构建：放开网络，由 uv 从索引下载并写自己的缓存
+#   just build-online <应用目录> <输出目录>
+build-online src out:
+    @cd {{_dir}} && BKS_CACHE_HOST_DIR="{{_test_cache}}" \
+      S_MART_OUT="{{out}}" S_MART_SRC="{{src}}" \
+      timeout {{_test_timeout}} just package
+
 # ── bksmartpacker 全链路（一条命令）────────────────────────────────────────
 
 # 宿主工具统一放 script/bin/（与 cnb 同目录，构建产物不入库）

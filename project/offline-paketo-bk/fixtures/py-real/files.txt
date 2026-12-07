@@ -1,0 +1,6 @@
+# 从上游 microblog 复制的文件（相对仓库根）；其余文件不入库
+app
+requirements.txt
+config.py
+microblog.py
+babel.cfg
