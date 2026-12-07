@@ -1,0 +1,14 @@
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+name = "fixture-python-poetry"
+version = "0.0.1"
+description = "夹具：poetry 后端（构建隔离需要 poetry-core）"
+authors = ["fixture <fixture@example.com>"]
+packages = [{ include = "app.py" }]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+idna = "3.20"
