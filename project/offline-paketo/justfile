@@ -43,7 +43,7 @@ test *args:
 
 # 开发期快速验证：builder + plan 冒烟
 test-quick app="" platform="": builder
-    @BKS_APP="{{app}}" CNB_PLATFORM="{{platform}}" {{_dir}}/tests/quick.sh
+    @TEST_APP="{{app}}" CNB_PLATFORM="{{platform}}" {{_dir}}/tests/quick.sh
 
 # 对任意应用目录跑一次 e2e：just test-case /path/to/app
 test-case dir *args:

@@ -194,9 +194,14 @@ rmdir test/fixtures-src/procfile-app test/fixtures-src        # 源码与产物�
 
 ### M5 通用项目去掉 BK 变量名（P5）
 
-`BKS_APP` → `PKG_APP`（或 `TEST_APP`），同时改 `project/offline-paketo/justfile` 传参。
+`BKS_APP` → `TEST_APP`，同时改 `project/offline-paketo/justfile` 传参。
 
 理由：通用项目不该出现 `BKS_` 前缀，那属于 BK 私有命名空间。
+
+**不动的部分**：`BKS_RUNTIME_*`（`BKS_RUNTIME_MODE` / `BKS_RUNTIME_IMAGE` / `BKS_RUNTIME_SOCKET` …）
+是 **bksmartpacker 与 managed runtime sidecar 之间的私有契约**（定义在
+`script/tools/bksmartpacker_v3/pkg/env/keys.go`），生产者与消费者都在 BK 侧，
+不属于通用项目的语义，保留前缀。
 
 ### M6 增加协议泄漏校验（P6）
 
