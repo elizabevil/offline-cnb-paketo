@@ -14,7 +14,8 @@
 
 | 位置 | 职责 |
 |---|---|
-| `../../scripts/wheelhouse.sh` | 离线依赖供给：依赖 → 本地 wheel 目录 |
+| `../../fixtures/<case>/wheels/` | 该夹具的**预置依赖**（入库）；构建时只读挂载为 `BKS_WHEELS_DIR` |
+| `../../scripts/wheelhouse.sh` | 仅 `py-real` 用：现场下载上游依赖到 `.cache/test-wheels/` |
 | `../../fixtures/py-real/prepare.sh` | 该夹具的准备：现场拉取 microblog 并组装 |
 
 ## 2. 用例
@@ -34,8 +35,8 @@
 | `py-native` | 二进制 wheel 依赖 |
 | `py-multi` | 多模块 |
 | `py-sdist` | 源码包 |
-| `py-real` | 真实项目（microblog，按提交现场拉取） |
-| `py-private` | 私库包（公网没有，由 `private/` 固化提供） |
+| `py-real` | 真实项目（microblog，按提交现场拉取；依赖亦需现场下载） |
+| `py-private` | 私库包（公网没有，随夹具的 `wheels/` 提供） |
 
 ## 4. 运行
 
@@ -51,7 +52,7 @@ just --justfile project/offline-paketo-bk/justfile test-python-matrix py-sdist
 
 - builder 镜像已存在：`just --justfile project/offline-paketo-bk/justfile builder`
 - podman 可用
-- 首次运行需联网取依赖（之后走缓存）
+- 联网：仅 `py-real` 需要（拉源码与依赖）；其余夹具依赖已预置，离线用例全程断网
 
 ## 5. 隔离
 
@@ -60,7 +61,7 @@ just --justfile project/offline-paketo-bk/justfile test-python-matrix py-sdist
 | 目录 | 内容 |
 |---|---|
 | `.cache/test-cache` | 构建缓存（解释器、uv 缓存） |
-| `.cache/test-wheels` | 各夹具的 wheelhouse |
+| `.cache/test-wheels` | 现场下载的依赖（仅 py-real） |
 | `.cache/test-out` | 打包产物 |
 | `.cache/test-logs` | 构建日志（断言读它） |
 | `.cache/test-src` | py-real 现场拉取的源码与组装结果 |

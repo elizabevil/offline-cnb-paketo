@@ -10,7 +10,7 @@
 #
 # 分工：
 #   构建   → just build-offline / just build-online（项目 justfile）
-#   依赖   → scripts/wheelhouse.sh（离线依赖供给）
+#   依赖   → fixtures/<case>/wheels/（已预置入库；仅 py-real 需 scripts/wheelhouse.sh 现场取）
 #   夹具   → fixtures/py-real/prepare.sh（microblog 现场拉取；其余夹具在仓库内）
 #   断言   → lib.sh
 #   本文件 → 用例编排
@@ -40,6 +40,27 @@ fixture_of() {
   fi
 }
 
+# ── 依赖 ────────────────────────────────────────────────────────────────
+# 多数夹具的依赖已预置在 fixtures/<case>/wheels/（入库）；
+# py-real 是上游真实项目，依赖需现场下载到 .cache/test-wheels。
+wheels_of() {
+  local f=$1
+  if [ -d "$FX/$f/wheels" ]; then
+    printf '%s\n' "$FX/$f/wheels"
+  else
+    printf '%s\n' "$WHEELS/$f"
+  fi
+}
+
+# 依赖未就绪（缺预置目录且下载失败）时，调用方记 SKIP
+prepare_wheels() {
+  local f=$1 dir wheels
+  dir=$(fixture_of "$f") || return 1
+  wheels=$(wheels_of "$f")
+  [ -n "$(ls -A "$wheels" 2>/dev/null)" ] && return 0
+  "$SCRIPTS/wheelhouse.sh" "$dir" "$wheels" "$f"
+}
+
 # ── 构建 ────────────────────────────────────────────────────────────────
 # 解释器预热：真断网构建要求 CPython 已在缓存里；全新缓存必须先联网预热一次
 ensure_interpreter() {
@@ -47,17 +68,18 @@ ensure_interpreter() {
   [ -n "$(ls -A "$install" 2>/dev/null)" ] && return 0
   echo "  · 缓存无 CPython，联网预热一次"
   mkdir -p "$LOG" "$OUT/warmup" "$CACHE"
-  ( cd "$PB" && just build-offline "$FX/py-pure" "$WHEELS/py-pure" "$OUT/warmup" ) \
+  ( cd "$PB" && just build-offline "$FX/py-pure" "$FX/py-pure/wheels" "$OUT/warmup" ) \
     >"$LOG/warmup.log" 2>&1
 }
 
 # 离线构建：真断网 + 离线安装 + 独立缓存
 build() {
-  local f=$1 dir
+  local f=$1 dir wheels
   dir=$(fixture_of "$f") || return 1
   [ -n "$dir" ] || return 1
+  wheels=$(wheels_of "$f")
   mkdir -p "$LOG" "$OUT/$f" "$CACHE"
-  ( cd "$PB" && just build-offline "$dir" "$WHEELS/$f" "$OUT/$f" ) >"$LOG/$f.log" 2>&1
+  ( cd "$PB" && just build-offline "$dir" "$wheels" "$OUT/$f" ) >"$LOG/$f.log" 2>&1
 }
 
 # 在线构建：不提供 wheel 目录，uv 从索引下载并写自己的缓存
@@ -70,10 +92,8 @@ build_online() {
 
 # ── 用例 ────────────────────────────────────────────────────────────────
 case_ok() {
-  local f=$1 dir
-  dir=$(fixture_of "$f") || { sk "$f 夹具准备失败"; return; }
-  "$SCRIPTS/wheelhouse.sh" "$dir" "$WHEELS/$f" "$f" \
-    || { sk "$f 依赖未就绪（网络或仓库不可用）"; return; }
+  local f=$1
+  prepare_wheels "$f" || { sk "$f 依赖未就绪（网络或仓库不可用）"; return; }
   if build "$f"; then ok "$f 构建成功"; else no "$f 构建失败"; return; fi
   has "$f" "no-index: true" && ok "$f 离线模式生效" || no "$f 未走离线模式"
   has "$f" "find-links: /cnb/wheels" && ok "$f find-links 指向挂载的 wheel 目录" || no "$f find-links 未指向 /cnb/wheels"
@@ -94,7 +114,7 @@ case_private_missing() {
   local f=py-private partial="$WHEELS/py-private-public" log="$LOG/$f-missing.log"
   mkdir -p "$partial"
   for name in requests certifi charset_normalizer idna urllib3; do
-    cp "$WHEELS/$f"/${name}-*.whl "$partial"/ 2>/dev/null || true
+    cp "$FX/$f/wheels"/${name}-*.whl "$partial"/ 2>/dev/null || true
   done
   local dir; dir=$(fixture_of "$f") || return 1
   ( cd "$PB" && just build-offline "$dir" "$partial" "$OUT/$f-missing" ) >"$log" 2>&1 \
