@@ -34,8 +34,8 @@ podman 下 lifecycle 的 `-daemon` 有单连接限制，因此 BK 默认走 layo
 
 ```
 容器内：exporter -layout → /layers/oci
-        cnb 打包镜像目录 → /cnb-layer/<module>.tgz（挂载自宿主）
-宿主：  bksmartpacker 复制 <module>.tgz → workspace → s-mart.tar.gz
+        cnb 打包镜像目录 → /cnb-layer/<group>.tar（挂载自宿主）
+宿主：  bksmartpacker 按构建组写 <group>.tar + artifact.json → s-mart.tar.gz
 ```
 
 `BKS_IMAGE_EXPORT_MODE=daemon` 才会退回 `image save`（仅真 dockerd）。

@@ -3,7 +3,9 @@
 > 前提：部署平台 apiserver ≥1.7.x，自动识别 `artifact.json`。
 > 目标：用 v2 替换 D1/D6，包 ≤200 MB，四模块进程正确启动。
 >
-> 状态：**已实现并构建出 v2 包**（2026-11-25）。
+> 状态：**已实现**（2026-11-25）。当前默认打包形态即 v2；
+> `just package` 产出 `<group>.tar` + `artifact.json`，
+> 见 [local-vs-smart-app-builder.md](../../components/bksmartpacker/local-vs-smart-app-builder.md)。
 
 ## 1. 当前实现与 v2 的差异
 

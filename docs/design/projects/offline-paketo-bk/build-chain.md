@@ -26,7 +26,7 @@
 | run image 预置 | OCI layout | `/layers/oci/index.docker.io/library/<repo>/sha256/<digest>/` |
 | 元数据 | `analyzed.toml`（reference + top-layer） | `/layers/analyzed.toml` |
 | 导出 | 应用镜像 layout | `/layers/oci/index.docker.io/<repo>/<tag>/` |
-| 层包 | OCI layout（未压缩 tar） | `/cnb-layer/<module>.tgz` → 宿主 `<workspace>/layers/` |
+| 层包 | OCI layout（未压缩 tar） | `/cnb-layer/<group>.tar` → 宿主 `<workspace>/layers/` |
 | 最终产物 | s-mart 包 | bksmartpacker `--dest` |
 
 ## 三、数据流
@@ -49,7 +49,7 @@
                                                   │
         cnb：imagefmt 归一化（补 PATH / RepoTags / 兼容文件）→ 未压缩 tar
                                                   │
-                         /cnb-layer/<module>.tgz ──挂载─▶ 宿主 workspace/layers/
+                         /cnb-layer/<group>.tar ──挂载─▶ 宿主 workspace/layers/
                                                   │
                                    bksmartpacker 组装 s-mart.tar.gz
 ```
@@ -113,9 +113,10 @@ detect → build → analyze -layout → export -layout   # 写磁盘，不连 d
         ↓
 cnb：读取镜像 → 补 PATH → imagefmt 写回 → 未压缩 tar
         ↓
-/cnb-layer/<module>.tgz（OCI layout）→ 宿主 workspace/layers/
+/cnb-layer/<group>.tar（OCI layout）→ 宿主 workspace/layers/
         ↓
-bksmartpacker 组装 s-mart.tar.gz（.Version / app_desc / artifact.json / web.tgz）
+bksmartpacker 组装 s-mart.tar.gz
+  （.Version / app_desc / logo / artifact.json / 各构建组 <group>.tar）
 ```
 
 - 为什么默认 layout：podman 的 Docker 兼容层会让 lifecycle 的单连接客户端

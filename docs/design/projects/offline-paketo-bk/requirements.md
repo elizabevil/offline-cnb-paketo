@@ -31,19 +31,33 @@
 
 ## 四、输出
 
+当前默认 **v2**（按构建组）：
+
 ```
 s-mart.tar.gz
 ├── app_desc.yaml
 ├── .Version = "cnb-image-layers"
-├── logo.png / artifact.json（若源码包内存在）
-└── <module>.tgz        ← docker save 产物，只含应用层
+├── logo.png
+├── artifact.json          ← 模块/进程 → 镜像 tar 的映射
+└── <group>.tar            ← 构建组镜像（docker save 产物，只含应用层）
 ```
 
-验收：`<module>.tgz` 中**不含 OS 根层**。
+- 构建组 = `sourceDir` + required buildpacks 相同者（同一份源码只构建一次）
+- `artifact.json` 记录 `base_image_id`、`architecture`，以及每个模块用哪个
+  `image_tar`、每个进程用哪个入口（`/cnb/process/<module>-<process>`）
+- 验收：`<group>.tar` 中**不含 OS 根层**
 
-> 上图是 **v1** 形态（每模块一个 tgz）。**v2** 形态按构建组产出 `<group>.tar`，
-> 并用 `artifact.json` 映射模块与进程入口，见
-> [v2-migration-scope.md](v2-migration-scope.md)。
+兼容模式 **v1**（`--packaging-version v1`）：
+
+```
+s-mart.tar.gz
+├── app_desc.yaml
+├── .Version = "cnb-image-layers"
+├── logo.png
+└── <module>.tgz        ← 每模块一个
+```
+
+两者对比与迁移范围见 [v2-migration-scope.md](v2-migration-scope.md)。
 
 ## 四·五、SDK 不内置，只能挂载
 
@@ -77,7 +91,8 @@ CNB_RUNTIMES=/opt/cnb-runtimes just package
 | `none` | 只构建不导出 | 仅验证 detect/build |
 
 BK 默认路径不需要 daemon：bksmartpacker 挂载 `<workspace>/layers` 到 `/cnb-layer`，
-cnb 把 `<module>.tgz` 写进去，构建后由 bksmartpacker 复制进 s-mart。
+cnb 把 `<group>.tar`（v1 兼容模式为 `<module>.tgz`）写进去，构建后由 bksmartpacker
+连同 `artifact.json` 一起组装进 s-mart。
 
 ## 五、流水线
 
@@ -120,6 +135,6 @@ project/offline-paketo-bk/
 1. `just builder` 从空 bundle 产出 base / builder 两个镜像
 2. 二次构建出现 cache hit，不再下载
 3. `just package` 产出 `dist/<platform>/s-mart.tar.gz`，含 `app_desc.yaml` 与 `.Version=cnb-image-layers`
-4. `<module>.tgz` 只含应用层
+4. `<group>.tar` 只含应用层；`artifact.json` 覆盖全部模块与进程入口
 5. `fixtures/single` 与 `fixtures/multi` 均可构建
 6. `cnb materials verify` / `cnb check --scope pipeline` / `cnb check --scope buildpack` 全绿

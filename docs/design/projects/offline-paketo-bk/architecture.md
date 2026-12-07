@@ -43,7 +43,7 @@ flowchart TD
     C["fixtures/single<br/>app_desc.yaml"] --> D["bksmartpacker --src"]
     B --> D
     D -->|"podman run builder<br/>注入 REQUIRED_BUILDPACKS 等"| E["lifecycle-entrypoint.sh<br/>生成 order → 四阶段"]
-    E -->|"CNB_EXPORT_MODE=layout<br/>CNB_LAYER_ARCHIVE=<module>.tgz"| F["OCI layout → 层归档"]
+    E -->|"CNB_EXPORT_MODE=layout<br/>CNB_LAYER_ARCHIVE=<group>.tar"| F["OCI layout → 层归档"]
     F -->|"复制 + 打包"| G["dist/&lt;platform&gt;/s-mart.tar.gz"]
     G --> H["sha256 校验和"]
 ```
@@ -98,7 +98,7 @@ exec /cnb/tools/cnb lifecycle run "$@"
 | 能力 | cnb / lifecycle | bksmartpacker |
 |---|---|---|
 | 读 `app_desc.yaml`、拆分模块 | ❌ | ✅ |
-| 准备每个模块的源码包（含 Procfile/artifact.json） | ❌ | ✅ |
+| 准备每个构建组的源码包（含应用级 Procfile） | ❌ | ✅ |
 | 启动 builder 容器、注入 `SOURCE_GET_URL` 等契约 | ❌ | ✅ |
 | detect → build → analyze → export | ✅ | 调用方 |
 | 收集 `logo.png` / `.Version` 标记 | ❌ | ✅ |
@@ -106,15 +106,16 @@ exec /cnb/tools/cnb lifecycle run "$@"
 | 缓存镜像（`CACHE_IMAGE`）推送/拉取 | ❌ | ✅ |
 
 导出默认走 **OCI layout + 层归档**：容器内 exporter 写 layout，
-`cnb` 再把镜像目录打包为 `<module>.tgz`（`CNB_LAYER_ARCHIVE`），
+`cnb` 再把镜像目录打包为 `<group>.tar`（`CNB_LAYER_ARCHIVE`；v1 兼容模式为 `<module>.tgz`），
 bksmartpacker 直接复制该文件进 s-mart。`BKS_IMAGE_EXPORT_MODE=daemon` 时才退回
 `image save`（仅真 dockerd 适用）。
 
 其中**不可替代**的是：
 
-1. **s-mart 结构**：`app_desc.yaml`、`.Version = cnb-image-layers`、`<module>.tgz`（docker-save 格式）——由 BK 平台约定，`cnb` 不实现。
-   > 打包有两种形态：**v1** 每模块一个 `<module>.tgz`；**v2** 按构建组产出 `<group>.tar` 并用 `artifact.json` 映射模块。
-   > 本文件描述 v1；v2 见 [v2-migration-scope.md](v2-migration-scope.md)。
+1. **s-mart 结构**（v2，默认）：`app_desc.yaml`、`.Version = cnb-image-layers`、`logo.png`、
+   `artifact.json`、各构建组 `<group>.tar`（docker-save 格式）——由 BK 平台约定，`cnb` 不实现。
+   > 兼容形态 **v1**（`--packaging-version v1`）每模块一个 `<module>.tgz`。
+   > 详见 [v2-migration-scope.md](v2-migration-scope.md)。
 2. **多模块编排**：一个 `app_desc.yaml` 可能有 web/worker 多个模块，每个模块各自构建并导出。
 3. **缓存镜像**：跨构建复用 `/layers/cache` 的载体是镜像，需要工具负责 push/pull。
 
