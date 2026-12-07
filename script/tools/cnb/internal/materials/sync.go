@@ -3,8 +3,6 @@ package materials
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -130,7 +128,7 @@ func syncOne(a *manifest.Asset, opts Options) Result {
 
 	archive := archivePath(opts.BundleDir, opts.Platform, a)
 	binDir := binariesDir(opts.BundleDir, opts.Platform)
-	unpack := unpackID(a)
+	unpack := a.UnpackID()
 	locked := opts.LockFile.Source(a, opts.Platform)
 	pinned := locked.SHA256
 	marker := readMarker(opts.BundleDir, opts.Platform, parsed)
@@ -205,16 +203,9 @@ func markerConsistent(m *Marker, sha, unpack string) bool {
 	return m != nil && m.SHA256 == sha && m.Unpack == unpack
 }
 
-// unpackID 由解包配置生成指纹，配置变化时 marker 失效。
-func unpackID(a *manifest.Asset) string {
-	raw := fmt.Sprintf("%s|%d|%s|%v|%v", a.Unpack.Kind, a.Unpack.Strip, a.Unpack.Dir, a.Unpack.Expect, a.Unpack.Include)
-	sum := sha256.Sum256([]byte(raw))
-	return hex.EncodeToString(sum[:])
-}
-
 // cleanTarget 删除该物料的解包目标。
 func cleanTarget(a *manifest.Asset, binDir string, platform manifest.Platform) error {
-	if a.Unpack.Kind == manifest.KindBin {
+	if a.Unpack.Strategy() == manifest.StrategyFile {
 		rel := a.ExpectedPaths(platform)[0]
 		if err := os.Remove(filepath.Join(binDir, rel)); err != nil && !os.IsNotExist(err) {
 			return err

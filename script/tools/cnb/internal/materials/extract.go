@@ -17,8 +17,8 @@ func extractAsset(a *manifest.Asset, src, binDir string, platform manifest.Platf
 		return nil, err
 	}
 	opts := archive.Options{Strip: a.Unpack.Strip, Include: a.Unpack.Include}
-	switch manifest.NormalizeKind(a.Unpack.Kind) {
-	case manifest.KindBin:
+	switch a.Unpack.Strategy() {
+	case manifest.StrategyFile:
 		// expect 是相对 binaries/ 的完整路径（含 dir 前缀）
 		rel := a.ExpectedPaths(platform)[0]
 		target := filepath.Join(binDir, rel)
@@ -29,15 +29,15 @@ func extractAsset(a *manifest.Asset, src, binDir string, platform manifest.Platf
 			return nil, err
 		}
 		return []string{rel}, nil
-	case manifest.KindDeb, manifest.KindRPM, manifest.KindAPK:
+	case manifest.StrategyPackage:
 		rel := a.ExpectedPaths(platform)[0]
 		if err := archive.ExtractPackageFile(src, filepath.Join(binDir, rel), filepath.Base(rel), string(a.Unpack.Kind)); err != nil {
 			return nil, err
 		}
 		return []string{rel}, nil
-	case manifest.KindTGZ, manifest.KindTarGz:
+	case manifest.StrategyTarGz:
 		return archive.ExtractTarGz(src, dest, opts)
-	case manifest.KindZip:
+	case manifest.StrategyZip:
 		return archive.ExtractZip(src, dest, opts)
 	default:
 		return nil, fmt.Errorf("unsupported kind %q", a.Unpack.Kind)

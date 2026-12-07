@@ -10,19 +10,19 @@ import (
 
 func TestUnpackIDChangesWithRules(t *testing.T) {
 	a := &manifest.Asset{Unpack: manifest.Unpack{Kind: "tgz", Strip: 1, Dir: "x/1", Expect: []string{"bin"}}}
-	base := unpackID(a)
+	base := a.UnpackID()
 
 	b := *a
 	b.Unpack.Strip = 2
-	if unpackID(&b) == base {
+	if b.UnpackID() == base {
 		t.Fatal("strip 变化应导致指纹变化")
 	}
 	c := *a
 	c.Unpack.Expect = []string{"other"}
-	if unpackID(&c) == base {
+	if c.UnpackID() == base {
 		t.Fatal("expect 变化应导致指纹变化")
 	}
-	if unpackID(a) != base {
+	if a.UnpackID() != base {
 		t.Fatal("相同配置指纹应稳定")
 	}
 }
