@@ -54,7 +54,7 @@ func ensureArchive(ctx context.Context, a *lock.Asset, dest string, opts Options
 		return "", 0, nil
 	}
 	// 多架构共用同一归档：优先从其它平台的归档复制，避免重复下载
-	if a.MultiArch && reuseMultiArch(dest, a, want, wantSize, opts) {
+	if a.MultiArch && reuseArchive(dest, a, want, wantSize, opts) {
 		return "", 0, nil
 	}
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
@@ -113,8 +113,8 @@ func archiveMatches(path, want string, wantSize int64) (bool, error) {
 	return hex.EncodeToString(h.Sum(nil)) == want, nil
 }
 
-// reuseMultiArch 从其它平台目录复制同一归档（multi_arch 物料）。
-func reuseMultiArch(dest string, a *lock.Asset, want string, wantSize int64, opts Options) bool {
+// reuseArchive 从其它平台目录复制同一归档（multi_arch 物料）。
+func reuseArchive(dest string, a *lock.Asset, want string, wantSize int64, opts Options) bool {
 	urls := a.Sources(opts.Platform)
 	if len(urls) == 0 {
 		return false
