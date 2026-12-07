@@ -132,13 +132,13 @@ func syncOne(a *lock.Asset, opts Options) Result {
 	archive := archivePath(opts.BundleDir, opts.Platform, a)
 	binDir := binariesDir(opts.BundleDir, opts.Platform)
 	unpack := unpackID(a)
-	locked := lockSource(a, opts.Platform, opts)
+	locked := opts.LockFile.Source(a, opts.Platform)
 	pinned := locked.SHA256
 	marker := readMarker(opts.BundleDir, opts.Platform, parsed)
 
 	// 快速路径：已固定 + marker 匹配 + 产物齐全 + 归档仍通过校验
-	if pinned != "" && markerConsistent(marker, pinned, unpack) && expectOK(opts.BundleDir, opts.Platform, a) {
-		if ok, _ := verifyArchive(archive, pinned, locked.Size); ok {
+	if pinned != "" && markerConsistent(marker, pinned, unpack) && hasExpectedFiles(opts.BundleDir, opts.Platform, a) {
+		if ok, _ := archiveMatches(archive, pinned, locked.Size); ok {
 			return res
 		}
 	}
@@ -160,7 +160,7 @@ func syncOne(a *lock.Asset, opts Options) Result {
 	effectiveSHA := art.SHA256
 
 	// 归档未变化且解包配置一致、产物齐全：只需补写标记
-	if markerConsistent(marker, effectiveSHA, unpack) && expectOK(opts.BundleDir, opts.Platform, a) {
+	if markerConsistent(marker, effectiveSHA, unpack) && hasExpectedFiles(opts.BundleDir, opts.Platform, a) {
 		res.Action = ActionSkipped
 		return res
 	}

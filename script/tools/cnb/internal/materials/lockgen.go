@@ -24,38 +24,21 @@ func Generate(m *manifest.File, lf *manifest.LockFile, ids []string, opts Option
 		a := &assets[i]
 		for _, p := range m.Meta.Platforms {
 			platform := lock.Platform(p)
-			src, err := lockedSourceFor(a, platform, opts)
+			src, err := resolveSource(a, platform, opts)
 			if err != nil {
 				return err
 			}
 			lf.Set(a, p, src)
 		}
 	}
-	pruneStale(lf, m)
+	lf.Prune(m)
 	lf.Manifest.SHA256 = opts.ManifestHash
 	cnblog.Info("lock written", "path", opts.LockFilePath)
 	return manifest.SaveLockFile(opts.LockFilePath, lf)
 }
 
-// pruneStale 剪除清单中已不存在的条目。
-// 改名或删除 asset 后，lock 里残留的旧条目会被去掉，
-// 不必再手工删 lock 全量重建。
-func pruneStale(lf *manifest.LockFile, m *manifest.File) {
-	keep := make(map[manifest.Ref]bool, len(m.Assets))
-	for _, a := range m.Assets {
-		keep[a.Ref()] = true
-	}
-	kept := lf.Locked[:0]
-	for _, e := range lf.Locked {
-		if keep[e.Ref()] {
-			kept = append(kept, e)
-		}
-	}
-	lf.Locked = kept
-}
-
-// lockedSourceFor 计算某平台在 lock 中应有的条目。
-func lockedSourceFor(a *manifest.Asset, platform lock.Platform, opts Options) (manifest.LockedSource, error) {
+// resolveSource 解析某平台应有的来源：已有归档直接取，否则下载并算出哈希。
+func resolveSource(a *manifest.Asset, platform lock.Platform, opts Options) (manifest.LockedSource, error) {
 	binDir := binariesDir(opts.BundleDir, platform)
 	if a.IsLocal(platform) {
 		rel := a.ExpectedPaths(platform)[0]

@@ -30,9 +30,9 @@ func Check(l *lock.File, bundleDir string, platform lock.Platform, ids []string,
 // checkOne 校验单个物料。
 func checkOne(bundleDir string, platform lock.Platform, a *lock.Asset, lockFile *manifest.LockFile, quick bool) CheckResult {
 	opts := Options{LockFile: lockFile, Platform: platform}
-	locked := lockSource(a, platform, opts)
+	locked := opts.LockFile.Source(a, platform)
 	if a.IsLocal(platform) {
-		if expectOK(bundleDir, platform, a) {
+		if hasExpectedFiles(bundleDir, platform, a) {
 			return CheckResult{Ref: a.Ref(), Status: StatusOK}
 		}
 		return CheckResult{Ref: a.Ref(), Status: StatusBroken,

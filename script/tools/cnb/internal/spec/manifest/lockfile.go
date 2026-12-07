@@ -79,6 +79,39 @@ func (l *LockFile) FindLocked(id, version string) (*LockedAsset, bool) {
 	return nil, false
 }
 
+// Source 返回某物料在某平台已固定的来源信息；未锁定时返回零值。
+func (l *LockFile) Source(a *Asset, platform Platform) LockedSource {
+	if l == nil {
+		return LockedSource{}
+	}
+	la, ok := l.FindLocked(a.ID, a.Version)
+	if !ok {
+		return LockedSource{}
+	}
+	return la.Platform[string(platform)]
+}
+
+// Has 判断某物料在某平台是否已锁定。
+func (l *LockFile) Has(a *Asset, platform Platform) bool {
+	return l.Source(a, platform).SHA256 != ""
+}
+
+// Prune 剪除清单中已不存在的条目。
+// 改名或删除 asset 后，旧条目不再残留。
+func (l *LockFile) Prune(m *File) {
+	keep := make(map[Ref]bool, len(m.Assets))
+	for _, a := range m.Assets {
+		keep[a.Ref()] = true
+	}
+	kept := l.Locked[:0]
+	for _, e := range l.Locked {
+		if keep[e.Ref()] {
+			kept = append(kept, e)
+		}
+	}
+	l.Locked = kept
+}
+
 // LoadLockFile 读取 assets.lock.toml；文件不存在时返回空锁（非错误）。
 func LoadLockFile(path string) (*LockFile, error) {
 	data, err := os.ReadFile(path)

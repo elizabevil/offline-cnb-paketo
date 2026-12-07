@@ -10,11 +10,13 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/lock"
 )
 
-// Layout (kept in sync with the bundle produced by script/lib/common.sh):
+// Layout 是 bundle 的目录规范（与 script/lib/common.sh 产出一致）：
 //
-//	<platform>/archives/<id>/<version>/<basename(url)>
-//	<platform>/binaries/<extract_to>/
-//	<platform>/binaries/.meta/<id>@<version>.sha256
+//	<platform>/archives/<id>/<version>/<basename(url)>   原始归档
+//	<platform>/binaries/<extract_to>/                   解包产物
+//	<platform>/binaries/.meta/<id>@<version>.sha256     解包标记
+//
+// 路径计算只在本文件；marker 的读写在 marker.go。
 func archivesDir(bundleDir string, platform lock.Platform) string {
 	return filepath.Join(bundleDir, string(platform), DirArchives)
 }
@@ -58,8 +60,8 @@ func markerMatches(bundleDir string, platform lock.Platform, a *lock.Asset, want
 	return recorded == want
 }
 
-// expectOK reports whether every declared artifact exists.
-func expectOK(bundleDir string, platform lock.Platform, a *lock.Asset) bool {
+// hasExpectedFiles 判断清单声明的产物是否齐全。
+func hasExpectedFiles(bundleDir string, platform lock.Platform, a *lock.Asset) bool {
 	base := binariesDir(bundleDir, platform)
 	for _, rel := range a.ExpectedPaths(platform) {
 		if !fsutil.Exists(filepath.Join(base, rel)) {
@@ -71,5 +73,5 @@ func expectOK(bundleDir string, platform lock.Platform, a *lock.Asset) bool {
 
 // isExtracted reports whether the material is unpacked and complete.
 func isExtracted(bundleDir string, platform lock.Platform, a *lock.Asset, want string) bool {
-	return markerMatches(bundleDir, platform, a, want) && expectOK(bundleDir, platform, a)
+	return markerMatches(bundleDir, platform, a, want) && hasExpectedFiles(bundleDir, platform, a)
 }

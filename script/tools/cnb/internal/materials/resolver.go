@@ -51,7 +51,7 @@ func (httpResolver) Resolve(ctx context.Context, a *lock.Asset, opts Options) (a
 	if sha != "" {
 		return artifact{SHA256: sha, Size: size, Pin: &Pin{SHA256: sha, Size: size}}, nil
 	}
-	locked := lockSource(a, opts.Platform, opts)
+	locked := opts.LockFile.Source(a, opts.Platform)
 	return artifact{SHA256: locked.SHA256, Size: locked.Size}, nil
 }
 
@@ -59,9 +59,9 @@ func (httpResolver) Resolve(ctx context.Context, a *lock.Asset, opts Options) (a
 type localResolver struct{}
 
 func (localResolver) Resolve(_ context.Context, a *lock.Asset, opts Options) (artifact, error) {
-	if !expectOK(opts.BundleDir, opts.Platform, a) {
+	if !hasExpectedFiles(opts.BundleDir, opts.Platform, a) {
 		return artifact{}, fmt.Errorf("%s not staged; run cnb materials stage %s", a.Ref(), a.ID)
 	}
-	locked := lockSource(a, opts.Platform, opts)
+	locked := opts.LockFile.Source(a, opts.Platform)
 	return artifact{SHA256: locked.SHA256, Size: locked.Size}, nil
 }

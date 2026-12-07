@@ -2,7 +2,10 @@
 package manifest
 
 import (
+	"os"
 	"strings"
+
+	"learn-cnb-paketo/tools/cnb/internal/env"
 )
 
 // KnownPlatforms is the set of platforms the manifest accepts. It is derived
@@ -78,4 +81,20 @@ func (f *File) Platforms() []string {
 // Mirrors 返回该平台声明的回退源。
 func (a Asset) Mirrors(platform Platform) []string {
 	return a.Platform[string(platform)].Mirrors
+}
+
+// Sources 返回候选下载地址，按尝试顺序排列：
+// 环境变量镜像优先，其次主源，最后是清单声明的回退源。
+func (a Asset) Sources(platform Platform) []string {
+	base, _ := a.URL(platform)
+	if base == "" {
+		return nil
+	}
+	out := []string{}
+	if m := os.Getenv(env.MaterialsMirror); m != "" {
+		out = append(out, m+base)
+	}
+	out = append(out, base)
+	out = append(out, a.Mirrors(platform)...)
+	return out
 }

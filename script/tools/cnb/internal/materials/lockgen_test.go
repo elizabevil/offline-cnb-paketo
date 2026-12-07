@@ -17,7 +17,7 @@ func sha256hex(b []byte) string {
 }
 
 // TestLockedSourceForUsesPlatform 复现并防御多平台锁定交叉下载：
-// lockedSourceFor(a, platform, opts) 的结果必须与 platform 一致，
+// resolveSource(a, platform, opts) 的结果必须与 platform 一致，
 // 而不是 opts.Platform（历史 bug 会把 amd64 归档写进 arm64 路径）。
 func TestLockedSourceForUsesPlatform(t *testing.T) {
 	amd := []byte("amd64-content")
@@ -50,9 +50,9 @@ func TestLockedSourceForUsesPlatform(t *testing.T) {
 		Platform: lock.PlatformARM64,
 	}
 
-	src, err := lockedSourceFor(a, lock.PlatformAMD64, opts)
+	src, err := resolveSource(a, lock.PlatformAMD64, opts)
 	if err != nil {
-		t.Fatalf("lockedSourceFor(amd64): %v", err)
+		t.Fatalf("resolveSource(amd64): %v", err)
 	}
 	if src.URL != srv.URL+"/amd64" {
 		t.Fatalf("URL 交叉：got %s", src.URL)
