@@ -23,13 +23,12 @@
 ```text
 cnb materials   物料管理
 cnb pipeline    流水线（plan / run / variables）
-cnb buildpack   buildpack 布局与构建参数
+cnb buildpack   buildpack 布局、参数与 SBOM
 cnb check       静态项目检查
 cnb generate    生成派生文件
 cnb image       镜像与容器操作
 cnb config      构建变量注册表
 cnb lifecycle   CNB lifecycle 运行器
-cnb sbom        生成 buildpack SBOM
 cnb version     版本信息（JSON）
 ```
 
@@ -85,6 +84,28 @@ cnb pipeline profile show           # 查看 profile
 ```bash
 cnb buildpack layout --dir <src> --out <dest>   # 生成 /cnb/buildpacks 布局
 cnb buildpack args                              # 从 buildpack.toml 打印构建参数
+cnb buildpack sbom <layer|go|python|node>       # 生成 CycloneDX SBOM
+```
+
+### sbom
+
+buildpack 统一通过本命令生成 CycloneDX 记录：
+
+```bash
+# SDK / 单组件层
+cnb buildpack sbom layer \
+  --output <layer>.sbom.cdx.json \
+  --name go --version 1.27.4 --arch amd64 \
+  --purl pkg:generic/go --license BSD-3-Clause --layer-type build
+
+# Go 依赖：读取二进制内嵌的模块信息
+cnb buildpack sbom go --binary <binary> --output <layer>.sbom.cdx.json
+
+# Python 依赖：扫描 venv 内的 dist-info
+cnb buildpack sbom python --venv <venv> --output <layer>.sbom.cdx.json
+
+# Node 依赖：扫描 node_modules 内的 package.json（npm/yarn/pnpm 布局均可）
+cnb buildpack sbom node --modules <node_modules> --output <layer>.sbom.cdx.json
 ```
 
 ## check
@@ -139,27 +160,6 @@ cnb config list --build-vars <path> # 指定 build-vars.toml
 
 ```bash
 cnb lifecycle run                   # detect → build → analyze → export
-```
-
-## sbom
-
-buildpack 统一通过本命令生成 CycloneDX 记录：
-
-```bash
-# SDK / 单组件层
-cnb sbom layer \
-  --output <layer>.sbom.cdx.json \
-  --name go --version 1.27.4 --arch amd64 \
-  --purl pkg:generic/go --license BSD-3-Clause --layer-type build
-
-# Go 依赖：读取二进制内嵌的模块信息
-cnb sbom go --binary <binary> --output <layer>.sbom.cdx.json
-
-# Python 依赖：扫描 venv 内的 dist-info
-cnb sbom python --venv <venv> --output <layer>.sbom.cdx.json
-
-# Node 依赖：扫描 node_modules 内的 package.json（npm/yarn/pnpm 布局均可）
-cnb sbom node --modules <node_modules> --output <layer>.sbom.cdx.json
 ```
 
 ## 常见流程

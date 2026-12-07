@@ -34,15 +34,15 @@ func newPipelineCmd() *cobra.Command {
 	return cmd
 }
 
-// newBuildpackCmd is the buildpack group: layout checks and builder metadata.
+// newBuildpackCmd is the buildpack group: layout, metadata, and SBOM.
 func newBuildpackCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "buildpack",
 		Args:  cobra.NoArgs,
 		RunE:  runGroup,
-		Short: "buildpack tooling (lint, metadata)",
+		Short: "buildpack tooling (layout, metadata, SBOM)",
 	}
-	cmd.AddCommand(newBuildpackLayoutCmd(), newBuildpackArgsCmd())
+	cmd.AddCommand(newBuildpackLayoutCmd(), newBuildpackArgsCmd(), newBuildpackSBOMCmd())
 	return cmd
 }
 

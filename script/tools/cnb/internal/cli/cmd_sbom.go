@@ -35,7 +35,7 @@ type sbomCollector struct {
 	flagHelp string
 }
 
-func newSBOMCmd() *cobra.Command {
+func newBuildpackSBOMCmd() *cobra.Command {
 	cmd := &cobra.Command{Use: "sbom", Short: "write buildpack SBOM records"}
 	cmd.AddCommand(
 		newSBOMLayerCmd(),
