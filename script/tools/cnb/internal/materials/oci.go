@@ -4,12 +4,9 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/container"
-	"learn-cnb-paketo/tools/cnb/internal/env"
 	"learn-cnb-paketo/tools/cnb/internal/spec/imagefmt"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
@@ -31,14 +28,14 @@ func (ociResolver) Resolve(ctx context.Context, a *manifest.Asset, opts Options)
 		}
 	}
 	if !opts.Check {
-		tool, err := resolveOCITool()
+		tool, err := container.NewOCITool("")
 		if err != nil {
 			return artifact{}, err
 		}
 		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 			return artifact{}, err
 		}
-		if err := pullOCIWith(ctx, tool, image, manifest.ArchOf(opts.Platform), dest); err != nil {
+		if err := tool.Pull(ctx, image, manifest.ArchOf(opts.Platform), dest); err != nil {
 			return artifact{}, err
 		}
 	}
@@ -49,58 +46,3 @@ func (ociResolver) Resolve(ctx context.Context, a *manifest.Asset, opts Options)
 	return artifact{SHA256: sha, Size: size, Pin: &Pin{SHA256: sha, Size: size}}, nil
 }
 
-// resolveOCITool 解析可用的 OCI 工具：CNB_OCI_TOOL 优先，其次探测。
-func resolveOCITool() (string, error) {
-	if tool := os.Getenv(env.OCITool); tool != "" {
-		if !isKnownOCITool(tool) {
-			return "", fmt.Errorf("unsupported %s=%q", env.OCITool, tool)
-		}
-		if _, err := exec.LookPath(tool); err != nil {
-			return "", fmt.Errorf("%s=%q not found in PATH", env.OCITool, tool)
-		}
-		return tool, nil
-	}
-	for _, tool := range []string{OCIToolSkopeo, OCIToolPodman} {
-		if _, err := exec.LookPath(tool); err == nil {
-			return tool, nil
-		}
-	}
-	return "", fmt.Errorf("no OCI tool found: install skopeo or podman, or set %s", env.OCITool)
-}
-
-func isKnownOCITool(tool string) bool {
-	return tool == OCIToolSkopeo || tool == OCIToolPodman
-}
-
-// pullOCIWith 按工具类型分派。
-func pullOCIWith(ctx context.Context, tool, image, arch, dest string) error {
-	switch tool {
-	case OCIToolSkopeo:
-		return copyWithSkopeo(ctx, image, arch, dest)
-	case OCIToolPodman:
-		return copyWithPodman(ctx, image, arch, dest)
-	default:
-		return fmt.Errorf("unsupported OCI tool %q", tool)
-	}
-}
-
-func copyWithSkopeo(ctx context.Context, image, arch, dest string) error {
-	cmd := exec.CommandContext(ctx, OCIToolSkopeo, "copy", "--override-arch", arch,
-		"docker://"+image, "oci-archive:"+dest)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("skopeo copy: %w: %s", err, strings.TrimSpace(string(out)))
-	}
-	return nil
-}
-
-func copyWithPodman(ctx context.Context, image, arch, dest string) error {
-	cmd := exec.CommandContext(ctx, OCIToolPodman, "pull", "--arch", arch, image)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("podman pull: %w: %s", err, strings.TrimSpace(string(out)))
-	}
-	cmd = exec.CommandContext(ctx, OCIToolPodman, "save", "--format", container.FormatOCIArchive, "-o", dest, image)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("podman save: %w: %s", err, strings.TrimSpace(string(out)))
-	}
-	return nil
-}
