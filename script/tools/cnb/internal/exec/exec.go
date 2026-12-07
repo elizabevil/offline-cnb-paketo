@@ -46,9 +46,6 @@ func Run(ctx context.Context, p *plan.Plan, opts Options) ([]Result, error) {
 			return nil, err
 		}
 	}
-	if err != nil {
-		return nil, err
-	}
 	results := make([]Result, 0, len(p.Stages))
 	failed := 0
 	for i, st := range p.Stages {
