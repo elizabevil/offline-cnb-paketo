@@ -132,7 +132,7 @@ func syncOne(a *lock.Asset, opts Options) Result {
 	archive := archivePath(opts.BundleDir, opts.Platform, a)
 	binDir := binariesDir(opts.BundleDir, opts.Platform)
 	unpack := unpackID(a)
-	locked, _ := lockSource(a, opts.Platform, opts)
+	locked := lockSource(a, opts.Platform, opts)
 	pinned := locked.SHA256
 	marker := readMarker(opts.BundleDir, opts.Platform, parsed)
 

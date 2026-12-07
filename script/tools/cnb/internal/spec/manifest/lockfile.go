@@ -28,6 +28,9 @@ type LockedAsset struct {
 	Platform  map[string]LockedSource `toml:"platform"`
 }
 
+// Ref 返回 id@version 形式的引用；与 Asset.Ref 同规则。
+func (l LockedAsset) Ref() Ref { return RefOf(l.ID, l.Version) }
+
 // LockedSource 是某平台的解析结果。
 type LockedSource struct {
 	// URL 是展开占位符后的实际地址（local 物料为空）。
@@ -61,6 +64,10 @@ func Hash(f *File) (string, error) {
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:]), nil
 }
+
+// RefOf 按固定规则拼装引用：id@version。
+// 清单与 lock 共用此规则，避免各处自行拼接。
+func RefOf(id, version string) Ref { return id + "@" + version }
 
 // FindLocked 按 id/version 查找 lock 条目。
 func (l *LockFile) FindLocked(id, version string) (*LockedAsset, bool) {

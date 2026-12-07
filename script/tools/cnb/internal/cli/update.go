@@ -72,8 +72,8 @@ func newUpdateCmd() *cobra.Command {
 			if err != nil {
 				return failExecution(err)
 			}
-			// LockPath 必须传：它决定 materials 是否可下载新版本并算出哈希
-			// （ensureArchive 仅在可写模式下允许拉取未锁定的归档）。
+			// LockPath must be set: ensureArchive only downloads an
+			// unpinned archive when the lock file is writable.
 			if err := materials.Generate(m, ctx.LockFile, []string{req.ID}, materials.Options{
 				BundleDir: ctx.Bundle, LockPath: ctx.LockPath, Platform: ctx.Platform,
 				LockFile: ctx.LockFile, LockFilePath: ctx.LockFilePath,

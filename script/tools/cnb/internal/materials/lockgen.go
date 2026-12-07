@@ -41,13 +41,13 @@ func Generate(m *manifest.File, lf *manifest.LockFile, ids []string, opts Option
 // 改名或删除 asset 后，lock 里残留的旧条目会被去掉，
 // 不必再手工删 lock 全量重建。
 func pruneStale(lf *manifest.LockFile, m *manifest.File) {
-	keep := make(map[string]bool, len(m.Assets))
+	keep := make(map[manifest.Ref]bool, len(m.Assets))
 	for _, a := range m.Assets {
-		keep[a.ID+"@"+a.Version] = true
+		keep[a.Ref()] = true
 	}
 	kept := lf.Locked[:0]
 	for _, e := range lf.Locked {
-		if keep[e.ID+"@"+e.Version] {
+		if keep[e.Ref()] {
 			kept = append(kept, e)
 		}
 	}

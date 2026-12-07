@@ -16,7 +16,7 @@ var KnownPlatforms = func() map[string]bool {
 }()
 
 // Ref 返回 id@version 形式的引用。
-func (a Asset) Ref() Ref { return a.ID + "@" + a.Version }
+func (a Asset) Ref() Ref { return RefOf(a.ID, a.Version) }
 
 // Dir 返回解包目录（相对 binaries）。
 func (a Asset) Dir() string {
