@@ -15,22 +15,25 @@
 
 ## 依赖预置
 
-各 Python 夹具的依赖**预置在 `fixtures/<case>/wheels/`**（入库），构建时只读挂载为
-`BKS_WHEELS_DIR`，因此离线用例不需要联网取依赖。
+Python 夹具的依赖**预置在 `fixtures/py-wheels/`**（各夹具共用一份，入库，16 个文件
+约 2.0 MB），构建时只读挂载为 `BKS_WHEELS_DIR`，因此离线用例不需要联网取依赖。
+
+夹具之间不隔离 wheel 目录：pip/uv 按包名解析，多余的 wheel 不会被安装；
+换来的是同一份依赖只存一份（分目录存要 4.5 MB，重复 55%）。
 
 例外：`py-real` 是上游真实项目，依赖（54 个）随上游 requirements 变动且体积大，
 仍在测试时由 `scripts/wheelhouse.sh` 现场下载到 `.cache/test-wheels/py-real`。
 
-私库包（`py-private`）不在公网索引，同样随夹具提供：
-`fixtures/py-private/wheels/cw_cornerstone-0.6.39-py3-none-any.whl`。
+私库包（`py-private`）不在公网索引，同样在共享目录里提供：
+`fixtures/py-wheels/cw_cornerstone-0.6.39-py3-none-any.whl`。
 
 ## 增删夹具依赖
 
 ```bash
-# 为某夹具取依赖（会写入夹具的 wheels/ 目录）
+# 取依赖到共享目录
 bash project/offline-paketo-bk/scripts/wheelhouse.sh \
   project/offline-paketo-bk/fixtures/<case> \
-  project/offline-paketo-bk/fixtures/<case>/wheels
+  project/offline-paketo-bk/fixtures/py-wheels
 ```
 
 注意保持依赖精简：预置的是二进制，会直接进仓库体积。

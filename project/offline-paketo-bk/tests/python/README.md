@@ -18,7 +18,7 @@
 
 | 位置 | 职责 |
 |---|---|
-| `../../fixtures/<case>/wheels/` | 该夹具的**预置依赖**（入库）；构建时只读挂载为 `BKS_WHEELS_DIR` |
+| `../../fixtures/py-wheels/` | **预置依赖**（各夹具共用一份，入库）；构建时只读挂载为 `BKS_WHEELS_DIR` |
 | `../../scripts/wheelhouse.sh` | 仅 `py-real` 用：现场下载上游依赖到 `.cache/test-wheels/` |
 | `../../fixtures/py-real/prepare.sh` | 该夹具的准备：现场拉取 microblog 并组装 |
 
@@ -40,7 +40,7 @@
 | `py-multi` | 多模块 |
 | `py-sdist` | 源码包 |
 | `py-real` | 真实项目（microblog，按提交现场拉取；依赖亦需现场下载） |
-| `py-private` | 私库包（公网没有，随夹具的 `wheels/` 提供） |
+| `py-private` | 私库包（公网没有，在 `py-wheels/` 中提供） |
 
 ## 4. 运行
 

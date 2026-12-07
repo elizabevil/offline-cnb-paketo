@@ -10,7 +10,7 @@
 #
 # 分工：
 #   构建   → just build-offline / just build-online（项目 justfile）
-#   依赖   → fixtures/<case>/wheels/（已预置入库；仅 py-real 需 scripts/wheelhouse.sh 现场取）
+#   依赖   → fixtures/py-wheels/（共享供给，已预置入库；仅 py-real 需现场取）
 #   夹具   → fixtures/py-real/prepare.sh（microblog 现场拉取；其余夹具在仓库内）
 #   断言   → lib.sh
 #   本文件 → 用例编排
@@ -41,14 +41,14 @@ fixture_of() {
 }
 
 # ── 依赖 ────────────────────────────────────────────────────────────────
-# 多数夹具的依赖已预置在 fixtures/<case>/wheels/（入库）；
+# 依赖预置在 fixtures/py-wheels/（各夹具共用一份，入库）；
 # py-real 是上游真实项目，依赖需现场下载到 .cache/test-wheels。
 wheels_of() {
   local f=$1
-  if [ -d "$FX/$f/wheels" ]; then
-    printf '%s\n' "$FX/$f/wheels"
-  else
+  if [ "$f" = "py-real" ]; then
     printf '%s\n' "$WHEELS/$f"
+  else
+    printf '%s\n' "$FX/py-wheels"
   fi
 }
 
@@ -68,7 +68,7 @@ ensure_interpreter() {
   [ -n "$(ls -A "$install" 2>/dev/null)" ] && return 0
   echo "  · 缓存无 CPython，联网预热一次"
   mkdir -p "$LOG" "$OUT/warmup" "$CACHE"
-  ( cd "$PB" && just build-offline "$FX/py-pure" "$FX/py-pure/wheels" "$OUT/warmup" ) \
+  ( cd "$PB" && just build-offline "$FX/py-pure" "$FX/py-wheels" "$OUT/warmup" ) \
     >"$LOG/warmup.log" 2>&1
 }
 
@@ -114,7 +114,7 @@ case_private_missing() {
   local f=py-private partial="$WHEELS/py-private-public" log="$LOG/$f-missing.log"
   mkdir -p "$partial"
   for name in requests certifi charset_normalizer idna urllib3; do
-    cp "$FX/$f/wheels"/${name}-*.whl "$partial"/ 2>/dev/null || true
+    cp "$FX/py-wheels"/${name}-*.whl "$partial"/ 2>/dev/null || true
   done
   local dir; dir=$(fixture_of "$f") || return 1
   ( cd "$PB" && just build-offline "$dir" "$partial" "$OUT/$f-missing" ) >"$log" 2>&1 \
