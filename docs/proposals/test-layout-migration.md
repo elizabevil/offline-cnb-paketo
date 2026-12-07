@@ -12,6 +12,28 @@
 | **公共（协议中立）** | 只依赖 CNB 标准：`pack`、`lifecycle`、`buildpack`、`Procfile`、`project.toml`、`CNB_*` 环境变量 | 仓库根 `test/` |
 | **BK 私有** | 依赖 BK 私有协议：`app_desc.yaml`、`.Version`、`cnb-image-layers`、`artifact.json`、`procCommand`、`s-mart` 包、`BKS_*` | `project/offline-paketo-bk/` |
 
+### 1.1b 归属优先级：项目自包含优先
+
+当"公共"与"项目自包含"冲突时，**按消费方归属**：
+
+```
+夹具/测试资产 → 归消费它的项目目录
+流程与工具调用 → 留在仓库根 test/
+```
+
+判据：谁消费它。
+
+| 资产 | 消费方 | 归属 |
+|---|---|---|
+| 通用最小应用 | `project/offline-paketo` 的 builder 与 e2e | `project/offline-paketo/fixtures/` |
+| BK app_desc 夹具 | `project/offline-paketo-bk` | `project/offline-paketo-bk/fixtures/` |
+| e2e/contract 驱动脚本 | 两个项目都调用 | 仓库根 `test/` |
+| 断言与公共函数 | 所有测试脚本 | 仓库根 `test/lib/` |
+
+依据：仓库既有的「项目自包含」方向（`config/projects/<name>.toml` → `project/<name>/pipeline.toml`），
+以及 `project/offline-paketo/justfile` 的 `test-case` 已经直接复用 `test/e2e/lifecycle.sh`——
+即通用项目本来就只复用 `test/` 的**流程**，不共用它的**夹具**。
+
 ### 1.2 硬性规则
 
 | 规则 | 说明 | 校验方式 |
@@ -25,7 +47,7 @@
 
 | 东西 | 公共 / 私有 |
 |---|---|
-| `test/fixtures/go-app`、`node-app`、`procfile-app`、`python-app` | 公共 |
+| `test/fixtures/go-app`、`node-app`、`procfile-app`、`python-app` | 公共**资产**，但归属通用项目目录（见 1.1b） |
 | `test/contract/*.sh`（materials / plan / validate 契约） | 公共 |
 | `test/e2e/*.sh`（pack / lifecycle 驱动） | 公共 |
 | `test/lib/common.sh` | 公共 |
@@ -33,7 +55,7 @@
 | `project/offline-paketo-bk/fixtures/py-*` | 私有（app_desc + BK 构建变量） |
 | `project/offline-paketo-bk/tests/python/python-matrix.sh` | 私有 |
 | `project/offline-paketo-bk/tests/python/wheel-hashes/` | 私有 |
-| `project/offline-paketo/fixtures/go-app` | 公共（但是重复项，见 M3） |
+| `project/offline-paketo/fixtures/go-app` | 公共（重复项，见 M4） |
 
 ## 2. 现状盘点
 
@@ -42,7 +64,7 @@ test/                                  ← 公共（目标保持）
 ├── contract/  get / plan-formats / sync-marker / validate-rejects
 ├── e2e/       auto / lifecycle / run / README
 ├── external/  .gitkeep（临时验证项目）
-├── fixtures/  go-app  node-app  procfile-app  python-app
+├── fixtures/  go-app  node-app  procfile-app  python-app   ← 应迁往通用项目
 ├── fixtures-src/procfile-app/        ← 源码，编译产物进 fixtures/
 ├── lib/common.sh
 └── justfile                            ← 被根 justfile import
@@ -78,15 +100,15 @@ project/offline-paketo-bk/             ← BK 项目（私有协议）
 ## 4. 目标结构
 
 ```
-test/                                   公共：流程 + cnb 工具调用
+test/                                   公共：流程 + cnb 工具调用（不含夹具）
 ├── contract/  e2e/  lib/  external/
-├── fixtures/                           通用最小应用（无 app_desc）
-│   ├── go-app/  node-app/  procfile-app/  python-app/
-├── fixtures-src/procfile-app/
-└── justfile
+└── justfile                            ← e2e/contract 入口，夹具目录指向项目
 
 project/offline-paketo/                 通用 CNB 项目
-├── fixtures/justfile                   指向 test/fixtures，不再自建 go-app
+├── fixtures/                           通用最小应用（无 app_desc）
+│   ├── go-app/  node-app/  procfile-app/  python-app/
+├── fixtures-src/procfile-app/          ← procfile-app 源码
+├── fixtures/justfile
 ├── pipeline.toml
 └── tests/{quick.sh, images/}
 
@@ -143,16 +165,28 @@ HASHES="$PB/tests/python/wheel-hashes"   # 原 "$ROOT/project/offline-paketo-bk/
 - 脚本内 `FX` 与 `HASHES` 都指向自身目录，去掉跨目录硬编码
 - `ROOT` 仍为仓库根（用于 `.cache/test-*` 与 `script/bin/cnb-linux-amd64`）
 
-### M4 消除 go-app 重复（P3）
+### M4 通用夹具归入通用项目（P1、P3）
 
-保留 `test/fixtures/go-app` 为唯一通用夹具：
+通用最小应用只被通用 CNB 项目消费，按 1.1b 归入该项目目录：
 
-- `project/offline-paketo/fixtures/go-app` 删除
-- `project/offline-paketo/justfile` 的 `_fx` 指向 `../../test/fixtures/go-app`
-- `project/offline-paketo/tests/quick.sh` 的 `APP` 默认值同上
-- `project/offline-paketo/fixtures/justfile` 的 `test-all` 用 `E2E_FIXTURES=<repo>/test/fixtures`
+```bash
+git mv test/fixtures/go-app       project/offline-paketo/fixtures/go-app       # 与现有同名项合并，保留 go 1.27.4 版本
+git mv test/fixtures/node-app     project/offline-paketo/fixtures/node-app
+git mv test/fixtures/procfile-app project/offline-paketo/fixtures/procfile-app
+git mv test/fixtures/python-app   project/offline-paketo/fixtures/python-app
+git mv test/fixtures-src/procfile-app project/offline-paketo/fixtures-src/procfile-app
+```
 
-保留理由：`test/fixtures/` 是公共夹具库，多语言通用；项目目录不再私建。
+配套改动：
+
+| 位置 | 改动 |
+|---|---|
+| `test/justfile` `_fixtures` | 默认值改为 `project/offline-paketo/fixtures` |
+| `test/justfile` `fixtures` recipe | 迁到 `project/offline-paketo/justfile`（编译 procfile-app 产物） |
+| `project/offline-paketo/fixtures/justfile` | `test-all` 的 `E2E_FIXTURES` 指向自身目录（已是） |
+| `project/offline-paketo/justfile` `_fx` | 保持 `fixtures/go-app`（合并后只有一份） |
+
+结果：`test/` 不再持有任何夹具，只剩流程与工具调用。
 
 ### M5 通用项目去掉 BK 变量名（P5）
 
@@ -178,12 +212,13 @@ bad=$(grep -rnE 'app_desc|s-mart|cnb-image-layers|artifact\.json|procCommand|BKS
 
 | 新增内容 | 放哪 |
 |---|---|
-| 只用 pack/lifecycle 的最小应用 | `test/fixtures/<lang>-app/` |
+| 只用 pack/lifecycle 的最小应用 | `project/offline-paketo/fixtures/<lang>-app/` |
 | BK app_desc 应用夹具 | `project/offline-paketo-bk/fixtures/<case>/` |
 | BK 专用测试脚本 | `project/offline-paketo-bk/tests/` |
 | BK 测试夹具 | 与其测试脚本同目录的 `fixtures/` |
 | cnb 工具契约测试 | `test/contract/` |
 | 跨语言 e2e 驱动 | `test/e2e/` |
+| 断言与公共函数 | `test/lib/` |
 
 ## 7. 风险与回退
 
@@ -204,6 +239,8 @@ bad=$(grep -rnE 'app_desc|s-mart|cnb-image-layers|artifact\.json|procCommand|BKS
 4. `just --justfile project/offline-paketo-bk/justfile test-python-matrix py-pure` 通过
 5. `just --justfile project/offline-paketo/justfile test-quick` 通过
 6. `project/offline-paketo-bk/fixtures/` 下只剩 `justfile`、`single/`、`multi/`
+7. `test/` 下无 `fixtures/`、无 `fixtures-src/`（只剩 contract、e2e、lib、external、justfile）
+8. `project/offline-paketo/fixtures/` 含 go-app、node-app、procfile-app、python-app
 
 ## 9. 与已归档方案的关系
 
@@ -214,6 +251,6 @@ bad=$(grep -rnE 'app_desc|s-mart|cnb-image-layers|artifact\.json|procCommand|BKS
 
 ## 10. 待定
 
-- M4 是否保留 `project/offline-paketo/fixtures/` 目录（若只放 justfile，可直接并入项目根）
+- M4 合并后 `project/offline-paketo/fixtures/justfile` 是否保留（它还承担 build/test/test-all/layers 入口）
 - M5 通用项目的应用覆盖变量最终命名（`PKG_APP` / `TEST_APP`）
 - 是否把 `test/external/` 也纳入协议校验范围（当前是空占位）
