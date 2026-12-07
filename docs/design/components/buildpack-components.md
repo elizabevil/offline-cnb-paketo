@@ -110,6 +110,7 @@ requires = [{ name = "node" }]
 | 来源 | 命令 | 组件 |
 |---|---|---|
 | SDK 层（go-dist / cpython / node-engine） | `cnb sbom layer` | 1 个 generic purl（带 arch） |
+| Go 依赖（go-build） | `cnb sbom go --binary` | 二进制 build info 内的依赖模块 |
 | Python 依赖（pip-install） | `cnb sbom python --venv` | venv 内全部 dist-info |
 | Node 依赖（npm-install） | `cnb sbom node --modules` | node_modules 内全部 package.json |
 

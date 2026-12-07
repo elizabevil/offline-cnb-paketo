@@ -58,9 +58,9 @@ cat > "${layer}.toml" <<TOML
 launch = true
 build  = true
 TOML
-cat > "${layer}.sbom.cdx.json" <<'JSON'
-{ "bomFormat": "CycloneDX", "specVersion": "1.5", "components": [] }
-JSON
+"${CNB_TOOL:-/cnb/tools/cnb}" sbom go \
+  --binary "${layer}/app" \
+  --output "${layer}.sbom.cdx.json"
 cat > "${layers_dir}/launch.toml" <<TOML
 [[processes]]
   type = "web"
