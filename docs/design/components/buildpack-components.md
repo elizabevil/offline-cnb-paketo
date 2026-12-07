@@ -104,15 +104,15 @@ requires = [{ name = "node" }]
 
 ## 五、SBOM
 
-每个产出层的组件在 build 阶段用 `cnb sbom` 写 `<layer>.sbom.cdx.json`
+每个产出层的组件在 build 阶段用 `cnb buildpack sbom` 写 `<layer>.sbom.cdx.json`
 （CycloneDX 1.5），一个文件可含多个组件：
 
 | 来源 | 命令 | 组件 |
 |---|---|---|
-| SDK 层（go-dist / cpython / node-engine） | `cnb sbom layer` | 1 个 generic purl（带 arch） |
-| Go 依赖（go-build） | `cnb sbom go --binary` | 二进制 build info 内的依赖模块 |
-| Python 依赖（pip-install） | `cnb sbom python --venv` | venv 内全部 dist-info |
-| Node 依赖（npm-install） | `cnb sbom node --modules` | node_modules 内全部 package.json |
+| SDK 层（go-dist / cpython / node-engine） | `cnb buildpack sbom layer` | 1 个 generic purl（带 arch） |
+| Go 依赖（go-build） | `cnb buildpack sbom go --binary` | 二进制 build info 内的依赖模块 |
+| Python 依赖（pip-install） | `cnb buildpack sbom python --venv` | venv 内全部 dist-info |
+| Node 依赖（npm-install） | `cnb buildpack sbom node --modules` | node_modules 内全部 package.json |
 
 约定：
 

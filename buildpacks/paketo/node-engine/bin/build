@@ -77,7 +77,7 @@ echo "${layer}/bin" > "${layer}/env/PATH.prepend"
 # SBOM
 ver="$("${layer}/bin/node" --version 2>/dev/null | tr -d 'v')"
 arch_now="${CNB_TARGET_ARCH:-$(uname -m)}"; case "${arch_now}" in x86_64) arch_now=amd64;; aarch64) arch_now=arm64;; esac
-"${CNB_TOOL:-/cnb/tools/cnb}" sbom layer \
+"${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom layer \
   --output "${layer}.sbom.cdx.json" \
   --name node \
   --version "${ver:-${version}}" \

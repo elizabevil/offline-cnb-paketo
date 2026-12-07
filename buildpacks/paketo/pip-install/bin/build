@@ -133,7 +133,7 @@ launch = true
 build  = true
 cache  = true
 TOML
-"${CNB_TOOL:-/cnb/tools/cnb}" sbom python \
+"${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom python \
   --venv "${venv}" \
   --output "${layer}.sbom.cdx.json"
 

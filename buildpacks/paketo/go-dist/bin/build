@@ -140,7 +140,7 @@ cache  = true
 TOML
 ver="$("${go_root}/bin/go" version 2>/dev/null | awk '{print $3}' | tr -d 'go')"
 arch_now="${CNB_TARGET_ARCH:-$(uname -m)}"; case "${arch_now}" in x86_64) arch_now=amd64;; aarch64) arch_now=arm64;; esac
-"${CNB_TOOL:-/cnb/tools/cnb}" sbom layer \
+"${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom layer \
   --output "${layer}.sbom.cdx.json" \
   --name go \
   --version "${ver}" \

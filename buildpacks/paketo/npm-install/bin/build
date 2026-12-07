@@ -64,7 +64,7 @@ build  = true
 TOML
 mkdir -p "${layer}/env"
 echo "${layer}/.bin" > "${layer}/env/PATH.prepend" 2>/dev/null || true
-"${CNB_TOOL:-/cnb/tools/cnb}" sbom node \
+"${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom node \
   --modules "${layer}" \
   --output "${layer}.sbom.cdx.json"
 echo "  ✅ npm-install complete" >&2

@@ -58,7 +58,7 @@ cat > "${layer}.toml" <<TOML
 launch = true
 build  = true
 TOML
-"${CNB_TOOL:-/cnb/tools/cnb}" sbom go \
+"${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom go \
   --binary "${layer}/app" \
   --output "${layer}.sbom.cdx.json"
 cat > "${layers_dir}/launch.toml" <<TOML
