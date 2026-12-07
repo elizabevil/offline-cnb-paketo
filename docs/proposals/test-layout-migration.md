@@ -205,17 +205,19 @@ rmdir test/fixtures-src/procfile-app test/fixtures-src        # 源码与产物�
 
 ### M6 增加协议泄漏校验（P6）
 
-在 `script/justfile` 的 `check` 中增加：
+在 `script/justfile` 的 `check` 中增加（已实施）：
 
 ```bash
-bad=$(grep -rnE 'app_desc|s-mart|cnb-image-layers|artifact\.json|procCommand|BKS_' \
-      --include='*.sh' --include='*.go' --include='*.toml' --include='*.yaml' \
-      test/ 2>/dev/null || true)
+bad=$(grep -rnE 'app_desc|procCommand|cnb-image-layers|artifact\.json|s-mart' \
+  --include='*.sh' --include='*.go' --include='*.toml' --include='*.yaml' --include='*.yml' \
+  test/ 2>/dev/null || true)
 ```
 
 命中即失败，输出命中文件与行。
 
-注意：`test/fixtures/` 内允许出现 `Procfile`（CNB 标准），只禁 `procCommand`（BK 私有字段名）。
+注意：`test/` 内允许出现 `Procfile`（CNB 标准），只禁 `procCommand`（BK 私有字段名）；
+`BKS_` 未纳入禁词——`BKS_RUNTIME_*` 是 bksmartpacker 与 sidecar 的私有契约，
+其生产/消费都在 BK 侧，不属于 `test/` 的语义。
 
 ## 6. 放置规则（新增文件时用）
 

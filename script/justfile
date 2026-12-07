@@ -74,6 +74,12 @@ check: _ensure_tools
       bad=$(grep -rn 'BKS_\|app_desc\|cnb-image-layers' --include='*.go' internal || true); \
       if [ -n "$bad" ]; then echo "  ✗ 通用包不得出现平台私有协议:"; echo "$bad"; exit 1; fi; \
       echo "  ✓ internal 无平台私有协议"
+    @cd {{_script}}/.. && \
+      bad=$(grep -rnE 'app_desc|procCommand|cnb-image-layers|artifact\.json|s-mart' \
+        --include='*.sh' --include='*.go' --include='*.toml' --include='*.yaml' --include='*.yml' \
+        test/ 2>/dev/null || true); \
+      if [ -n "$bad" ]; then echo "  ✗ test/ 不得出现 BK 私有协议:"; echo "$bad"; exit 1; fi; \
+      echo "  ✓ test/ 无 BK 私有协议"
 
     @echo "── Go 语言约束 ──"
     @cd {{_script}}/tools/cnb && \
