@@ -81,6 +81,31 @@ url = 'https://github.com/astral-sh/uv/releases/download/{version}/uv-x86_64-unk
 url = 'https://github.com/astral-sh/uv/releases/download/{version}/uv-aarch64-unknown-linux-musl.tar.gz'
 
 [[asset]]
+id = 'poetry-core'
+version = '2.5.0'
+default = true
+
+[asset.info]
+name = 'poetry-core'
+homepage = 'https://python-poetry.org/'
+license = 'MIT'
+
+# 构建后端：源码包（sdist）构建隔离时需要它。纯 Python，两平台同源。
+# kind=bin 表示原样保留归档文件（wheel 本身即 zip，不再解包）。
+[asset.unpack]
+kind = 'bin'
+strip = 0
+dir = 'poetry-core/{version}'
+expect = ['poetry_core-{version}-py3-none-any.whl']
+
+[asset.platform]
+[asset.platform.linux-amd64]
+url = 'https://files.pythonhosted.org/packages/b7/25/7ed0a2ea4fe12f7fd0394387b5debbcd6fdbd06e5ac9daab96ba11471da8/poetry_core-{version}-py3-none-any.whl'
+
+[asset.platform.linux-arm64]
+url = 'https://files.pythonhosted.org/packages/b7/25/7ed0a2ea4fe12f7fd0394387b5debbcd6fdbd06e5ac9daab96ba11471da8/poetry_core-{version}-py3-none-any.whl'
+
+[[asset]]
 id = 'docker'
 version = '27.0.3'
 default = true

@@ -1,7 +1,7 @@
 schema = 1
 
 [manifest]
-sha256 = 'd426fd2c1ed6e0c04ec154a0511ad2a0907842a80e578129eadc0551bddbf0b2'
+sha256 = 'bfc9b7f5fbe6e6f38135085f07ac6f1c7efb3e7517b77135707b9fbc6d1febfe'
 
 [[locked]]
 id = 'lifecycle'
@@ -207,3 +207,18 @@ sha256 = 'cbbf53bd76007d57d95e4bed8ba7fb3b7fcec22af4bdfc1ff119cd5de351e74f'
 url = 'https://github.com/ducaale/xh/releases/download/v0.26.3/xh-v0.26.3-aarch64-unknown-linux-musl.tar.gz'
 size = 4253886
 sha256 = 'a45d8cb6c234c6850f9fc2395fc3544ab7691fb511237f00179aedba1bcd525e'
+
+[[locked]]
+id = 'poetry-core'
+version = '2.5.0'
+
+[locked.platform]
+[locked.platform.linux-amd64]
+url = 'https://files.pythonhosted.org/packages/b7/25/7ed0a2ea4fe12f7fd0394387b5debbcd6fdbd06e5ac9daab96ba11471da8/poetry_core-2.5.0-py3-none-any.whl'
+size = 413562
+sha256 = '98ee465b66f7e14bb9fbe68fb5e00d0cff184f036993ec94610ae4b5612f3add'
+
+[locked.platform.linux-arm64]
+url = 'https://files.pythonhosted.org/packages/b7/25/7ed0a2ea4fe12f7fd0394387b5debbcd6fdbd06e5ac9daab96ba11471da8/poetry_core-2.5.0-py3-none-any.whl'
+size = 413562
+sha256 = '98ee465b66f7e14bb9fbe68fb5e00d0cff184f036993ec94610ae4b5612f3add'
