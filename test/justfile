@@ -7,7 +7,7 @@
 _test := source_directory()
 _cnb := _test / ".." / "script" / "bin" / "cnb"
 # 被测项目配置：默认 offline-paketo，可用 E2E_PROFILE 覆盖（绝对或相对仓库根）
-_profile := env_var_or_default("E2E_PROFILE", _test / ".." / "config" / "projects" / "offline-paketo.toml")
+_profile := env_var_or_default("E2E_PROFILE", _test / ".." / "project" / "offline-paketo" / "pipeline.toml")
 # 被测夹具目录：默认 test/fixtures，可用 E2E_FIXTURES 指向其它目录
 _fixtures := env_var_or_default("E2E_FIXTURES", _test / "fixtures")
 

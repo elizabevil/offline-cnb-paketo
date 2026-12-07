@@ -11,7 +11,7 @@ _out  := "/tmp/bk-fixtures"
 
 registry := env_var_or_default("REGISTRY", "localhost")
 builder := env_var_or_default("BUILDER_IMAGE", registry + "/offline-paketo-bk/builder:latest-debian")
-_profile := env_var_or_default("CNB_PROFILE", _repo / "config" / "projects" / "offline-paketo-bk.toml")
+_profile := env_var_or_default("CNB_PROFILE", _repo / "project" / "offline-paketo-bk" / "pipeline.toml")
 
 # 默认列出用法
 default:
