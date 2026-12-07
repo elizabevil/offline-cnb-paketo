@@ -1,7 +1,7 @@
 schema = 1
 
 [manifest]
-sha256 = 'bfc9b7f5fbe6e6f38135085f07ac6f1c7efb3e7517b77135707b9fbc6d1febfe'
+sha256 = '820486a0168a54916c367571fc5baabfed2c9521c33dc85b4a2a279ddb4c9551'
 
 [[locked]]
 id = 'lifecycle'
@@ -47,6 +47,21 @@ sha256 = '5597970380083a340b7983af05a84824b4db1c62b7059c796935b7fd6dc95fd2'
 url = 'https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-unknown-linux-musl.tar.gz'
 size = 17347393
 sha256 = '68174084fe40b6300361c5b2038066120dc62c92920c22a0f31f6fc74b066b57'
+
+[[locked]]
+id = 'poetry-core'
+version = '2.5.0'
+
+[locked.platform]
+[locked.platform.linux-amd64]
+url = 'https://github.com/python-poetry/poetry-core/releases/download/2.5.0/poetry_core-2.5.0-py3-none-any.whl'
+size = 413562
+sha256 = '98ee465b66f7e14bb9fbe68fb5e00d0cff184f036993ec94610ae4b5612f3add'
+
+[locked.platform.linux-arm64]
+url = 'https://github.com/python-poetry/poetry-core/releases/download/2.5.0/poetry_core-2.5.0-py3-none-any.whl'
+size = 413562
+sha256 = '98ee465b66f7e14bb9fbe68fb5e00d0cff184f036993ec94610ae4b5612f3add'
 
 [[locked]]
 id = 'docker'
@@ -109,27 +124,12 @@ size = 9991034
 sha256 = '3f8ccaacd512a203849944b3591f19f3ec5994188203386cb0f7abfb5fa93c56'
 
 [[locked]]
-id = 'go-sdk'
-version = '1.27.4'
-
-[locked.platform]
-[locked.platform.linux-amd64]
-url = 'https://mirrors.aliyun.com/golang/go1.27.4.linux-amd64.tar.gz'
-size = 70680823
-sha256 = '7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840'
-
-[locked.platform.linux-arm64]
-url = 'https://mirrors.aliyun.com/golang/go1.27.4.linux-arm64.tar.gz'
-size = 67129258
-sha256 = '3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92'
-
-[[locked]]
 id = 'cnb'
 version = '3.0.0'
 
 [locked.platform]
 [locked.platform.linux-amd64]
-sha256 = '264643565963e9a7cdc08741bb951464df0c2d6da0758203fcffab03e527642a'
+sha256 = '1422ca2e38f986a6f811365d66c93a22204a89e5ef90b6c58724c5c8fcebbe4a'
 
 [locked.platform.linux-arm64]
 sha256 = 'f22c8324fcda3db100feccc8d7959242180309e404a8240578c21932c4702221'
@@ -187,11 +187,11 @@ version = 'debian13'
 [locked.platform]
 [locked.platform.linux-amd64]
 size = 882176
-sha256 = 'b4fdc44ca643b3ea2cacc1f902e7a9cf09e417fbb1bcaf9b75bd59b71acd1d38'
+sha256 = 'ef52f66b40fd893a06ed790d718e30c666ebc38c3a7f6d9a1faea7117de0d160'
 
 [locked.platform.linux-arm64]
 size = 882176
-sha256 = 'ccc35ef3fcd7cb7f6041b553b5e450da811719f779cd4052db169606b492be6b'
+sha256 = 'bac4d41134262a8f0434ca70e42957317faacfcbe56b617fbd7e37647c38b7fc'
 
 [[locked]]
 id = 'xh'
@@ -207,18 +207,3 @@ sha256 = 'cbbf53bd76007d57d95e4bed8ba7fb3b7fcec22af4bdfc1ff119cd5de351e74f'
 url = 'https://github.com/ducaale/xh/releases/download/v0.26.3/xh-v0.26.3-aarch64-unknown-linux-musl.tar.gz'
 size = 4253886
 sha256 = 'a45d8cb6c234c6850f9fc2395fc3544ab7691fb511237f00179aedba1bcd525e'
-
-[[locked]]
-id = 'poetry-core'
-version = '2.5.0'
-
-[locked.platform]
-[locked.platform.linux-amd64]
-url = 'https://files.pythonhosted.org/packages/b7/25/7ed0a2ea4fe12f7fd0394387b5debbcd6fdbd06e5ac9daab96ba11471da8/poetry_core-2.5.0-py3-none-any.whl'
-size = 413562
-sha256 = '98ee465b66f7e14bb9fbe68fb5e00d0cff184f036993ec94610ae4b5612f3add'
-
-[locked.platform.linux-arm64]
-url = 'https://files.pythonhosted.org/packages/b7/25/7ed0a2ea4fe12f7fd0394387b5debbcd6fdbd06e5ac9daab96ba11471da8/poetry_core-2.5.0-py3-none-any.whl'
-size = 413562
-sha256 = '98ee465b66f7e14bb9fbe68fb5e00d0cff184f036993ec94610ae4b5612f3add'
