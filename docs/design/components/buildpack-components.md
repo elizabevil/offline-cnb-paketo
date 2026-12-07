@@ -81,11 +81,14 @@ Python 依赖的取法：
 ```text
 官方变量   BP_PIP_FIND_LINKS（本地分发目录，空格分隔）
 平台注入   BKS_PY_WHEELS_ROOT（只读挂载的 /cnb/wheels）
-构建后端   pip-install/bootstrap/（setuptools、wheel）随 builder 提供
+构建后端   pip-install/bootstrap/（setuptools、wheel、poetry-core）随 builder 提供
 ```
 
-源码包（sdist）与 wheel 同处 find-links，构建隔离所需的 setuptools/wheel
+源码包（sdist）与 wheel 同处 find-links，构建隔离所需的 setuptools/wheel/poetry-core
 由 bootstrap 提供，不要求使用方自己准备。
+
+构建后端的版本与下载地址写在 `project/assets.toml`（poetry-core 走物料，
+setuptools/wheel 随 buildpack 目录入库），构建环境内固定，不逐项目追版本。
 
 ## 四、detect 契约
 

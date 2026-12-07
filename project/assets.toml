@@ -100,10 +100,10 @@ expect = ['poetry_core-{version}-py3-none-any.whl']
 
 [asset.platform]
 [asset.platform.linux-amd64]
-url = 'https://files.pythonhosted.org/packages/b7/25/7ed0a2ea4fe12f7fd0394387b5debbcd6fdbd06e5ac9daab96ba11471da8/poetry_core-{version}-py3-none-any.whl'
+url = 'https://github.com/python-poetry/poetry-core/releases/download/{version}/poetry_core-{version}-py3-none-any.whl'
 
 [asset.platform.linux-arm64]
-url = 'https://files.pythonhosted.org/packages/b7/25/7ed0a2ea4fe12f7fd0394387b5debbcd6fdbd06e5ac9daab96ba11471da8/poetry_core-{version}-py3-none-any.whl'
+url = 'https://github.com/python-poetry/poetry-core/releases/download/{version}/poetry_core-{version}-py3-none-any.whl'
 
 [[asset]]
 id = 'docker'
