@@ -13,14 +13,14 @@ set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 PB="$ROOT/project/offline-paketo-bk"
-FX="$PB/fixtures"
+FX="$PB/tests/python/fixtures"
 WHEELS="${BKS_TEST_WHEELS:-$ROOT/.cache/test-wheels}"
 CACHE="${BKS_TEST_CACHE:-$ROOT/.cache/test-cache}"
 OUT="$ROOT/.cache/test-out"
 LOG="$ROOT/.cache/test-logs"
 SRC="$ROOT/.cache/test-src"
 MIRROR="$CACHE/targets/linux-amd64-gnu/pymirror"
-HASHES="$ROOT/project/offline-paketo-bk/tests/python/wheel-hashes"
+HASHES="$PB/tests/python/wheel-hashes"
 
 pass=0 fail=0 skip=0
 ok() { printf '  PASS   %s\n' "$1"; pass=$((pass+1)); }

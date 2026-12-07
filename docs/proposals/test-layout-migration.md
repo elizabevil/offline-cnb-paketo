@@ -53,7 +53,7 @@
 | `test/e2e/*.sh`（pack / lifecycle 驱动） | 公共 |
 | `test/lib/common.sh` | 公共 |
 | `project/offline-paketo-bk/fixtures/single`、`multi` | 私有（app_desc 结构） |
-| `project/offline-paketo-bk/fixtures/py-*` | 私有（app_desc + BK 构建变量） |
+| `project/offline-paketo-bk/tests/python/fixtures/py-*` | 私有（app_desc + BK 构建变量） |
 | `project/offline-paketo-bk/tests/python/python-matrix.sh` | 私有 |
 | `project/offline-paketo-bk/tests/python/wheel-hashes/` | 私有 |
 | `project/offline-paketo/fixtures/go-app` | 公共（重复项，见 M4） |
@@ -79,7 +79,6 @@ project/offline-paketo-bk/             ← BK 项目（私有协议）
 ├── fixtures/
 │   ├── justfile                       ← 含过期路径与不一致镜像名
 │   ├── single/  multi/               ← 产品夹具（just package 用）
-│   └── py-pure/ py-native/ py-multi/ py-sdist/ py-private/ py-real/   ← 测试夹具
 ├── tests/
 │   ├── quick.sh export-modes.sh managed.sh variants.sh images/
 │   └── python/
