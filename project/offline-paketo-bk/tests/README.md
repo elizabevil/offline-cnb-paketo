@@ -92,7 +92,8 @@ just test-runtime-variants
 | `CNB_PLATFORM` | `linux-amd64` | 目标平台 |
 | `BKS_TEST_MODE` | `pind` | `pind` 或 `dind` |
 | `BKS_RUNTIME_VARIANT` | `debian` | `debian` 或 `distroless` |
-| `BKS_BUILDER_VARIANT` | `debian` | `debian` 或 `distroless` |
+| `BKS_BUILDER_VARIANT` | `debian` | 单次使用的 builder 变体（`debian` \| `distroless`） |
+| `BKS_BUILDER_LIBC` | `gnu` | builder 镜像 tag 的 libc 段 |
 | `BKS_BUILDER_VARIANTS` | `debian distroless` | 矩阵 builder 变体 |
 | `BKS_RUNTIME_VARIANTS` | `debian distroless` | 矩阵 runtime 变体 |
 | `BKS_COMPONENTS` | `pind dind` | 矩阵 runtime 组件 |

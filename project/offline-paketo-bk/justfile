@@ -64,7 +64,11 @@ _out  := env_var_or_default("S_MART_OUT", _dir / "dist" / _platform)
 _target_arch := if _platform == "linux-arm64" { "arm64" } else { "amd64" }
 _runtime_base := if _platform == "linux-arm64" { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64" } else { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim" }
 _platform_flag := " --platform " + _platform
-smart_builder := env_var_or_default("BUILDER_IMAGE", _registry + "/offline-paketo-bk/builder:" + _target_arch + "-debian-gnu")
+# builder 变体：默认 debian，可选 distroless；libc 默认 gnu
+# （与 pipeline.toml 的镜像 tag 规则一致：<arch>-<variant>-<libc>）
+_builder_variant := env_var_or_default("BKS_BUILDER_VARIANT", "debian")
+_builder_libc    := env_var_or_default("BKS_BUILDER_LIBC", "gnu")
+smart_builder := env_var_or_default("BUILDER_IMAGE", _registry + "/offline-paketo-bk/builder:" + _target_arch + "-" + _builder_variant + "-" + _builder_libc)
 builder_user := env_var_or_default("BKS_BUILDER_USER", "1000:1000")
 builder_userns := env_var_or_default("BKS_BUILDER_USERNS", "keep-id")
 # 运行时（Go/Node/Python SDK）禁止打进镜像，只能在这里挂载：

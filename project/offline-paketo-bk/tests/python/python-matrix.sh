@@ -139,12 +139,14 @@ command -v podman >/dev/null 2>&1 || { echo "  ✗ 缺少 podman"; exit 1; }
 # builder 镜像名由项目 justfile 决定（BUILDER_IMAGE / REGISTRY / CNB_PLATFORM），
 # 这里用同一套规则推导，避免两处各写一份。
 _builder_name() {
-  local registry="${REGISTRY:-localhost}" arch target
+  local registry="${REGISTRY:-localhost}" arch target variant
   target="${CNB_PLATFORM:-linux-amd64}"
   target="${target//\//-}"            # linux/arm64 → linux-arm64
   arch="${target#linux-}"
   [ "$arch" = "amd64" ] || arch="arm64"
-  printf '%s/offline-paketo-bk/builder:%s-debian-gnu\n' "$registry" "$arch"
+  variant="${BKS_BUILDER_VARIANT:-debian}"   # 默认 debian，可选 distroless
+  libc="${BKS_BUILDER_LIBC:-gnu}"
+  printf '%s/offline-paketo-bk/builder:%s-%s-%s\n' "$registry" "$arch" "$variant" "$libc"
 }
 _builder_image="${BUILDER_IMAGE:-$(_builder_name)}"
 "$ROOT/script/bin/cnb-linux-amd64" image exists --cli auto \
