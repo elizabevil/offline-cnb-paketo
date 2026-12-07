@@ -38,6 +38,12 @@ pack case:
 # 打包全部夹具
 pack-all: (pack "single") (pack "multi")
 
+# Python 夹具构建矩阵（离线构建验收，L6）：just python-matrix [夹具名...]
+# 转发到项目 justfile；Python 夹具不走 pack —— 需要预置 wheels、断网与断言，
+# 由 tests/python/python-matrix.sh 驱动
+python-matrix *args:
+    @just --justfile {{_root}}/../justfile test-python-matrix {{args}}
+
 # 查看产物结构（.Version / 文件列表 / 层包摘要，由 bksmartpacker 解析）
 inspect case:
     @{{_bps}} --inspect {{_out}}/s-mart-{{case}}.tgz
