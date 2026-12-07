@@ -80,6 +80,10 @@ check: _ensure_tools
         test/ 2>/dev/null || true); \
       if [ -n "$bad" ]; then echo "  ✗ test/ 不得出现 BK 私有协议:"; echo "$bad"; exit 1; fi; \
       echo "  ✓ test/ 无 BK 私有协议"
+    @cd {{_script}}/.. && \
+      bad=$(find project/*/tests -type d -name fixtures 2>/dev/null || true); \
+      if [ -n "$bad" ]; then echo "  ✗ 每个项目只能有一个夹具根（project/<name>/fixtures）:"; echo "$bad"; exit 1; fi; \
+      echo "  ✓ 每个项目只有一个夹具根"
 
     @echo "── Go 语言约束 ──"
     @cd {{_script}}/tools/cnb && \

@@ -42,6 +42,7 @@
 | R2 | 通用夹具必须能被 `pack` / `lifecycle` 直接消费（只有源码 + 标准文件），不得含 `app_desc.yaml` | 目录检查 |
 | R3 | BK 夹具、哈希清单、构建脚本一律放在 `project/offline-paketo-bk/` 内 | 目录检查 |
 | R4 | 私有协议逻辑不得进入 `script/tools/cnb`（通用工具） | 已有断言（`docs/ai/go-build.md` 记录） |
+| R5 | **每个项目只有一个夹具根目录**：`project/<name>/fixtures/`；`project/<name>/tests/` 下不得再出现 `fixtures/` 子目录 | `just check` 断言 |
 
 ### 1.3 判定速查
 
@@ -119,11 +120,8 @@ project/offline-paketo-bk/              BK 项目
 │   ├── justfile  single/  multi/
 ├── tests/
 │   ├── quick.sh  export-modes.sh  managed.sh  variants.sh  images/
-│   └── python/                         Python 矩阵（夹具+脚本+哈希 同居）
+│   └── python/                         Python 矩阵（脚本与哈希，不含夹具）
 │       ├── python-matrix.sh
-│       ├── fixtures/
-│       │   ├── py-pure/  py-native/  py-multi/
-│       │   ├── py-sdist/  py-private/  py-real/
 │       └── wheel-hashes/
 ```
 
@@ -150,22 +148,24 @@ builder := env_var_or_default("BUILDER_IMAGE", _registry + "/offline-paketo-bk/b
 
 ### M3 Python 夹具归位（P1）
 
+**结论：Python 夹具留在 `project/offline-paketo-bk/fixtures/`（与 single/multi 同一个夹具根）。**
+
 ```bash
-git mv project/offline-paketo-bk/fixtures/py-pure   project/offline-paketo-bk/tests/python/fixtures/py-pure
-# …其余五个夹具同理
+# 不移动：fixtures/py-* 保持在项目夹具根
 ```
 
-同步修改 `python-matrix.sh`：
+`python-matrix.sh`：
 
 ```bash
-FX="$PB/tests/python/fixtures"          # 原 "$PB/fixtures"
-HASHES="$PB/tests/python/wheel-hashes"   # 原 "$ROOT/project/offline-paketo-bk/tests/python/wheel-hashes"
+FX="$PB/fixtures"                       # 夹具与其它模块夹具同根
+HASHES="$PB/tests/python/wheel-hashes"  # 哈希清单属测试数据，随脚本
 ```
 
 要点：
 
-- 脚本内 `FX` 与 `HASHES` 都指向自身目录，去掉跨目录硬编码
-- `ROOT` 仍为仓库根（用于 `.cache/test-*` 与 `script/bin/cnb-linux-amd64`）
+- 一个项目只有一个夹具根（R5），避免 `fixtures/` 与 `tests/*/fixtures/` 并存
+- `tests/` 只放脚本与测试数据（哈希清单），不放夹具
+- 脚本通过 `FX` 指向夹具根，通过 `HASHES` 指向自身目录的数据
 
 ### M4 通用夹具归入通用项目（P1、P3）
 
@@ -226,7 +226,7 @@ bad=$(grep -rnE 'app_desc|procCommand|cnb-image-layers|artifact\.json|s-mart' \
 | 只用 pack/lifecycle 的最小应用 | `project/offline-paketo/fixtures/<lang>-app/` |
 | BK app_desc 应用夹具 | `project/offline-paketo-bk/fixtures/<case>/` |
 | BK 专用测试脚本 | `project/offline-paketo-bk/tests/` |
-| BK 测试夹具 | 与其测试脚本同目录的 `fixtures/` |
+| BK 测试夹具 | `project/offline-paketo-bk/fixtures/`（唯一夹具根） |
 | cnb 工具契约测试 | `test/contract/` |
 | 跨语言 e2e 驱动 | `test/e2e/` |
 | 断言与公共函数 | `test/lib/` |
@@ -253,6 +253,8 @@ bad=$(grep -rnE 'app_desc|procCommand|cnb-image-layers|artifact\.json|s-mart' \
 7. `test/` 下无 `fixtures/`、无 `fixtures-src/`（只剩 contract、e2e、lib、external、justfile）
 8. `project/offline-paketo/fixtures/procfile-app/` 同时含 `server.go` 与 `Procfile`，产物 `app` 被忽略
 9. `project/offline-paketo/fixtures/` 含 go-app、node-app、procfile-app、python-app
+10. `project/offline-paketo-bk/fixtures/` 含 single、multi 与 py-* 六项
+11. `project/*/tests/` 下无 `fixtures/` 目录
 
 ## 9. 与已归档方案的关系
 

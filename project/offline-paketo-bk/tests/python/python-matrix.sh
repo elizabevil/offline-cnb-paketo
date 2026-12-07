@@ -13,7 +13,7 @@ set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 PB="$ROOT/project/offline-paketo-bk"
-FX="$PB/tests/python/fixtures"
+FX="$PB/fixtures"
 WHEELS="${BKS_TEST_WHEELS:-$ROOT/.cache/test-wheels}"
 CACHE="${BKS_TEST_CACHE:-$ROOT/.cache/test-cache}"
 OUT="$ROOT/.cache/test-out"
