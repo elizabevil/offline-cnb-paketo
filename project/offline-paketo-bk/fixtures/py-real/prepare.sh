@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # py-real 夹具准备：按钉住的提交拉取 microblog，并按夹具清单组装成可构建的应用目录
 #
-# 用法：prepare-py-real.sh <夹具目录> <工作目录>
-#   夹具目录：fixtures/py-real（app_desc.yaml、files.txt、requirements.sed、app/）
+# 用法：fixtures/py-real/prepare.sh <工作目录>
 #   工作目录：.cache/test-src（拉取与组装的落点）
+# 输出路径固定为 <工作目录>/py-real
 # 输出：组装后的应用目录路径（stdout），失败返回非 0
 #
 # 为什么不入库：microblog 是第三方源码，只保留钉住的提交号，按需现场拉取；
 # 需要复制哪些文件、版本如何替换，都固化在夹具目录里。
 set -euo pipefail
 
-fixture_dir="${1:?missing fixture dir}"
-work_root="${2:?missing work root}"
+fixture_dir="$(cd "$(dirname "$0")" && pwd)"
+work_root="${1:?missing work root}"
 
 sha=$(tr -d '[:space:]' <"$fixture_dir/microblog.sha")
 work="$work_root/microblog-$sha"

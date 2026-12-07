@@ -10,8 +10,8 @@
 #
 # 分工：
 #   构建   → just build-offline / just build-online（项目 justfile）
-#   依赖   → prepare-wheels.sh
-#   夹具   → prepare-py-real.sh（microblog 现场拉取；其余夹具在仓库内）
+#   依赖   → scripts/wheelhouse.sh（离线依赖供给）
+#   夹具   → fixtures/py-real/prepare.sh（microblog 现场拉取；其余夹具在仓库内）
 #   断言   → lib.sh
 #   本文件 → 用例编排
 set -uo pipefail
@@ -20,6 +20,7 @@ ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 PB="$ROOT/project/offline-paketo-bk"
 FX="$PB/fixtures"
 HERE="$PB/tests/python"
+SCRIPTS="$PB/scripts"
 WHEELS="${BKS_TEST_WHEELS:-$ROOT/.cache/test-wheels}"
 CACHE="${BKS_TEST_CACHE:-$ROOT/.cache/test-cache}"
 OUT="${BKS_TEST_OUT:-$ROOT/.cache/test-out}"
@@ -33,7 +34,7 @@ source "$HERE/lib.sh"
 # py-real 需现场拉取，其余是仓库内固定夹具
 fixture_of() {
   if [ "$1" = "py-real" ]; then
-    "$HERE/prepare-py-real.sh" "$FX/py-real" "$SRC"
+    "$FX/py-real/prepare.sh" "$SRC"
   else
     printf '%s\n' "$FX/$1"
   fi
@@ -71,7 +72,7 @@ build_online() {
 case_ok() {
   local f=$1 dir
   dir=$(fixture_of "$f") || { sk "$f 夹具准备失败"; return; }
-  "$HERE/prepare-wheels.sh" "$f" "$dir" "$WHEELS/$f" \
+  "$SCRIPTS/wheelhouse.sh" "$dir" "$WHEELS/$f" "$f" \
     || { sk "$f 依赖未就绪（网络或仓库不可用）"; return; }
   if build "$f"; then ok "$f 构建成功"; else no "$f 构建失败"; return; fi
   has "$f" "no-index: true" && ok "$f 离线模式生效" || no "$f 未走离线模式"
