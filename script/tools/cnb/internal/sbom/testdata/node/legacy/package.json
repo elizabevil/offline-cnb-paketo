@@ -1,0 +1,9 @@
+{
+  "name": "legacy",
+  "version": "0.1.0",
+  "licenses": [
+    {
+      "type": "BSD-3-Clause"
+    }
+  ]
+}

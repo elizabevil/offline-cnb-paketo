@@ -143,11 +143,20 @@ cnb lifecycle run                   # detect → build → analyze → export
 
 ## sbom
 
+buildpack 统一通过本命令生成 CycloneDX 记录：
+
 ```bash
+# SDK / 单组件层
 cnb sbom layer \
   --output <layer>.sbom.cdx.json \
   --name go --version 1.27.4 --arch amd64 \
-  --purl pkg:generic/go --license BSD-3-Clause
+  --purl pkg:generic/go --license BSD-3-Clause --layer-type build
+
+# Python 依赖：扫描 venv 内的 dist-info
+cnb sbom python --venv <venv> --output <layer>.sbom.cdx.json
+
+# Node 依赖：扫描 node_modules 内的 package.json（npm/yarn/pnpm 布局均可）
+cnb sbom node --modules <node_modules> --output <layer>.sbom.cdx.json
 ```
 
 ## 常见流程
