@@ -7,15 +7,20 @@
 # ⚠️ 路径语义：import 进来之后 `justfile_directory()` 指向仓库根，
 #    而 `source_directory()` 指向本文件所在目录。基座内部一律用后者。
 #
-# 平台切换（三种写法等价）：
+# 平台切换（三种写法等价；不指定则自动检测宿主架构）：
 #   just platform=linux-arm64 fetch
 #   PLATFORM=linux-arm64 just fetch
 #   just fetch --platform linux-arm64
 
 set shell := ["bash", "-uc"]
 
-# 目标平台；可用 `just platform=linux-arm64 <recipe>` 覆盖
-platform := env_var_or_default("PLATFORM", "linux-amd64")
+# 目标平台：默认自动检测宿主架构；可用 `just platform=linux-arm64 <recipe>` 覆盖
+platform := env_var_or_default("PLATFORM", "")
+host_platform := "linux-" + (if arch() == "aarch64" { "arm64" } else { "amd64" })
+# 为空表示不传 --platform，由 cnb 自动检测
+platform_flag := if platform != "" { " --platform " + platform } else { "" }
+# 需要具体路径时用（clean 等）
+target_platform := if platform != "" { platform } else { host_platform }
 # 代理；默认读环境变量，也可在仓库根 .env 中设置 PROXY_URL
 proxy := env_var_or_default("PROXY_URL", "")
 
@@ -35,11 +40,11 @@ _cnb_bin := env_var_or_default("CNB_BIN", _script / "bin" / "cnb-linux-amd64")
 
 # 物料清单（TSV：id / version / 解包方式 / 平台）
 list:
-    @{{_cnb_bin}} --platform {{platform}} --file {{_script}}/../project/assets.toml materials list
+    @{{_cnb_bin}}{{platform_flag}} --file {{_script}}/../project/assets.toml materials list
 
 # 物料自检：落盘状态、哈希、解压产物
 doctor:
-    @{{_cnb_bin}} --platform {{platform}} --file {{_script}}/../project/assets.toml materials verify
+    @{{_cnb_bin}}{{platform_flag}} --file {{_script}}/../project/assets.toml materials verify
 
 # 编译工具（cnb / bksmartpacker）到 script/bin/<工具>-<os>-<arch>
 tools:
@@ -143,15 +148,15 @@ check: _ensure_tools
 
 # 下载 + 校验 + 解包（不给 id 则全部）
 fetch *ids:
-    @{{_cnb_bin}} --platform {{platform}} --file {{_script}}/../project/assets.toml materials fetch {{ids}}
+    @{{_cnb_bin}}{{platform_flag}} --file {{_script}}/../project/assets.toml materials fetch {{ids}}
 
 # 校验哈希与解压产物
 verify *ids:
-    @{{_cnb_bin}} --platform {{platform}} --file {{_script}}/../project/assets.toml materials verify {{ids}}
+    @{{_cnb_bin}}{{platform_flag}} --file {{_script}}/../project/assets.toml materials verify {{ids}}
 
 # 由本地归档反推 sha256（打印片段，人工回填 lock）
 hash *ids:
-    @{{_cnb_bin}} --platform {{platform}} --file {{_script}}/../project/assets.toml materials hash {{ids}}
+    @{{_cnb_bin}}{{platform_flag}} --file {{_script}}/../project/assets.toml materials hash {{ids}}
 
 # 镜像归档格式转换：oci-layout ↔ docker-archive
 convert src dst *args:
@@ -163,8 +168,8 @@ convert src dst *args:
 # 清空当前平台的全部物料（危险）
 [confirm]
 clean:
-    @rm -rf "{{_script}}/../bundle/{{platform}}"
-    @echo "  ✓ 已清空 bundle/{{platform}}（归档 + 二进制 + SDK）"
+    @rm -rf "{{_script}}/../bundle/{{target_platform}}"
+    @echo "  ✓ 已清空 bundle/{{target_platform}}（归档 + 二进制 + SDK）"
 
 # 对照上游最新版
 check-updates:

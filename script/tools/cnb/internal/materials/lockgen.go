@@ -31,9 +31,27 @@ func Generate(m *manifest.File, lf *manifest.LockFile, ids []string, opts Option
 			lf.Set(a, p, src)
 		}
 	}
+	pruneStale(lf, m)
 	lf.Manifest.SHA256 = opts.ManifestHash
 	cnblog.Info("lock written", "path", opts.LockFilePath)
 	return manifest.SaveLockFile(opts.LockFilePath, lf)
+}
+
+// pruneStale 剪除清单中已不存在的条目。
+// 改名或删除 asset 后，lock 里残留的旧条目会被去掉，
+// 不必再手工删 lock 全量重建。
+func pruneStale(lf *manifest.LockFile, m *manifest.File) {
+	keep := make(map[string]bool, len(m.Assets))
+	for _, a := range m.Assets {
+		keep[a.ID+"@"+a.Version] = true
+	}
+	kept := lf.Locked[:0]
+	for _, e := range lf.Locked {
+		if keep[e.ID+"@"+e.Version] {
+			kept = append(kept, e)
+		}
+	}
+	lf.Locked = kept
 }
 
 // lockedSourceFor 计算某平台在 lock 中应有的条目。
