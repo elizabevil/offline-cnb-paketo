@@ -187,7 +187,7 @@ version = 'debian13'
 [locked.platform]
 [locked.platform.linux-amd64]
 size = 882176
-sha256 = 'ef52f66b40fd893a06ed790d718e30c666ebc38c3a7f6d9a1faea7117de0d160'
+sha256 = 'ed9c70a3ed792cdcda430d6c4e4175ae739fd4469b2af8d2352b66317915ac68'
 
 [locked.platform.linux-arm64]
 size = 882176
