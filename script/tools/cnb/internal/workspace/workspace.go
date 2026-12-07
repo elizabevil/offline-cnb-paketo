@@ -169,4 +169,3 @@ func UserProfilePath(root, configDir, name string) string {
 	}
 	return ProfilePath(root, configDir, name)
 }
-

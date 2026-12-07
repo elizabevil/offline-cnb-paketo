@@ -45,4 +45,3 @@ func (ociResolver) Resolve(ctx context.Context, a *manifest.Asset, opts Options)
 	}
 	return artifact{SHA256: sha, Size: size, Pin: &Pin{SHA256: sha, Size: size}}, nil
 }
-
