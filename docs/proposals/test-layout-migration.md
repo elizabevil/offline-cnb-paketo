@@ -48,6 +48,7 @@
 | 东西 | 公共 / 私有 |
 |---|---|
 | `test/fixtures/go-app`、`node-app`、`procfile-app`、`python-app` | 公共**资产**，但归属通用项目目录（见 1.1b） |
+| `test/fixtures-src/procfile-app/server.go` | 公共**源码**，与产物同目录（见 M4） |
 | `test/contract/*.sh`（materials / plan / validate 契约） | 公共 |
 | `test/e2e/*.sh`（pack / lifecycle 驱动） | 公共 |
 | `test/lib/common.sh` | 公共 |
@@ -65,7 +66,7 @@ test/                                  ← 公共（目标保持）
 ├── e2e/       auto / lifecycle / run / README
 ├── external/  .gitkeep（临时验证项目）
 ├── fixtures/  go-app  node-app  procfile-app  python-app   ← 应迁往通用项目
-├── fixtures-src/procfile-app/        ← 源码，编译产物进 fixtures/
+├── fixtures-src/procfile-app/        ← 源码；迁移后与产物同目录，此层取消
 ├── lib/common.sh
 └── justfile                            ← 被根 justfile import
 
@@ -106,8 +107,10 @@ test/                                   公共：流程 + cnb 工具调用（不
 
 project/offline-paketo/                 通用 CNB 项目
 ├── fixtures/                           通用最小应用（无 app_desc）
-│   ├── go-app/  node-app/  procfile-app/  python-app/
-├── fixtures-src/procfile-app/          ← procfile-app 源码
+│   ├── go-app/  node-app/  python-app/
+│   ├── procfile-app/                   源码+Procfile+产物 同目录
+│   │   ├── server.go  Procfile  README.md  .gitignore
+│   │   └── app                         ← 编译产物，不入库
 ├── fixtures/justfile
 ├── pipeline.toml
 └── tests/{quick.sh, images/}
@@ -174,7 +177,8 @@ git mv test/fixtures/go-app       project/offline-paketo/fixtures/go-app       #
 git mv test/fixtures/node-app     project/offline-paketo/fixtures/node-app
 git mv test/fixtures/procfile-app project/offline-paketo/fixtures/procfile-app
 git mv test/fixtures/python-app   project/offline-paketo/fixtures/python-app
-git mv test/fixtures-src/procfile-app project/offline-paketo/fixtures-src/procfile-app
+git mv test/fixtures-src/procfile-app/server.go project/offline-paketo/fixtures/procfile-app/server.go
+rmdir test/fixtures-src/procfile-app test/fixtures-src        # 源码与产物同目录，与 BK single 形态一致
 ```
 
 配套改动：
@@ -183,6 +187,7 @@ git mv test/fixtures-src/procfile-app project/offline-paketo/fixtures-src/procfi
 |---|---|
 | `test/justfile` `_fixtures` | 默认值改为 `project/offline-paketo/fixtures` |
 | `test/justfile` `fixtures` recipe | 迁到 `project/offline-paketo/justfile`（编译 procfile-app 产物） |
+| `test/fixtures/procfile-app/README.md` | 改写源码路径说明（原指向 `test/fixtures-src/`） |
 | `project/offline-paketo/fixtures/justfile` | `test-all` 的 `E2E_FIXTURES` 指向自身目录（已是） |
 | `project/offline-paketo/justfile` `_fx` | 保持 `fixtures/go-app`（合并后只有一份） |
 
@@ -240,7 +245,8 @@ bad=$(grep -rnE 'app_desc|s-mart|cnb-image-layers|artifact\.json|procCommand|BKS
 5. `just --justfile project/offline-paketo/justfile test-quick` 通过
 6. `project/offline-paketo-bk/fixtures/` 下只剩 `justfile`、`single/`、`multi/`
 7. `test/` 下无 `fixtures/`、无 `fixtures-src/`（只剩 contract、e2e、lib、external、justfile）
-8. `project/offline-paketo/fixtures/` 含 go-app、node-app、procfile-app、python-app
+8. `project/offline-paketo/fixtures/procfile-app/` 同时含 `server.go` 与 `Procfile`，产物 `app` 被忽略
+9. `project/offline-paketo/fixtures/` 含 go-app、node-app、procfile-app、python-app
 
 ## 9. 与已归档方案的关系
 
