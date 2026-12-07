@@ -9,10 +9,7 @@ _bps  := env_var_or_default("BPS_BIN", _repo / "script" / "bin" / "bksmartpacker
 _cnb  := env_var_or_default("CNB_BIN", _repo / "script" / "bin" / "cnb-linux-amd64")
 _out  := "/tmp/bk-fixtures"
 
-registry := env_var_or_default("REGISTRY", "localhost")
-# 与项目主 justfile 同规则：<registry>/offline-paketo-bk/builder:<arch>-debian-gnu
-_target_arch := if env_var_or_default("CNB_PLATFORM", "") == "linux-arm64" { "arm64" } else { "amd64" }
-builder := env_var_or_default("BUILDER_IMAGE", registry + "/offline-paketo-bk/builder:" + _target_arch + "-debian-gnu")
+# builder 镜像与缓存等由项目 justfile 统一决定（此处转发 package）
 _profile := env_var_or_default("CNB_PROFILE", _repo / "project" / "offline-paketo-bk" / "pipeline.toml")
 
 # 默认列出用法
@@ -28,11 +25,15 @@ bps:
     @just --justfile {{_repo}}/script/tools/bksmartpacker_v3/justfile build
     @echo "  ✓ {{_bps}}"
 
+# 转发到项目 justfile 的 package（缓存、用户、挂载等环境变量只在那里维护一份；
+# 各自直调 bksmartpacker 会漏掉 BKS_CACHE_HOST_DIR，导致每次重下 SDK）
 # 打包单个夹具：just pack single | multi
 pack case:
     @mkdir -p {{_out}}
     @test -x {{_bps}} || { echo "  ✗ 缺少 bksmartpacker，先跑 just bps"; exit 1; }
-    @BKS_CONTAINER_CLI=podman {{_bps}} --src {{_root}}/{{case}} --builder-image {{builder}} --dest {{_out}}/s-mart-{{case}}.tgz
+    @S_MART_SRC="{{_root}}/{{case}}" S_MART_OUT="{{_out}}" \
+      just --justfile {{_root}}/../justfile package
+    @mv -f {{_out}}/s-mart.tar.gz {{_out}}/s-mart-{{case}}.tgz
 
 # 打包全部夹具
 pack-all: (pack "single") (pack "multi")
