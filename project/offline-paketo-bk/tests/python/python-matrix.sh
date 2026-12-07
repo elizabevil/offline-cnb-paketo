@@ -16,7 +16,7 @@
 #   本文件 → 用例编排
 set -uo pipefail
 
-ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
+ROOT=$(cd "$(dirname "$0")/../../../.." && pwd)
 PB="$ROOT/project/offline-paketo-bk"
 FX="$PB/fixtures"
 HERE="$PB/tests/python"
@@ -135,10 +135,22 @@ case_reuse() {
 
 # ── 主流程 ──────────────────────────────────────────────────────────────
 echo "== 环境 =="
-"$ROOT/script/bin/cnb-linux-amd64" image exists --cli auto \
-  --image "localhost/offline-paketo-bk/builder:amd64-debian-gnu" >/dev/null 2>&1 \
-  && ok "builder 镜像存在" || { echo "  ✗ 缺少 builder，请先 just builder"; exit 1; }
 command -v podman >/dev/null 2>&1 || { echo "  ✗ 缺少 podman"; exit 1; }
+# builder 镜像名由项目 justfile 决定（BUILDER_IMAGE / REGISTRY / CNB_PLATFORM），
+# 这里用同一套规则推导，避免两处各写一份。
+_builder_name() {
+  local registry="${REGISTRY:-localhost}" arch target
+  target="${CNB_PLATFORM:-linux-amd64}"
+  target="${target//\//-}"            # linux/arm64 → linux-arm64
+  arch="${target#linux-}"
+  [ "$arch" = "amd64" ] || arch="arm64"
+  printf '%s/offline-paketo-bk/builder:%s-debian-gnu\n' "$registry" "$arch"
+}
+_builder_image="${BUILDER_IMAGE:-$(_builder_name)}"
+"$ROOT/script/bin/cnb-linux-amd64" image exists --cli auto \
+  --image "$_builder_image" >/dev/null 2>&1 \
+  && ok "builder 镜像存在（${_builder_image}）" \
+  || { echo "  ✗ 缺少 builder: ${_builder_image}"; echo "    先执行 just builder"; exit 1; }
 ensure_interpreter
 
 targets=("$@")
