@@ -69,7 +69,7 @@ func (t OCITool) Pull(ctx context.Context, image, arch, dest string) error {
 // pullWithSkopeo 用 skopeo copy 直接写出 OCI 归档。
 func (t OCITool) pullWithSkopeo(ctx context.Context, image, arch, dest string) error {
 	_, err := t.Cmd.Run(ctx, "copy", "--override-arch", arch,
-		"docker://"+image, "oci-archive:"+dest)
+		DockerTransport+image, OCIArchiveTransport+dest)
 	if err != nil {
 		return fmt.Errorf("skopeo copy: %w", err)
 	}
