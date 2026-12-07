@@ -3,6 +3,7 @@ package manifest
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/env"
@@ -77,6 +78,19 @@ func (f *File) Platforms() []string {
 }
 
 // Select 返回指定 id 的物料；ids 为空返回全部。
+
+// BundleDir 返回物料解包产物的落点：以清单所在目录为锚点，
+// 解析 [bundle].path（缺省为 bundle 目录名）。
+func (f *File) BundleDir(manifestDir string) string {
+	root := f.Bundle.Path
+	if root == "" {
+		root = DefaultBundle
+	}
+	if filepath.IsAbs(root) {
+		return root
+	}
+	return filepath.Join(manifestDir, root)
+}
 
 // Mirrors 返回该平台声明的回退源。
 func (a Asset) Mirrors(platform Platform) []string {

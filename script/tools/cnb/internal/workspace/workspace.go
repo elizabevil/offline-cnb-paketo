@@ -77,7 +77,7 @@ func Open(o Options) (Context, error) {
 	}
 	bundleDir := o.Bundle
 	if bundleDir == "" {
-		bundleDir = resolveBundle(filepath.Dir(lockPath), l)
+		bundleDir = l.BundleDir(filepath.Dir(lockPath))
 	}
 	lockFilePath := filepath.Join(filepath.Dir(lockPath), DefaultLockName)
 	lf, err := manifest.LoadLockFile(lockFilePath)
@@ -170,14 +170,3 @@ func UserProfilePath(root, configDir, name string) string {
 	return ProfilePath(root, configDir, name)
 }
 
-// resolveBundle resolves [bundle].path against the manifest directory.
-func resolveBundle(lockDir string, l *manifest.File) string {
-	root := l.Bundle.Path
-	if root == "" {
-		root = DefaultBundle
-	}
-	if filepath.IsAbs(root) {
-		return root
-	}
-	return filepath.Join(lockDir, root)
-}
