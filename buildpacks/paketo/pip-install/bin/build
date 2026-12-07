@@ -133,8 +133,8 @@ launch = true
 build  = true
 cache  = true
 TOML
-cat > "${layer}.sbom.cdx.json" <<'JSON'
-{ "bomFormat": "CycloneDX", "specVersion": "1.5", "components": [] }
-JSON
+"${CNB_TOOL:-/cnb/tools/cnb}" sbom python \
+  --venv "${venv}" \
+  --output "${layer}.sbom.cdx.json"
 
 echo "  ✅ pip-install complete" >&2

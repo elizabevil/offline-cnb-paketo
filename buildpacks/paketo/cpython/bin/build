@@ -143,10 +143,13 @@ build  = true
 cache  = true
 TOML
 ver="$("${py}" --version 2>&1 | awk '{print $2}')"
-cat > "${layer}.sbom.cdx.json" <<JSON
-{ "bomFormat": "CycloneDX", "specVersion": "1.5",
-  "components": [{ "type": "application", "name": "python", "version": "${ver}",
-    "purl": "pkg:generic/python@${ver}" }] }
-JSON
 arch_now="${CNB_TARGET_ARCH:-$(uname -m)}"; case "${arch_now}" in x86_64) arch_now=amd64;; aarch64) arch_now=arm64;; esac
+"${CNB_TOOL:-/cnb/tools/cnb}" sbom layer \
+  --output "${layer}.sbom.cdx.json" \
+  --name python \
+  --version "${ver}" \
+  --arch "${arch_now}" \
+  --purl "pkg:generic/python" \
+  --license "Python-2.0" \
+  --layer-type "launch,build,cache"
 echo "  ✅ cpython complete: python${ver} linux/${arch_now}" >&2

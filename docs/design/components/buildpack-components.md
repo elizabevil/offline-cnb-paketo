@@ -104,20 +104,25 @@ requires = [{ name = "node" }]
 
 ## 五、SBOM
 
-每个产出层的组件在 build 阶段写 `<layer>.sbom.cdx.json`（CycloneDX 1.5）：
+每个产出层的组件在 build 阶段用 `cnb sbom` 写 `<layer>.sbom.cdx.json`
+（CycloneDX 1.5），一个文件可含多个组件：
 
-```json
-{
-  "bomFormat": "CycloneDX",
-  "specVersion": "1.5",
-  "components": [
-    { "type": "library", "name": "node", "version": "20.20.2",
-      "purl": "pkg:generic/node@20.20.2", "licenses": [{"license": {"id": "MIT"}}] }
-  ]
-}
-```
+| 来源 | 命令 | 组件 |
+|---|---|---|
+| SDK 层（go-dist / cpython / node-engine） | `cnb sbom layer` | 1 个 generic purl（带 arch） |
+| Python 依赖（pip-install） | `cnb sbom python --venv` | venv 内全部 dist-info |
+| Node 依赖（npm-install） | `cnb sbom node --modules` | node_modules 内全部 package.json |
 
-组件清单来自 `[[metadata.dependencies]]`，两者保持一致（lint 校验）。
+约定：
+
+- SDK 与依赖组件 `type = library`，`bom-ref = purl`
+- purl：SDK 用 `pkg:generic/...`；Go 依赖 `pkg:golang/...`；
+  Python `pkg:pypi/...`（PEP 503 归一化）；Node `pkg:npm/...`
+  （scoped 包编码为 `pkg:npm/%40scope/name@ver`）
+- license 确认是 SPDX 时用 `license.id`，否则用 `license.name`；未知则省略
+- 输出按 bom-ref 去重排序、不写时间戳，保证构建可复现
+- SDK 组件版本以实际安装的运行时为准；`[[metadata.dependencies]]`
+  只负责 detect/build 阶段的版本声明，不再要求与 SBOM 逐字一致
 
 ## 六、`cnb check --scope buildpack`
 
