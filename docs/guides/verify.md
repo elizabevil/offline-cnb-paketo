@@ -159,6 +159,30 @@ just --justfile project/offline-paketo-bk/justfile test-python-matrix \
 just --justfile project/offline-paketo-bk/justfile test-python-matrix py-real
 ```
 
+### 6.2 Go 离线用例
+
+见 [`project/offline-paketo-bk/tests/go/README.md`](../../project/offline-paketo-bk/tests/go/README.md)。
+
+```bash
+# 默认：online（下载 SDK + 拉模块）→ offline（断网 + GOPROXY=off）
+just --justfile project/offline-paketo-bk/justfile test-go-matrix
+
+# 追加多版本（1.25.4/1.26.4/1.27.4，每版本只下载一次）与私有模块用例
+BKS_MATRIX_FULL=1 just --justfile project/offline-paketo-bk/justfile test-go-matrix
+```
+
+断言：SDK 落到 `<cache>/targets/<t>/go/sdk/go<ver>`、模块缓存写入 `<cache>/shared/gomod`、
+离线阶段日志出现「使用缓存的 Go SDK」且**没有** `⬇️` 下载行。
+**SDK 只下载一次**：`phase offline` 若发现缓存没有 SDK 会记 SKIP，不会重复下载也不会误报失败。
+
+失败含义：
+
+| 现象 | 多半是 |
+|---|---|
+| offline 阶段报 `module lookup disabled by GOPROXY=off` | 模块缓存未预热（先跑 online 阶段） |
+| offline 阶段报 `所有下载源均失败` | SDK 缓存缺失，且断网下无法下载 |
+| online 阶段 SDK 仍不在缓存 | `BP_GO_MIRROR` 不可达或版本号不被镜像提供 |
+
 ---
 
 ## 7. 三态自愈（物料层最容易被搞坏的地方）

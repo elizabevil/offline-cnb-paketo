@@ -1,0 +1,57 @@
+# Go 离线构建验收（L6）
+
+> 目录定位：**Go 的离线构建验收**——验"应用能否真的被构建出来"，
+> 属验收分层 L6，见 [verification-levels.md](../../../docs/design/base/verification-levels.md)。
+>
+> 覆盖：在线 / 离线 / 缓存复用（SDK 与模块缓存）。
+
+## 1. 目录内容
+
+| 文件 | 职责 |
+|---|---|
+| `go-matrix.sh` | 用例编排 + 断言（唯一入口） |
+| `../lib/matrix.sh` | 与 Python / Node 矩阵共用的脚手架（断言、target 推导、构建封装） |
+
+## 2. 用例
+
+| 用例 | 验证 |
+|---|---|
+| `case_online` | 联网构建成功；Go SDK 落到持久缓存 `<cache>/targets/<t>/go/sdk/go<ver>`；模块缓存写入 `<cache>/shared/gomod` |
+| `case_offline` | **真断网**（`BKS_CONTAINER_NETWORK=none`）+ `GOPROXY=off` 构建成功；日志「使用缓存的 Go SDK」；**没有** `⬇️` 下载行 |
+| `case_repeat` | 不清缓存再构建一次，仍成功（缓存稳定） |
+| `case_versions`（full） | 1.25.4 / 1.26.4 / 1.27.4 各预热一次，离线命中缓存；缓存三份并存；降级回 1.25.4；只请求 `1.25` 时命中该 minor 最新 patch |
+| `case_private`（full） | `go-private` 夹具在 `GOPROXY=off` 下构建失败，且报错点名私有模块路径 |
+
+阶段顺序：`phase online` → `phase offline`（`BKS_MATRIX_FULL=1` 时追加 `phase versions` → `phase private`）。
+
+## 3. 与 Python 的差异（重要）
+
+Python 的离线靠显式 `UV_NO_INDEX=1` + `find-links` 指向挂载的 wheel 目录；**Go 没有这种机制**：
+
+| 依赖 | 离线来源 | 判定依据 |
+|---|---|---|
+| Go SDK | `go-dist` 的持久缓存 | 日志「⏭️ 使用缓存的 Go SDK」，且无 `⬇️` 下载行 |
+| 第三方模块 | `GOMODCACHE=<cache>/shared/gomod` | `GOPROXY=off` 下构建仍成功 |
+
+所以 **SDK 只需下载一次**：`phase online` 负责下载并落缓存，`phase offline` 必须命中缓存。
+若缓存里没有 SDK，`case_offline` 会记 SKIP 而不是 FAIL——避免"没预热"被误判成功能坏了。
+
+## 4. 运行
+
+```bash
+# 默认：online + offline，两个夹具
+just --justfile project/offline-paketo-bk/justfile test-go-matrix
+
+# 只跑一个夹具
+just --justfile project/offline-paketo-bk/justfile test-go-matrix go-deps
+```
+
+前置：`just builder` 已生成 builder 镜像；宿主 podman 可用。
+
+环境变量：
+
+| 变量 | 作用 |
+|---|---|
+| `BUILDER_IMAGE` | 覆盖 builder 镜像（默认按 `REGISTRY`/`CNB_PLATFORM`/变体推导） |
+| `BKS_TEST_CACHE` / `BKS_TEST_OUT` / `BKS_TEST_LOGS` | 覆盖缓存 / 产物 / 日志目录 |
+| `BKS_MATRIX_FULL=1` | 追加 `versions`（多 Go 版本）与 `private`（私有模块）阶段 |

@@ -130,7 +130,7 @@ py-private: offline → private_missing
 
 ### 4.2 当前输出
 
-- `lib.sh:7-9` 的 `ok/no/sk` 只打印固定标签；`has` / `find_links` 只返回布尔值，
+- 共享脚手架 `ok/no/sk` 只打印固定标签；`has` / `find_links` 只返回布尔值，
   不打印命中的实际行。
 - `python-matrix.sh:71`、`:82`、`:90`、`:120` 把 `just package` 的 stdout/stderr
   整体重定向到 `.cache/test-logs/*.log`。
@@ -211,7 +211,7 @@ phase offline，但结果中必须标注“在线未验证”，不能把离线 
 
 证据：
 
-- `lib.sh:7-9`：`ok/no/sk` 只打印固定标签；`has` / `find_links` 只返回布尔值，
+- 共享脚手架 `ok/no/sk` 只打印固定标签；`has` / `find_links` 只返回布尔值，
   不输出实际匹配行。
 - `python-matrix.sh:71`、`:82`、`:90`、`:120`：`just package` 的完整输出被重定向
   到 `.cache/test-logs/*.log`。
@@ -580,7 +580,7 @@ just test-python-offline   # 仅 phase offline；要求解释器/缓存已预热
 ## 9. 相关文件
 
 - 脚本：[python-matrix.sh](../../../../project/offline-paketo-bk/tests/python/python-matrix.sh)
-- 断言：[lib.sh](../../../../project/offline-paketo-bk/tests/python/lib.sh)
+- 断言：[tests/lib/matrix.sh](../../../../project/offline-paketo-bk/tests/lib/matrix.sh)（原 `tests/python/lib.sh` 已并入共享脚手架）
 - 项目入口：[justfile](../../../../project/offline-paketo-bk/justfile)
 - 依赖供给：[wheelhouse.sh](../../../../project/offline-paketo-bk/scripts/wheelhouse.sh)
 - 夹具说明：[fixtures/README.md](../../../../project/offline-paketo-bk/fixtures/README.md)

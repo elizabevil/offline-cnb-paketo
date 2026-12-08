@@ -46,8 +46,9 @@ build-offline src wheels out:
 #   just build-online <应用目录> <输出目录>
 # 显式清空离线相关变量：调用者 shell 里残留的 BKS_WHEELS_DIR / UV_NO_INDEX
 # 会让"在线"构建实际走离线模式
+# BKS_EXTRA_BUILD_ENV 追加额外的构建期变量（版本切换用例用；默认空，行为不变）
 build-online src out:
-    @cd {{_dir}} && BKS_WHEELS_DIR= BKS_BUILD_ENV= BKS_CONTAINER_NETWORK= \
+    @cd {{_dir}} && BKS_WHEELS_DIR= BKS_BUILD_ENV="${BKS_EXTRA_BUILD_ENV:-}" BKS_CONTAINER_NETWORK= \
       BKS_CACHE_HOST_DIR="{{_test_cache}}" \
       S_MART_OUT="{{out}}" S_MART_SRC="{{src}}" \
       timeout {{_test_timeout}} just package
@@ -174,6 +175,12 @@ test-runtime-variants app="" platform="":
 #   just test-python-matrix py-sdist     单个夹具
 test-python-matrix *args:
     @{{_dir}}/tests/python/python-matrix.sh {{args}}
+
+# Go 夹具矩阵：默认 online + offline（SDK 只下载一次）
+#   BKS_MATRIX_FULL=1 预留：后续追加 versions/private 阶段
+test-go-matrix *args:
+    @{{_dir}}/tests/go/go-matrix.sh {{args}}
+
 
 # 生成对外交付包；version=版本号，variant: debian | distroless，allow_missing: true | false
 deliver version="dev" variant="debian" allow_missing="false":

@@ -12,7 +12,7 @@
 | 文件 | 职责 |
 |---|---|
 | `python-matrix.sh` | 用例编排 + 断言（唯一入口） |
-| `lib.sh` | 断言与日志 helper |
+| `../lib/matrix.sh` | 与 Go/Node 矩阵共用的断言、target 推导与构建封装 |
 
 输入准备不在这里，各自归位：
 

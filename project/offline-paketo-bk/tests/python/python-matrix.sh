@@ -12,23 +12,17 @@
 #   构建   → just build-offline / just build-online（项目 justfile）
 #   依赖   → fixtures/py-wheels/（共享供给，已预置入库；仅 py-real 需现场取）
 #   夹具   → fixtures/py-real/prepare.sh（microblog 现场拉取；其余夹具在仓库内）
-#   断言   → lib.sh
-#   本文件 → 用例编排
+#   断言   → tests/lib/matrix.sh（与 go/node 矩阵共用）
+#   本文件 → Python 专属夹具定位 + 用例编排
 set -uo pipefail
 
-ROOT=$(cd "$(dirname "$0")/../../../.." && pwd)
-PB="$ROOT/project/offline-paketo-bk"
-FX="$PB/fixtures"
-HERE="$PB/tests/python"
-SCRIPTS="$PB/scripts"
-WHEELS="${BKS_TEST_WHEELS:-$ROOT/.cache/test-wheels}"
-CACHE="${BKS_TEST_CACHE:-$ROOT/.cache/test-cache}"
-OUT="${BKS_TEST_OUT:-$ROOT/.cache/test-out}"
-LOG="${BKS_TEST_LOGS:-$ROOT/.cache/test-logs}"
-SRC="${BKS_TEST_SRC:-$ROOT/.cache/test-src}"
-
+# 计数器由共享脚手架的 ok/no/sk 累加
+# shellcheck disable=SC2034
 pass=0 fail=0 skip=0
-source "$HERE/lib.sh"
+# shellcheck source=/dev/null
+source "$(cd "$(dirname "$0")/.." && pwd)/lib/matrix.sh"
+# Python 专属：真实项目夹具的依赖现场下载目录
+WHEELS="${BKS_TEST_WHEELS:-$ROOT/.cache/test-wheels}"
 
 # ── 夹具定位 ────────────────────────────────────────────────────────────
 # py-real 需现场拉取，其余是仓库内固定夹具
@@ -61,28 +55,6 @@ prepare_wheels() {
   "$SCRIPTS/wheelhouse.sh" "$dir" "$wheels" "$f"
 }
 
-# ── 构建 ────────────────────────────────────────────────────────────────
-# 宿主架构（与 builder 镜像名推导一致）
-_arch() {
-  case "$(uname -m)" in
-    x86_64|amd64) echo amd64 ;;
-    aarch64|arm64) echo arm64 ;;
-    *) echo "$(uname -m)" ;;
-  esac
-}
-
-# 缓存 target：与 buildpack 的 cache_target() 同规则（os-arch-libc）
-_target_dir() {
-  local os="${CNB_TARGET_OS:-linux}" arch libc
-  arch="${CNB_TARGET_ARCH:-$(_arch)}"
-  case "$arch" in
-    x86_64|amd64) arch=amd64 ;;
-    aarch64|arm64) arch=arm64 ;;
-  esac
-  libc="${CNB_TARGET_LIBC:-${BKS_BUILDER_LIBC:-gnu}}"
-  printf '%s-%s-%s' "$os" "$arch" "$libc"
-}
-
 # 解释器预热：真断网构建要求 CPython 已在缓存里；全新缓存必须先联网预热一次。
 # 用在线 recipe（原先误用 build-offline：网络 none + UV_NO_INDEX=1，新缓存必然失败）
 ensure_interpreter() {
@@ -102,30 +74,25 @@ ensure_interpreter() {
   fi
 }
 
-# 离线构建：真断网 + 离线安装 + 独立缓存
+# 离线构建：真断网 + 离线安装 + 独立缓存（日志名 = 夹具名）
 build() {
   local f=$1 dir wheels
   dir=$(fixture_of "$f") || return 1
   [ -n "$dir" ] || return 1
   wheels=$(wheels_of "$f")
-  mkdir -p "$LOG" "$OUT/$f" "$CACHE"
-  ( cd "$PB" && just build-offline "$dir" "$wheels" "$OUT/$f" ) >"$LOG/$f.log" 2>&1
+  matrix_build_offline "$f" "$dir" "$wheels"
 }
 
 # 在线构建：不提供 wheel 目录，uv 从索引下载并写自己的缓存
 build_online() {
   local f=$1 dir
   dir=$(fixture_of "$f") || return 1
-  mkdir -p "$LOG" "$OUT/$f" "$CACHE"
-  ( cd "$PB" && just build-online "$dir" "$OUT/$f-online" ) >"$LOG/$f-online.log" 2>&1
+  matrix_build_online "$f-online" "$dir"
 }
 
 # 离线构建并注入额外构建期变量（用于验证 BP_* 开关）
 build_with_env() {   # $1=日志/产物名 $2=应用目录 $3=wheel 目录 $4=额外 env
-  local name=$1 dir=$2 wheels=$3 extra=$4
-  mkdir -p "$LOG" "$OUT/$name" "$CACHE"
-  ( cd "$PB" && BKS_EXTRA_BUILD_ENV="$extra" just build-offline "$dir" "$wheels" "$OUT/$name" ) \
-    >"$LOG/$name.log" 2>&1
+  matrix_build_offline "$1" "$2" "$3" "$4"
 }
 
 # ── 用例 ────────────────────────────────────────────────────────────────
@@ -134,7 +101,7 @@ case_ok() {
   wheels=$(wheels_of "$f")
   prepare_wheels "$f" || { sk "$f 依赖未就绪（网络或仓库不可用）"; return; }
   ctx "wheels=$wheels files=$(ls -A "$wheels" 2>/dev/null | wc -l)" \
-      "builder=$_builder_image" "target=$(_target_dir)" "log=$LOG/$f.log"
+      "builder=${_builder_image:-}" "target=$(_target_dir)" "log=$LOG/$f.log"
   if build "$f"; then ok "$f 构建成功"; else no "$f 构建失败"; log_tail "$f" 30; return; fi
   if has "$f" "no-index: true"; then
     ok "$f 离线模式生效（$(grep_line "$f" 'no-index: .*')）"
@@ -161,7 +128,7 @@ case_online() {
   build_online "$f" || { no "$f 在线构建失败"; return; }
   ok "$f 在线构建成功"
   after="$(_uv_cache_files "$uvdir")"
-  ctx "builder=$_builder_image" "target=$(_target_dir)" "log=$LOG/$f-online.log" \
+  ctx "builder=${_builder_image:-}" "target=$(_target_dir)" "log=$LOG/$f-online.log" \
       "uv 缓存文件 ${before} → ${after}"
   # 在线构建没有挂 wheel 目录，find-links 只有解释器自带与 python-backends，
   # 因此"构建成功且未启用 no-index"就证明依赖是从索引解析的；
@@ -352,26 +319,8 @@ case_multi_version() {
 # ── 主流程 ──────────────────────────────────────────────────────────────
 echo "== 环境 =="
 command -v podman >/dev/null 2>&1 || { echo "  ✗ 缺少 podman"; exit 1; }
-# builder 镜像名由项目 justfile 决定（BUILDER_IMAGE / REGISTRY / CNB_PLATFORM），
-# 这里用同一套规则推导，避免两处各写一份。
-_builder_name() {
-  local registry="${REGISTRY:-localhost}" arch target variant libc
-  target="${CNB_PLATFORM:-linux-$(_arch)}"
-  target="${target//\//-}"            # linux/arm64 → linux-arm64
-  arch="${target#linux-}"
-  case "$arch" in
-    amd64|arm64) ;;
-    *) echo "  ✗ 不支持的平台: $target（仅 linux-amd64 / linux-arm64）" >&2; exit 2 ;;
-  esac
-  variant="${BKS_BUILDER_VARIANT:-debian}"   # 默认 debian，可选 distroless
-  libc="${BKS_BUILDER_LIBC:-gnu}"
-  printf '%s/offline-paketo-bk/builder:%s-%s-%s\n' "$registry" "$arch" "$variant" "$libc"
-}
-_builder_image="${BUILDER_IMAGE:-$(_builder_name)}"
-"$ROOT/script/bin/cnb-linux-amd64" image exists --cli auto \
-  --image "$_builder_image" >/dev/null 2>&1 \
-  && ok "builder 镜像存在（${_builder_image}）" \
-  || { echo "  ✗ 缺少 builder: ${_builder_image}"; echo "    先执行 just builder"; exit 1; }
+# builder 镜像名与存在性由共享脚手架处理
+matrix_require_builder
 ensure_interpreter
 
 explicit_targets=$#
@@ -444,6 +393,4 @@ if [ "$run_strip" = "1" ]; then
   case_rm_setuptools
 fi
 
-echo
-echo "PASS=$pass FAIL=$fail SKIP=$skip"
-[ "$fail" -eq 0 ]
+matrix_summary
