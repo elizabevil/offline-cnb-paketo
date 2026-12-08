@@ -31,7 +31,7 @@
 | `case_repeat_build` | 二次构建成功且 find-links 稳定（不声称验证缓存复用） |
 | `case_private_missing` | 缺私库包时构建失败，且报错点名 `cw-cornerstone` |
 | `case_multi_version` | 多 Python 版本共存：3.11 / 3.12 / 3.13 / 3.14 各取 uv 解析到的最新 patch，逐个命中自己的解释器；升序切换 + 降级回最低版本都不复用旧解释器；所有版本在 `install/` 下共存 |
-| `case_rm_setuptools` | 设 `BP_CPYTHON_RM_SETUPTOOLS=1` 后：解释器层 setuptools 被移除，sdist 仍能离线构建（后端来自物料 `/cnb/python-backends/setuptools`） |
+| `case_rm_setuptools` | 设 `BP_CPYTHON_RM_SETUPTOOLS=1` 后：解释器层 setuptools 被移除，sdist 仍能离线构建（后端来自物料 `/cnb/share/python/backends/setuptools`） |
 
 `case_multi_version` 会把 `py-poetry` 按版本复制成若干临时夹具（只改
 `app_desc.yaml` 的 `BP_CPYTHON_VERSION`）：
@@ -55,7 +55,7 @@
 | `py-native` | 二进制 wheel 依赖 |
 | `py-multi` | 多模块 |
 | `py-sdist` | 源码包 |
-| `py-poetry` | poetry-core 后端（构建隔离的后端来自镜像 `/cnb/python-backends/`） |
+| `py-poetry` | poetry-core 后端（构建隔离的后端来自镜像 `/cnb/share/python/backends/`） |
 | `py-real` | 真实项目（microblog，按提交现场拉取；依赖亦需现场下载） |
 | `py-private` | 私库包（公网没有，在 `py-wheels/` 中提供） |
 | `py-pkgs` | 包根 `pkgs/`（对齐真实项目 bk_sops）；**尚未接入矩阵**，等平台侧支持 |

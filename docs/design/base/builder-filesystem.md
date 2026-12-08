@@ -23,8 +23,9 @@
 | `/cnb/buildpacks/<id>/<ver>/` | 自研组件布局（含 `bin/_*.sh` 注入结果） | `cnb buildpack layout` 产出目录 → dockerfile `COPY --from=buildpacks` | lifecycle detect/build | ✅ |
 | `/cnb/buildpacks/paketo-buildpacks_procfile/<ver>/` | 官方 procfile 组件 | dockerfile（bundle 物料） | lifecycle detect/build | ✅ |
 | `/cnb/tools/cnb` | `cnb` 单二进制（layout/sbom/check/lifecycle 等） | dockerfile（bundle 物料） | buildpack 脚本（`CNB_TOOL`）、entrypoint | ✅ |
-| `/cnb/go-mirror` | Go SDK 下载源（一行文本） | dockerfile `RUN echo`（`BP_GO_MIRROR` 构建参数） | `go-dist` | ✅ |
-| `/cnb/python-backends/<name>/<ver>/` | Python 构建后端物料（poetry-core、setuptools） | dockerfile（bundle 物料） | `python-sources.sh` 的 find-links | ✅ |
+| `/cnb/share/go/mirror` | Go SDK 下载源（一行文本） | dockerfile `RUN echo`（`BP_GO_MIRROR` 构建参数） | `go-dist` | ✅ |
+| `/cnb/share/python/backends/<name>/<ver>/` | Python 构建后端物料（poetry-core、setuptools） | dockerfile（bundle 物料） | `python-sources.sh` 的 find-links | ✅ |
+| `/cnb/share/shell/<name>.sh` | 共享 shell 库（shell-base / python-sources / uv） | dockerfile（`COPY --from=shell`，源 `buildpacks/paketo/common/`） | 各 buildpack 的 `bin/build` | ✅ |
 | `/usr/local/bin/{fnm,uv,uvx,jq,yq,xh,pack}` | 运行时与辅助工具 | dockerfile（bundle 物料） | buildpack（`uv.sh`、`go-dist`、`node-engine`）、`cnb` | ✅ |
 | `/layers`、`/layers/output`、`/app` | lifecycle 工作目录与应用目录（空目录 + 属主 cnb） | dockerfile `RUN mkdir` | lifecycle | ✅ |
 
@@ -39,8 +40,8 @@
 | `/app` | lifecycle 默认 app 目录（镜像内创建；`CNB_APP_DIR` 优先） | 镜像目录 | 读写 |
 | `/platform/` | platform env、`env/` 下的构建变量 | 工作区 `platform/` | **只读** |
 | `/layers/cache/` | 跨构建缓存（`CNB_CACHE_DIR`），布局见 [cache-layout.md](cache-layout.md) | `BKS_CACHE_HOST_DIR` | 读写 |
-| `/cnb/wheels/` | 本地 wheel/sdist 目录（`BKS_WHEELS_DIR`），注入 `BKS_PY_WHEELS_ROOT` | `BKS_WHEELS_DIR` | **只读** |
-| `/cnb/runtimes/` | 挂载的本地运行时（`<lang>/<version>/`） | `BKS_RUNTIME_HOST_DIR`（`BKS_CONTAINER_MOUNTS` 传入） | **只读** |
+| `/cnb/share/wheels/` | 本地 wheel/sdist 目录（`BKS_WHEELS_DIR`），注入 `BKS_PY_WHEELS_ROOT`；真实项目的包根 `pkgs/` 也通过 `BKS_WHEELS_DIR=<pkg>/pkgs` 显式传入（平台不自动识别） | `BKS_WHEELS_DIR` | **只读** |
+| `/cnb/share/runtimes/` | 挂载的本地运行时（`<lang>/<version>/`） | `BKS_RUNTIME_HOST_DIR`（`BKS_CONTAINER_MOUNTS` 传入） | **只读** |
 
 `CNB_APP_DIR` 可能是 `/workspace` 或 `/app`，所以 buildpack 一律用
 `resolve_app_dir()`（`common/shell-base.sh`）解析，不要硬编码。
@@ -50,31 +51,41 @@
 | 类别 | 路径 | 说明 |
 |---|---|---|
 | **CNB 规范路径** | `/cnb/lifecycle/`、`/cnb/buildpacks/`、`/cnb/order.toml`、`/cnb/process/` | 名字与语义由 CNB 规范决定，不可改名 |
-| **本项目自建路径** | `/cnb/tools/`、`/cnb/go-mirror`、`/cnb/python-backends/` | 我们自己的约定，新增时登记到本文 |
-| **挂载路径** | `/cnb/work`、`/workspace`、`/platform`、`/layers/cache`、`/cnb/wheels`、`/cnb/runtimes` | 由 bksmartpacker / justfile 决定，不进镜像 |
+| **本项目自建路径** | `/cnb/tools/`、`/cnb/share/` | 我们自己的约定，新增时登记到本文 |
+| **挂载路径** | `/cnb/work`、`/workspace`、`/platform`、`/layers/cache`、`/cnb/share/wheels`、`/cnb/share/runtimes` | 由 bksmartpacker / justfile 决定，不进镜像 |
 
-## 5. 待定：共享 shell 库的落点
-
-现状：公共 shell 库靠 `buildpack.toml` 的 `metadata.shared-libs` 声明，由
-`cnb buildpack layout` 复制到各组件 `bin/_<name>.sh`。这条被判定为
-"`cnb` 直接操作 `.sh`，不合适"。
-
-方案 A（待实施）：镜像内提供只读共享目录，buildpack 直接 `source`：
+## 5. `/cnb/share`：本项目自有资产根
 
 ```
-/cnb/share/shell/{shell-base,python-sources,uv}.sh
+/cnb/share/shell/<name>.sh                     跨语言共享脚本
+/cnb/share/<lang>/backends/<name>/<version>/   构建后端物料（python: poetry-core、setuptools）
+/cnb/share/<lang>/mirror                       下载源配置（go：一行文本）
+/cnb/share/runtimes/<lang>/<version>/          运行时资产（挂载；宿主根只有一个，保留 <lang> 二级）
 ```
 
-- 写入者：dockerfile（`COPY buildpacks/paketo/common/`）
-- 读取者：所有 buildpack 的 `bin/build`
-- 权限：只读（镜像内，`/cnb` 整体 root 所有）
-- 随之删除：`metadata.shared-libs` 声明与 `cnb` 的注入逻辑
+**语言优先**：语言自己的资产放在 `/cnb/share/<lang>/` 下（`python/backends`、`go/mirror`），
+读路径就能看出归属。唯一例外是**运行时挂载**：宿主只有一个运行时根目录
+（`BKS_RUNTIME_HOST_DIR`），整体挂到 `/cnb/share/runtimes`，因此保留 `<lang>/<version>`
+二级结构，避免为每种语言单独挂载、也避免覆盖 `/cnb/share/<lang>/` 下其它资产。
 
-**该路径尚未批准，批准后才落地并更新本文第 2 节。**
+约定：`/cnb/share` 下全部**只读**、全部属于本项目，不与 CNB 规范路径混放。
+新增子目录必须先在第 2/3 节登记。
 
-## 6. 相关文档
+**构建期挂载也遵守同一规则**：所有只读资产挂载统一在 `/cnb/share/*`
+（`/cnb/share/wheels`、`/cnb/share/runtimes`），`/cnb` 顶层只保留 CNB 规范路径
+（`lifecycle/`、`buildpacks/`、`order.toml`）、`tools/` 与 `share/`。
 
-- [cache-layout.md](cache-layout.md)：`/layers/cache` 的 target 布局
-- [cnb-binaries.md](cnb-binaries.md)：`/cnb/tools/cnb` 单二进制边界
-- [buildpack-package.md](../config/buildpack-package.md)：`/cnb/buildpacks` 布局规则
-- [architecture.md](../projects/offline-paketo-bk/architecture.md)：项目整体流程
+## 6. 共享 shell 库（已实施）
+
+公共库由 builder 镜像铺在 `/cnb/share/shell/`，buildpack 直接 source：
+
+```sh
+CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
+. "${CNB_SHELL_DIR}/shell-base.sh"
+```
+
+- 写入者：dockerfile `COPY --from=shell / /cnb/share/shell/`（build context `shell` = `buildpacks/paketo/common`）
+- 读取者：所有 buildpack 的 `bin/build`（`cpython`、`pip`、`pip-install`、`poetry-install`、`go-build`、`go-dist`、`node-engine`、`npm-install`）
+- `CNB_SHELL_DIR` 仅用于宿主调试（指向仓库内 `buildpacks/paketo/common`），容器内不需要设置
+- `cnb buildpack layout` **不再注入任何 `.sh`**；`buildpack.toml` 的 `shared-libs` 声明已删除
+

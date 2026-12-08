@@ -2,7 +2,7 @@
 # poetry-install buildpack：安装 poetry 项目的应用依赖（离线优先）
 #
 # 做法与 pip-install 一致：uv 建 venv → uv pip install 项目本身。
-#   - 构建后端：poetry-core 由 builder 镜像的 /cnb/python-backends/ 提供
+#   - 构建后端：poetry-core 由 builder 镜像的 /cnb/share/python/backends/ 提供
 #   - 依赖来源：BP_PIP_FIND_LINKS / BKS_PY_WHEELS_ROOT / python-backends
 #   - 离线：UV_NO_INDEX=1 时只从 find-links 解析
 #

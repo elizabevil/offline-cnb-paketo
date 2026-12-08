@@ -31,10 +31,10 @@ else                 { args = onlineArgs(cache, reqs) }
 
 | 维度 | `BP_PIP_DEST_PATH`（官方，未实现） | `BKS_WHEELS_DIR`（已实现） |
 |---|---|---|
-| 目录位置 | 应用仓库内 | 平台侧宿主目录，只读挂载到 `/cnb/wheels` |
+| 目录位置 | 应用仓库内 | 平台侧宿主目录，只读挂载到 `/cnb/share/wheels` |
 | 维护方 | 应用开发方 | 平台 / 流水线 |
 | 触发离线 | 目录存在即自动 `--no-index` | 仅追加 find-links；离线需显式 `UV_NO_INDEX=1` |
-| find-links 来源 | vendor 目录 + 官方变量 | `/cnb/wheels` + `ensurepip/_bundled` + `/cnb/python-backends/*` |
+| find-links 来源 | vendor 目录 + 官方变量 | `/cnb/share/wheels` + `ensurepip/_bundled` + `/cnb/share/python/backends/*` |
 | 多目录 | 单一路径（可用多个 requirements 文件） | 平台唯一目录 |
 
 另外我们有一条**自造行为**：应用内出现 `app/pkgs/` 时报错拦截
@@ -81,5 +81,18 @@ else                 { args = onlineArgs(cache, reqs) }
 
 - **3.12+ 的 setuptools 来源**：解释器 `ensurepip/_bundled` 自 3.12 起只有 pip；
   离线 sdist 需要 setuptools，当前只能靠 3.11。可选：物料化 `setuptools` 进
-  `/cnb/python-backends/`，或把默认版本降到 3.11 并在文档标注 3.12+ 不支持离线 sdist
+  `/cnb/share/python/backends/`，或把默认版本降到 3.11 并在文档标注 3.12+ 不支持离线 sdist
 - `pip-install` 层 `cache` 取值：官方 `true`，我们当前 `false`（防跨应用依赖污染）
+
+## 8. 已定结论（2026-12-08）
+
+**真实项目的包根 `pkgs/` 不实现自动探测**，由运维显式传入：
+
+```bash
+BKS_WHEELS_DIR=<包根>/pkgs ./bin/bksmartpacker-linux-amd64 --src <包根>
+```
+
+理由：`pkgs/` 在 `sourceDir` 之外，平台若自动识别就变成"猜路径"；显式传入保持可控，
+且与现有 `/cnb/share/wheels` 机制完全一致。
+
+仍未定：应用内 `vendor/`（官方 `BP_PIP_DEST_PATH`）是否支持、默认目录名、是否自动 `--no-index`。

@@ -87,8 +87,21 @@ BKS_WHEELS_DIR=/path/to/wheels \
 ./bin/bksmartpacker-linux-amd64 ... --src /path/to/app
 ```
 
-目录只读挂载到构建容器的 `/cnb/wheels`，由 `pip-install` 作为
+目录只读挂载到构建容器的 `/cnb/share/wheels`，由 `pip-install` 作为
 `--find-links` 使用；内容不进缓存、不复制。
+
+**真实项目的包根 `pkgs/` 也是这么传的**（例如 `bk_sops`：`pkgs/` 与
+`app_desc.yaml` 同级、在 `sourceDir` 之外）：
+
+```bash
+BKS_WHEELS_DIR=/path/to/bk_sops/pkgs \
+./bin/bksmartpacker-linux-amd64 ... --src /path/to/bk_sops
+```
+
+平台**不会自动识别**包内 `pkgs/` 目录——它只负责把显式给出的目录挂成
+`/cnb/share/wheels`。这样"项目自带部分依赖 + 平台 wheel 池补齐"才可控：
+项目自带的走 `BKS_WHEELS_DIR=<pkg>/pkgs`，平台池走另一个目录或直接合并到同一目录
+（`pkgs/` 内容不全时，缺失的包仍会从索引或其它 find-links 解析）。
 
 不需要设置
 `PIP_FIND_LINKS`，也不需要挂载 wheel 目录。

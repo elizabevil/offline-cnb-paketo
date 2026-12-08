@@ -39,7 +39,7 @@
 因此：
 
 - 应用依赖的获取方式是**在线拉取**，或由应用方自备 wheel 目录
-  （`BKS_WHEELS_DIR` 只读挂载到 `/cnb/wheels`，由 buildpack 作为 find-links 使用）
+  （`BKS_WHEELS_DIR` 只读挂载到 `/cnb/share/wheels`，由 buildpack 作为 find-links 使用）
 - 本项目只保证**构建环境本身**不依赖网络：解释器、buildpack、构建后端都已就位
 - "离线构建"在本项目语境下指：**依赖可由本地 wheel 目录提供时，构建全程断网完成**
 
@@ -49,7 +49,7 @@
 - **setuptools 跟随解释器**：直接取自 CPython 发行版自带的 `ensurepip/_bundled`，
   随 cpython 层一起落地，本项目不单独维护其版本
 - **解释器不自带的后端走物料**（`setuptools`、`poetry-core`）：由 `assets.toml`
-  管理版本与校验，铺进 builder 镜像的 `/cnb/python-backends/<name>/<version>/`
+  管理版本与校验，铺进 builder 镜像的 `/cnb/share/python/backends/<name>/<version>/`
   （见 [buildpack-components.md](../components/buildpack-components.md)）。
   `setuptools` 也走物料，是因为 CPython 3.12 起 `ensurepip/_bundled` 不再自带它；
   统一物料后所有解释器版本使用同一个 setuptools，不随解释器漂移

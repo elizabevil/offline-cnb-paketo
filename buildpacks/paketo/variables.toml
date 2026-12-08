@@ -14,7 +14,7 @@ description = "Python 解释器版本，支持 semver 约束（3 / 3.12 / 3.12.*
 name = "BP_CPYTHON_RM_SETUPTOOLS"
 buildpack = "paketo-buildpacks/cpython"
 defined_in = "cpython/bin/build"
-description = "设任意值即从解释器层移除捆绑的 setuptools（构建后端统一由 /cnb/python-backends 提供）"
+description = "设任意值即从解释器层移除捆绑的 setuptools（构建后端统一由 /cnb/share/backends/python 提供）"
 
 [[variable]]
 name = "BP_GO_VERSION"

@@ -211,8 +211,9 @@ func (e *ContainerExecutor) buildGroupV2(ctx context.Context, group *plan.Module
 	})
 }
 
-// wheelsContainerPath 是 wheel 目录在构建容器内的只读挂载点。
-const wheelsContainerPath = "/cnb/wheels"
+// wheelsContainerPath 是 wheel 目录（BKS_WHEELS_DIR）在构建容器内的只读挂载点。
+// 与其它构建期只读资产一致，统一在 /cnb/share/ 下（见 builder-filesystem.md）。
+const wheelsContainerPath = "/cnb/share/wheels"
 
 // prepareWheels 校验 BKS_WHEELS_DIR，校验通过后只读挂载进构建容器。
 func (e *ContainerExecutor) prepareWheels() error {

@@ -67,7 +67,7 @@ buildpacks/                 # 仓库级共享，按格式分组
 每个"下载类"组件按优先级取 SDK：
 
 ```
-1. 挂载的本地运行时   /cnb/runtimes/<lang>/<version>/
+1. 挂载的本地运行时   /cnb/share/runtimes/<lang>/<version>/
 2. 持久缓存           /layers/cache/targets/<target>/<lang>/...
 3. 镜像源下载（兜底）  GH_MIRROR / 国内镜像
 ```
@@ -82,9 +82,9 @@ Python 依赖的取法：
 官方变量   BP_PIP_FIND_LINKS（本地分发目录，空格分隔）
           BP_PIP_REQUIREMENT（依赖文件路径，默认 requirements.txt）
           BP_LOG_LEVEL=debug（打印 uv 命令与内部路径）
-平台注入   BKS_PY_WHEELS_ROOT（只读挂载的 /cnb/wheels）
+平台注入   BKS_PY_WHEELS_ROOT（只读挂载的 /cnb/share/wheels）
 构建后端   解释器自带 ensurepip/_bundled（setuptools），自动追加到 find-links
-          物料 /cnb/python-backends/<name>/<version>/（poetry-core），逐目录追加
+          物料 /cnb/share/python/backends/<name>/<version>/（poetry-core），逐目录追加
 依赖安装   uv 建 venv（pip-install 层）+ PATH 前置；不设 PYTHONPATH
 ```
 
@@ -156,13 +156,13 @@ meta order（`buildpacks/paketo/python/buildpack.toml`）分两组：
 
 | 后端 | 来源 | 版本由谁决定 |
 |---|---|---|
-| `setuptools` | 物料 `project/assets.toml` → 镜像 `/cnb/python-backends/setuptools/` | 本项目（lock 校验）；**所有解释器版本统一**，因为 CPython 3.12 起 `ensurepip/_bundled` 不再自带 |
+| `setuptools` | 物料 `project/assets.toml` → 镜像 `/cnb/share/python/backends/setuptools/` | 本项目（lock 校验）；**所有解释器版本统一**，因为 CPython 3.12 起 `ensurepip/_bundled` 不再自带 |
 
 解释器层若仍捆绑 setuptools（3.11 有、3.12+ 没有），可用
 `BP_CPYTHON_RM_SETUPTOOLS`（任意值）移除，镜像更小、CVE 面更小。
 该变量沿用官方 paketo 名称：本仓库的 buildpack 变量统一使用 `BP_*` 命名空间
 （见 [env-vars.md](../base/env-vars.md)）。
-| `poetry-core` | 物料 `project/assets.toml` → 镜像 `/cnb/python-backends/` | 本项目（锁文件校验） |
+| `poetry-core` | 物料 `project/assets.toml` → 镜像 `/cnb/share/python/backends/` | 本项目（锁文件校验） |
 
 `setuptools` 跟随解释器：CPython 3.11 的 `_bundled` 同时含 pip 与 setuptools，
 3.12 起只剩 pip——默认 `BP_CPYTHON_VERSION=3.12` 的离线 sdist 仍需确认后端来源。

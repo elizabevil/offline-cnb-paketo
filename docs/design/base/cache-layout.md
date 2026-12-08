@@ -156,7 +156,7 @@ lifecycle 顺序与官方一致：`detect → analyze → restore → build → 
 UV_CACHE_DIR = targets/<t>/python/uv
 venv         在 pip-install 层内（site-packages/venv）
 find-links   BP_PIP_FIND_LINKS（用户） / BKS_PY_WHEELS_ROOT（平台注入）
-构建后端     解释器自带 ensurepip/_bundled + 物料 /cnb/python-backends/<name>/<version>/
+构建后端     解释器自带 ensurepip/_bundled + 物料 /cnb/share/python/backends/<name>/<version>/
 ```
 
 源码包需要的构建后端分两路，都会被自动追加为 find-links，不要求使用方准备：
@@ -164,12 +164,12 @@ find-links   BP_PIP_FIND_LINKS（用户） / BKS_PY_WHEELS_ROOT（平台注入�
 - `setuptools`：跟随解释器，取自 CPython 发行版自带的 `ensurepip/_bundled`，
   本项目不额外维护版本
 - 解释器不自带的后端（`poetry-core`）：由 `assets.toml` 物料化，
-  镜像内铺成 `/cnb/python-backends/poetry-core/<version>/`，逐目录追加
+  镜像内铺成 `/cnb/share/python/backends/poetry-core/<version>/`，逐目录追加
 
 **本地 wheel 目录**
 
 `BKS_WHEELS_DIR` 是**输入**，不是缓存：bksmartpacker 校验目录存在后，把它只读挂载
-到构建容器的 `/cnb/wheels`，注入 `BKS_PY_WHEELS_ROOT`；pip-install 把它作为
+到构建容器的 `/cnb/share/wheels`，注入 `BKS_PY_WHEELS_ROOT`；pip-install 把它作为
 find-links 使用。目录内容不进缓存、不做哈希、不做复制。
 
 包的去重由 uv 缓存负责：同一批 wheel 被装进不同项目时，uv 从自己的缓存里取，
@@ -190,7 +190,7 @@ find-links 使用。目录内容不进缓存、不做哈希、不做复制。
 | 变量 | 来源 | 作用 |
 |---|---|---|
 | `CNB_CACHE_DIR` | 平台注入，默认 `/layers/cache` | buildpack 侧的缓存根 |
-| `BKS_PY_WHEELS_ROOT` | 平台注入 | 指向只读挂载的 `/cnb/wheels` |
+| `BKS_PY_WHEELS_ROOT` | 平台注入 | 指向只读挂载的 `/cnb/share/wheels` |
 
 ### 4.3 buildpack 变量
 

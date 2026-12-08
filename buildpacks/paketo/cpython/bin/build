@@ -175,7 +175,7 @@ pick_cached() {
 
 py=""
 # 1) 挂载的本地运行时
-cand="${CNB_RUNTIME_DIR:-/cnb/runtimes}/python/${want}/bin/python3"
+cand="${CNB_RUNTIME_DIR:-/cnb/share/runtimes}/python/${want}/bin/python3"
 if [ -x "${cand}" ]; then py="${cand}"; fi
 
 # 2) 缓存里已有（版本匹配才算命中）
@@ -228,7 +228,7 @@ phase="copy-layer"
 stamp="${layer}/.python-version"
 src_root="$(dirname -- "$(dirname -- "${py}")")"
 # 层必须自包含：解释器树总是从源目录复制进层，不把 launch 层软链到
-# 缓存 / /cnb/runtimes 这类「只在构建期存在」的路径（运行期会悬空）。
+# 缓存 / /cnb/share/runtimes 这类「只在构建期存在」的路径（运行期会悬空）。
 if [ -d "${src_root}" ] && [ -x "${src_root}/bin/python3" ]; then
   # 版本戳记录的是层内解释器的**实际**版本，判定用 pick_matches：
   # 请求 3.12 与 3.12.9 命中同一个解释器时不会白重建。
@@ -281,7 +281,7 @@ fi
 ln -sf python3 "${layer}/bin/python"
 
 # ── 移除解释器捆绑的 setuptools（可选） ────────────────────────────────
-# 背景：构建后端已统一由物料 /cnb/python-backends/setuptools 提供，
+# 背景：构建后端已统一由物料 /cnb/share/python/backends/setuptools 提供，
 # 解释器层自带的那份只会增加镜像体积与 CVE 面（官方 paketo 同款开关）。
 # 变量名沿用官方 paketo 的 BP_CPYTHON_RM_SETUPTOOLS（本仓库 buildpack 变量
 # 统一使用 BP_ 命名空间，见 docs/design/base/env-vars.md）。

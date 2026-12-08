@@ -77,7 +77,7 @@ CNB_RUNTIMES=/opt/cnb-runtimes just package
 └── python/3.12.7/bin/python3
 ```
 
-容器内挂到 `/cnb/runtimes`（只读），组件按
+容器内挂到 `/cnb/share/runtimes`（只读），组件按
 挂载 → `/layers/cache` → 镜像源 的优先级取用。
 
 ## 四·六、导出方式

@@ -150,10 +150,10 @@ func TestWheelsDirMountsReadOnly(t *testing.T) {
 	}
 	e.workspace = &Workspace{Host: t.TempDir(), Container: "/cnb/work"}
 	opts := e.buildRunOptions(buildInput{Name: "t", RunName: "t", OutputImage: "x", RequiredBuildpacks: "y"})
-	if !hasMount(opts.Mounts, wheelsDir, "/cnb/wheels") {
+	if !hasMount(opts.Mounts, wheelsDir, "/cnb/share/wheels") {
 		t.Fatalf("缺少 wheel 只读挂载: %v", opts.Mounts)
 	}
-	if !hasEnv(opts.Env, "BKS_PY_WHEELS_ROOT=/cnb/wheels") {
+	if !hasEnv(opts.Env, "BKS_PY_WHEELS_ROOT=/cnb/share/wheels") {
 		t.Fatalf("缺少 BKS_PY_WHEELS_ROOT: %v", opts.Env)
 	}
 }

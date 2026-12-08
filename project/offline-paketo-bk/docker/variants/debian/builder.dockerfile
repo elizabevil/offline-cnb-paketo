@@ -36,7 +36,8 @@ ARG BP_GO_MIRROR=https://mirrors.aliyun.com/golang/
 ARG TARGET_LIBC=gnu
 ENV BP_GO_MIRROR=${BP_GO_MIRROR}
 ENV CNB_TARGET_LIBC=${TARGET_LIBC}
-RUN echo "${BP_GO_MIRROR}" > /cnb/go-mirror
+RUN mkdir -p /cnb/share/go && \
+    echo "${BP_GO_MIRROR}" > /cnb/share/go/mirror
 
 # cnb CLI（本地构建物料）：作为 lifecycle 执行器
 ARG CNB_VERSION
@@ -76,11 +77,11 @@ COPY --from=bundle /${BUNDLE_ARCH}/binaries/xh/${XH_VERSION}/xh   /usr/local/bin
 # ── Docker CLI（bksmartpacker 镜像层推送用） ─────────────────
 
 # ── Python 构建后端（物料提供，sdist 构建隔离用） ─────────────
-# uv 的构建隔离按 find-links 找构建后端；这里按 <name>/<version>/ 铺开，
+# uv 的构建隔离按 find-links 找构建后端；这里按 <lang>/backends/<name>/<version>/ 铺开，
 # pip-install 会把每个子目录追加为 find-links。
 # 注意：解释器自带的 setuptools 不在这里，它走 ensurepip/_bundled。
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/poetry-core/${POETRY_CORE_VERSION}/ /cnb/python-backends/poetry-core/${POETRY_CORE_VERSION}/
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/setuptools/${SETUPTOOLS_VERSION}/ /cnb/python-backends/setuptools/${SETUPTOOLS_VERSION}/
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/poetry-core/${POETRY_CORE_VERSION}/ /cnb/share/python/backends/poetry-core/${POETRY_CORE_VERSION}/
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/setuptools/${SETUPTOOLS_VERSION}/ /cnb/share/python/backends/setuptools/${SETUPTOOLS_VERSION}/
 
 # ── pack CLI（调试用，bksmartpacker 场景不需要） ────────────
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/pack/${PACK_VERSION}/pack  /usr/local/bin/pack

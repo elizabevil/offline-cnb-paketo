@@ -75,7 +75,7 @@
 | `2b5d121` | 新增矩阵 | 5 夹具、真断网、`pymirror` staging、缓存复用断言 |
 | `709cbb0` | 私库包夹具 | 增加 `case_private_missing` |
 | `83418c5` | 在线构建用例 | 增加 `case_online`，矩阵开始同时覆盖在线路径 |
-| `98ef64d` | 移除 `local-<hash>` 缓存目录 | **关键转折**：断言改为 `/cnb/wheels` + `find-links`；删除 `case_complete`；`case_reuse` 退化为字符串比较 |
+| `98ef64d` | 移除 `local-<hash>` 缓存目录 | **关键转折**：断言改为 `/cnb/share/wheels` + `find-links`；删除 `case_complete`；`case_reuse` 退化为字符串比较 |
 | `be656bd` | 缓存隔离、py-real 现场拉取、哈希清单 | 引入 `.cache/test-*`、`ensure_interpreter`、依赖哈希校验 |
 | `c578005` | 简化矩阵、生成物入库 | `prepare-py-real.sh` / `prepare-wheels.sh` 固化，脚本精简 |
 | `a7e2a6f` | 输入准备各归其位 | `fixtures/` 与 `scripts/wheelhouse.sh` 分工 |
@@ -85,7 +85,7 @@
 | `1c24550` | builder 变体统一 | 镜像名支持 variant/libc，但缓存路径未同步 |
 
 `98ef64d` 的提交说明已经点明：“不再有 local-<hash> 缓存目录，断言改为构建成功、
-离线生效、find-links 指向 /cnb/wheels、二次构建 find-links 保持一致。删除
+离线生效、find-links 指向 /cnb/share/wheels、二次构建 find-links 保持一致。删除
 「分发文件全部入库」用例（已无缓存副本可查）。” 这正是“原始目的消失”的节点。
 
 ## 4. 当前实际行为
@@ -107,7 +107,7 @@ py-private 额外执行 case_private_missing
 | 用例 | 实际动作 | 断言 | 冷缓存需要网络？ |
 |---|---|---|---|
 | `case_online` | `just build-online`，不提供 wheel 目录 | 构建成功；`$CACHE/targets/linux-amd64-gnu/python/uv` 非空；日志含 `Download`（否则 SKIP） | 是（解释器 + 依赖） |
-| `case_ok` | `just build-offline`，`UV_NO_INDEX=1` + `network none` | 构建成功；`no-index: true`；`find-links: /cnb/wheels` | 否（依赖已入库），但解释器必须在缓存 |
+| `case_ok` | `just build-offline`，`UV_NO_INDEX=1` + `network none` | 构建成功；`no-index: true`；`find-links: /cnb/share/wheels` | 否（依赖已入库），但解释器必须在缓存 |
 | `case_reuse` | 再执行一次 `build` | 两次日志中的 `find-links` 字符串相同 | 否 |
 | `case_private_missing` | 只给公网 wheel 的离线构建 | 构建失败，且日志含 `cw-cornerstone was not found` | 否 |
 | `ensure_interpreter` | 缓存无 `install` 时执行 `just build-offline` | 无显式断言，失败被忽略 | **是，但网络被设为 none** |
@@ -147,7 +147,7 @@ py-private: offline → private_missing
 - 夹具覆盖：纯 wheel、平台相关 wheel、多模块、sdist、私库包、真实上游项目。
 - 离线断言与当前实现匹配：`pip-install/bin/build` 会打印
   `find-links: ...` 与 `no-index: true`，`BKS_WHEELS_DIR` 由 bksmartpacker
-  只读挂载到 `/cnb/wheels` 并注入 `BKS_PY_WHEELS_ROOT`。
+  只读挂载到 `/cnb/share/wheels` 并注入 `BKS_PY_WHEELS_ROOT`。
 - 私库缺包用例仍然能验证“错误信息点名缺失包”这一可读性要求。
 - 测试缓存/产物/日志/源码都隔离在 `.cache/test-*`，不碰生产缓存。
 
@@ -226,7 +226,7 @@ phase offline，但结果中必须标注“在线未验证”，不能把离线 
 影响：
 
 - `PASS 构建成功` 只证明命令退出码为 0，不能证明实际测的是哪个 Python 版本、
-  装了哪些包、依赖是否来自 `/cnb/wheels`、产物是否完整。
+  装了哪些包、依赖是否来自 `/cnb/share/wheels`、产物是否完整。
 - 在线 / 离线 / 私库用例的输出格式完全一致，终端无法区分“测了什么”和
   “为什么通过”；排查时必须自己找到 `.cache/test-logs`。
 - `just package` 已有的构建信息（包结构、产物大小、sha256）被浪费，测试结果
@@ -238,7 +238,7 @@ phase offline，但结果中必须标注“在线未验证”，不能把离线 
 [online ][py-pure] builder=... platform=linux-amd64 target=linux-amd64-gnu
                    log=.cache/test-logs/py-pure-online.log
                    PASS build artifact=s-mart.tar.gz size=... python=3.11.18 packages=...
-[offline][py-pure] wheels=fixtures/py-wheels files=16 find-links=/cnb/wheels no-index=true
+[offline][py-pure] wheels=fixtures/py-wheels files=16 find-links=/cnb/share/wheels no-index=true
                    log=.cache/test-logs/py-pure.log
                    PASS build artifact=s-mart.tar.gz sha256=... packages=...
 ```
@@ -250,7 +250,7 @@ phase offline，但结果中必须标注“在线未验证”，不能把离线 
 - 从日志/产物提取并打印：Python 版本、安装包数量、`find-links` 实际行、
   `no-index` 实际行、`s-mart.tar.gz` 大小/哈希、`--inspect` 的模块/进程摘要；
   包数量也可以从构建产物的 layer SBOM（`*.sbom.cdx.json`）统计。
-- 失败时打印期望值与实际值（例如期望 `find-links: /cnb/wheels`，实际取到的行）。
+- 失败时打印期望值与实际值（例如期望 `find-links: /cnb/share/wheels`，实际取到的行）。
 - 结果为机器可读行（TSV/JSON），至少包含
   `phase,fixture,case,status,log,artifact,sha256,packages`，便于 CI 汇总。
 
@@ -327,13 +327,13 @@ recipe），并在预热后校验请求版本是否真的存在；失败要显�
 - `python-matrix.sh:164-165`：先 `case_online`，再 `case_ok`；两者共用
   `$CACHE`。
 - `case_online` 会向 `$CACHE/targets/.../python/uv` 写入依赖缓存。
-- `case_ok` 的断言只有日志字符串 `find-links: /cnb/wheels` 与
+- `case_ok` 的断言只有日志字符串 `find-links: /cnb/share/wheels` 与
   `no-index: true`，没有验证分发内容确实来自挂载目录。
 
 影响（待实测确认）：
 
-- `uv --no-index --find-links /cnb/wheels` 仍可能从 uv 缓存复用已下载的
-  wheel；即使 `/cnb/wheels` 中的 wheel 内容有问题，只要缓存里有可用副本，
+- `uv --no-index --find-links /cnb/share/wheels` 仍可能从 uv 缓存复用已下载的
+  wheel；即使 `/cnb/share/wheels` 中的 wheel 内容有问题，只要缓存里有可用副本，
   构建仍可能通过。此时“离线构建证明 wheel 供给正确”的力度被削弱。
 - 该问题不会让用例必然失败，但会让失败定位变难。
 
@@ -487,7 +487,7 @@ justfile 一致的宿主架构；cnb 二进制按宿主/平台选择。
 - **L6 构建级验收**：真实构建应用，不走 mock。
 - **夹具设计**：纯 wheel、平台相关 wheel、多模块、sdist、私库、真实项目。
 - **`case_ok` 的核心断言**：构建成功、`no-index: true`、`find-links` 指向
-  `/cnb/wheels`。这三条与当前 `BKS_WHEELS_DIR` 实现直接对应。
+  `/cnb/share/wheels`。这三条与当前 `BKS_WHEELS_DIR` 实现直接对应。
 - **`case_private_missing`**：验证私库缺包时报错可读，是差异化价值。
 - **测试隔离**：`.cache/test-*`、独立缓存与产物目录。
 - **`py-real` 的现场组装**：保持上游源码不入库，只钉提交号。
@@ -553,7 +553,7 @@ just test-python-offline   # 仅 phase offline；要求解释器/缓存已预热
    - 或增加真正的缓存断言（冷/热 uv 缓存对比、下载行为、包集合）。
 5. 明确离线阶段的缓存语义：
    - “热缓存离线”：沿用 phase online 的 uv 缓存，验证下载后断网可构建；
-   - “冷缓存离线”：清理对应 uv 缓存，验证依赖确实来自 `/cnb/wheels`。
+   - “冷缓存离线”：清理对应 uv 缓存，验证依赖确实来自 `/cnb/share/wheels`。
    两者不要混在一个 PASS 里。
 6. `build-online` 显式 `BKS_WHEELS_DIR= UV_NO_INDEX=`，避免环境泄漏。
 7. 增加输出契约：每个用例打印上下文、实际断言行、日志路径、Python 版本、
@@ -575,7 +575,7 @@ just test-python-offline   # 仅 phase offline；要求解释器/缓存已预热
 - 如需验证 P1 的预热问题：清理 `.cache/test-cache` 后只跑
   `test-python-matrix py-private`，观察 `warmup.log` 与离线用例失败原因。
 - 如需验证 P2 的缓存掩盖：保留解释器缓存、清理 uv 缓存，再只跑
-  `py-pure` 的离线构建，比较是否仍能从 `/cnb/wheels` 成功解析。
+  `py-pure` 的离线构建，比较是否仍能从 `/cnb/share/wheels` 成功解析。
 
 ## 9. 相关文件
 

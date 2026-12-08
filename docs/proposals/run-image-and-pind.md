@@ -1154,7 +1154,7 @@ RUNTIME_WORKSPACE 或 executor 临时目录
 | 宿主机 socket | `/var/run/docker.sock` | rw | host 模式 |
 | `<workspace>/run/podman.sock` | 不单独挂 | — | managed 模式，随根挂载可见 |
 | `<cache>` | `/layers/cache` | rw | 配置了缓存 |
-| `<runtimes>` | `/cnb/runtimes` | ro | 配置了 runtimes |
+| `<runtimes>` | `/cnb/share/runtimes` | ro | 配置了 runtimes |
 | 用户额外挂载 | 原样 | 原样 | `BKS_CONTAINER_MOUNTS` |
 
 说明：
@@ -1377,7 +1377,7 @@ sidecar 必须两边都挂，因为构建容器由 runtime 启动，runtime 侧�
 | `<cache-root>` | `/layers/cache` | rw | 配置缓存 |
 | host socket | `/var/run/docker.sock` | rw | host 模式 |
 | `<host-work>/run/podman.sock` | 随根挂载 | rw | managed 模式 |
-| `<runtimes>` | `/cnb/runtimes` | ro | 配置 runtimes |
+| `<runtimes>` | `/cnb/share/runtimes` | ro | 配置 runtimes |
 
 ### 18.5 两种缓存
 

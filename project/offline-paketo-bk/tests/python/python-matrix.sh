@@ -108,10 +108,10 @@ case_ok() {
   else
     no "$f 未走离线模式"; log_tail "$f" 20
   fi
-  if has "$f" "find-links: /cnb/wheels"; then
+  if has "$f" "find-links: /cnb/share/wheels"; then
     ok "$f find-links 指向挂载的 wheel 目录（$(grep_line "$f" 'find-links: .*')）"
   else
-    no "$f find-links 未指向 /cnb/wheels（实际：$(grep_line "$f" 'find-links: .*')）"; log_tail "$f" 20
+    no "$f find-links 未指向 /cnb/share/wheels（实际：$(grep_line "$f" 'find-links: .*')）"; log_tail "$f" 20
   fi
 }
 
@@ -180,7 +180,7 @@ case_repeat_build() {
 }
 
 # ── 移除解释器捆绑 setuptools ───────────────────────────────────────────
-# 构建后端统一由物料 /cnb/python-backends/setuptools 提供；设了
+# 构建后端统一由物料 /cnb/share/python/backends/setuptools 提供；设了
 # BP_CPYTHON_RM_SETUPTOOLS 后，解释器层那份被删掉，sdist 仍应能离线构建
 # （隔离环境从物料取 setuptools）。用 py-sdist 做基线正是为了证明这一点。
 case_rm_setuptools() {

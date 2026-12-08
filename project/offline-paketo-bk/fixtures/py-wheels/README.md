@@ -1,6 +1,6 @@
 # py-wheels：共享离线依赖池
 
-所有 Python 夹具共用的 wheel/sdist 目录，构建时以只读方式挂载为 `/cnb/wheels`。
+所有 Python 夹具共用的 wheel/sdist 目录，构建时以只读方式挂载为 `/cnb/share/wheels`。
 
 **增减依赖前请先读这份覆盖矩阵**——池子里每个包都对应一条测试覆盖点，
 删包必须同时确认没有覆盖点随之消失。

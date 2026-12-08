@@ -10,7 +10,7 @@
 Python SDK         uv python install
 Python 依赖        uv pip install
 uv 缓存            targets/<target>/python/uv，由 uv 自己管理
-本地 wheel         只读挂载到 /cnb/wheels（不进缓存）
+本地 wheel         只读挂载到 /cnb/share/wheels（不进缓存）
 pip               只保留 ensurepip，作为运行期兼容
 ```
 
@@ -27,7 +27,7 @@ pymirror/shared/
 ```text
 包缓存   targets/<target>/python/uv（uv 自管，跨项目共享，负责去重）
 解释器   targets/<target>/python/install/<version>
-wheel 目录 BKS_WHEELS_DIR 只读挂载到 /cnb/wheels，不进缓存
+wheel 目录 BKS_WHEELS_DIR 只读挂载到 /cnb/share/wheels，不进缓存
 ```
 
 早期设计里的 `pymirror/local-<hash>`（整组内容 hash + 清单 + 原子发布）已废弃：
@@ -71,11 +71,11 @@ wheels/
 
 ```text
 用户     BP_PIP_FIND_LINKS（空格分隔多目录；PIP_FIND_LINKS 为废弃别名，命中会告警）
-平台     BKS_PY_WHEELS_ROOT → 只读挂载的 /cnb/wheels（扁平目录）
+平台     BKS_PY_WHEELS_ROOT → 只读挂载的 /cnb/share/wheels（扁平目录）
 构建后端 解释器 ensurepip/_bundled（setuptools），固定追加在最后
 ```
 
-平台注入的 wheel 目录是**只读挂载**（`BKS_WHEELS_DIR` → `/cnb/wheels`），
+平台注入的 wheel 目录是**只读挂载**（`BKS_WHEELS_DIR` → `/cnb/share/wheels`），
 不复制、不进缓存；目录里既有 wheel 也有 sdist，uv 按 tag 自行筛选。
 
 不再按 `common/pure`、`common/abi3`、`cpXXX` 拼多条路径：uv 自己按 wheel tag
@@ -223,7 +223,7 @@ BKS_PY_WHEELS_ROOT 注入为单一目录
 SOPS:
   BKS_WHEELS_DIR 指向本地 wheel 目录
   just package 成功
-  日志 find-links 指向 /cnb/wheels 与解释器 ensurepip/_bundled
+  日志 find-links 指向 /cnb/share/wheels 与解释器 ensurepip/_bundled
   最终镜像不包含未使用 wheel
 
 CMDB:

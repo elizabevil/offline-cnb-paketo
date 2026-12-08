@@ -56,16 +56,16 @@ cache_root="${CNB_CACHE_DIR:-/layers/cache}"
 layer="${layers_dir}/go"
 cache="${cache_root}/targets/${target}/go"
 sdk="${cache}/sdk"
-runtime_root="${CNB_RUNTIME_DIR:-/cnb/runtimes}/go"
+runtime_root="${CNB_RUNTIME_DIR:-/cnb/share/runtimes}/go"
 arch="${CNB_TARGET_ARCH:-$(uname -m)}"
 case "${arch}" in
   x86_64|amd64) arch=amd64 ;;
   aarch64|arm64) arch=arm64 ;;
 esac
-# 下载源：BP_GO_MIRROR → builder 内 /cnb/go-mirror → 阿里云
+# 下载源：BP_GO_MIRROR → builder 内 /cnb/share/go/mirror → 阿里云
 mirror_dir="${BP_GO_MIRROR:-}"
-if [ -z "${mirror_dir}" ] && [ -f /cnb/go-mirror ]; then
-  mirror_dir="$(cat /cnb/go-mirror 2>/dev/null || true)"
+if [ -z "${mirror_dir}" ] && [ -f /cnb/share/go/mirror ]; then
+  mirror_dir="$(cat /cnb/share/go/mirror 2>/dev/null || true)"
 fi
 mirror_dir="${mirror_dir:-https://mirrors.aliyun.com/golang/}"
 mkdir -p "${layer}/bin" "${sdk}"

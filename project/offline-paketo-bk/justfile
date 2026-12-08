@@ -78,7 +78,7 @@ builder_user := env_var_or_default("BKS_BUILDER_USER", "1000:1000")
 builder_userns := env_var_or_default("BKS_BUILDER_USERNS", "keep-id")
 # 运行时（Go/Node/Python SDK）禁止打进镜像，只能在这里挂载：
 #   BKS_RUNTIME_HOST_DIR=/opt/cnb-runtimes just package
-# 宿主机目录需按 <lang>/<version>/... 组织，容器内挂到 /cnb/runtimes
+# 宿主机目录需按 <lang>/<version>/... 组织，容器内挂到 /cnb/share/runtimes
 runtimes := env_var_or_default("BKS_RUNTIME_HOST_DIR", "")
 # 跨构建缓存：宿主目录挂到 /layers/cache，首次下载、后续命中
 cache_dir := env_var_or_default("BKS_CACHE_HOST_DIR", _root / ".cache/cnb-cache")
@@ -88,7 +88,7 @@ network := env_var_or_default("BKS_CONTAINER_NETWORK", "")
 _uid := shell("id -u")
 podman_sock := env_var_or_default("XDG_RUNTIME_DIR", "/run/user/" + _uid) / "podman/podman.sock"
 docker_sock := env_var_or_default("BKS_DOCKER_HOST_SOCK", podman_sock)
-runtimes_mount := if runtimes != "" { "--mount type=bind,source=" + runtimes + ",target=/cnb/runtimes,readonly " } else { "" }
+runtimes_mount := if runtimes != "" { "--mount type=bind,source=" + runtimes + ",target=/cnb/share/runtimes,readonly " } else { "" }
 # 额外挂载，例如私有 wheel 目录；传给 bksmartpacker 的 BKS_CONTAINER_MOUNTS
 extra_mounts := env_var_or_default("BKS_CONTAINER_MOUNTS", "")
 mounts := runtimes_mount + if extra_mounts != "" { extra_mounts + " " } else { "" }

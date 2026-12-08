@@ -44,7 +44,7 @@ cw-cornerstone 不在公开 PyPI
 BKS_WHEELS_DIR=/path/to/wheels
 ```
 
-wheel 目录只读挂载到构建容器的 `/cnb/wheels`，作为 find-links 使用，
+wheel 目录只读挂载到构建容器的 `/cnb/share/wheels`，作为 find-links 使用，
 不复制进缓存。
 
 uv 负责安装和自身缓存：
