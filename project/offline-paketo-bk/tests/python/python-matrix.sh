@@ -140,18 +140,33 @@ case_ok() {
   fi
 }
 
+# uv 缓存文件数：用来判断在线构建是否真的从索引取了包
+# （uv 在非 TTY 下不打印 "Download" 进度，日志断言不可靠）
+_uv_cache_files() {
+  find "$1" -type f 2>/dev/null | wc -l | tr -d ' '
+}
+
 case_online() {
-  local f=$1 uvdir
+  local f=$1 uvdir before after
+  uvdir="$CACHE/targets/$(_target_dir)/python/uv"
+  before="$(_uv_cache_files "$uvdir")"
   build_online "$f" || { no "$f 在线构建失败"; return; }
   ok "$f 在线构建成功"
-  uvdir="$CACHE/targets/$(_target_dir)/python/uv"
-  [ -n "$(find "$uvdir" -type f -print -quit 2>/dev/null)" ] \
-    && ok "$f uv 缓存已写入" || no "$f uv 缓存为空"
-  ctx "builder=$_builder_image" "target=$(_target_dir)" "log=$LOG/$f-online.log"
-  if has "$f-online" "Download"; then
-    ok "$f 首次在线构建有下载"
+  after="$(_uv_cache_files "$uvdir")"
+  ctx "builder=$_builder_image" "target=$(_target_dir)" "log=$LOG/$f-online.log" \
+      "uv 缓存文件 ${before} → ${after}"
+  # 在线构建没有挂 wheel 目录，find-links 只有解释器自带与 python-backends，
+  # 因此"构建成功且未启用 no-index"就证明依赖是从索引解析的；
+  # 不能用 "Download" 日志判断（uv 在非 TTY 下不打印下载进度）。
+  if has "$f-online" "no-index: true"; then
+    no "$f 在线构建却启用了离线模式（意外注入了 UV_NO_INDEX 或 find-links）"
   else
-    sk "$f 首次构建未触发下载（缓存已热，非在线路径未走通）"
+    ok "$f 在线路径走索引（未启用 no-index）"
+  fi
+  if [ "${after}" -gt 0 ]; then
+    ok "$f uv 缓存已写入（${after} 个文件）"
+  else
+    no "$f uv 缓存为空，在线构建没有走索引"
   fi
 }
 
