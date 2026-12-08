@@ -58,7 +58,7 @@
 | `py-poetry` | poetry-core 后端（构建隔离的后端来自镜像 `/cnb/share/python/backends/`） |
 | `py-real` | 真实项目（microblog，按提交现场拉取；依赖亦需现场下载） |
 | `py-private` | 私库包（公网没有，在 `py-wheels/` 中提供） |
-| `py-pkgs` | 包根 `pkgs/`（对齐真实项目 bk_sops）；**尚未接入矩阵**，等平台侧支持 |
+| `py-pkgs` | 包根 `pkgs/`（对齐真实项目 bk_sops）；**未接入矩阵**——按设计由运维显式传 `BKS_WHEELS_DIR=<夹具>/pkgs`，平台不自动识别 |
 | `py-vendor` | 源码树内 `app/vendor/`（对齐官方 `BP_PIP_DEST_PATH`）；**尚未接入矩阵** |
 
 ## 4. 运行
