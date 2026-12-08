@@ -42,13 +42,10 @@ else npm install; fi >&2
 
 [ -d node_modules ] && cp -a node_modules/. "${layer}/" 2>/dev/null || true
 
-cat > "${layer}.toml" <<TOML
-[types]
-launch = true
-build  = true
-TOML
-mkdir -p "${layer}/env"
-echo "${layer}/.bin" > "${layer}/env/PATH.prepend" 2>/dev/null || true
+# 层协议产物（[types] + env/）交给 cnb（命名与校验由 CNB spec 固定）
+"${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
+  --types launch,build \
+  --prepend "PATH=${layer}/.bin"
 "${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom node \
   --modules "${layer}" \
   --output "${layer}.sbom.cdx.json"

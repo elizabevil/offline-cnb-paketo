@@ -87,13 +87,10 @@ if [ ! -x "${layer}/bin/node" ]; then
   cp -a "${bin_root}/." "${layer}/"
 fi
 
-cat > "${layer}.toml" <<TOML
-[types]
-launch = true
-build  = true
-cache  = true
-TOML
-echo "${layer}/bin" > "${layer}/env/PATH.prepend"
+# 层协议产物（[types] + env/）交给 cnb（命名与校验由 CNB spec 固定）
+"${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
+  --types launch,build,cache \
+  --prepend "PATH=${layer}/bin"
 
 # SBOM
 ver="$("${layer}/bin/node" --version 2>/dev/null | tr -d 'v')"
