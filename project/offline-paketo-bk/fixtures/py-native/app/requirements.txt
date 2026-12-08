@@ -1,3 +1,3 @@
-# 二进制 wheel 覆盖：平台相关标签（cp311 + manylinux）的编译型 wheel
-greenlet==3.5.6
+# 二进制 wheel 覆盖：cp311 + manylinux 平台标签，且 pin 住旧版本
+# （池子里同时有 markupsafe 3.0.4，用来验证"按约束选版本"而不是"总选最高版本"）
 MarkupSafe==2.1.5

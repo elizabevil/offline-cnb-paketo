@@ -7,7 +7,7 @@
 | `single/` | 单模块 Go 应用 |
 | `multi/` | 多模块 Go 应用（web + worker） |
 | `py-pure/` | 纯 wheel 依赖 |
-| `py-native/` | 平台相关标签的编译型 wheel（cp311 + manylinux） |
+| `py-native/` | 平台标签选择 + 同包多版本按约束选版（只 pin `MarkupSafe==2.1.5`，池里另有 3.0.4） |
 | `py-multi/` | 多模块 Python 应用 |
 | `py-sdist/` | 源码包依赖 |
 | `py-poetry/` | poetry-core 后端（构建隔离需要物料提供的后端 wheel） |
@@ -18,8 +18,8 @@
 
 ## 依赖预置
 
-Python 夹具的依赖**预置在 `fixtures/py-wheels/`**（各夹具共用一份，入库，16 个文件
-约 2.0 MB），构建时只读挂载为 `BKS_WHEELS_DIR`，因此离线用例不需要联网取依赖。
+Python 夹具的依赖**预置在 `fixtures/py-wheels/`**（各夹具共用一份，入库，15 个文件
+约 1.13 MB；每个包对应哪条覆盖点见 [py-wheels/README.md](py-wheels/README.md)），构建时只读挂载为 `BKS_WHEELS_DIR`，因此离线用例不需要联网取依赖。
 
 夹具之间不隔离 wheel 目录：pip/uv 按包名解析，多余的 wheel 不会被安装；
 换来的是同一份依赖只存一份（分目录存要 4.5 MB，重复 55%）。
