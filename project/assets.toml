@@ -13,7 +13,7 @@ layout = 'arch-first'
 
 [[asset]]
 id = 'lifecycle'
-version = '0.21.30'
+version = '0.21.31'
 default = true
 
 [asset.info]

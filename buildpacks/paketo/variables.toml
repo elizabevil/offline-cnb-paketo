@@ -44,7 +44,7 @@ description = "Python 运行时下载元数据地址，配合镜像使用"
 name = "UV_INDEX_URL"
 buildpack = "paketo-buildpacks/pip-install"
 aliases = ["PIP_INDEX_URL"]
-defined_in = "pip-install/bin/_lib.sh"
+defined_in = "common/python-sources.sh"
 description = "PyPI 主索引"
 
 [[variable]]
@@ -57,7 +57,7 @@ description = "PyPI 额外索引"
 name = "BP_PIP_FIND_LINKS"
 buildpack = "paketo-buildpacks/pip-install"
 aliases = ["PIP_FIND_LINKS"]
-defined_in = "pip-install/bin/_lib.sh"
+defined_in = "common/python-sources.sh"
 description = "本地分发目录（wheel 与 sdist），空格分隔多目录；PIP_FIND_LINKS 为废弃别名"
 
 [[variable]]

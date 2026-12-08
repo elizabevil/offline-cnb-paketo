@@ -12,11 +12,20 @@
 
 ## 当前收录
 
-（暂无）
+| 目录 | 版本 | 提供 |
+|---|---|---|
+| `paketo-buildpacks_python-start` | 0.18.6 | 启动进程生成（官方逻辑原样复用） |
 
-`pip` 已改为自研离线实现（`buildpacks/paketo/pip`，用 uv + 解释器自带
-`ensurepip/_bundled`，零网络）；本目录留给官方逻辑必须原样复用的组件
-（如后续的 `poetry` / `python-start`）。
+`pip` 没有 vendor：官方版构建期要访问 `artifacts.paketo.io` 下载 pip，离线不可用；
+自研版（`buildpacks/paketo/pip`）用 uv + 解释器自带 `ensurepip/_bundled`，零网络。
+
+`poetry` / `poetry-install` 也没有 vendor：poetry CLI 的依赖集（dulwich/keyring 等
+约 20 个包）离线无法保证可得；改为自研 `buildpacks/paketo/poetry-install`
+（uv + poetry-core 后端，find-links 离线可用）。
+
+`poetry-run` 暂未收录：`python-start` 的 plan 已含 poetry 分支
+（cpython + poetry + poetry-venv），足以生成 poetry 应用的启动进程；
+`poetry-run` 需要更明确的触发条件后再评估。
 
 ## 刷新步骤
 

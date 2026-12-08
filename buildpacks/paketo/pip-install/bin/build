@@ -11,7 +11,7 @@
 #
 # 依赖：
 #   _uv.sh   uv 环境与缓存契约（单一真源 buildpacks/paketo/common/uv.sh）
-#   _lib.sh  pip 专属：应用目录、解释器定位、索引与 find-links
+#   _python-sources.sh  应用目录、解释器定位、索引与 find-links（与 poetry-install 共用）
 
 set -eu
 # 默认 IFS 去掉空格，降低「文件名/路径含空格被意外拆分」的风险；
@@ -24,7 +24,7 @@ if ( set -o pipefail ) 2>/dev/null; then set -o pipefail; fi
 # shellcheck source=/dev/null
 . "$(cd "$(dirname -- "$0")" && pwd)/_uv.sh"
 # shellcheck source=/dev/null
-. "$(cd "$(dirname -- "$0")" && pwd)/_lib.sh"
+. "$(cd "$(dirname -- "$0")" && pwd)/_python-sources.sh"
 
 phase="init"
 on_exit() {

@@ -12,12 +12,33 @@ api = "0.12"
     type = "Apache-2.0"
 
 [metadata]
+  # python-start 暂不接线：vendored 的 0.18.6 detect 会输出带 [[or]] 分支的 plan，
+  # 在当前 lifecycle 0.21.30 下所有分支都解析失败（实机与本地 detector 均复现）。
+  # 二进制已 vendored 在 buildpacks/vendor/，待 lifecycle 升级或换兼容版本后再挂回。
   upstream = "paketo-buildpacks/python"
   upstream-version = "2.68.0"
   offline-implementation = true
 
-# 组 1：requirements.txt（对齐官方 python 组的组件序列，暂不比官方多出
-# python-start / tini / ca-certificates 等可选组件）
+# 组 1：poetry 工作流
+#   poetry-install = 自研（uv + poetry-core 后端）；provides poetry-venv 与 poetry
+#     （官方 poetry CLI 的依赖集离线不可得，故由本组件用 uv 完成安装并补 provides poetry，
+#      以匹配 python-start 的 poetry 分支）
+#   python-start   = 启动进程（vendored 官方逻辑）
+[[order]]
+  [[order.group]]
+    id = "paketo-buildpacks/cpython"
+    version = "1.18.51"
+
+  [[order.group]]
+    id = "paketo-buildpacks/pip"
+    version = "0.30.0"
+
+  [[order.group]]
+    id = "paketo-buildpacks/poetry-install"
+    version = "0.6.56"
+
+
+# 组 2：requirements.txt（官方 pip-install 分支）
 [[order]]
   [[order.group]]
     id = "paketo-buildpacks/cpython"
@@ -30,3 +51,4 @@ api = "0.12"
   [[order.group]]
     id = "paketo-buildpacks/pip-install"
     version = "0.7.51"
+

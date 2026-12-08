@@ -1,7 +1,10 @@
 #!/bin/sh
-# pip-install buildpack 公共函数库（pip 专属；uv 契约见 _uv.sh）
+# Python 组件共享函数库（pip-install / poetry-install 共用）
 #
-# 用法：. "$(cd "$(dirname -- "$0")" && pwd)/_lib.sh"
+# 用法：. "$(cd "$(dirname -- "$0")" && pwd)/_python-sources.sh"
+# 由 layout 从 buildpacks/paketo/common/python-sources.sh 注入
+# （buildpack 的 bin/build 里出现 "_python-sources.sh" 才会被复制）。
+# uv 契约见 _uv.sh。
 #
 # 约定：
 #   - 函数只把结果写到 stdout；日志、告警写到 stderr

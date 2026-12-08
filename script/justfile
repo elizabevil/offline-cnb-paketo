@@ -50,6 +50,24 @@ doctor:
 tools:
     @just --justfile {{_tools_just}} build
 
+# 从官方 builder 镜像提取要原样复用的 buildpack 二进制（不入库，见 buildpacks/vendor/README.md）
+#   just --justfile script/justfile vendor-official
+# 覆盖 buildpacks/vendor/paketo-buildpacks_<name>/<version>/
+_vendor_dir := _script / ".." / "buildpacks" / "vendor"
+_vendor_image := env_var_or_default("PAKETO_BUILDER_IMAGE", "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/paketobuildpacks/builder-jammy-base:0.4.681")
+_vendor_bps := "python-start"
+
+vendor-official:
+    @set -eu; \
+      ctr="$$(podman create {{_vendor_image}})" || { echo "  ✗ 本地缺少镜像: {{_vendor_image}}"; exit 1; }; \
+      trap 'podman rm -f "$$ctr" >/dev/null 2>&1 || true' EXIT; \
+      for name in {{_vendor_bps}}; do \
+        rm -rf "{{_vendor_dir}}/paketo-buildpacks_$$name"; \
+        podman cp "$$ctr:/cnb/buildpacks/paketo-buildpacks_$$name" "{{_vendor_dir}}/paketo-buildpacks_$$name"; \
+        echo "  + vendor paketo-buildpacks_$$name"; \
+      done; \
+      echo "  ✓ 已更新 {{_vendor_dir}}（二进制不入库）"
+
 # 工具缺失或 Go 源码比二进制新时才重建，避免每次 check 都编译
 _ensure_tools:
     @if [ ! -x {{_cnb_bin}} ] || [ -n "$(find {{_script}}/tools/cnb {{_script}}/tools/bksmartpacker_v3 -name '*.go' -newer {{_cnb_bin}} -print -quit 2>/dev/null)" ]; then \

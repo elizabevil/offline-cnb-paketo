@@ -1,0 +1,22 @@
+api = "0.12"
+
+[buildpack]
+  id = "paketo-buildpacks/poetry-install"
+  name = "poetry install (offline, uv)"
+  version = "0.6.56"
+  homepage = "https://github.com/paketo-buildpacks/poetry-install"
+  description = "安装 poetry 项目的应用依赖：uv + poetry-core 后端，find-links 离线可用"
+  keywords = ["python", "poetry"]
+  sbom-formats = ["application/vnd.cyclonedx+json"]
+
+  [[buildpack.licenses]]
+    type = "Apache-2.0"
+
+# 与官方 poetry-install 的边界一致：只负责 poetry 项目的依赖安装。
+# 有意差异：官方由独立 poetry 组件提供 poetry CLI；离线时 CLI 的依赖集
+# （dulwich/keyring 等约 20 个包）无法保证可得，因此本组件用 uv 完成安装，
+# 并同时 provides "poetry" 以匹配 python-start 的 poetry 分支。
+[metadata]
+  upstream = "paketo-buildpacks/poetry-install"
+  upstream-version = "0.6.56"
+  offline-implementation = true

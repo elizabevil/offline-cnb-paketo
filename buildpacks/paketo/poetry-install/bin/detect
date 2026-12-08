@@ -1,0 +1,37 @@
+#!/bin/sh
+# poetry-install buildpack / detect
+#
+# 退出码：0 匹配；100 不匹配；其它非零为失败。
+#
+# 只接管 poetry 项目（pyproject.toml 里有 [tool.poetry]，或存在 poetry.lock），
+# 其它 pyproject 留给 pip-install。
+#
+# 契约：provides = [{ poetry-venv }, { poetry }]
+#       requires = [{ cpython, metadata.build = true }, { pip, metadata.build = true }]
+# provides poetry 是对官方的有意偏离：离线无法可靠提供 poetry CLI，
+# 但 python-start 的 poetry 分支需要它（详见 buildpack.toml 注释）。
+#
+# 方言：POSIX sh。
+
+set -eu
+IFS="$(printf '\n\t')"
+
+app_dir="${CNB_APP_DIR:-$(pwd)}"
+if [ ! -d "${app_dir}" ]; then
+  echo "  ✗ 应用目录不存在: ${app_dir}" >&2
+  exit 1
+fi
+
+is_poetry=0
+if [ -f "${app_dir}/poetry.lock" ]; then
+  is_poetry=1
+elif [ -f "${app_dir}/pyproject.toml" ] && grep -q '^\[tool\.poetry\]' "${app_dir}/pyproject.toml" 2>/dev/null; then
+  is_poetry=1
+fi
+if [ "${is_poetry}" -eq 0 ]; then
+  exit 100
+fi
+
+echo 'provides = [{ name = "poetry-venv" }, { name = "poetry" }]'
+echo 'requires = [{ name = "cpython", metadata = { build = true } }, { name = "pip", metadata = { build = true } }]'
+exit 0

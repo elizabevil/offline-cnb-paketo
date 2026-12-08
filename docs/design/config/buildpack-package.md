@@ -21,7 +21,8 @@ buildpacks/
 │   ├── <meta>/                 语言总包：只有 buildpack.toml，用 [[order]] 组合组件
 │   └── variables.toml          buildpack 变量登记表（CI 校验）
 └── vendor/                     vendored 官方二进制（不入 git）
-    └── paketo-buildpacks_<x>/<version>/   bin/{detect,build} → run 的符号链接
+    └── paketo-buildpacks_python-start/0.18.6/
+        每个目录：bin/{detect,build} → run 的符号链接 + buildpack.toml
 ```
 
 ## 打包流程
@@ -49,6 +50,9 @@ buildpacks/
 | 二进制不入库 | 官方组件 68–82 MB/个；入库会撑爆仓库，走 `just vendor-official` 提取 |
 
 ## vendor 的取舍
+
+刷新：`just --justfile script/justfile vendor-official`（从 pin 住的官方 builder 镜像
+`podman cp` 出各组件，覆盖 vendor 目录）。
 
 只有当官方组件**逻辑必须原样复用**（Go 二进制，无法用 shell 等价实现）时才 vendor。
 能自研的就自研，例如 `pip`：官方版构建期要访问 `artifacts.paketo.io` 下载 pip，
