@@ -136,6 +136,16 @@ node-versions/20/installation/bin         ← 按配置主版本猜的
 | 本仓库规则 | `go-dist` 只维护"每个 minor 的最新 patch"：`BP_GO_VERSION=1.27` 解析最新 patch，`1.27.4` 即固定（版本号本身即开关）；版本探测已改为读 `<GOROOT>/VERSION`，不再执行 `go version` |
 | 判断 | `go env GOTOOLCHAIN`；报错里出现 `downloading goX.Y.Z` 就是这条 |
 
+### 14. 抽公共库时漏搬 helper，断言静默误报
+
+| | |
+|---|---|
+| 现象 | 矩阵报 `python-matrix.sh: line 174: find_links: command not found`，紧接着 7 个夹具同时 `FAIL … find-links 变化（ → ）`，但每个夹具的「构建成功」「no-index」「find-links 指向」三条断言都是 PASS |
+| 原因 | 把 `tests/python/lib.sh` 抽成共享 `tests/lib/matrix.sh` 时只迁了 `ok/no/sk/ctx/log_tail/grep_line/has`，漏了 `find_links`，随后删掉旧库 → 调用处函数不存在，`first`/`second` 都是空串，比较必然失败 |
+| 注意 | **shellcheck / bash -n 都不会报**：调用未定义函数在 shell 里是合法语法，只有在运行时才炸。所以抽库后必须靠矩阵回归 |
+| 修法 | ① 语言专属 helper（`find_links` 只用于 Python）放回 `python-matrix.sh`，共享库只放跨语言能力；② 抽库后做一次调用点核对：把脚本里被调用的函数名列出，与库中定义比对 |
+| 教训 | 断言里出现**空值比较**（`（ → ）`、`（）`）时，先怀疑"helper 没定义/没输出"，不要先怀疑被测对象；失败清单能把同类失败一次列全，正是识别这种系统性回归的线索 |
+
 ## 四、pack 与平台兼容
 
 ### 13. pack 需要的 builder 契约
