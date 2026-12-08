@@ -31,7 +31,6 @@
 | `case_repeat_build` | 二次构建成功且 find-links 稳定（不声称验证缓存复用） |
 | `case_private_missing` | 缺私库包时构建失败，且报错点名 `cw-cornerstone` |
 | `case_multi_version` | 多 Python 版本共存：3.11 / 3.12 / 3.13 / 3.14 各取 uv 解析到的最新 patch，逐个命中自己的解释器；升序切换 + 降级回最低版本都不复用旧解释器；所有版本在 `install/` 下共存 |
-| `case_legacy_pkgs` | 遗留命名 `app/pkgs` 当前被硬拦截（`✗ 已移除 app/pkgs 自动探测`）；`vendor` 支持方案拍板后同步调整 |
 
 `case_multi_version` 会把 `py-poetry` 按版本复制成若干临时夹具（只改
 `app_desc.yaml` 的 `BP_CPYTHON_VERSION`）：
@@ -45,7 +44,7 @@
 所以跨版本的用例只覆盖"解释器 + venv + 构建后端 + 纯 Python 依赖"这条链，
 **不覆盖各版本的 ABI 专属 wheel**；要覆盖得为每个 minor 单独备 wheel 池。
 
-阶段顺序：`phase online` → `phase offline` → `phase private` → `phase versions` → `phase legacy`。
+阶段顺序：`phase online` → `phase offline` → `phase private` → `phase versions`。
 
 ## 3. 夹具
 
@@ -58,8 +57,8 @@
 | `py-poetry` | poetry-core 后端（构建隔离的后端来自镜像 `/cnb/python-backends/`） |
 | `py-real` | 真实项目（microblog，按提交现场拉取；依赖亦需现场下载） |
 | `py-private` | 私库包（公网没有，在 `py-wheels/` 中提供） |
-| `py-vendor` | 应用自带 `app/vendor/` 依赖目录（只有 blinker，其余由平台补齐）；**尚未接入矩阵**，等 vendor 支持方案 |
-| `py-pkgs` | 同上但用遗留命名 `app/pkgs/`，用于固化"当前被拒绝"的行为 |
+| `py-pkgs` | 包根 `pkgs/`（对齐真实项目 bk_sops）；**尚未接入矩阵**，等平台侧支持 |
+| `py-vendor` | 源码树内 `app/vendor/`（对齐官方 `BP_PIP_DEST_PATH`）；**尚未接入矩阵** |
 
 ## 4. 运行
 

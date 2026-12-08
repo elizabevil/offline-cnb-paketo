@@ -12,8 +12,8 @@
 | `py-sdist/` | 源码包依赖 |
 | `py-poetry/` | poetry-core 后端（构建隔离需要物料提供的后端 wheel） |
 | `py-private/` | 私库包（公网没有，随夹具提供） |
-| `py-vendor/` | 应用自带 `app/vendor/` 依赖目录（只有部分包），其余由平台 wheel 池补齐 |
-| `py-pkgs/` | 同上，但用**遗留命名** `app/pkgs/`——用于对照官方 `vendor` 与旧名的行为差异 |
+| `py-pkgs/` | **包根** `pkgs/` 离线依赖目录（对齐真实项目 bk_sops：`pkgs/` 与 `app_desc.yaml` 同级、在 `sourceDir` 之外），只有部分包，其余由平台 wheel 池补齐 |
+| `py-vendor/` | 应用源码树内 `app/vendor/`（对齐官方 Paketo `BP_PIP_DEST_PATH` 的默认目录），用于对照两种约定 |
 | `py-real/` | 上游真实项目（microblog，按钉住的提交现场拉取） |
 
 ## 依赖预置
