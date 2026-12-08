@@ -31,6 +31,7 @@
 | `case_repeat_build` | 二次构建成功且 find-links 稳定（不声称验证缓存复用） |
 | `case_private_missing` | 缺私库包时构建失败，且报错点名 `cw-cornerstone` |
 | `case_multi_version` | 多 Python 版本共存：3.11 / 3.12 / 3.13 / 3.14 各取 uv 解析到的最新 patch，逐个命中自己的解释器；升序切换 + 降级回最低版本都不复用旧解释器；所有版本在 `install/` 下共存 |
+| `case_rm_setuptools` | 设 `BP_CPYTHON_RM_SETUPTOOLS=1` 后：解释器层 setuptools 被移除，sdist 仍能离线构建（后端来自物料 `/cnb/python-backends/setuptools`） |
 
 `case_multi_version` 会把 `py-poetry` 按版本复制成若干临时夹具（只改
 `app_desc.yaml` 的 `BP_CPYTHON_VERSION`）：
@@ -44,7 +45,7 @@
 所以跨版本的用例只覆盖"解释器 + venv + 构建后端 + 纯 Python 依赖"这条链，
 **不覆盖各版本的 ABI 专属 wheel**；要覆盖得为每个 minor 单独备 wheel 池。
 
-阶段顺序：`phase online` → `phase offline` → `phase private` → `phase versions`。
+阶段顺序：`phase online` → `phase offline` → `phase private` → `phase versions` → `phase strip`。
 
 ## 3. 夹具
 

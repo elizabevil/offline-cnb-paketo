@@ -139,7 +139,7 @@ just --justfile project/offline-paketo-bk/justfile test-python-matrix \
 ```
 
 期望输出：每个夹具 `PASS`（构建成功 / 离线模式生效 / find-links 指向挂载目录），
-当前基线（2026-12-08，lifecycle 0.21.31，7 个夹具 + 多版本用例）：`PASS=62 FAIL=0 SKIP=0`。
+当前基线（2026-12-08，lifecycle 0.21.31，7 个夹具 + 多版本用例 + 移除 setuptools 用例）：`PASS=65 FAIL=0 SKIP=0`。
 在线用例的判定已改为「构建成功 + 未启用 no-index + uv 缓存非空」——
 `uv` 在非 TTY 下不打印下载进度，早先基于 `Download` 日志的断言会把正常用例误记为 SKIP。
 末尾 `FAIL=0`。

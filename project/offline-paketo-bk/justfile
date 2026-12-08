@@ -35,8 +35,9 @@ _test_timeout := env_var_or_default("BKS_TEST_TIMEOUT", "1800")
 
 # 离线构建：本地 wheels + UV_NO_INDEX + 断网（真离线验证）
 #   just build-offline <应用目录> <wheel 目录> <输出目录>
+# BKS_EXTRA_BUILD_ENV 追加额外的构建期变量（矩阵用来注入 BP_* 开关；默认空，行为不变）
 build-offline src wheels out:
-    @cd {{_dir}} && BKS_WHEELS_DIR="{{wheels}}" BKS_BUILD_ENV="UV_NO_INDEX=1" \
+    @cd {{_dir}} && BKS_WHEELS_DIR="{{wheels}}" BKS_BUILD_ENV="UV_NO_INDEX=1${BKS_EXTRA_BUILD_ENV:+ ${BKS_EXTRA_BUILD_ENV}}" \
       BKS_CONTAINER_NETWORK=none BKS_CACHE_HOST_DIR="{{_test_cache}}" \
       S_MART_OUT="{{out}}" S_MART_SRC="{{src}}" \
       timeout {{_test_timeout}} just package
@@ -96,8 +97,12 @@ bp_env := env_var_or_default("BKS_BUILD_ENV", "")
 env_file := _dir / "build.env"
 env_file_flag := " --env-file " + env_file
 bp_modules := env_var_or_default("BKS_MODULES", "")
-env_flags := if bp_env != "" { " --env " + replace(bp_env, " ", " --env ") } else { "" }
-module_flags := if bp_modules != "" { " --module " + replace(bp_modules, " ", " --module ") } else { "" }
+# 空白归一化：先 trim 再把连续空白折叠成一个 flag，避免环境变量里多一个空格
+# 就产生悬空的 "--env"（它会把后面的 --builder-image 当成自己的值）。
+bp_env_trimmed := trim(bp_env)
+env_flags := if bp_env_trimmed != "" { " --env " + replace_regex(bp_env_trimmed, "[[:space:]]+", " --env ") } else { "" }
+bp_modules_trimmed := trim(bp_modules)
+module_flags := if bp_modules_trimmed != "" { " --module " + replace_regex(bp_modules_trimmed, "[[:space:]]+", " --module ") } else { "" }
 packaging_version := env_var_or_default("BKS_PACKAGING_VERSION", "v2")
 
 # 构建 builder（不打包应用）；variant: debian | distroless（默认 debian）

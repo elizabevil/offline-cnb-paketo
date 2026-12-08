@@ -120,6 +120,14 @@ build_online() {
   ( cd "$PB" && just build-online "$dir" "$OUT/$f-online" ) >"$LOG/$f-online.log" 2>&1
 }
 
+# 离线构建并注入额外构建期变量（用于验证 BP_* 开关）
+build_with_env() {   # $1=日志/产物名 $2=应用目录 $3=wheel 目录 $4=额外 env
+  local name=$1 dir=$2 wheels=$3 extra=$4
+  mkdir -p "$LOG" "$OUT/$name" "$CACHE"
+  ( cd "$PB" && BKS_EXTRA_BUILD_ENV="$extra" just build-offline "$dir" "$wheels" "$OUT/$name" ) \
+    >"$LOG/$name.log" 2>&1
+}
+
 # ── 用例 ────────────────────────────────────────────────────────────────
 case_ok() {
   local f=$1 wheels
@@ -202,6 +210,33 @@ case_repeat_build() {
   [ -n "$first" ] && [ "$first" = "$second" ] \
     && ok "$f 重复构建成功且 find-links 稳定（$first）" \
     || no "$f 重复构建 find-links 变化（$first → $second）"
+}
+
+# ── 移除解释器捆绑 setuptools ───────────────────────────────────────────
+# 构建后端统一由物料 /cnb/python-backends/setuptools 提供；设了
+# BP_CPYTHON_RM_SETUPTOOLS 后，解释器层那份被删掉，sdist 仍应能离线构建
+# （隔离环境从物料取 setuptools）。用 py-sdist 做基线正是为了证明这一点。
+case_rm_setuptools() {
+  local f=py-sdist name=py-sdist-rm-setuptools dir wheels
+  dir=$(fixture_of "$f") || return 1
+  wheels=$(wheels_of "$f")
+  if ! build_with_env "$name" "$dir" "$wheels" "BP_CPYTHON_RM_SETUPTOOLS=1"; then
+    no "$name 移除 setuptools 后构建失败"
+    log_tail "$name" 30
+    return
+  fi
+  ok "$name 移除 setuptools 后构建成功（sdist 后端来自物料）"
+  if has "$name" "已从解释器层移除 setuptools"; then
+    ok "$name 日志确认已移除解释器层 setuptools"
+  else
+    no "$name 日志未出现移除记录"
+    log_tail "$name" 20
+  fi
+  if has "$name" "no-index: true"; then
+    ok "$name 仍是离线构建"
+  else
+    no "$name 未走离线模式"
+  fi
 }
 
 # ── 多 Python 版本共存 ──────────────────────────────────────────────────
@@ -344,10 +379,15 @@ targets=("$@")
 [ ${#targets[@]} -eq 0 ] && targets=(py-pure py-native py-multi py-sdist py-poetry py-real py-private)
 # 多版本共存用例：默认全量跑；只指定个别夹具时，仅当目标含 py-poetry 才跑
 run_versions=0
+run_strip=0
 if [ "$explicit_targets" -eq 0 ]; then
   run_versions=1
+  run_strip=1
 else
-  for f in "${targets[@]}"; do [ "$f" = "py-poetry" ] && run_versions=1; done
+  for f in "${targets[@]}"; do
+    [ "$f" = "py-poetry" ] && run_versions=1
+    [ "$f" = "py-sdist" ] && run_strip=1
+  done
 fi
 
 # 阶段一：在线（下载依赖 + 预热解释器）
@@ -396,6 +436,13 @@ if [ "$run_versions" = "1" ]; then
   case_multi_version
 fi
 
+
+# 阶段五：移除解释器捆绑 setuptools（BP_CPYTHON_RM_SETUPTOOLS）
+if [ "$run_strip" = "1" ]; then
+  echo
+  echo "== phase strip =="
+  case_rm_setuptools
+fi
 
 echo
 echo "PASS=$pass FAIL=$fail SKIP=$skip"
