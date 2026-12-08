@@ -186,7 +186,7 @@ ensurepip 带来的 pip / setuptools
 
 见 [constraints.md 第零节](../design/base/constraints.md#零离线的边界)。
 
-推论：测试夹具的依赖**预置入库**（`project/offline-paketo-bk/fixtures/<case>/wheels/`），
+推论：测试夹具的依赖**预置入库**（`project/offline-paketo-bk/fixtures/py-wheels/`，各夹具共用一份），
 离线用例只读挂载、全程断网；真实项目则由应用方自备 wheel 目录或在线获取。
 
 ## 9.2 实施状态

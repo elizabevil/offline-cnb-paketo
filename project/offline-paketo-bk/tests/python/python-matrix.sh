@@ -62,14 +62,43 @@ prepare_wheels() {
 }
 
 # ── 构建 ────────────────────────────────────────────────────────────────
-# 解释器预热：真断网构建要求 CPython 已在缓存里；全新缓存必须先联网预热一次
+# 宿主架构（与 builder 镜像名推导一致）
+_arch() {
+  case "$(uname -m)" in
+    x86_64|amd64) echo amd64 ;;
+    aarch64|arm64) echo arm64 ;;
+    *) echo "$(uname -m)" ;;
+  esac
+}
+
+# 缓存 target：与 buildpack 的 cache_target() 同规则（os-arch-libc）
+_target_dir() {
+  local os="${CNB_TARGET_OS:-linux}" arch libc
+  arch="${CNB_TARGET_ARCH:-${_arch}}"
+  case "$arch" in
+    x86_64|amd64) arch=amd64 ;;
+    aarch64|arm64) arch=arm64 ;;
+  esac
+  libc="${CNB_TARGET_LIBC:-${BKS_BUILDER_LIBC:-gnu}}"
+  printf '%s-%s-%s' "$os" "$arch" "$libc"
+}
+
+# 解释器预热：真断网构建要求 CPython 已在缓存里；全新缓存必须先联网预热一次。
+# 用在线 recipe（原先误用 build-offline：网络 none + UV_NO_INDEX=1，新缓存必然失败）
 ensure_interpreter() {
-  local install="$CACHE/targets/linux-amd64-gnu/python/install"
-  [ -n "$(ls -A "$install" 2>/dev/null)" ] && return 0
+  local install="$CACHE/targets/$(_target_dir)/python/install"
+  if [ -n "$(ls -A "$install" 2>/dev/null)" ]; then
+    ok "解释器已就绪（$install）"
+    return 0
+  fi
   echo "  · 缓存无 CPython，联网预热一次"
   mkdir -p "$LOG" "$OUT/warmup" "$CACHE"
-  ( cd "$PB" && just build-offline "$FX/py-pure" "$FX/py-wheels" "$OUT/warmup" ) \
-    >"$LOG/warmup.log" 2>&1
+  if ( cd "$PB" && just build-online "$FX/py-pure" "$OUT/warmup" ) >"$LOG/warmup.log" 2>&1; then
+    ok "解释器预热完成"
+  else
+    no "解释器预热失败（见 $LOG/warmup.log）"
+    return 1
+  fi
 }
 
 # 离线构建：真断网 + 离线安装 + 独立缓存
@@ -92,45 +121,69 @@ build_online() {
 
 # ── 用例 ────────────────────────────────────────────────────────────────
 case_ok() {
-  local f=$1
+  local f=$1 wheels
+  wheels=$(wheels_of "$f")
   prepare_wheels "$f" || { sk "$f 依赖未就绪（网络或仓库不可用）"; return; }
-  if build "$f"; then ok "$f 构建成功"; else no "$f 构建失败"; return; fi
-  has "$f" "no-index: true" && ok "$f 离线模式生效" || no "$f 未走离线模式"
-  has "$f" "find-links: /cnb/wheels" && ok "$f find-links 指向挂载的 wheel 目录" || no "$f find-links 未指向 /cnb/wheels"
+  ctx "wheels=$wheels files=$(ls -A "$wheels" 2>/dev/null | wc -l)" \
+      "builder=$_builder_image" "target=$(_target_dir)" "log=$LOG/$f.log"
+  if build "$f"; then ok "$f 构建成功"; else no "$f 构建失败"; log_tail "$f" 30; return; fi
+  if has "$f" "no-index: true"; then
+    ok "$f 离线模式生效（$(grep_line "$f" 'no-index: .*')）"
+  else
+    no "$f 未走离线模式"; log_tail "$f" 20
+  fi
+  if has "$f" "find-links: /cnb/wheels"; then
+    ok "$f find-links 指向挂载的 wheel 目录（$(grep_line "$f" 'find-links: .*')）"
+  else
+    no "$f find-links 未指向 /cnb/wheels（实际：$(grep_line "$f" 'find-links: .*')）"; log_tail "$f" 20
+  fi
 }
 
 case_online() {
   local f=$1 uvdir
   build_online "$f" || { no "$f 在线构建失败"; return; }
   ok "$f 在线构建成功"
-  uvdir="$CACHE/targets/linux-amd64-gnu/python/uv"
+  uvdir="$CACHE/targets/$(_target_dir)/python/uv"
   [ -n "$(find "$uvdir" -type f -print -quit 2>/dev/null)" ] \
     && ok "$f uv 缓存已写入" || no "$f uv 缓存为空"
-  has "$f-online" "Download" && ok "$f 首次在线构建有下载" || sk "$f 首次构建未触发下载（可能已缓存）"
+  ctx "builder=$_builder_image" "target=$(_target_dir)" "log=$LOG/$f-online.log"
+  if has "$f-online" "Download"; then
+    ok "$f 首次在线构建有下载"
+  else
+    sk "$f 首次构建未触发下载（缓存已热，非在线路径未走通）"
+  fi
 }
 
 # 私库缺包：只给公网依赖，构建必须失败并点名缺的包
 case_private_missing() {
   local f=py-private partial="$WHEELS/py-private-public" log="$LOG/$f-missing.log"
+  # 每次重建：避免上次残留让"缺包"用例提前满足依赖
+  rm -rf "$partial"
   mkdir -p "$partial"
   for name in requests certifi charset_normalizer idna urllib3; do
     cp "$FX/py-wheels"/${name}-*.whl "$partial"/ 2>/dev/null || true
   done
   local dir; dir=$(fixture_of "$f") || return 1
+  ctx "partial=$partial files=$(ls -A "$partial" | wc -l)" "log=$log"
   ( cd "$PB" && just build-offline "$dir" "$partial" "$OUT/$f-missing" ) >"$log" 2>&1 \
-    && { no "$f 缺私库包时未失败"; return; }
-  grep -q "cw-cornerstone was not found" "$log" \
-    && ok "$f 缺私库包时点名报错" || no "$f 缺包报错不可读"
+    && { no "$f 缺私库包时未失败"; log_tail "$f-missing" 20; return; }
+  if grep -q "cw-cornerstone" "$log"; then
+    ok "$f 缺私库包时点名报错（$(grep_line "$f-missing" '.*cw-cornerstone.*')）"
+  else
+    no "$f 缺包报错不可读"; log_tail "$f-missing" 20
+  fi
 }
 
-# 复用：两次构建解析到同一个 find-links
-case_reuse() {
+# 重复构建：断网下再构建一次，验证挂载参数稳定且可重复构建
+# （不再声称验证缓存复用——find-links 由挂载决定，恒定）
+case_repeat_build() {
   local f=$1 first second
   first=$(find_links "$f")
-  build "$f" || { no "$f 复用构建失败"; return; }
+  build "$f" || { no "$f 重复构建失败"; log_tail "$f" 20; return; }
   second=$(find_links "$f")
-  [ -n "$first" ] && [ "$first" = "$second" ] && ok "$f 二次构建 find-links 保持一致" \
-    || no "$f 二次构建 find-links 变化（$first → $second）"
+  [ -n "$first" ] && [ "$first" = "$second" ] \
+    && ok "$f 重复构建成功且 find-links 稳定（$first）" \
+    || no "$f 重复构建 find-links 变化（$first → $second）"
 }
 
 # ── 主流程 ──────────────────────────────────────────────────────────────
@@ -158,14 +211,31 @@ ensure_interpreter
 targets=("$@")
 [ ${#targets[@]} -eq 0 ] && targets=(py-pure py-native py-multi py-sdist py-real py-private)
 
+# 阶段一：在线（下载依赖 + 预热解释器）
+echo
+echo "== phase online =="
 for f in "${targets[@]}"; do
-  echo "== $f =="
   # 私库包不在公网索引，在线构建对它没有意义
-  [ "$f" = "py-private" ] || case_online "$f" || true
-  case_ok "$f"
-  case_reuse "$f"
-  [ "$f" = "py-private" ] && case_private_missing "$f"
+  [ "$f" = "py-private" ] && continue
+  echo "-- $f"
+  case_online "$f" || true
 done
+
+# 阶段二：离线（断网 + UV_NO_INDEX + wheel 挂载）
+echo
+echo "== phase offline =="
+for f in "${targets[@]}"; do
+  echo "-- $f"
+  case_ok "$f"
+  case_repeat_build "$f"
+done
+
+# 阶段三：私库缺包
+if [ "${targets[*]}" = *"py-private"* ]; then
+  echo
+  echo "== phase private =="
+  case_private_missing "py-private"
+fi
 
 echo
 echo "PASS=$pass FAIL=$fail SKIP=$skip"

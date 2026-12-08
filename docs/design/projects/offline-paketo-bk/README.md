@@ -14,6 +14,7 @@
 | [smart-app-v2-analysis.md](smart-app-v2-analysis.md) | 官方 smart-app-builder v2 分析 |
 | [v2-adoption-decisions.md](v2-adoption-decisions.md) | v2 吸收 / 抛弃决策 |
 | [v2-migration-scope.md](v2-migration-scope.md) | v2 改造范围与实现结果 |
+| [python-matrix-analysis.md](python-matrix-analysis.md) | Python 矩阵的现状、漂移与调整建议 |
 
 ## 阅读顺序
 

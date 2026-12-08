@@ -43,8 +43,11 @@ build-offline src wheels out:
 
 # 在线构建：放开网络，由 uv 从索引下载并写自己的缓存
 #   just build-online <应用目录> <输出目录>
+# 显式清空离线相关变量：调用者 shell 里残留的 BKS_WHEELS_DIR / UV_NO_INDEX
+# 会让"在线"构建实际走离线模式
 build-online src out:
-    @cd {{_dir}} && BKS_CACHE_HOST_DIR="{{_test_cache}}" \
+    @cd {{_dir}} && BKS_WHEELS_DIR= BKS_BUILD_ENV= BKS_CONTAINER_NETWORK= \
+      BKS_CACHE_HOST_DIR="{{_test_cache}}" \
       S_MART_OUT="{{out}}" S_MART_SRC="{{src}}" \
       timeout {{_test_timeout}} just package
 

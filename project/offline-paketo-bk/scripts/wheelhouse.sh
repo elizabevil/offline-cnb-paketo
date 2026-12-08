@@ -5,7 +5,7 @@
 #   夹具目录：含 requirements.txt / sdists.txt 的目录树
 #   输出目录：wheel 落点；已存在于其中的 wheel 视为本地供给，不再从公网下载
 #
-# 多数夹具的依赖已预置在 fixtures/<case>/wheels/（入库），无需本脚本；
+# 多数夹具的依赖已预置在 fixtures/py-wheels/（共享目录，入库），无需本脚本；
 # 目前仅 py-real（上游真实项目，依赖现场拉取）使用。
 #
 # 失败返回非 0（多为网络或索引不可用）。

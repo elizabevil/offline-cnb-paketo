@@ -145,7 +145,7 @@ just --justfile project/offline-paketo-bk/justfile test-python-matrix \
 
 | 现象 | 多半是 |
 |---|---|
-| 构建失败且报"not found in the provided package locations" | 预置 wheels 缺包（`fixtures/<case>/wheels/`） |
+| 构建失败且报"not found in the provided package locations" | 预置 wheels 缺包（`fixtures/py-wheels/`） |
 | 日志无 `no-index: true` | 离线开关未生效（`UV_NO_INDEX` 或网络未断） |
 | `find-links` 未指向 `/cnb/wheels` | wheel 目录未挂载（`BKS_WHEELS_DIR`） |
 | 解释器找不到 | 缓存无 CPython（需先联网预热一次） |
