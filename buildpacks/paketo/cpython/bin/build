@@ -13,6 +13,9 @@
 # uv 环境与缓存统一由 _uv.sh 提供（单一真源：buildpacks/paketo/common/uv.sh，
 # layout 阶段复制到 bin/_uv.sh）。
 
+# shellcheck source=/dev/null
+. "$(cd "$(dirname -- "$0")" && pwd)/_shell-base.sh"
+
 set -eu
 # 默认 IFS 去掉空格，降低「文件名/路径含空格被意外拆分」的风险
 IFS="$(printf '\n\t')"
@@ -36,27 +39,6 @@ on_exit() {
 trap on_exit EXIT
 
 # ── 应用目录：优先 CNB_APP_DIR，其次 cwd（/cnb/* 除外），最后常见挂载点 ──
-resolve_app_dir() {
-  if [ -n "${CNB_APP_DIR:-}" ]; then
-    printf '%s\n' "${CNB_APP_DIR}"
-    return 0
-  fi
-  _app_cwd="$(pwd)"
-  case "${_app_cwd}" in
-    /cnb/*) ;;
-    *)
-      printf '%s\n' "${_app_cwd}"
-      return 0
-      ;;
-  esac
-  for _app_cand in /workspace /app; do
-    if [ -d "${_app_cand}" ]; then
-      printf '%s\n' "${_app_cand}"
-      return 0
-    fi
-  done
-  printf '%s\n' /workspace
-}
 
 # ── runtime.txt 解析：取首个 python-X.Y.Z 行 ───────────────────────────
 read_runtime_version() {

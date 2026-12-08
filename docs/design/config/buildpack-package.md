@@ -64,6 +64,20 @@ buildpacks/
 - 镜像构建（`docker/variants/*/builder.dockerfile`）
 - 变量注入（executor 按 `build-vars.toml` 优先级注入）
 
+## 共享脚本：`common/*.sh` 与传递注入
+
+跨组件复用的 shell 逻辑放在 `buildpacks/paketo/common/`，由 layout 注入到引用它的
+buildpack 的 `bin/_<name>.sh`（引用形式就是文件名本身）。
+
+| 文件 | 内容 |
+|---|---|
+| `shell-base.sh` | `resolve_app_dir`、`cache_target`（所有语言共用） |
+| `python-sources.sh` | Python 依赖来源解析（find-links / index / 解释器定位） |
+| `uv.sh` | uv 契约（二分法：可执行文件、缓存目录、调用封装） |
+
+注入是**传递**的：`bin/build` 引用 `_python-sources.sh`，而 `_python-sources.sh`
+又引用 `_shell-base.sh` 时，两者都会被注入（`cnb buildpack layout` 反复扫描到稳定）。
+
 ## 层协议产物统一由 `cnb buildpack layer env` 写
 
 `<layer>.toml` 的 `[types]` 与 `<layer>/env/*` 属于 CNB spec 固定的协议产物，

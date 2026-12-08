@@ -13,6 +13,9 @@
 #
 # 方言：POSIX sh（distroless builder 只有 busybox ash）。
 
+# shellcheck source=/dev/null
+. "$(cd "$(dirname -- "$0")" && pwd)/_shell-base.sh"
+
 set -eu
 # 默认 IFS 去掉空格，降低「路径含空格被意外拆分」的风险
 IFS="$(printf '\n\t')"
@@ -44,35 +47,8 @@ if [ ! -d "${layers_dir}" ]; then
 fi
 
 # 应用目录：优先 CNB_APP_DIR，其次常见挂载点（/workspace 或 /app）
-resolve_app_dir() {
-  if [ -n "${CNB_APP_DIR:-}" ]; then printf '%s\n' "${CNB_APP_DIR}"; return 0; fi
-  # lifecycle 执行 buildpack 时 cwd 就是应用目录（/cnb/* 除外）
-  case "$(pwd)" in
-    /cnb/*) ;;
-    *) pwd; return 0 ;;
-  esac
-  for _d in /workspace /app; do [ -d "${_d}" ] && { printf '%s\n' "${_d}"; return 0; }; done
-  printf '%s\n' /workspace
-}
 
 # 缓存 target：os-arch-libc（与其它组件同一规则）
-cache_target() {
-  _os="${CNB_TARGET_OS:-linux}"
-  _arch="${CNB_TARGET_ARCH:-$(uname -m)}"
-  case "${_arch}" in
-    x86_64|amd64) _arch=amd64 ;;
-    aarch64|arm64) _arch=arm64 ;;
-  esac
-  _libc="${CNB_TARGET_LIBC:-}"
-  if [ -z "${_libc}" ]; then
-    if [ -f /etc/alpine-release ] || ls /lib/ld-musl-*.so.1 >/dev/null 2>&1; then
-      _libc=musl
-    else
-      _libc=gnu
-    fi
-  fi
-  printf '%s-%s-%s\n' "${_os}" "${_arch}" "${_libc}"
-}
 
 app_dir="$(resolve_app_dir)"
 target="$(cache_target)"

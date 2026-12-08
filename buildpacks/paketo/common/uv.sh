@@ -18,28 +18,11 @@
 
 # ── target：os-arch-libc ────────────────────────────────────────────────
 # 与 cache-layout 契约一致：同一 target 才能复用 <cache>/targets/<target>。
-cache_target() {
-  _uv_os="${CNB_TARGET_OS:-linux}"
-  _uv_arch="${CNB_TARGET_ARCH:-$(uname -m)}"
-  case "${_uv_arch}" in
-    x86_64|amd64) _uv_arch=amd64 ;;
-    aarch64|arm64) _uv_arch=arm64 ;;
-  esac
-  _uv_libc="${CNB_TARGET_LIBC:-}"
-  if [ -z "${_uv_libc}" ]; then
-    if [ -f /etc/alpine-release ]; then
-      _uv_libc=musl
-    else
-      _uv_libc=gnu
-      for _uv_c in /lib/ld-musl-*.so.1; do
-        if [ -e "${_uv_c}" ]; then _uv_libc=musl; break; fi
-      done
-    fi
-  fi
-  printf '%s-%s-%s\n' "${_uv_os}" "${_uv_arch}" "${_uv_libc}"
-}
 
 # ── uv 可执行文件 ───────────────────────────────────────────────────────
+# shellcheck source=/dev/null
+. "$(cd "$(dirname -- "$0")" && pwd)/_shell-base.sh"
+
 uv_bin() {
   if [ -n "${UV_BIN:-}" ]; then
     printf '%s\n' "${UV_BIN}"

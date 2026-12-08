@@ -1,16 +1,6 @@
 #!/bin/sh
 
 # 应用目录：优先 CNB_APP_DIR，其次常见挂载点（/workspace 或 /app）
-resolve_app_dir() {
-  if [ -n "${CNB_APP_DIR:-}" ]; then echo "${CNB_APP_DIR}"; return; fi
-  # lifecycle 执行 buildpack 时 cwd 就是应用目录（/cnb/* 除外）
-  case "$(pwd)" in
-    /cnb/*) ;;
-    *) echo "$(pwd)"; return ;;
-  esac
-  for d in /workspace /app; do [ -d "$d" ] && { echo "$d"; return; }; done
-  echo /workspace
-}
 
 # dash 与 busybox ash 均支持 pipefail；POSIX 方言下需显式豁免
 # shellcheck disable=SC3040

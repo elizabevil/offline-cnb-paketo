@@ -16,30 +16,12 @@
 # ── 应用目录 ────────────────────────────────────────────────────────────
 # 优先 CNB_APP_DIR；其次当前目录（lifecycle 执行 buildpack 时 cwd 即应用目录，
 # 排除 /cnb/* 这类 buildpack 自身目录）；最后退到常见挂载点。
-resolve_app_dir() {
-  if [ -n "${CNB_APP_DIR:-}" ]; then
-    printf '%s\n' "${CNB_APP_DIR}"
-    return 0
-  fi
-  _app_cwd="$(pwd)"
-  case "${_app_cwd}" in
-    /cnb/*) ;;
-    *)
-      printf '%s\n' "${_app_cwd}"
-      return 0
-      ;;
-  esac
-  for _app_cand in /workspace /app; do
-    if [ -d "${_app_cand}" ]; then
-      printf '%s\n' "${_app_cand}"
-      return 0
-    fi
-  done
-  printf '%s\n' /workspace
-}
 
 # ── 解释器定位 ──────────────────────────────────────────────────────────
 # cpython 层把解释器树放在 <layers_root>/<buildpack_id>/python/bin。
+# shellcheck source=/dev/null
+. "$(cd "$(dirname -- "$0")" && pwd)/_shell-base.sh"
+
 find_python_bin() {
   _fp_root="${1:?missing layers root}"
   for _fp_bin in "${_fp_root}"/*/python/bin; do
