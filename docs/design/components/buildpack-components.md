@@ -88,12 +88,18 @@ Python 依赖的取法：
 依赖安装   uv 建 venv（pip-install 层）+ PATH 前置；不设 PYTHONPATH
 ```
 
+组件边界按官方目录与功能分界：解释器（`cpython`）/ 包管理器（`pip`）/
+依赖安装（`pip-install`）各自独立，不互相越界。官方组件以**二进制形式 vendored**
+在 `buildpacks/vendor/`（不入库，`just vendor-official` 从官方 builder 镜像提取），
+与自研组件一起参与 layout。
+
 依赖契约对齐官方（来自 paketo-buildpacks/cpython 与 pip-install 的 detect.go）：
 
 | buildpack | provides | requires |
 |---|---|---|
 | cpython | `cpython` | `cpython`（带 `metadata.version` / `metadata.version-source`，版本来源为 `BP_CPYTHON_VERSION` 或 `runtime.txt`） |
-| pip-install | `site-packages`、`pip` | `cpython`、`pip`（均带 `metadata.build = true`） |
+| pip（官方二进制） | `pip` | `cpython`（`metadata.build = true`、`launch = false`，实测自官方 detect） |
+| pip-install | `site-packages` | `cpython`、`pip`（均带 `metadata.build = true`） |
 
 版本信息走 build plan 的 `metadata.version`，不放在依赖名里——与官方一致。
 `pip` 官方由独立 buildpack 提供；我们把 pip 装进 venv（ensurepip），因此自己
@@ -101,6 +107,24 @@ provides `pip` 并同时 requires 它（与官方 cpython "provides 且 requires
 
 有意差异：官方 cpython "总是参与"，我们要求存在 Python 依赖清单——
 否则 order 里的 python 组会被非 Python 应用命中。
+
+## Python 生态组件与支持状态
+
+按官方 `paketo-buildpacks/python` 的功能分界取舍，不自己混用职责：
+
+| 官方组件 | 状态 | 说明 |
+|---|---|---|
+| `cpython` | ✅ 自研 | 解释器；版本约束支持 semver |
+| `pip` | ✅ 自研（离线） | 只提供 pip 依赖；uv + 解释器 `ensurepip/_bundled` 安装，build-only 层 |
+| `pip-install` | ✅ 自研 | 只装应用依赖（venv + uv）；`provides site-packages` |
+| `poetry` / `poetry-install` / `poetry-run` | 🚧 计划支持 | poetry 工作流，按官方拆成独立子组件 |
+| `python-start` | 🚧 计划启用 | 官方逻辑原样保留；BK 侧进程仍来自 `app_desc.procCommand` |
+| `pipenv` / `pipenv-install` | ⏸ 待分析 | 先评估：我们的 uv + venv 模型是否需要 Pipenv 工作流 |
+| `miniconda` / `conda-env-update` | ❌ 明确不支持 | 不走 conda 生态；文档标注，不做兜底 |
+| `python-package-managers-install/run` | 📄 仅文档标注 | 官方新一代 PEP 621 统一入口；暂不实现，等 poetry 落地后评估 |
+
+"仅文档标注"表示：不引入组件、不写兜底逻辑，只在文档里说明边界——
+避免出现"看起来支持、实际半支持"的模糊状态。
 
 源码包（sdist）与 wheel 同处 find-links，构建隔离所需的后端分两路提供，
 不要求使用方自己准备：

@@ -51,3 +51,6 @@ project/*/dist/
 
 # 构建期生成的 buildpacks 布局
 project/*/.build/
+
+# 官方 buildpack 二进制（vendor）：体积大，不入库；由 just vendor-official 从官方 builder 镜像提取
+/buildpacks/vendor/paketo-buildpacks_*/

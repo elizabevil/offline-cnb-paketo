@@ -1,0 +1,20 @@
+api = "0.12"
+
+[buildpack]
+  id = "paketo-buildpacks/pip"
+  name = "pip (offline, uv)"
+  version = "0.30.0"
+  homepage = "https://github.com/paketo-buildpacks/pip"
+  description = "提供 pip 依赖：用 uv 把 pip 装进独立层（build-only），供后续 buildpack 使用"
+  keywords = ["python", "pip"]
+  sbom-formats = ["application/vnd.cyclonedx+json"]
+
+  [[buildpack.licenses]]
+    type = "Apache-2.0"
+
+# 与官方 paketo-buildpacks/pip 的边界一致：只提供 pip 依赖。
+# 离线实现：pip wheel 取自解释器自带的 ensurepip/_bundled，由 uv 安装，全程不联网。
+[metadata]
+  upstream = "paketo-buildpacks/pip"
+  upstream-version = "0.30.0"
+  offline-implementation = true

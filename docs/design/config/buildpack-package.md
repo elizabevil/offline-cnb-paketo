@@ -1,0 +1,61 @@
+# buildpack 包的目录与打包
+
+> 状态：**当前实现**。
+> 目录：`buildpacks/paketo/`（自研源码）、`buildpacks/vendor/`（vendored 官方二进制）。
+
+## 是什么
+
+本项目 buildpack 的源码组织方式，以及它如何变成 builder 镜像里的
+`/cnb/buildpacks/<id>/<version>/` 布局。
+
+## 目录职责
+
+```text
+buildpacks/
+├── paketo/                     自研 buildpack 源码（入 git）
+│   ├── <leaf>/                 一个目录 = 一个 buildpack（目录名必须匹配 id 的末段）
+│   │   ├── buildpack.toml      api / id / version / sbom-formats
+│   │   └── bin/{detect,build}  入口脚本，必须可执行
+│   ├── common/                 共享脚本单一真源（不是 buildpack，无 buildpack.toml）
+│   │   └── uv.sh               layout 时复制为引用它的 buildpack 的 bin/_uv.sh
+│   ├── <meta>/                 语言总包：只有 buildpack.toml，用 [[order]] 组合组件
+│   └── variables.toml          buildpack 变量登记表（CI 校验）
+└── vendor/                     vendored 官方二进制（不入 git）
+    └── paketo-buildpacks_<x>/<version>/   bin/{detect,build} → run 的符号链接
+```
+
+## 打包流程
+
+```text
+1. cnb buildpack layout --dir buildpacks/paketo --out <project>/.build/buildpacks
+     → 扫描含 buildpack.toml 的子目录，复制成 <id 下划线化>/<version>/
+2. 共享脚本注入（project/common.just 的 layout 配方）
+     → buildpack 的 bin/build 里出现 "_uv.sh" 就复制 common/uv.sh 成 bin/_uv.sh
+3. vendor 并入（同一条配方）
+     → buildpacks/vendor/*/<version>/ 复制进 .build/buildpacks/（保留符号链接）
+4. builder.dockerfile: COPY --from=buildpacks / /cnb/buildpacks/
+5. RUN chmod +x /cnb/buildpacks/*/*/bin/*   + chown -R root:root /cnb
+```
+
+## 规则
+
+| 规则 | 说明 |
+|---|---|
+| 目录名 == id 末段 | `pip/` ↔ `paketo-buildpacks/pip`；由 `cnb check` 的 `dir-id-match` 强制 |
+| Buildpack API 必须 0.12 | 自研组件统一 0.12（`api-supported` 规则）；官方组件若是 0.7/0.8，只能走 vendor |
+| 入口必须可执行 | `bin/detect`、`bin/build`（`scripts-executable` 规则） |
+| 文件权限 | 共享脚本用 `install -m 0644`，避免 `0600` 进镜像后非 root 读不到 |
+| id/version 与官方对齐 | 自研组件沿用官方 id + 版本（如 `cpython:1.18.51`、`pip:0.30.0`），order 可直接复用官方元数据 |
+| 二进制不入库 | 官方组件 68–82 MB/个；入库会撑爆仓库，走 `just vendor-official` 提取 |
+
+## vendor 的取舍
+
+只有当官方组件**逻辑必须原样复用**（Go 二进制，无法用 shell 等价实现）时才 vendor。
+能自研的就自研，例如 `pip`：官方版构建期要访问 `artifacts.paketo.io` 下载 pip，
+离线不可用；自研版用 uv + 解释器自带的 `ensurepip/_bundled`，零网络。
+
+## 不负责
+
+- 构建顺序（`docker/common/order.toml` + 各 meta 的 `[[order]]`）
+- 镜像构建（`docker/variants/*/builder.dockerfile`）
+- 变量注入（executor 按 `build-vars.toml` 优先级注入）

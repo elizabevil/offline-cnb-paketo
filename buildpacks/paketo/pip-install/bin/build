@@ -123,6 +123,8 @@ if [ ! -x "${venv}/bin/python" ]; then
 fi
 # uv venv 默认不装 pip；部分应用运行期会 import pip。
 # ensurepip 使用解释器自带的 wheel，完全离线。
+# 注意：这是 venv 的运行期兼容，不是本组件对外"提供 pip"——pip 依赖由
+# paketo-buildpacks/pip 提供（官方边界）。
 "${venv}/bin/python" -m ensurepip --upgrade >&2
 # ensurepip 只生成 pip3/pip3.11，没有裸 pip；
 # PATH.prepend 里 venv/bin 优先，若不补裸 pip，应用的 pip 会命中 cpython 层那份（装错位置）。

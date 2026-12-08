@@ -46,6 +46,17 @@ layout:
           install -m 0644 -- "${src}" "${bp}bin/${name}"; \
         done; \
       done
+    @set -eu; \
+      for src in {{_root}}/buildpacks/vendor/*/*/; do \
+        [ -d "${src}" ] || continue; \
+        name="$(basename -- "$(dirname -- "${src}")")"; \
+        ver="$(basename -- "${src}")"; \
+        dst="{{_dir}}/.build/buildpacks/${name}/${ver}"; \
+        [ -d "${dst}" ] && continue; \
+        mkdir -p "$(dirname -- "${dst}")"; \
+        cp -a -- "${src}" "${dst}"; \
+        echo "  + vendor ${name}:${ver}"; \
+      done
 
 # 单个 runtime 变体的镜像测试
 image-test component variant:

@@ -10,4 +10,5 @@
 | `images.toml` | [images.md](images.md) |
 | `order.toml` | [order.md](order.md) |
 | `buildpack.toml` | [buildpack.md](buildpack.md) |
+| buildpack 目录与打包（`buildpacks/paketo` + `vendor`） | [buildpack-package.md](buildpack-package.md) |
 | `variables.toml` | [variables.md](variables.md) |

@@ -17,3 +17,4 @@
 - 不描述构建顺序
 
 组件契约见 [`components/buildpack-components.md`](../components/buildpack-components.md)。
+目录结构与打包流程见 [buildpack-package.md](buildpack-package.md)。

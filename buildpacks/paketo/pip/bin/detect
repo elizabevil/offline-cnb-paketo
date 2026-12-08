@@ -1,0 +1,18 @@
+#!/bin/sh
+# pip buildpack / detect
+#
+# 退出码语义（CNB 约定）：0 匹配；100 不匹配；其它非零为失败。
+#
+# 依赖契约（对齐官方 paketo-buildpacks/pip 的 detect 实测输出）：
+#   provides = [{ name = "pip" }]
+#   requires = [{ name = "cpython", metadata = { build = true, launch = false } }]
+# 官方 detect 无条件通过；是否需要 pip 由同组内 pip-install 的 requires 决定。
+#
+# 方言：POSIX sh（distroless builder 只有 busybox ash）。
+
+set -eu
+IFS="$(printf '\n\t')"
+
+echo 'provides = [{ name = "pip" }]'
+echo 'requires = [{ name = "cpython", metadata = { build = true, launch = false } }]'
+exit 0

@@ -7,12 +7,11 @@
 #   其它非零：失败（配置错误，必须中止而不是静默跳过）
 #
 # 依赖契约（对齐官方 paketo-buildpacks/pip-install 的 detect.go）：
-#   provides = [{ name = "site-packages" }, { name = "pip" }]
+#   provides = [{ name = "site-packages" }]
 #   requires = [{ name = "cpython", metadata = { build = true } },
 #               { name = "pip", metadata = { build = true } }]
-#   - pip 官方由独立 buildpack 提供；我们把 pip 装进 venv（ensurepip），
-#     因此自己 provides pip 并同时 requires 它——与官方 cpython
-#     "provides cpython 且 requires cpython" 同一写法，契约形状一致。
+#   pip 由独立组件 paketo-buildpacks/pip 提供（vendor 的官方二进制），
+#   本组件只负责安装应用依赖——不越界提供 pip。
 #
 # BP_PIP_REQUIREMENT：官方支持空格分隔多个文件，全部必须存在；
 #   任一缺失即 detect 失败（不是 100）。
@@ -58,6 +57,6 @@ if [ "${found_any}" -eq 0 ] && [ ! -f "${app_dir}/pyproject.toml" ]; then
   exit 100
 fi
 
-echo 'provides = [{ name = "site-packages" }, { name = "pip" }]'
+echo 'provides = [{ name = "site-packages" }]'
 echo 'requires = [{ name = "cpython", metadata = { build = true } }, { name = "pip", metadata = { build = true } }]'
 exit 0

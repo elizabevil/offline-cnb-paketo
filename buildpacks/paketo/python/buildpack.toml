@@ -5,8 +5,8 @@ api = "0.12"
   name = "Python (offline meta)"
   version = "2.68.0"
   homepage = "https://github.com/paketo-buildpacks/python"
-  description = "按 order 组合 cpython / pip-install"
-  keywords = ["python", "pip"]
+  description = "按 order 组合 cpython / pip / pip-install"
+  keywords = ["python", "pip", "pip-install"]
 
   [[buildpack.licenses]]
     type = "Apache-2.0"
@@ -16,10 +16,16 @@ api = "0.12"
   upstream-version = "2.68.0"
   offline-implementation = true
 
+# 组 1：requirements.txt（对齐官方 python 组的组件序列，暂不比官方多出
+# python-start / tini / ca-certificates 等可选组件）
 [[order]]
   [[order.group]]
     id = "paketo-buildpacks/cpython"
     version = "1.18.51"
+
+  [[order.group]]
+    id = "paketo-buildpacks/pip"
+    version = "0.30.0"
 
   [[order.group]]
     id = "paketo-buildpacks/pip-install"
