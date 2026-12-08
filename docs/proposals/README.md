@@ -15,3 +15,4 @@
 | [runtime-provider-abstraction.md](runtime-provider-abstraction.md) | 提案：uv/fnm 工具可替换 |
 | [python-wheel-cache.md](python-wheel-cache.md) | 基础路径已实施；§16 外部对照、§17 目标形态待评审 |
 | [cache-target-contract.md](cache-target-contract.md) | 提案：cache target 契约与职责边界 |
+| [pip-dest-path-alignment.md](pip-dest-path-alignment.md) | 待讨论：`BP_PIP_DEST_PATH` 与 `BKS_WHEELS_DIR` 的关系与官方对齐程度 |
