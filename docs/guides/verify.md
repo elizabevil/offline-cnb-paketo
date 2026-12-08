@@ -159,6 +159,26 @@ just --justfile project/offline-paketo-bk/justfile test-python-matrix \
 just --justfile project/offline-paketo-bk/justfile test-python-matrix py-real
 ```
 
+### 6.3 Node 离线用例
+
+见 [`project/offline-paketo-bk/tests/node/README.md`](../../project/offline-paketo-bk/tests/node/README.md)。
+
+```bash
+# 默认：online（下载 Node 运行时 + npm 装包）→ offline（断网 + npm_config_offline=true）
+just --justfile project/offline-paketo-bk/justfile test-node-matrix
+
+# 追加多版本（18.20.4/20.19.0/22.21.0）与私有包用例
+BKS_MATRIX_FULL=1 just --justfile project/offline-paketo-bk/justfile test-node-matrix
+```
+
+失败含义：
+
+| 现象 | 多半是 |
+|---|---|
+| offline 阶段 npm 报 `ENOTCACHED` / `network` | npm 缓存未预热（先跑 online 阶段） |
+| offline 阶段报 `node binary not found` | 运行时缓存缺失，且断网无法下载 |
+| versions 阶段版本号不符 | 请求版本不在缓存且下载失败（看日志里的 `⚠ 未找到 node … 回退`） |
+
 ### 6.2 Go 离线用例
 
 见 [`project/offline-paketo-bk/tests/go/README.md`](../../project/offline-paketo-bk/tests/go/README.md)。

@@ -181,6 +181,10 @@ test-python-matrix *args:
 test-go-matrix *args:
     @{{_dir}}/tests/go/go-matrix.sh {{args}}
 
+# Node 夹具矩阵：默认 online + offline（运行时只下载一次）
+#   BKS_MATRIX_FULL=1 追加 versions/private
+test-node-matrix *args:
+    @{{_dir}}/tests/node/node-matrix.sh {{args}}
 
 # 生成对外交付包；version=版本号，variant: debian | distroless，allow_missing: true | false
 deliver version="dev" variant="debian" allow_missing="false":

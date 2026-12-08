@@ -1,0 +1,21 @@
+specVersion: 3
+appVersion: 0.0.1
+app:
+  bkAppCode: "fixture-node-private"
+  bkAppName: "Node 私有包夹具"
+modules:
+  - name: default
+    language: "Node"
+    isDefault: true
+    sourceDir: "."
+    spec:
+      processes:
+        - name: web
+          procCommand: npm start
+      build:
+        buildpacks:
+          - name: bk-buildpack-nodejs
+      configuration:
+        env:
+          - name: BP_NODE_VERSION
+            value: "20"

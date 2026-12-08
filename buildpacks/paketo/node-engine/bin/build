@@ -48,27 +48,65 @@ if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
 fi
 
 # 1) 挂载的本地运行时 2) 持久缓存 3) 镜像源下载
-if [ -x "${CNB_RUNTIME_DIR:-/cnb/runtimes}/node/${version}/bin/node" ]; then
-  src="${CNB_RUNTIME_DIR:-/cnb/runtimes}/node/${version}/bin/node"
-  echo "  📦 local runtime: ${src}" >&2
-  cp -a "$(dirname "${src}")/." "${layer}/nodejs/"
-elif [ -x "${cache}/node-versions/v${version}/installation/bin/node" ] || ls "${cache}"/node-versions/*/installation/bin/node >/dev/null 2>&1; then
-  echo "  ⏭️  cache hit: ${cache}" >&2
-  fnm="${FNM_PATH:-fnm}"
-  "${fnm}" install "${version}" --fnm-dir="${cache}" >/dev/null 2>&1 || true
-else
+# 选择顺序（只认当前请求的版本）：精确 → 同 minor → 同 major；
+# 都不命中才下载；下载后仍不命中才回退到"缓存里最新"并告警。
+# 不能一上来就取缓存最新：多版本共存时请求 18 会拿到 22。
+runtime_root="${CNB_RUNTIME_DIR:-/cnb/runtimes}/node"
+
+# pick_node <version>：严格按请求版本匹配（挂载运行时 → 缓存）
+pick_node() {
+  _pn_v="$1"
+  _pn_major="${_pn_v%%.*}"
+  case "$_pn_v" in
+    *.*) _pn_minor="${_pn_v#*.}"; _pn_minor="${_pn_minor%%.*}" ;;
+    *) _pn_minor="" ;;
+  esac
+  for _pn_cand in \
+    "${runtime_root}/${_pn_v}" \
+    "$(ls -d "${runtime_root}/${_pn_v}"* 2>/dev/null | sort -V | tail -1)" \
+    "$(ls -d "${runtime_root}/${_pn_major}.${_pn_minor}"* 2>/dev/null | sort -V | tail -1)" \
+    "$(ls -d "${runtime_root}/${_pn_major}"* 2>/dev/null | sort -V | tail -1)" \
+    "${cache}/node-versions/v${_pn_v}/installation" \
+    "$(ls -d "${cache}/node-versions/v${_pn_v}"*/installation 2>/dev/null | sort -V | tail -1)" \
+    "$(ls -d "${cache}/node-versions/v${_pn_major}.${_pn_minor}"*/installation 2>/dev/null | sort -V | tail -1)" \
+    "$(ls -d "${cache}/node-versions/v${_pn_major}"*/installation 2>/dev/null | sort -V | tail -1)"; do
+    [ -n "${_pn_cand}" ] && [ -x "${_pn_cand}/bin/node" ] && {
+      printf '%s\n' "${_pn_cand}"
+      return 0
+    }
+  done
+  return 1
+}
+
+# pick_node_any：最后的兜底，取缓存里最新的运行时
+pick_node_any() {
+  _pa_cand="$(ls -d "${cache}/node-versions/"*/installation 2>/dev/null | sort -V | tail -1)"
+  [ -n "${_pa_cand}" ] && [ -x "${_pa_cand}/bin/node" ] || return 1
+  printf '%s\n' "${_pa_cand}"
+}
+
+bin_root="$(pick_node "${version}" || true)"
+if [ -z "${bin_root}" ]; then
+  # 首轮：从镜像源下载（之后走持久缓存，不再下载）
   fnm="${FNM_PATH:-fnm}"
   export FNM_NODE_DIST_MIRROR="${FNM_NODE_DIST_MIRROR:-https://npmmirror.com/mirrors/node/}"
   "${fnm}" install "${version}" --fnm-dir="${cache}" >/dev/null 2>&1 || true
+  bin_root="$(pick_node "${version}" || true)"
 fi
+if [ -z "${bin_root}" ]; then
+  bin_root="$(pick_node_any || true)"
+  [ -n "${bin_root}" ] && echo "  ⚠ 未找到 node ${version}，回退到缓存中最新的 ${bin_root}" >&2
+fi
+[ -n "${bin_root}" ] || { echo "  ✗ node binary not found: ${version}" >&2; exit 1; }
+
+case "${bin_root}" in
+  "${runtime_root}"/*) echo "  📦 local runtime: ${bin_root}" >&2 ;;
+  *) echo "  ⏭️  cache hit: ${bin_root}" >&2 ;;
+esac
 
 # 统一从缓存/本地取实际目录，并把 installation 直接铺进层根
-# （bin/node 为实体、npm/npx 为指向 ../lib 的相对软链，移入层内仍有效）
 if [ ! -x "${layer}/bin/node" ]; then
-  bin_dir="${CNB_RUNTIME_DIR:-/cnb/runtimes}/node/${version}/bin"
-  [ -x "${bin_dir}/node" ] || bin_dir="$(ls -d "${cache}"/node-versions/*/installation/bin 2>/dev/null | sort -V | tail -1)"
-  [ -n "${bin_dir:-}" ] && [ -x "${bin_dir}/node" ] || { echo "  ✗ node binary not found" >&2; exit 1; }
-  cp -a "$(dirname "${bin_dir}")/." "${layer}/"
+  cp -a "${bin_root}/." "${layer}/"
 fi
 
 cat > "${layer}.toml" <<TOML

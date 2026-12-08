@@ -1,0 +1,13 @@
+{
+  "name": "fixture-node-private",
+  "version": "1.0.0",
+  "private": true,
+  "description": "夹具：依赖内网私有 npm 包，断网时必然缺失",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "@fixture-private/missing": "1.0.0"
+  }
+}

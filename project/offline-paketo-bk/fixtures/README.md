@@ -8,6 +8,8 @@
 | `multi/` | 多模块 Go 应用（web + worker） |
 | `go-deps/` | Go 应用 + 外部模块（`github.com/google/uuid`），用于验证 `GOPROXY=off` 下的模块缓存离线 |
 | `go-private/` | Go 应用引用私有模块 `example.com/private/lib`，断网时必然缺失（报错点名） |
+| `node-express/` | Node + express（含传递依赖，`package-lock.json` 固定），离线矩阵主夹具 |
+| `node-private/` | Node 依赖内网私有包 `@fixture-private/missing`，断网时必然缺失（报错点名） |
 | `py-pure/` | 纯 wheel 依赖 |
 | `py-native/` | 平台标签选择 + 同包多版本按约束选版（只 pin `MarkupSafe==2.1.5`，池里另有 3.0.4） |
 | `py-multi/` | 多模块 Python 应用 |

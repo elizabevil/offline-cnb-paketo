@@ -1,0 +1,13 @@
+{
+  "name": "fixture-node-express",
+  "version": "1.0.0",
+  "private": true,
+  "description": "夹具：Node + express + 传递依赖（离线矩阵用）",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "express": "4.21.2"
+  }
+}
