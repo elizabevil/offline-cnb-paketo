@@ -140,12 +140,15 @@ npm-install 按锁文件选择包管理器（pnpm / yarn / npm），依赖装进
 UV_CACHE_DIR = targets/<t>/python/uv
 venv         在 pip-install 层内（site-packages/venv）
 find-links   BP_PIP_FIND_LINKS（用户） / BKS_PY_WHEELS_ROOT（平台注入）
-构建后端     解释器自带 ensurepip/_bundled，自动追加为 find-links
+构建后端     解释器自带 ensurepip/_bundled + 物料 /cnb/python-backends/<name>/<version>/
 ```
 
-源码包需要的构建后端（setuptools）跟随解释器：CPython 发行版自带的
-`ensurepip/_bundled` 会被自动追加为 find-links，本项目不额外维护版本，
-也不要求使用方准备。
+源码包需要的构建后端分两路，都会被自动追加为 find-links，不要求使用方准备：
+
+- `setuptools`：跟随解释器，取自 CPython 发行版自带的 `ensurepip/_bundled`，
+  本项目不额外维护版本
+- 解释器不自带的后端（`poetry-core`）：由 `assets.toml` 物料化，
+  镜像内铺成 `/cnb/python-backends/poetry-core/<version>/`，逐目录追加
 
 **本地 wheel 目录**
 

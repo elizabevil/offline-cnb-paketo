@@ -1,0 +1,21 @@
+specVersion: 3
+appVersion: 0.0.1
+app:
+  bkAppCode: "fixture-py-poetry"
+  bkAppName: "Python poetry 后端夹具"
+modules:
+  - name: default
+    language: "Python"
+    isDefault: true
+    sourceDir: "app"
+    spec:
+      processes:
+        - name: web
+          procCommand: python app.py
+      build:
+        buildpacks:
+          - name: bk-buildpack-python
+      configuration:
+        env:
+          - name: BP_CPYTHON_VERSION
+            value: "3.11"

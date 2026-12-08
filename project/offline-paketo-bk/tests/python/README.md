@@ -28,8 +28,23 @@
 |---|---|
 | `case_online` | 放开网络构建成功；uv 缓存写入共享缓存；首次构建有下载 |
 | `case_ok` | 离线（`UV_NO_INDEX=1` + 断网）构建成功；日志出现 `no-index: true`；`find-links` 指向挂载的 wheel 目录 |
-| `case_reuse` | 二次构建解析到同一个 find-links（缓存复用） |
+| `case_repeat_build` | 二次构建成功且 find-links 稳定（不声称验证缓存复用） |
 | `case_private_missing` | 缺私库包时构建失败，且报错点名 `cw-cornerstone` |
+| `case_multi_version` | 多 Python 版本共存：3.11 / 3.12 / 3.13 / 3.14 各取 uv 解析到的最新 patch，逐个命中自己的解释器；升序切换 + 降级回最低版本都不复用旧解释器；所有版本在 `install/` 下共存 |
+
+`case_multi_version` 会把 `py-poetry` 按版本复制成若干临时夹具（只改
+`app_desc.yaml` 的 `BP_CPYTHON_VERSION`）：
+
+- 版本列表默认 `3.11 3.12 3.13 3.14`，可用 `BKS_PY_VERSIONS="3.11 3.13"` 覆盖
+- 每个版本首次需要联网预热解释器；某个版本预热失败只 SKIP 该版本，不中断用例
+- 全量运行时总会跑；只指定个别夹具时，仅当目标含 `py-poetry` 才跑
+
+基线选 `py-poetry` 是因为它只依赖 `idna`（`py3-none-any`），四个版本都能离线装。
+**注意**：共享 wheel 池里的二进制 wheel 只有 `cp311` 标签（`py-native` 用的就是这些），
+所以跨版本的用例只覆盖"解释器 + venv + 构建后端 + 纯 Python 依赖"这条链，
+**不覆盖各版本的 ABI 专属 wheel**；要覆盖得为每个 minor 单独备 wheel 池。
+
+阶段顺序：`phase online` → `phase offline` → `phase private` → `phase versions`。
 
 ## 3. 夹具
 
@@ -39,6 +54,7 @@
 | `py-native` | 二进制 wheel 依赖 |
 | `py-multi` | 多模块 |
 | `py-sdist` | 源码包 |
+| `py-poetry` | poetry-core 后端（构建隔离的后端来自镜像 `/cnb/python-backends/`） |
 | `py-real` | 真实项目（microblog，按提交现场拉取；依赖亦需现场下载） |
 | `py-private` | 私库包（公网没有，在 `py-wheels/` 中提供） |
 

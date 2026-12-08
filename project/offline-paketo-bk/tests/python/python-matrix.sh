@@ -86,7 +86,8 @@ _target_dir() {
 # 解释器预热：真断网构建要求 CPython 已在缓存里；全新缓存必须先联网预热一次。
 # 用在线 recipe（原先误用 build-offline：网络 none + UV_NO_INDEX=1，新缓存必然失败）
 ensure_interpreter() {
-  local install="$CACHE/targets/$(_target_dir)/python/install"
+  local install
+  install="$CACHE/targets/$(_target_dir)/python/install"
   if [ -n "$(ls -A "$install" 2>/dev/null)" ]; then
     ok "解释器已就绪（$install）"
     return 0
@@ -156,7 +157,9 @@ case_online() {
 
 # 私库缺包：只给公网依赖，构建必须失败并点名缺的包
 case_private_missing() {
-  local f=py-private partial="$WHEELS/py-private-public" log="$LOG/$f-missing.log"
+  local f=py-private partial log
+  partial="$WHEELS/py-private-public"
+  log="$LOG/$f-missing.log"
   # 每次重建：避免上次残留让"缺包"用例提前满足依赖
   rm -rf "$partial"
   mkdir -p "$partial"
@@ -186,6 +189,116 @@ case_repeat_build() {
     || no "$f 重复构建 find-links 变化（$first → $second）"
 }
 
+# ── 多 Python 版本共存 ──────────────────────────────────────────────────
+# Python 各 minor 版本互不兼容（ABI、wheel tag、ensurepip 内容都不同），
+# 因此按 3.11 / 3.12 / 3.13 / 3.14 逐个覆盖，每个 minor 由 uv 解析到最新 patch。
+# 同一个缓存里同时放这些解释器，验证：
+#   1. 每个版本都按 app_desc 的 BP_CPYTHON_VERSION 命中自己的解释器
+#   2. 版本切换（升序 + 降级回最低版本）不会复用上一个版本的解释器
+#      —— cpython 层是 cache=true，被恢复后若只判断「层里已有 python3」就会沿用旧版本
+#   3. 所有版本在 install/ 下共存
+# 基线夹具选 py-poetry：依赖只有 py3 纯 wheel（idna），各版本都能离线装；
+# 换成 py-sdist 会掺进「3.12 起 ensurepip 不再带 setuptools」这个独立问题。
+# 版本列表可用 BKS_PY_VERSIONS 覆盖（默认 "3.11 3.12 3.13 3.14"）。
+_py_versions() {
+  local -a arr
+  read -r -a arr <<< "${BKS_PY_VERSIONS:-3.11 3.12 3.13 3.14}"
+  printf '%s\n' "${arr[@]}"
+}
+
+version_fixture() {   # $1=基线夹具名 $2=版本 → 输出改造后的夹具目录
+  local base=$1 ver=$2 src dst
+  src=$(fixture_of "$base") || return 1
+  dst="$SRC/$base-$ver"
+  rm -rf "$dst"
+  mkdir -p "$(dirname "$dst")"
+  cp -a "$src" "$dst" || return 1
+  # 只改 BP_CPYTHON_VERSION 的 value 行（紧跟 name 行之后的那一行）
+  sed -i '/name: BP_CPYTHON_VERSION/{n;s/value: ".*"/value: "'"$ver"'"/}' "$dst/app_desc.yaml" || return 1
+  grep -q "value: \"$ver\"" "$dst/app_desc.yaml" || return 1
+  printf '%s\n' "$dst"
+}
+
+# 按显式目录构建（不走 fixture_of 的夹具名约定）
+build_dir() {   # $1=日志/产物名 $2=应用目录 $3=wheel 目录
+  local name=$1 dir=$2 wheels=$3
+  mkdir -p "$LOG" "$OUT/$name" "$CACHE"
+  ( cd "$PB" && just build-offline "$dir" "$wheels" "$OUT/$name" ) >"$LOG/$name.log" 2>&1
+}
+
+cache_has_python() {   # $1=main.minor，如 3.13
+  local ver=$1 d install
+  install="$CACHE/targets/$(_target_dir)/python/install"
+  for d in "$install"/cpython-"$ver".*; do
+    [ -d "$d" ] && return 0
+  done
+  return 1
+}
+
+case_multi_version() {
+  local base=py-poetry wheels v dir name first=""
+  local -a avail=()
+  wheels=$(wheels_of "$base")
+
+  # 逐个版本联网预热解释器（首次需要下载；不可用则只跳过该版本，不中断用例）
+  for v in $(_py_versions); do
+    if ! dir=$(version_fixture "$base" "$v"); then
+      sk "多版本：$v 夹具生成失败"
+      continue
+    fi
+    mkdir -p "$LOG" "$OUT/py-poetry-$v-warm"
+    if ! ( cd "$PB" && just build-online "$dir" "$OUT/py-poetry-$v-warm" ) \
+        >"$LOG/py-poetry-$v-warm.log" 2>&1; then
+      sk "多版本：$v 解释器不可用（预热失败），跳过该版本"
+      continue
+    fi
+    avail+=("$v")
+    ok "多版本：$v 解释器预热完成（$(grep_line "py-poetry-$v-warm" 'cpython complete: .*')）"
+  done
+
+  if [ ${#avail[@]} -eq 0 ]; then
+    sk "多版本：没有可用的解释器版本"
+    return
+  fi
+
+  # 依次离线构建：相邻两次天然构成一次版本切换；末尾再降级回最低版本
+  for v in "${avail[@]}"; do
+    [ -z "$first" ] && first=$v
+    name="py-poetry-$v"
+    if ! build_dir "$name" "$SRC/$base-$v" "$wheels"; then
+      no "多版本：请求 $v 构建失败"
+      log_tail "$name" 30
+      continue
+    fi
+    if has "$name" "cpython complete: python${v}."; then
+      ok "多版本：请求 $v → $(grep_line "$name" 'cpython complete: .*')"
+    else
+      no "多版本：请求 $v → 实际 $(grep_line "$name" 'cpython complete: .*')"
+    fi
+  done
+
+  # 降级：最高版本之后再切回最低版本，同样不能被旧层黏住
+  if [ ${#avail[@]} -gt 1 ]; then
+    name="py-poetry-$first"
+    if ! build_dir "$name" "$SRC/$base-$first" "$wheels"; then
+      no "多版本：降级回 $first 构建失败"
+    elif has "$name" "cpython complete: python${first}."; then
+      ok "多版本：降级回 $first 正确"
+    else
+      no "多版本：降级回 $first → 实际 $(grep_line "$name" 'cpython complete: .*')"
+    fi
+  fi
+
+  # 共存：每个预热成功的版本都要在缓存里
+  for v in "${avail[@]}"; do
+    if cache_has_python "$v"; then
+      ok "多版本：缓存中存在 $v 解释器"
+    else
+      no "多版本：缓存缺少 $v 解释器（$CACHE/targets/$(_target_dir)/python/install）"
+    fi
+  done
+}
+
 # ── 主流程 ──────────────────────────────────────────────────────────────
 echo "== 环境 =="
 command -v podman >/dev/null 2>&1 || { echo "  ✗ 缺少 podman"; exit 1; }
@@ -211,8 +324,16 @@ _builder_image="${BUILDER_IMAGE:-$(_builder_name)}"
   || { echo "  ✗ 缺少 builder: ${_builder_image}"; echo "    先执行 just builder"; exit 1; }
 ensure_interpreter
 
+explicit_targets=$#
 targets=("$@")
-[ ${#targets[@]} -eq 0 ] && targets=(py-pure py-native py-multi py-sdist py-real py-private)
+[ ${#targets[@]} -eq 0 ] && targets=(py-pure py-native py-multi py-sdist py-poetry py-real py-private)
+# 多版本共存用例：默认全量跑；只指定个别夹具时，仅当目标含 py-poetry 才跑
+run_versions=0
+if [ "$explicit_targets" -eq 0 ]; then
+  run_versions=1
+else
+  for f in "${targets[@]}"; do [ "$f" = "py-poetry" ] && run_versions=1; done
+fi
 
 # 阶段一：在线（下载依赖 + 预热解释器）
 echo
@@ -242,6 +363,13 @@ if [ "$has_private" = "1" ]; then
   echo
   echo "== phase private =="
   case_private_missing "py-private"
+fi
+
+# 阶段四：多 Python 版本共存
+if [ "$run_versions" = "1" ]; then
+  echo
+  echo "== phase versions =="
+  case_multi_version
 fi
 
 echo

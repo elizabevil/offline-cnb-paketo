@@ -82,15 +82,19 @@ Python 依赖的取法：
 官方变量   BP_PIP_FIND_LINKS（本地分发目录，空格分隔）
 平台注入   BKS_PY_WHEELS_ROOT（只读挂载的 /cnb/wheels）
 构建后端   解释器自带 ensurepip/_bundled（setuptools），自动追加到 find-links
+          物料 /cnb/python-backends/<name>/<version>/（poetry-core），逐目录追加
 ```
 
-源码包（sdist）与 wheel 同处 find-links，构建隔离所需的 setuptools
-由解释器自带的 `ensurepip/_bundled` 提供，不要求使用方自己准备。
+源码包（sdist）与 wheel 同处 find-links，构建隔离所需的后端分两路提供，
+不要求使用方自己准备：
 
-构建后端跟随解释器版本（CPython 发行版自带的 `ensurepip/_bundled`），
-本项目不再单独维护 setuptools 版本。
-`poetry-core` 已在 `project/assets.toml` 备为物料（2.x），但**尚未接入镜像**，
-故 sdist 且使用 poetry 后端的项目暂不能完全离线构建。
+| 后端 | 来源 | 版本由谁决定 |
+|---|---|---|
+| `setuptools` | 解释器自带的 `ensurepip/_bundled` | CPython 发行版，本项目不维护 |
+| `poetry-core` | 物料 `project/assets.toml` → 镜像 `/cnb/python-backends/` | 本项目（锁文件校验） |
+
+`setuptools` 跟随解释器：CPython 3.11 的 `_bundled` 同时含 pip 与 setuptools，
+3.12 起只剩 pip——默认 `BP_CPYTHON_VERSION=3.12` 的离线 sdist 仍需确认后端来源。
 
 ## 四、detect 契约
 

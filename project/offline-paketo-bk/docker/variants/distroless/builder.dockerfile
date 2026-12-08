@@ -17,6 +17,7 @@ ARG FNM_VERSION
 ARG JQ_VERSION
 ARG LIFECYCLE_VERSION
 ARG PACK_VERSION
+ARG POETRY_CORE_VERSION
 ARG UV_VERSION
 ARG YQ_VERSION
 ARG XH_VERSION
@@ -72,6 +73,12 @@ COPY --from=bundle /${BUNDLE_ARCH}/binaries/yq/${YQ_VERSION}/yq   /usr/local/bin
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/xh/${XH_VERSION}/xh   /usr/local/bin/xh
 
 # ── Docker CLI（bksmartpacker 镜像层推送用） ─────────────────
+
+# ── Python 构建后端（物料提供，sdist 构建隔离用） ─────────────
+# uv 的构建隔离按 find-links 找构建后端；这里按 <name>/<version>/ 铺开，
+# pip-install 会把每个子目录追加为 find-links。
+# 注意：解释器自带的 setuptools 不在这里，它走 ensurepip/_bundled。
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/poetry-core/${POETRY_CORE_VERSION}/ /cnb/python-backends/poetry-core/${POETRY_CORE_VERSION}/
 
 # ── pack CLI（调试用，bksmartpacker 场景不需要） ────────────
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/pack/${PACK_VERSION}/pack  /usr/local/bin/pack

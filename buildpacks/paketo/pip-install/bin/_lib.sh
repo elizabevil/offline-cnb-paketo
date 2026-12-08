@@ -61,6 +61,8 @@ resolve_index() {
 # 追加（始终）：
 #   解释器自带的 ensurepip/_bundled —— 构建后端跟随解释器版本，
 #   源码包离线构建的隔离环境直接从这里取 setuptools，不额外维护版本。
+#   项目物料 /cnb/python-backends/<name>/<version>/ —— 解释器不自带的构建后端
+#   （如 poetry-core），由 builder 镜像按物料铺开，这里逐个追加为 find-links。
 #
 # 输出：空格分隔的 find-links 目录列表（沿用 BP_PIP_FIND_LINKS 的既有契约）。
 resolve_find_links() {
@@ -84,6 +86,13 @@ resolve_find_links() {
     if [ -d "${_fl_dir}" ]; then
       _fl_list="${_fl_list:+${_fl_list} }${_fl_dir}"
       break
+    fi
+  done
+
+  # 项目维护的构建后端（物料）：builder 镜像按 <name>/<version>/ 铺开
+  for _fl_dir in /cnb/python-backends/*/*; do
+    if [ -d "${_fl_dir}" ]; then
+      _fl_list="${_fl_list:+${_fl_list} }${_fl_dir}"
     fi
   done
 

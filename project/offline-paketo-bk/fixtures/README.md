@@ -10,6 +10,7 @@
 | `py-native/` | 平台相关标签的编译型 wheel（cp311 + manylinux） |
 | `py-multi/` | 多模块 Python 应用 |
 | `py-sdist/` | 源码包依赖 |
+| `py-poetry/` | poetry-core 后端（构建隔离需要物料提供的后端 wheel） |
 | `py-private/` | 私库包（公网没有，随夹具提供） |
 | `py-real/` | 上游真实项目（microblog，按钉住的提交现场拉取） |
 

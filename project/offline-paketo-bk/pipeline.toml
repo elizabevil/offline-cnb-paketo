@@ -59,6 +59,8 @@ libc = "gnu"
 
 [spec.assets.pack]
 
+[spec.assets.poetry-core]
+
 [spec.assets.cnb]
 
 [spec.assets.docker]
@@ -104,6 +106,7 @@ run = [
   "--build-arg", "UV_VERSION=${spec.assets.uv.version}", "--build-arg", "JQ_VERSION=${spec.assets.jq.version}",
   "--build-arg", "YQ_VERSION=${spec.assets.yq.version}", "--build-arg", "XH_VERSION=${spec.assets.xh.version}", "--build-arg", "PACK_VERSION=${spec.assets.pack.version}",
   "--build-arg", "CNB_VERSION=${spec.assets.cnb.version}", "--build-arg", "PROCFILE_VERSION=${spec.assets.procfile.version}",
+  "--build-arg", "POETRY_CORE_VERSION=${spec.assets.poetry-core.version}",
   "--build-arg", "BUILDPACK_ARCH=${derived.architecture}", "--build-context", "bundle=${runtime.bundle}",
   "--build-context", "buildpacks=${runtime.project}/.build/buildpacks", "--context", ".",
 ]
@@ -121,6 +124,7 @@ run = [
   "--build-arg", "UV_VERSION=${spec.assets.uv.version}", "--build-arg", "JQ_VERSION=${spec.assets.jq.version}",
   "--build-arg", "YQ_VERSION=${spec.assets.yq.version}", "--build-arg", "XH_VERSION=${spec.assets.xh.version}", "--build-arg", "PACK_VERSION=${spec.assets.pack.version}",
   "--build-arg", "CNB_VERSION=${spec.assets.cnb.version}", "--build-arg", "PROCFILE_VERSION=${spec.assets.procfile.version}",
+  "--build-arg", "POETRY_CORE_VERSION=${spec.assets.poetry-core.version}",
   "--build-arg", "BUILDPACK_ARCH=${derived.architecture}", "--build-context", "bundle=${runtime.bundle}",
   "--build-context", "buildpacks=${runtime.project}/.build/buildpacks", "--context", ".",
 ]
@@ -159,5 +163,5 @@ contexts = { bundle = "${runtime.bundle}", runtime = "${runtime.repo}/project/of
 
 [[spec.checks.dockerfiles]]
 path = "docker/variants/debian/builder.dockerfile"
-args = { BUNDLE_ARCH = "${spec.project.platform}", LIFECYCLE_VERSION = "${spec.assets.lifecycle.version}", FNM_VERSION = "${spec.assets.fnm.version}", UV_VERSION = "${spec.assets.uv.version}", CNB_VERSION = "${spec.assets.cnb.version}", JQ_VERSION = "${spec.assets.jq.version}", YQ_VERSION = "${spec.assets.yq.version}", PACK_VERSION = "${spec.assets.pack.version}" }
+args = { BUNDLE_ARCH = "${spec.project.platform}", LIFECYCLE_VERSION = "${spec.assets.lifecycle.version}", FNM_VERSION = "${spec.assets.fnm.version}", UV_VERSION = "${spec.assets.uv.version}", CNB_VERSION = "${spec.assets.cnb.version}", JQ_VERSION = "${spec.assets.jq.version}", YQ_VERSION = "${spec.assets.yq.version}", PACK_VERSION = "${spec.assets.pack.version}", POETRY_CORE_VERSION = "${spec.assets.poetry-core.version}" }
 contexts = { bundle = "${runtime.bundle}", buildpacks = "${runtime.repo}/buildpacks/paketo" }

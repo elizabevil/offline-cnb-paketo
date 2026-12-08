@@ -11,7 +11,6 @@
 | `python-app/` | requirements.txt（idna、six） | pip 路径：声明文件 + 简单纯 Python 依赖 |
 | `python-no-deps/` | requirements.txt（空，仅注释） | 零依赖：建 venv 但不装任何包 |
 | `python-pyproject/` | pyproject.toml（setuptools 后端） | pyproject 路径：PEP 621 + 项目自身构建 |
-| `python-poetry/` | pyproject.toml（poetry-core 后端） | 构建隔离 + 非 setuptools 构建后端 |
 
 约定：
 
