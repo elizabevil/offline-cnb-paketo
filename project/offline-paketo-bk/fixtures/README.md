@@ -12,6 +12,7 @@
 | `py-sdist/` | 源码包依赖 |
 | `py-poetry/` | poetry-core 后端（构建隔离需要物料提供的后端 wheel） |
 | `py-private/` | 私库包（公网没有，随夹具提供） |
+| `py-vendor/` | 应用自带 `app/vendor/` 依赖目录（只有部分包），其余由平台 wheel 池补齐 |
 | `py-real/` | 上游真实项目（microblog，按钉住的提交现场拉取） |
 
 ## 依赖预置
