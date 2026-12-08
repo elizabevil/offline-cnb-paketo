@@ -90,7 +90,7 @@ targets/<t>/     二进制资产，按 target 隔离，不跨架构复用
 go-dist 取 SDK 的顺序固定：
 
 ```text
-1 /cnb/runtimes/go/<version>（挂载的本地运行时，允许 1.21 匹配 1.21.0）
+1 /cnb/share/runtimes/go/<version>（挂载的本地运行时，允许 1.21 匹配 1.21.0）
 2 targets/<t>/go/sdk/go<version>
 3 下载 BP_GO_MIRROR，兜底 go.dev
 ```
@@ -109,7 +109,7 @@ go-build 设置 `GOMODCACHE=shared/gomod`、`GOCACHE=shared/gocache`，
 | `targets/<t>/node/` | node-engine（fnm `--fnm-dir`） | `node-versions/<v>/installation/bin/node` |
 | `targets/<t>/npm/` | npm-install（`npm_config_cache`） | 包 tarball 与索引缓存 |
 
-node-engine 优先用挂载的 `/cnb/runtimes/node/<version>/`，否则用 fnm 在
+node-engine 优先用挂载的 `/cnb/share/runtimes/node/<version>/`，否则用 fnm 在
 `targets/<t>/node` 里安装；命中时打印 `cache hit`。
 
 npm-install 按锁文件选择包管理器（pnpm / yarn / npm），依赖装进
@@ -126,7 +126,7 @@ npm-install 按锁文件选择包管理器（pnpm / yarn / npm），依赖装进
 **解释器**
 
 ```text
-1 /cnb/runtimes/python/<version>/
+1 /cnb/share/runtimes/python/<version>/
 2 targets/<t>/python/install/，但必须版本匹配（sys.version_info 比对）
 3 uv python install，超时 CPYTHON_INSTALL_TIMEOUT（默认 600s）
 ```
@@ -182,7 +182,7 @@ find-links 使用。目录内容不进缓存、不做哈希、不做复制。
 | 变量 | 默认 | 作用 |
 |---|---|---|
 | `BKS_CACHE_HOST_DIR` | `<repo>/.cache/cnb-cache` | 缓存根；just 打包、测试、手工调用统一用它 |
-| `BKS_RUNTIME_HOST_DIR` | 空 | 挂载本地运行时到 `/cnb/runtimes`，离线优先 |
+| `BKS_RUNTIME_HOST_DIR` | 空 | 挂载本地运行时到 `/cnb/share/runtimes`，离线优先 |
 | `BKS_WHEELS_DIR` | 空 | 本地 wheel / sdist 输入目录 |
 
 ### 4.2 容器侧

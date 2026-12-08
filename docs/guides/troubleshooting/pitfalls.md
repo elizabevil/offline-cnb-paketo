@@ -146,6 +146,16 @@ node-versions/20/installation/bin         ← 按配置主版本猜的
 | 修法 | ① 语言专属 helper（`find_links` 只用于 Python）放回 `python-matrix.sh`，共享库只放跨语言能力；② 抽库后做一次调用点核对：把脚本里被调用的函数名列出，与库中定义比对 |
 | 教训 | 断言里出现**空值比较**（`（ → ）`、`（）`）时，先怀疑"helper 没定义/没输出"，不要先怀疑被测对象；失败清单能把同类失败一次列全，正是识别这种系统性回归的线索 |
 
+### 15. uv 的 hardlink 告警与"真离线"缺失
+
+| | |
+|---|---|
+| 现象 | 构建日志里两条 `warning: Failed to hardlink files; falling back to full copy`；以及日志显示 `index: https://...` 却没有 `UV_NO_INDEX` |
+| 原因 ① | uv 缓存挂在 `/layers/cache`（宿主卷），venv 在 `/layers`（overlay），**跨文件系统无法硬链接**，uv 自动退化为复制后告警 |
+| 原因 ② | `just package` **不强制离线**：即使传了 `BKS_WHEELS_DIR`，索引仍开着，缺包会静默走网络 |
+| 修法 | ① `common/uv.sh` 统一 `UV_LINK_MODE=copy`（行为确定、日志干净）；② 真离线用 `just package-offline <pkg> <pkg>/pkgs`（固定 `UV_NO_INDEX=1` + 网络 none） |
+| 判断 | 只有 `warning:` 前缀且构建成功 → 不影响正确性；要验"离线真的成立"必须看有没有 `no-index`/断网，而不是"构建成功" |
+
 ## 四、pack 与平台兼容
 
 ### 13. pack 需要的 builder 契约

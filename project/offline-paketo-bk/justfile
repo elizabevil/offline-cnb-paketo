@@ -42,6 +42,18 @@ build-offline src wheels out:
       S_MART_OUT="{{out}}" S_MART_SRC="{{src}}" \
       timeout {{_test_timeout}} just package
 
+# 真离线打包：无索引 + 断网（与矩阵的 build-offline 同语义）
+#   just package-offline <应用目录> <wheel 目录> [输出目录]
+# 真实项目用法：
+#   BKS_WHEELS_DIR=<包根>/pkgs just package-offline <包根> <包根>/pkgs
+package-offline src="" wheels="" out="":
+    @cd {{_dir}} && BKS_WHEELS_DIR="{{wheels}}" \
+      BKS_BUILD_ENV="UV_NO_INDEX=1${BKS_EXTRA_BUILD_ENV:+ ${BKS_EXTRA_BUILD_ENV}}" \
+      BKS_CONTAINER_NETWORK=none \
+      S_MART_OUT="{{ if out != "" { out } else { _dir / "dist" / _platform } }}" \
+      S_MART_SRC="{{ if src != "" { src } else { _fx } }}" \
+      timeout {{_test_timeout}} just package
+
 # 在线构建：放开网络，由 uv 从索引下载并写自己的缓存
 #   just build-online <应用目录> <输出目录>
 # 显式清空离线相关变量：调用者 shell 里残留的 BKS_WHEELS_DIR / UV_NO_INDEX

@@ -179,6 +179,23 @@ BKS_MATRIX_FULL=1 just --justfile project/offline-paketo-bk/justfile test-node-m
 | offline 阶段报 `node binary not found` | 运行时缓存缺失，且断网无法下载 |
 | versions 阶段版本号不符 | 请求版本不在缓存且下载失败（看日志里的 `⚠ 未找到 node … 回退`） |
 
+### 6.1 真离线打包（真实项目）
+
+`just package` 不强制离线（索引开着，缺包会走网络）。要真离线，用专用配方：
+
+```bash
+# 真实项目 bk_sops：包根 pkgs/ 显式传入
+cd project/offline-paketo-bk
+just package-offline \
+  /path/to/bk_sops \
+  /path/to/bk_sops/pkgs
+
+# 等价环境变量：UV_NO_INDEX=1 + BKS_CONTAINER_NETWORK=none + BKS_WHEELS_DIR=<包根>/pkgs
+```
+
+该配方固定 `BKS_BUILD_ENV="UV_NO_INDEX=1"` 与 `BKS_CONTAINER_NETWORK=none`，
+输出仍走 `dist/<platform>/s-mart.tar.gz`，日志落盘在 `.cache/package.log`。
+
 ### 6.2 Go 离线用例
 
 见 [`project/offline-paketo-bk/tests/go/README.md`](../../project/offline-paketo-bk/tests/go/README.md)。

@@ -62,7 +62,10 @@ uv_init() {
   }
   UV_CACHE_DIR="${UV_CACHE_DIR:-$(uv_cache_dir)}"
   UV_HTTP_TIMEOUT="${UV_HTTP_TIMEOUT:-60}"
-  export UV_CACHE_DIR UV_HTTP_TIMEOUT
+  # 缓存挂在 /layers/cache（宿主卷），venv 在 /layers（overlay），两者不同文件系统，
+  # 硬链接必然失败并退化为复制 + 打 warning。这里显式用 copy，行为确定、日志干净。
+  UV_LINK_MODE="${UV_LINK_MODE:-copy}"
+  export UV_CACHE_DIR UV_HTTP_TIMEOUT UV_LINK_MODE
   _uv_ready=1
 }
 
