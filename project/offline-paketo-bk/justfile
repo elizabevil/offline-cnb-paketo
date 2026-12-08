@@ -173,18 +173,26 @@ test-runtime-variants app="" platform="":
 # Python 离线/在线构建矩阵
 #   just test-python-matrix              全量
 #   just test-python-matrix py-sdist     单个夹具
+# 矩阵输出同时落盘（PASS/FAIL、失败断言的 log_tail 都在 stdout）
+#   .cache/test-logs/matrix-python.log
 test-python-matrix *args:
-    @{{_dir}}/tests/python/python-matrix.sh {{args}}
+    @mkdir -p {{_dir}}/.cache/test-logs
+    @set -o pipefail; {{_dir}}/tests/python/python-matrix.sh {{args}} 2>&1 \
+      | tee {{_dir}}/.cache/test-logs/matrix-python.log
 
 # Go 夹具矩阵：默认 online + offline（SDK 只下载一次）
 #   BKS_MATRIX_FULL=1 预留：后续追加 versions/private 阶段
 test-go-matrix *args:
-    @{{_dir}}/tests/go/go-matrix.sh {{args}}
+    @mkdir -p {{_dir}}/.cache/test-logs
+    @set -o pipefail; {{_dir}}/tests/go/go-matrix.sh {{args}} 2>&1 \
+      | tee {{_dir}}/.cache/test-logs/matrix-go.log
 
 # Node 夹具矩阵：默认 online + offline（运行时只下载一次）
 #   BKS_MATRIX_FULL=1 追加 versions/private
 test-node-matrix *args:
-    @{{_dir}}/tests/node/node-matrix.sh {{args}}
+    @mkdir -p {{_dir}}/.cache/test-logs
+    @set -o pipefail; {{_dir}}/tests/node/node-matrix.sh {{args}} 2>&1 \
+      | tee {{_dir}}/.cache/test-logs/matrix-node.log
 
 # 生成对外交付包；version=版本号，variant: debian | distroless，allow_missing: true | false
 deliver version="dev" variant="debian" allow_missing="false":

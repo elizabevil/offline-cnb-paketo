@@ -56,3 +56,4 @@ project/*/.build/
 /buildpacks/vendor/paketo-buildpacks_*/
 # 误在 project/ 下产生的临时缓存（npm/podman 等工具）
 /project/.cache/
+/project/*/.cache/
