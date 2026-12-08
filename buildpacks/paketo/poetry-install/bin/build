@@ -84,6 +84,13 @@ venv="${layer}/venv"
 if [ ! -x "${venv}/bin/python" ]; then
   uv_run venv --relocatable --python "${py_bin}/python3" "${venv}" >&2
 fi
+# venv 里的 pip：从 pip 组件的 wheelhouse 安装（pip 的唯一来源）
+pip_wh="$(find_pip_wheelhouse "${root}")" || {
+  echo "  ✗ 未找到 pip 组件的 wheelhouse（pip 组件未参与构建）" >&2
+  exit 1
+}
+uv_run pip install --python "${venv}/bin/python" --no-index \
+  --find-links "${pip_wh}" pip >&2
 
 # ── 安装项目（poetry-core 后端由 /cnb/python-backends 提供）────────────
 phase="install"

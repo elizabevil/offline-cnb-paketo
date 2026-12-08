@@ -1,13 +1,15 @@
 #!/bin/sh
-# pip buildpack：把 pip 装进独立层（build-only）
+# pip buildpack：提供 pip 分发物（wheelhouse），是 pip 的唯一来源
 #
-# 边界：本组件只提供 pip 依赖，不安装应用依赖（那是 pip-install 的事）。
-# 实现：uv（builder 内置）建独立 venv，pip wheel 取自解释器自带的
-#       ensurepip/_bundled —— 与 cpython 的"构建后端跟随解释器"同一来源，全程离线。
+# 边界（对齐官方 paketo-buildpacks/pip）：只提供 pip 依赖，不安装应用依赖。
+# 实现（离线）：把解释器自带的 pip wheel（ensurepip/_bundled）复制到本层
+#   wheelhouse/ 下，下游 pip-install / poetry-install 用 `uv pip install
+#   --find-links <本层>/wheelhouse pip` 装进各自 venv。
+#   —— 这样 pip 的版本只有一个来源，不再每个 venv 各跑一次 ensurepip。
 #
-# 层类型：build=true、launch=false、cache=false
-#   launch=false：pip 只在下游 buildpack 的构建期使用，不进运行镜像的环境
-#   cache=false：层内容与解释器版本绑定，靠缓存复用容易串版本，重建成本很低
+# 层：build=true、launch=false、cache=false
+#   launch=false：pip 分发物只在下游构建期使用
+#   cache=false：层内容与解释器版本绑定，重建成本很低
 #
 # 方言：POSIX sh（distroless builder 只有 busybox ash）。
 
@@ -59,17 +61,8 @@ if [ -z "${py_bin}" ]; then
   exit 1
 fi
 
-layer="${layers_dir}/pip"
-venv="${layer}/venv"
-mkdir -p "${layer}/env"
-
-# ── 安装 pip ───────────────────────────────────────────────────────────
-phase="install"
-if [ ! -x "${venv}/bin/python" ]; then
-  uv_run venv --relocatable --python "${py_bin}/python3" "${venv}" >&2
-fi
-
-# pip wheel 来自解释器自带 ensurepip/_bundled；与 cpython 版本天然一致
+# pip wheel 来自解释器自带 ensurepip/_bundled：与解释器版本天然一致，零网络
+phase="resolve-pip-wheel"
 bundled=""
 for cand in "$(dirname -- "${py_bin}")"/lib/python*/ensurepip/_bundled; do
   if [ -d "${cand}" ]; then
@@ -78,18 +71,34 @@ for cand in "$(dirname -- "${py_bin}")"/lib/python*/ensurepip/_bundled; do
   fi
 done
 if [ -z "${bundled}" ]; then
-  echo "  ✗ 解释器缺少 ensurepip/_bundled，无法离线安装 pip" >&2
+  echo "  ✗ 解释器缺少 ensurepip/_bundled，无法提供 pip 分发物" >&2
   exit 1
 fi
-echo "  · pip 来源: ${bundled}" >&2
-uv_run pip install --python "${venv}/bin/python" --no-index --find-links "${bundled}" pip >&2
 
-phase="env"
-path_dir="${venv}/bin"
-printf '%s' "${path_dir}" > "${layer}/env/PATH.prepend"
-printf '%s' ":" > "${layer}/env/PATH.delim"
+layer="${layers_dir}/pip"
+wheelhouse="${layer}/wheelhouse"
+mkdir -p "${wheelhouse}"
 
-# build-only：不写 profile.d，不影响运行期
+phase="publish"
+pip_ver=""
+for whl in "${bundled}"/pip-*.whl; do
+  [ -e "${whl}" ] || continue
+  name="$(basename -- "${whl}")"
+  case "${name}" in
+    pip-*-py3-none-any.whl)
+      cp -- "${whl}" "${wheelhouse}/${name}"
+      pip_ver="${name#pip-}"
+      pip_ver="${pip_ver%%-*}"
+      ;;
+  esac
+done
+if [ -z "${pip_ver}" ]; then
+  echo "  ✗ 未在 ${bundled} 找到 pip wheel" >&2
+  exit 1
+fi
+echo "  · pip wheelhouse: ${wheelhouse}（pip ${pip_ver}）" >&2
+
+# build-only：不写 env/profile.d，不影响运行期
 cat > "${layer}.toml" <<TOML
 [types]
 launch = false
@@ -98,9 +107,19 @@ cache  = false
 TOML
 
 phase="sbom"
-"${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom python \
-  --venv "${venv}" \
-  --output "${layer}.sbom.cdx.json"
+arch_now="${CNB_TARGET_ARCH:-$(uname -m)}"
+case "${arch_now}" in
+  x86_64) arch_now=amd64 ;;
+  aarch64) arch_now=arm64 ;;
+esac
+"${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom layer \
+  --output "${layer}.sbom.cdx.json" \
+  --name pip \
+  --version "${pip_ver}" \
+  --arch "${arch_now}" \
+  --purl "pkg:pypi/pip" \
+  --license "MIT" \
+  --layer-type "build"
 
 phase="done"
-echo "  ✅ pip complete: $("${venv}/bin/python" -m pip --version)" >&2
+echo "  ✅ pip complete: pip ${pip_ver}（wheelhouse）" >&2

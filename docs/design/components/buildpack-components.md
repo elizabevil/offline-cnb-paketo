@@ -115,8 +115,20 @@ provides `pip` 并同时 requires 它（与官方 cpython "provides 且 requires
 | 官方组件 | 状态 | 说明 |
 |---|---|---|
 | `cpython` | ✅ 自研 | 解释器；版本约束支持 semver |
-| `pip` | ✅ 自研（离线） | 只提供 pip 依赖；uv + 解释器 `ensurepip/_bundled` 安装，build-only 层 |
+| `pip` | ✅ 自研（离线） | 只提供 pip 依赖：把解释器自带 `ensurepip/_bundled` 里的 pip wheel 落成 `wheelhouse/`（build-only 层），是 **pip 的唯一来源**；下游 venv 从这里装 pip |
 | `pip-install` | ✅ 自研 | 只装应用依赖（venv + uv）；`provides site-packages` |
+
+### pip 的归属规则
+
+运行镜像里存在多份 pip，职责必须说清（不再靠"谁先加载"决定）：
+
+| 场景 | 谁负责 | 说明 |
+|---|---|---|
+| 构建期安装依赖 | **uv** | `uv pip install`；pip CLI 不参与 |
+| pip 分发物（wheel） | **`pip` 组件** | 唯一来源：`pip/wheelhouse/pip-<ver>-py3-none-any.whl` |
+| venv 内的 pip | `pip-install` / `poetry-install` | 建 venv 后从 pip 组件的 wheelhouse 安装 |
+| 运行期 `pip` 命令 | **pip-install 的 venv** | `PATH.prepend = venv/bin:cpython/bin`；uv 生成 `pip`/`pip3`/`pip3.x`，裸 `pip` 必命中 venv |
+| `cpython` 层自带的 pip | 解释器发行版 | 不供应用使用；仅解释器自身工具，勿用层解释器执行 `python -m pip` 装应用依赖 |
 
 meta order（`buildpacks/paketo/python/buildpack.toml`）分两组：
 

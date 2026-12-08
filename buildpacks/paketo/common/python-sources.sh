@@ -51,6 +51,20 @@ find_python_bin() {
   return 1
 }
 
+# ── pip 分发物（pip 组件提供，唯一来源） ────────────────────────────────
+# pip buildpack 把 pip wheel 放在 <layers>/<pip-bp>/pip/wheelhouse/。
+# 下游建好 venv 后从这里装 pip，不再各自跑 ensurepip。
+find_pip_wheelhouse() {
+  _fw_root="${1:?missing layers root}"
+  for _fw in "${_fw_root}"/*/pip/wheelhouse; do
+    if [ -d "${_fw}" ]; then
+      printf '%s\n' "${_fw}"
+      return 0
+    fi
+  done
+  return 1
+}
+
 # ── 包索引 ──────────────────────────────────────────────────────────────
 resolve_index() {
   printf '%s\n' "${UV_INDEX_URL:-${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}}"
