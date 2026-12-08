@@ -49,6 +49,21 @@ size = 413562
 sha256 = '98ee465b66f7e14bb9fbe68fb5e00d0cff184f036993ec94610ae4b5612f3add'
 
 [[locked]]
+id = 'setuptools'
+version = '84.2.1'
+
+[locked.platform]
+[locked.platform.linux-amd64]
+url = 'https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl'
+size = 876263
+sha256 = 'ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2'
+
+[locked.platform.linux-arm64]
+url = 'https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl'
+size = 876263
+sha256 = 'ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2'
+
+[[locked]]
 id = 'docker'
 version = '27.0.3'
 

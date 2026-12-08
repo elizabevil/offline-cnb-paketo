@@ -156,7 +156,7 @@ meta order（`buildpacks/paketo/python/buildpack.toml`）分两组：
 
 | 后端 | 来源 | 版本由谁决定 |
 |---|---|---|
-| `setuptools` | 解释器自带的 `ensurepip/_bundled` | CPython 发行版，本项目不维护 |
+| `setuptools` | 物料 `project/assets.toml` → 镜像 `/cnb/python-backends/setuptools/` | 本项目（lock 校验）；**所有解释器版本统一**，因为 CPython 3.12 起 `ensurepip/_bundled` 不再自带 |
 | `poetry-core` | 物料 `project/assets.toml` → 镜像 `/cnb/python-backends/` | 本项目（锁文件校验） |
 
 `setuptools` 跟随解释器：CPython 3.11 的 `_bundled` 同时含 pip 与 setuptools，

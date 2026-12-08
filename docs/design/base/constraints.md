@@ -48,9 +48,11 @@
 
 - **setuptools 跟随解释器**：直接取自 CPython 发行版自带的 `ensurepip/_bundled`，
   随 cpython 层一起落地，本项目不单独维护其版本
-- **解释器不自带的后端走物料**（如 `poetry-core`）：由 `assets.toml` 管理版本与校验，
-  铺进 builder 镜像的 `/cnb/python-backends/<name>/<version>/`（见
-  [buildpack-components.md](../components/buildpack-components.md)）
+- **解释器不自带的后端走物料**（`setuptools`、`poetry-core`）：由 `assets.toml`
+  管理版本与校验，铺进 builder 镜像的 `/cnb/python-backends/<name>/<version>/`
+  （见 [buildpack-components.md](../components/buildpack-components.md)）。
+  `setuptools` 也走物料，是因为 CPython 3.12 起 `ensurepip/_bundled` 不再自带它；
+  统一物料后所有解释器版本使用同一个 setuptools，不随解释器漂移
 
 详见 [cache-layout.md](cache-layout.md) §3.3。
 

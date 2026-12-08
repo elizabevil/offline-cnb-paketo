@@ -106,6 +106,34 @@ url = 'https://github.com/python-poetry/poetry-core/releases/download/{version}/
 url = 'https://github.com/python-poetry/poetry-core/releases/download/{version}/poetry_core-{version}-py3-none-any.whl'
 
 [[asset]]
+id = 'setuptools'
+version = '84.2.1'
+default = true
+
+[asset.info]
+name = 'setuptools'
+homepage = 'https://github.com/pypa/setuptools'
+license = 'MIT'
+
+# 构建后端：sdist 构建隔离需要 setuptools。CPython 3.12 起 ensurepip 不再自带，
+# 因此统一由物料提供（所有解释器版本同一个 setuptools，版本不随解释器漂移）。
+# 纯 Python wheel，两平台同源；kind=bin 原样保留归档文件。
+# 注意：PyPI 的下载地址带内容哈希路径，无法用 {version} 模板，故固定 URL；
+# 升级时改 version/url/lock 三处。
+[asset.unpack]
+kind = 'bin'
+strip = 0
+dir = 'setuptools/{version}'
+expect = ['setuptools-{version}-py3-none-any.whl']
+
+[asset.platform]
+[asset.platform.linux-amd64]
+url = 'https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl'
+
+[asset.platform.linux-arm64]
+url = 'https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl'
+
+[[asset]]
 id = 'docker'
 version = '27.0.3'
 default = true
