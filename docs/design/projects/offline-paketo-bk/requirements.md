@@ -104,7 +104,7 @@ builder→ podman build docker/variants/<variant>/builder.dockerfile（lifecycle
 ```
 
 应用构建不在 stage 里：由 `just package` 调用 bksmartpacker，
-在容器内跑一次 detect → build → analyze → export，再打包成 s-mart。
+在容器内跑一次 detect → analyze → restore → build → export，再打包成 s-mart。
 
 ## 六、目录结构
 
@@ -117,7 +117,7 @@ project/offline-paketo-bk/
 │   └── multi/{app_desc.yaml, web/, worker/}
 ├── docker/
 │   ├── common/
-│   │   ├── lifecycle-entrypoint.sh # 四阶段 + bksmartpacker 契约
+│   │   ├── lifecycle-entrypoint.sh # lifecycle 阶段 + bksmartpacker 契约
 │   │   └── order.toml
 │   ├── runtime/load.sh
 │   └── variants/

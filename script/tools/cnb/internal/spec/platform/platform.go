@@ -16,6 +16,7 @@ const (
 	EnvOutputImage      = env.OutputImage
 	EnvRunImage         = env.RunImage
 	EnvCacheImage       = env.CacheImage
+	EnvCacheDir         = env.CacheDir
 	EnvAppDir           = env.AppDir
 	EnvLayersDir        = env.LayersDir
 	EnvPlatformDir      = env.PlatformDir
@@ -58,6 +59,7 @@ type Env struct {
 	OutputImage     string
 	RunImage        string
 	CacheImage      string
+	CacheDir        string
 	AppDir          string
 	LayersDir       string
 	PlatformDir     string
@@ -80,6 +82,7 @@ func Parse(getenv func(string) string) (Env, []errs.Warning, error) {
 		OutputImage:      getenv(EnvOutputImage),
 		RunImage:         valueOr(getenv(EnvRunImage), DefaultRunImage),
 		CacheImage:       getenv(EnvCacheImage),
+		CacheDir:         getenv(EnvCacheDir),
 		AppDir:           valueOr(getenv(EnvAppDir), DefaultAppDir),
 		LayersDir:        valueOr(getenv(EnvLayersDir), DefaultLayersDir),
 		PlatformDir:      valueOr(getenv(EnvPlatformDir), DefaultPlatformDir),

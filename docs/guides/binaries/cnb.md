@@ -159,7 +159,7 @@ cnb config list --build-vars <path> # 指定 build-vars.toml
 ## lifecycle
 
 ```bash
-cnb lifecycle run                   # detect → build → analyze → export
+cnb lifecycle run                   # detect → analyze → restore → build → export
 ```
 
 ## 常见流程

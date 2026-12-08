@@ -5,6 +5,14 @@
 #   0   匹配：应用需要 Python
 #   100 不匹配：交给 order 里的下一个 buildpack
 #
+# 依赖契约（对齐官方 paketo-buildpacks/cpython 的 detect.go）：
+#   provides = [{ name = "cpython" }]
+#   requires = [{ name = "cpython", metadata = { version, version-source } }]
+#     - 版本信息走 build plan 的 metadata，不放在依赖名里
+#     - 版本来源优先 BP_CPYTHON_VERSION，其次 runtime.txt
+#   差异：官方"总是参与"，我们要求存在 Python 依赖清单——
+#   否则 order 的 python 组可能被非 Python 应用命中。
+#
 # 方言：POSIX sh（distroless builder 只有 busybox ash）。
 
 set -eu
@@ -17,11 +25,35 @@ if [ ! -d "${app_dir}" ]; then
   exit 1
 fi
 
-for f in requirements.txt pyproject.toml setup.py Pipfile; do
-  if [ -f "${app_dir}/${f}" ]; then
-    echo 'provides = [{ name = "python" }]'
-    exit 0
-  fi
-done
+if [ ! -f "${app_dir}/requirements.txt" ] && [ ! -f "${app_dir}/pyproject.toml" ] \
+  && [ ! -f "${app_dir}/setup.py" ] && [ ! -f "${app_dir}/Pipfile" ]; then
+  exit 100
+fi
 
-exit 100
+# 版本约束来源：与 build 阶段的优先级一致
+version="${BP_CPYTHON_VERSION:-}"
+source="BP_CPYTHON_VERSION"
+if [ -z "${version}" ] && [ -z "${BP_PYTHON_VERSION:-}" ] && [ -f "${app_dir}/runtime.txt" ]; then
+  while IFS= read -r line || [ -n "${line}" ]; do
+    case "${line}" in
+      python-*)
+        version="${line#python-}"
+        version="$(printf '%s' "${version}" | tr -d '[:space:]')"
+        source="runtime.txt"
+        break
+        ;;
+    esac
+  done < "${app_dir}/runtime.txt"
+fi
+# 旧名 BP_PYTHON_VERSION 仍参与（build 阶段会告警）
+if [ -z "${version}" ] && [ -n "${BP_PYTHON_VERSION:-}" ]; then
+  version="${BP_PYTHON_VERSION}"
+  source="BP_PYTHON_VERSION"
+fi
+
+echo 'provides = [{ name = "cpython" }]'
+if [ -n "${version}" ]; then
+  printf 'requires = [{ name = "cpython", metadata = { version = "%s", version-source = "%s" } }]\n' \
+    "${version}" "${source}"
+fi
+exit 0

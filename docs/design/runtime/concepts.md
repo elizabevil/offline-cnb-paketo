@@ -143,7 +143,7 @@ s-mart
 2. 生成 build plan
 3. outer runtime 启动 builder
 4. builder 连接 inner runtime
-5. lifecycle detect → build → analyze → export
+5. lifecycle detect → analyze → restore → build → export
 6. 导出 layout 或 daemon archive
 7. 打包 s-mart
 ```

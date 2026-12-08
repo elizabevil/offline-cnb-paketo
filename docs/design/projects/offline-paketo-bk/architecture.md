@@ -10,7 +10,7 @@
 
 在 `offline-paketo`（纯 CNB 离线构建）之上增加蓝鲸平台契约：
 builder 镜像内的入口脚本读取 `bksmartpacker` 注入的环境变量，
-一次运行完成 detect → build → analyze → export，导出时 run 镜像为 fake run image，
+一次运行完成 detect → analyze → restore → build → export，导出时 run 镜像为 fake run image，
 产物只含应用层，由 bksmartpacker 打包成 `s-mart.tar.gz`。
 
 ## 二、目录
@@ -42,7 +42,7 @@ flowchart TD
     A["pipeline.toml"] -->|"just builder<br/>cnb pipeline run --until builder"| B["镜像 localhost/offline-paketo-bk/builder:&lt;arch&gt;-&lt;variant&gt;-&lt;libc&gt;"]
     C["fixtures/single<br/>app_desc.yaml"] --> D["bksmartpacker --src"]
     B --> D
-    D -->|"podman run builder<br/>注入 REQUIRED_BUILDPACKS 等"| E["lifecycle-entrypoint.sh<br/>生成 order → 四阶段"]
+    D -->|"podman run builder<br/>注入 REQUIRED_BUILDPACKS 等"| E["lifecycle-entrypoint.sh<br/>生成 order → lifecycle 阶段"]
     E -->|"CNB_EXPORT_MODE=layout<br/>CNB_LAYER_ARCHIVE=<group>.tar"| F["OCI layout → 层归档"]
     F -->|"复制 + 打包"| G["dist/&lt;platform&gt;/s-mart.tar.gz"]
     G --> H["sha256 校验和"]
@@ -100,7 +100,7 @@ exec /cnb/tools/cnb lifecycle run "$@"
 | 读 `app_desc.yaml`、拆分模块 | ❌ | ✅ |
 | 准备每个构建组的源码包（含应用级 Procfile） | ❌ | ✅ |
 | 启动 builder 容器、注入 `SOURCE_GET_URL` 等契约 | ❌ | ✅ |
-| detect → build → analyze → export | ✅ | 调用方 |
+| detect → analyze → restore → build → export | ✅ | 调用方 |
 | 收集 `logo.png` / `.Version` 标记 | ❌ | ✅ |
 | 打包 `s-mart.tar.gz`（层 tgz + 元数据） | ❌ | ✅ |
 | 缓存镜像（`CACHE_IMAGE`）推送/拉取 | ❌ | ✅ |

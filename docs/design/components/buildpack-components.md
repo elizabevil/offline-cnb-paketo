@@ -80,10 +80,27 @@ Python 依赖的取法：
 
 ```text
 官方变量   BP_PIP_FIND_LINKS（本地分发目录，空格分隔）
+          BP_PIP_REQUIREMENT（依赖文件路径，默认 requirements.txt）
+          BP_LOG_LEVEL=debug（打印 uv 命令与内部路径）
 平台注入   BKS_PY_WHEELS_ROOT（只读挂载的 /cnb/wheels）
 构建后端   解释器自带 ensurepip/_bundled（setuptools），自动追加到 find-links
           物料 /cnb/python-backends/<name>/<version>/（poetry-core），逐目录追加
+依赖安装   uv 建 venv（pip-install 层）+ PATH 前置；不设 PYTHONPATH
 ```
+
+依赖契约对齐官方（来自 paketo-buildpacks/cpython 与 pip-install 的 detect.go）：
+
+| buildpack | provides | requires |
+|---|---|---|
+| cpython | `cpython` | `cpython`（带 `metadata.version` / `metadata.version-source`，版本来源为 `BP_CPYTHON_VERSION` 或 `runtime.txt`） |
+| pip-install | `site-packages`、`pip` | `cpython`、`pip`（均带 `metadata.build = true`） |
+
+版本信息走 build plan 的 `metadata.version`，不放在依赖名里——与官方一致。
+`pip` 官方由独立 buildpack 提供；我们把 pip 装进 venv（ensurepip），因此自己
+provides `pip` 并同时 requires 它（与官方 cpython "provides 且 requires cpython" 同一写法）。
+
+有意差异：官方 cpython "总是参与"，我们要求存在 Python 依赖清单——
+否则 order 里的 python 组会被非 Python 应用命中。
 
 源码包（sdist）与 wheel 同处 find-links，构建隔离所需的后端分两路提供，
 不要求使用方自己准备：

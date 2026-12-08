@@ -4,11 +4,12 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 )
 
-// Bins 指定四个 lifecycle 二进制的位置（由调用方决定）。
+// Bins 指定 lifecycle 二进制的位置（由调用方决定）。
 type Bins struct {
 	Detector string
 	Builder  string
 	Analyzer string
+	Restorer string
 	Exporter string
 }
 
@@ -75,6 +76,8 @@ type ExportTarget struct {
 	RunImageArchive string
 	// CacheImage 是缓存镜像（可为空）。
 	CacheImage string
+	// CacheDir 是层缓存目录；空则使用 <layers>/cache（与平台挂载一致）。
+	CacheDir string
 	// LayoutDir 是 layout 输出目录（Mode=layout 时使用）。
 	LayoutDir string
 	// OutputArchive 非空时，layout 导出成功后打包为该 tar.gz（OCI archive）。

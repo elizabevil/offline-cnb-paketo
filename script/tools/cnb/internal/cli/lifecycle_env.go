@@ -29,6 +29,7 @@ func configFromEnv() (lifecycle.Config, error) {
 			Detector: dir + "/detector",
 			Builder:  dir + "/builder",
 			Analyzer: dir + "/analyzer",
+			Restorer: dir + "/restorer",
 			Exporter: dir + "/exporter",
 		},
 		Paths: lifecycle.Paths{

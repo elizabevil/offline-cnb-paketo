@@ -72,6 +72,9 @@ export PATH="${py_bin}:${PATH}"
 #   PIP_FIND_LINKS                    已废弃，仅告警兼容
 #   BKS_PY_WHEELS_ROOT                平台注入的缓存目录（扁平布局）
 #   UV_NO_INDEX=1                     只从 find-links 安装
+# 依赖清单：官方变量 BP_PIP_REQUIREMENT，空格分隔多个文件，默认 requirements.txt
+req_list="${BP_PIP_REQUIREMENT:-requirements.txt}"
+
 index="$(resolve_index)"
 find_links="$(resolve_find_links "${app_dir}" "${py_bin}")" || exit 1
 echo "  index: ${index}" >&2
@@ -151,8 +154,38 @@ if [ "${UV_NO_INDEX:-0}" = "1" ]; then
   set -- "$@" --no-index
 fi
 
-if [ -f requirements.txt ]; then
-  uv_run pip install "$@" -r requirements.txt >&2
+# 依赖清单：逐个校验存在性并生成 -r 参数（对齐官方的多清单语义）
+missing=""
+have_req=0
+_IFS_SAVED="${IFS}"
+IFS=' '
+for _req in ${req_list}; do
+  IFS="${_IFS_SAVED}"
+  case "${_req}" in
+    /*) _req_path="${_req}" ;;
+    *) _req_path="${app_dir}/${_req}" ;;
+  esac
+  if [ -f "${_req_path}" ]; then
+    have_req=1
+    set -- "$@" -r "${_req_path}"
+  else
+    missing="${missing:+${missing}, }${_req}"
+  fi
+  IFS=' '
+done
+IFS="${_IFS_SAVED}"
+if [ -n "${missing}" ]; then
+  echo "  ✗ 依赖清单不存在: ${missing}" >&2
+  exit 1
+fi
+
+if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
+  echo "  · debug: venv=${venv}" >&2
+  echo "  · debug: uv 参数=$*" >&2
+  echo "  · debug: 依赖清单=${req_list}" >&2
+fi
+if [ "${have_req}" = "1" ]; then
+  uv_run pip install "$@" >&2
 elif [ -f pyproject.toml ]; then
   uv_run pip install "$@" . >&2
 fi
@@ -169,11 +202,13 @@ export PATH="${py_path}:\${PATH}"
 PROFILE
 mkdir -p "${app_dir}/.profile.d"
 printf 'export PATH="%s:$PATH"\n' "${py_path}" > "${app_dir}/.profile.d/000_pip_path.sh"
+# cache=false：这一层装的是应用私有依赖，不能跨应用复用。
+# restorer 启用后 cache=true 会把上一个应用的 venv 恢复到本应用构建里。
 cat > "${layer}.toml" <<TOML
 [types]
 launch = true
 build  = true
-cache  = true
+cache  = false
 TOML
 
 phase="sbom"

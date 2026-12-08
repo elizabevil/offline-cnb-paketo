@@ -35,19 +35,29 @@ type Phase struct {
 func (c Config) Phases() []Phase {
 	phases := []Phase{
 		{Name: PhaseDetect, Bin: c.Bins.Detector, Args: c.detectArgs(), User: c.Runtime.User},
-		{Name: PhaseBuild, Bin: c.Bins.Builder, Args: c.buildArgs(), User: c.Runtime.User},
 	}
 	if c.Export.Mode == ExportNone {
+		phases = append(phases, Phase{
+			Name: PhaseBuild, Bin: c.Bins.Builder, Args: c.buildArgs(), User: c.Runtime.User,
+		})
 		return phases
 	}
+	// 顺序对齐官方 lifecycle：analyze（产出 analyzed.toml）→ restore（回灌
+	// cache=true 的层）→ build（buildpack 看到已恢复的层）→ export。
 	if c.Export.RunImage != "" {
 		phases = append(phases, Phase{
 			Name: PhaseAnalyze, Bin: c.Bins.Analyzer, Args: c.analyzeArgs(),
 		})
 	}
-	phases = append(phases, Phase{
-		Name: PhaseExport, Bin: c.Bins.Exporter, Args: c.exportArgs(),
-	})
+	if c.Bins.Restorer != "" {
+		phases = append(phases, Phase{
+			Name: PhaseRestore, Bin: c.Bins.Restorer, Args: c.restoreArgs(), User: c.Runtime.User,
+		})
+	}
+	phases = append(phases,
+		Phase{Name: PhaseBuild, Bin: c.Bins.Builder, Args: c.buildArgs(), User: c.Runtime.User},
+		Phase{Name: PhaseExport, Bin: c.Bins.Exporter, Args: c.exportArgs()},
+	)
 	return phases
 }
 

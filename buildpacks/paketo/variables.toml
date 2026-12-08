@@ -8,7 +8,7 @@ name = "BP_CPYTHON_VERSION"
 buildpack = "paketo-buildpacks/cpython"
 aliases = ["BP_PYTHON_VERSION"]
 defined_in = "cpython/bin/build"
-description = "Python 解释器版本（3.12 / 3.12.9 / 3.13t；裸主版本如 3 会被拒绝）；未设置时读取应用 runtime.txt，最后回退默认"
+description = "Python 解释器版本，支持 semver 约束（3 / 3.12 / 3.12.* / 3.12.9 / 3.13t）；未设置时读取应用 runtime.txt，最后回退默认"
 
 [[variable]]
 name = "BP_GO_VERSION"
@@ -59,6 +59,18 @@ buildpack = "paketo-buildpacks/pip-install"
 aliases = ["PIP_FIND_LINKS"]
 defined_in = "pip-install/bin/_lib.sh"
 description = "本地分发目录（wheel 与 sdist），空格分隔多目录；PIP_FIND_LINKS 为废弃别名"
+
+[[variable]]
+name = "BP_PIP_REQUIREMENT"
+buildpack = "paketo-buildpacks/pip-install"
+defined_in = "pip-install/bin/detect"
+description = "依赖清单路径，空格分隔多个（相对应用目录或绝对路径），全部必须存在；默认 requirements.txt"
+
+[[variable]]
+name = "BP_LOG_LEVEL"
+buildpack = "all"
+defined_in = "common/uv.sh"
+description = "为 debug 时输出命令与内部路径（所有语言 buildpack 通用；python 侧在 common/uv.sh，go/node 侧在各 bin/build）"
 
 [[variable]]
 name = "UV_NO_INDEX"

@@ -53,6 +53,11 @@ export GOCACHE="${cache_root}/shared/gocache"
 export GOFLAGS="${GOFLAGS:--mod=mod}"
 
 cd "${app_dir}"
+if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
+  echo "  · debug: GOROOT=${GOROOT}" >&2
+  echo "  · debug: GOMODCACHE=${GOMODCACHE} GOCACHE=${GOCACHE} GOFLAGS=${GOFLAGS}" >&2
+  echo "  · debug: app=${app_dir} output=${layer}/app" >&2
+fi
 go build -o "${layer}/app" -trimpath -buildvcs=false -ldflags '-s -w' . >&2
 
 cat > "${layer}.toml" <<TOML

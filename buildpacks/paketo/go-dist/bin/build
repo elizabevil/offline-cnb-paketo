@@ -73,6 +73,11 @@ cache="${cache_root}/targets/${target}/go"
 download="${cache}/download"; sdk="${cache}/sdk"
 arch="${CNB_TARGET_ARCH:-$(uname -m)}"; case "${arch}" in x86_64) arch=amd64;; aarch64) arch=arm64;; esac
 mkdir -p "${layer}/bin" "${layer}/env" "${download}" "${sdk}"
+if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
+  echo "  · debug: version=${version} target=${target}" >&2
+  echo "  · debug: cache=${cache} download=${download} sdk=${sdk}" >&2
+  echo "  · debug: runtime_root=${CNB_RUNTIME_DIR:-/cnb/runtimes}/go" >&2
+fi
 
 # 1) 挂载的本地运行时 2) 缓存里的 SDK 3) 下载
 # 挂载目录名允许是 1.21 或 1.21.0：按 major.minor 前缀匹配

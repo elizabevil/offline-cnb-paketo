@@ -297,19 +297,6 @@ case_multi_version() {
       no "多版本：缓存缺少 $v 解释器（$CACHE/targets/$(_target_dir)/python/install）"
     fi
   done
-
-  # 裸主版本必须被拒绝：它会把任意 3.x 当成命中（静默降级）
-  if dir=$(version_fixture "$base" 3); then
-    if build_dir "py-poetry-3" "$dir" "$wheels"; then
-      no "多版本：BP_CPYTHON_VERSION=3 应被拒绝，实际构建成功"
-    elif has "py-poetry-3" "无法解析"; then
-      ok "多版本：BP_CPYTHON_VERSION=3 被拒绝并给出指引"
-    else
-      no "多版本：BP_CPYTHON_VERSION=3 失败但没有明确提示"
-    fi
-  else
-    sk "多版本：裸主版本夹具生成失败"
-  fi
 }
 
 # ── 主流程 ──────────────────────────────────────────────────────────────

@@ -99,8 +99,9 @@ normalize_version() {
       _nv_t="t"
       ;;
   esac
+  # 与官方对齐：接受 3 / 3.* / 3.12 / 3.12.9 / 3.13t 等 semver 约束形式
   case "${_nv}" in
-    *.*) ;;
+    [0-9]*) ;;
     *) return 1 ;;
   esac
   printf '%s%s\n' "${_nv}" "${_nv_t}"
@@ -161,6 +162,13 @@ want="$(normalize_version "${version}")" || {
   echo "    完整版本（如 3.12.9）或显式 free-threaded（如 3.13t）" >&2
   exit 1
 }
+
+# 裸主版本（3）表示"任意 3.x"，与官方语义一致；日志明确写出来，
+# 避免用户以为请求被精确匹配。
+case "${want}" in
+  *.*) ;;
+  *) echo "  · 请求 ${want}（任意 ${want}.x）" >&2 ;;
+esac
 
 # 缓存命中必须校验版本：同 target 下可能同时存在多个解释器，
 # 只按目录取首个会让「请求 3.12 却拿到 3.11」静默通过。
@@ -286,6 +294,11 @@ phase="env"
 path_dir="${layer}/bin"
 printf '%s' "${path_dir}" > "${layer}/env/PATH.prepend"
 printf '%s' ":" > "${layer}/env/PATH.delim"
+# 与官方 cpython 对齐：__pycache__ 落到 /tmp，产物可复现（用户显式设置时优先）
+printf '%s' "/tmp" > "${layer}/env/PYTHONPYCACHEPREFIX.default"
+# 官方还设 PYTHONPATH 指向层内 site-packages；我们不用：
+# 依赖由 uv 装进 venv，靠 PATH 前置生效，PYTHONPATH 反而会插到 venv
+# site-packages 之前，干扰 uv 构建隔离。这是 uv 决议下的有意差异。
 # launcher 会 source profile.d；作为 layer env 之外的双保险
 mkdir -p "${layer}/profile.d"
 cat > "${layer}/profile.d/000_python_path.sh" <<PROFILE
@@ -318,4 +331,9 @@ esac
   --layer-type "launch,build,cache"
 
 phase="done"
+if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
+  echo "  · debug: target=${target} cache=${cache}" >&2
+  echo "  · debug: install_root=${install_root} stamp=${layer_ver:-未知}" >&2
+  echo "  · debug: interpreter=${py}" >&2
+fi
 echo "  ✅ cpython complete: python${ver} linux/${arch_now}" >&2

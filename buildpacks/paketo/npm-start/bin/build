@@ -20,6 +20,10 @@ layers_dir="${1:?missing layers dir}"
 root="$(dirname "${layers_dir}")"
 node_bin="$(ls -d "${root}"/*/node/bin 2>/dev/null | head -1 || true)"
 mods="$(ls -d "${root}"/*/node_modules 2>/dev/null | head -1 || true)"
+if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
+  echo "  · debug: node_bin=${node_bin} mods=${mods}" >&2
+  echo "  · debug: launch=${layers_dir}/launch.toml" >&2
+fi
 cat > "${layers_dir}/launch.toml" <<TOML
 [[processes]]
   type = "web"

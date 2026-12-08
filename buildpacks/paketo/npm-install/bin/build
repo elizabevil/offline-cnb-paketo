@@ -52,6 +52,11 @@ node_bin="$(ls -d "${root}"/*/node/bin 2>/dev/null | head -1 || true)"
 export PATH="${node_bin}:${PATH}"
 
 cd "${app_dir}"
+if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
+  echo "  · debug: app=${app_dir} node_modules_layer=${layer}" >&2
+  echo "  · debug: npm_config_cache=${npm_config_cache}" >&2
+  echo "  · debug: node_bin=${node_bin}" >&2
+fi
 if [ -f pnpm-lock.yaml ]; then pnpm install --prefer-offline
 elif [ -f yarn.lock ]; then yarn install --frozen-lockfile
 elif [ -f package-lock.json ]; then npm ci --prefer-offline

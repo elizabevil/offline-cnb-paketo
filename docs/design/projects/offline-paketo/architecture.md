@@ -7,7 +7,7 @@
 ## 一、定位
 
 在无外网环境构建 CNB builder 镜像：离线提供 lifecycle、Node/Python 运行时工具与
-自研 buildpack，使 `lifecycle` 四阶段（detect → build → analyze → export）不依赖外部下载。
+自研 buildpack，使 `lifecycle` 各阶段（detect → analyze → restore → build → export）不依赖外部下载。
 
 ## 二、目录
 
@@ -73,7 +73,7 @@ builder 的关键约定：
 
 | 物料 | 用途 |
 |---|---|
-| lifecycle | 四阶段可执行文件 |
+| lifecycle | lifecycle 各阶段可执行文件 |
 | fnm | 安装 Node |
 | uv | 安装 Python / 依赖 |
 | cnb | 容器内执行器（可选） |

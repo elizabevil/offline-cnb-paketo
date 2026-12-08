@@ -41,6 +41,11 @@ version="${BP_NODE_VERSION:-20}"
 layer="${layers_dir}/node"
 cache="${cache_root}/targets/${target}/node"
 mkdir -p "${layer}/bin" "${layer}/env" "${cache}"
+if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
+  echo "  · debug: version=${version} target=${target} layer=${layer}" >&2
+  echo "  · debug: cache=${cache} runtime_root=${CNB_RUNTIME_DIR:-/cnb/runtimes}/node" >&2
+  echo "  · debug: fnm install ${version} --fnm-dir=${cache}" >&2
+fi
 
 # 1) 挂载的本地运行时 2) 持久缓存 3) 镜像源下载
 if [ -x "${CNB_RUNTIME_DIR:-/cnb/runtimes}/node/${version}/bin/node" ]; then

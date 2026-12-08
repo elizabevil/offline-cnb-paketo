@@ -21,6 +21,8 @@ const (
 	OutputImage Key = "OUTPUT_IMAGE"
 	// CacheImage 是缓存镜像名。
 	CacheImage Key = "CACHE_IMAGE"
+	// CacheDir 是层缓存目录（默认 <layers>/cache，由平台挂载）。
+	CacheDir Key = "CNB_CACHE_DIR"
 
 	// RunImage 是运行时基础镜像。
 	RunImage Key = "CNB_RUN_IMAGE"

@@ -38,7 +38,7 @@ func bindLifecycleFlags(cmd *cobra.Command) *lifecycleFlags {
 	fl.StringVar(&f.exportMode, "export", "", "export mode: daemon | layout | none (default CNB_EXPORT_MODE, falling back to layout)")
 	fl.StringVar(&f.lifecycleDir, "lifecycle-dir", "", "lifecycle binary directory (default /cnb/lifecycle)")
 	fl.StringVar(&f.logLevel, "log-level", "info", "log level: debug|info|warn|error")
-	fl.BoolVar(&f.dryRun, "dry-run", false, "print the four phase commands only")
+	fl.BoolVar(&f.dryRun, "dry-run", false, "print the phase commands only")
 	return f
 }
 
@@ -80,6 +80,7 @@ func (f lifecycleFlags) resolve() (lifecycle.Config, error) {
 			Detector: f.lifecycleDir + "/detector",
 			Builder:  f.lifecycleDir + "/builder",
 			Analyzer: f.lifecycleDir + "/analyzer",
+			Restorer: f.lifecycleDir + "/restorer",
 			Exporter: f.lifecycleDir + "/exporter",
 		}
 	}

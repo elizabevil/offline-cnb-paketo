@@ -136,12 +136,19 @@ npm-install 按锁文件选择包管理器（pnpm / yarn / npm），依赖装进
 
 **层缓存的实际行为**
 
-本流水线的打包器不产出 analyzed 元数据（构建日志可见
-`No analyzed metadata found at /layers/analyzed.toml`），因此 lifecycle
-不会把 `cache = true` 的层恢复回来：这些层每轮都是全新内容
-（导出日志为 `Adding cache layer` 而非 `Reusing`），缓存目录里的层归档只写不读。
-cpython 层因此**不**依赖"层里已有 python3"判断复用，而是比对层内 `.python-version`
-版本戳，不匹配就重建解释器树（保留 `env/`、`profile.d/`）。
+lifecycle 顺序与官方一致：`detect → analyze → restore → build → export`。
+`cache = true` 的层由 exporter 写成 `<cache>/committed/<sha256>.tar`，由 restorer
+在下一轮解回 `/layers`。
+
+两层的取舍不同：
+
+| 层 | cache | 理由 |
+|---|---|---|
+| `cpython:python` | `true` | 解释器跨应用共享；层内 `.python-version` 版本戳保证换版本时重建（保留 `env/`、`profile.d/`） |
+| `pip-install:site-packages` | `false` | 层内是应用私有依赖；若复用会把上一个应用的 venv 带进本应用 |
+
+`pip-install` 层的缓存价值由 uv 自己的缓存提供（`targets/<t>/python/uv`），
+不依赖 lifecycle 的层缓存。
 
 **依赖**
 
