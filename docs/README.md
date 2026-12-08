@@ -36,6 +36,7 @@
 | [rootless-recommendation.md](design/runtime/rootless-recommendation.md) | **非 root 方案选择与命令** |
 | [container-runtime.md](design/base/container-runtime.md) | **cnb 容器运行时抽象：podman/docker、多架构、无 SDK** |
 | [cnb-binaries.md](design/base/cnb-binaries.md) | **cnb 单二进制决策与镜像注入边界** |
+| [builder-filesystem.md](design/base/builder-filesystem.md) | **builder 镜像内目录结构（唯一清单）**：内置路径、构建期挂载、归属边界 |
 | [architecture.md](design/base/architecture.md) | **当前架构与两条案例流程**（含 mermaid 图） |
 | [boundaries.md](design/base/boundaries.md) | **功能边界与任务归属** |
 | [check-command.md](design/base/check-command.md) | **cnb check 统一校验命令方案** |
