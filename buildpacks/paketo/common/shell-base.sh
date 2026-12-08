@@ -1,4 +1,4 @@
-# shell-base：所有 buildpack 共用的基础函数（由 layout 注入为 bin/_shell-base.sh）
+# shell-base：所有 buildpack 共用的基础函数（镜像内 /cnb/share/shell/shell-base.sh）
 #
 # 只定义函数，不产生副作用；调用方负责 POSIX sh 的 set -eu 与日志口径。
 #

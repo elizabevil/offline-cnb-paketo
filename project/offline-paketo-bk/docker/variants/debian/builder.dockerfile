@@ -45,6 +45,13 @@ COPY --from=bundle /${BUNDLE_ARCH}/binaries/cnb/${CNB_VERSION}/cnb /cnb/tools/cn
 RUN chmod +x /cnb/tools/cnb
 
 # ═══════════════════════════════════════════════════════════
+# 共享 shell 库（只读，buildpack 直接 source）
+# ═══════════════════════════════════════════════════════════
+COPY --from=shell / /cnb/share/shell/
+# COPY 会保留源文件权限；统一放宽为 a+rX，避免源文件 0600 时构建用户读不到
+RUN chmod -R a+rX /cnb/share/shell
+
+# ═══════════════════════════════════════════════════════════
 # Buildpacks（完全离线，本地打包）
 # ═══════════════════════════════════════════════════════════
 

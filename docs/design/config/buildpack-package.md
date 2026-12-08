@@ -64,19 +64,24 @@ buildpacks/
 - 镜像构建（`docker/variants/*/builder.dockerfile`）
 - 变量注入（executor 按 `build-vars.toml` 优先级注入）
 
-## 共享脚本：`common/*.sh` 与传递注入
+## 共享 shell 库：镜像内 `/cnb/share/shell/`
 
-跨组件复用的 shell 逻辑放在 `buildpacks/paketo/common/`，由 layout 注入到引用它的
-buildpack 的 `bin/_<name>.sh`（引用形式就是文件名本身）。
+跨组件复用的 shell 逻辑放在 `buildpacks/paketo/common/`，由 builder 镜像铺到
+`/cnb/share/shell/`，buildpack 直接 source（布局阶段不再复制任何 `.sh`）：
+
+```sh
+CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
+. "${CNB_SHELL_DIR}/shell-base.sh"
+```
 
 | 文件 | 内容 |
 |---|---|
-| `shell-base.sh` | `resolve_app_dir`、`cache_target`（所有语言共用） |
+| `shell-base.sh` | `resolve_app_dir`、`cache_target` |
 | `python-sources.sh` | Python 依赖来源解析（find-links / index / 解释器定位） |
-| `uv.sh` | uv 契约（二分法：可执行文件、缓存目录、调用封装） |
+| `uv.sh` | uv 契约（可执行文件定位、缓存目录、调用封装） |
 
-注入是**传递**的：`bin/build` 引用 `_python-sources.sh`，而 `_python-sources.sh`
-又引用 `_shell-base.sh` 时，两者都会被注入（`cnb buildpack layout` 反复扫描到稳定）。
+镜像侧的 `COPY --from=shell` 与 build context 见
+[builder-filesystem.md](../base/builder-filesystem.md)。
 
 ## 层协议产物统一由 `cnb buildpack layer env` 写
 
@@ -90,3 +95,6 @@ buildpack 的 `bin/_<name>.sh`（引用形式就是文件名本身）。
 
 好处：`--types` 与 env 文件名/后缀（`.prepend`/`.default`/`.delim`…）的校验集中一处，
 不会出现某个组件把 `cache=false` 写错或漏写 `.delim` 的情况。
+
+当前 8 个自研组件全部使用该命令：cpython、pip、pip-install、poetry-install、
+go-build、go-dist、node-engine、npm-install。

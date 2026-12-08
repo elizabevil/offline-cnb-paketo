@@ -10,8 +10,8 @@
 #   多参数    位置参数 "$@"（POSIX 无数组）
 #
 # 依赖：
-#   _uv.sh   uv 环境与缓存契约（单一真源 buildpacks/paketo/common/uv.sh）
-#   _python-sources.sh  应用目录、解释器定位、索引与 find-links（与 poetry-install 共用）
+#   /cnb/share/shell/uv.sh              uv 环境与缓存契约
+#   /cnb/share/shell/python-sources.sh  应用目录、解释器定位、索引与 find-links
 
 set -eu
 # 默认 IFS 去掉空格，降低「文件名/路径含空格被意外拆分」的风险；
@@ -22,9 +22,12 @@ IFS="$(printf '\n\t')"
 if ( set -o pipefail ) 2>/dev/null; then set -o pipefail; fi
 
 # shellcheck source=/dev/null
-. "$(cd "$(dirname -- "$0")" && pwd)/_uv.sh"
+# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNB_SHELL_DIR 覆盖）
+CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
+
+. "${CNB_SHELL_DIR}/uv.sh"
 # shellcheck source=/dev/null
-. "$(cd "$(dirname -- "$0")" && pwd)/_python-sources.sh"
+. "${CNB_SHELL_DIR}/python-sources.sh"
 
 phase="init"
 on_exit() {

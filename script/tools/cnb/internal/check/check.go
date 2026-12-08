@@ -138,6 +138,9 @@ func (r *Report) checkBuildpack(repo, projectDir string) {
 	for _, e := range buildpack.Check(metas, entries, dockerfile) {
 		r.add(ScopeBuildpack, "", e)
 	}
+	for _, e := range buildpack.ValidateFileModes(filepath.Join(repo, buildpacksDir, paketoDir)) {
+		r.add(ScopeBuildpack, "", e)
+	}
 }
 
 func (r *Report) checkConfig(repo, projectDir string, strict bool, buildVars string) {

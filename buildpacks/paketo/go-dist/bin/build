@@ -13,8 +13,10 @@
 #
 # 方言：POSIX sh（distroless builder 只有 busybox ash）。
 
+# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNB_SHELL_DIR 覆盖）
+CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
 # shellcheck source=/dev/null
-. "$(cd "$(dirname -- "$0")" && pwd)/_shell-base.sh"
+. "${CNB_SHELL_DIR}/shell-base.sh"
 
 set -eu
 # 默认 IFS 去掉空格，降低「路径含空格被意外拆分」的风险

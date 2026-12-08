@@ -47,7 +47,8 @@ func Scan(dir string) ([]Meta, error) {
 // Layout 生成 CNB 所需的 <id>/<version>/ 目录。
 //
 // 除按 buildpack.toml 复制外，还做两件 CLI 与 justfile 必须一致的事：
-//   - 共享脚本注入：<src>/common/*.sh 被引用（bin/build 里出现 _<name>）时复制进 bin/
+// 共享脚本不在这里处理：公共库由 builder 镜像铺在 /cnb/share/shell/，
+// buildpack 直接 source（见 docs/design/base/builder-filesystem.md）。
 //   - vendor 合并：<src>/../vendor/<bp>/<version>/ 一并放进布局（官方二进制组件）
 //
 // vendorDir 为空时自动探测 <src>/../vendor，不存在则跳过。
@@ -70,50 +71,13 @@ func Layout(src, dst, vendorDir string) error {
 		if err := copyDir(filepath.Join(src, m.Dir), target); err != nil {
 			return err
 		}
-		if err := injectSharedScripts(src, target); err != nil {
-			return err
-		}
+
 	}
 	if vendorDir == "" {
 		vendorDir = filepath.Join(filepath.Dir(src), vendorDirName)
 	}
 	if err := mergeVendor(vendorDir, dst); err != nil {
 		return err
-	}
-	return nil
-}
-
-// injectSharedScripts 把 <src>/common/*.sh 注入到引用它的 buildpack 的 bin/ 下。
-// 引用形式固定为 "_<文件名>"，例如 common/uv.sh → bin/_uv.sh。
-func injectSharedScripts(src, target string) error {
-	commonDir := filepath.Join(src, sharedDirName)
-	entries, err := os.ReadDir(commonDir)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil
-		}
-		return err
-	}
-	build, err := os.ReadFile(filepath.Join(target, BinDir, BuildScript))
-	if err != nil {
-		// meta buildpack 没有 bin/build：不注入
-		return nil
-	}
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".sh") {
-			continue
-		}
-		ref := "_" + e.Name()
-		if !strings.Contains(string(build), ref) {
-			continue
-		}
-		data, err := os.ReadFile(filepath.Join(commonDir, e.Name()))
-		if err != nil {
-			return err
-		}
-		if err := os.WriteFile(filepath.Join(target, BinDir, ref), data, fileMode); err != nil {
-			return err
-		}
 	}
 	return nil
 }

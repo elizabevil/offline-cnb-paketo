@@ -10,11 +10,12 @@
 #   错误定位  EXIT trap + 阶段标记 phase（POSIX 无 ERR trap / LINENO）
 #   多参数    位置参数 "$@"（POSIX 无数组）
 #
-# uv 环境与缓存统一由 _uv.sh 提供（单一真源：buildpacks/paketo/common/uv.sh，
-# layout 阶段复制到 bin/_uv.sh）。
+# uv 环境与缓存由 /cnb/share/shell/uv.sh 提供（源码 buildpacks/paketo/common/uv.sh）。
 
+# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNB_SHELL_DIR 覆盖）
+CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
 # shellcheck source=/dev/null
-. "$(cd "$(dirname -- "$0")" && pwd)/_shell-base.sh"
+. "${CNB_SHELL_DIR}/shell-base.sh"
 
 set -eu
 # 默认 IFS 去掉空格，降低「文件名/路径含空格被意外拆分」的风险
@@ -24,7 +25,7 @@ IFS="$(printf '\n\t')"
 if ( set -o pipefail ) 2>/dev/null; then set -o pipefail; fi
 
 # shellcheck source=/dev/null
-. "$(cd "$(dirname -- "$0")" && pwd)/_uv.sh"
+. "${CNB_SHELL_DIR}/uv.sh"
 
 phase="init"
 on_exit() {

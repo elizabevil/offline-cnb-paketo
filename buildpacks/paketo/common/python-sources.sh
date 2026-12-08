@@ -1,10 +1,11 @@
 #!/bin/sh
 # Python 组件共享函数库（pip-install / poetry-install 共用）
 #
-# 用法：. "$(cd "$(dirname -- "$0")" && pwd)/_python-sources.sh"
-# 由 layout 从 buildpacks/paketo/common/python-sources.sh 注入
-# （buildpack 的 bin/build 里出现 "_python-sources.sh" 才会被复制）。
-# uv 契约见 _uv.sh。
+# 用法（builder 镜像内）：
+#   CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
+#   . "${CNB_SHELL_DIR}/python-sources.sh"
+# 源码位置：buildpacks/paketo/common/python-sources.sh，由 builder 镜像铺到
+# /cnb/share/shell/（见 docs/design/base/builder-filesystem.md）。
 #
 # 约定：
 #   - 函数只把结果写到 stdout；日志、告警写到 stderr
@@ -19,8 +20,10 @@
 
 # ── 解释器定位 ──────────────────────────────────────────────────────────
 # cpython 层把解释器树放在 <layers_root>/<buildpack_id>/python/bin。
+# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNB_SHELL_DIR 覆盖）
+CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
 # shellcheck source=/dev/null
-. "$(cd "$(dirname -- "$0")" && pwd)/_shell-base.sh"
+. "${CNB_SHELL_DIR}/shell-base.sh"
 
 find_python_bin() {
   _fp_root="${1:?missing layers root}"

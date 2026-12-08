@@ -17,9 +17,12 @@ IFS="$(printf '\n\t')"
 if ( set -o pipefail ) 2>/dev/null; then set -o pipefail; fi
 
 # shellcheck source=/dev/null
-. "$(cd "$(dirname -- "$0")" && pwd)/_uv.sh"
+# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNB_SHELL_DIR 覆盖）
+CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
+
+. "${CNB_SHELL_DIR}/uv.sh"
 # shellcheck source=/dev/null
-. "$(cd "$(dirname -- "$0")" && pwd)/_python-sources.sh"
+. "${CNB_SHELL_DIR}/python-sources.sh"
 
 phase="init"
 on_exit() {
