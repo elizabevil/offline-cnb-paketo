@@ -126,6 +126,15 @@ node-versions/20/installation/bin         ← 按配置主版本猜的
 
 修法：`GH_MIRROR` 前缀（如 `https://gh-proxy.com/`；`ghfast.top` 对部分产物 403）。
 
+### 13. `go.mod` 的 go 指令会触发工具链下载
+
+| | |
+|---|---|
+| 现象 | 用 1.25.4 的 SDK 构建 `go.mod` 写着 `go 1.27.4` 的项目，构建失败；日志里出现 `go: downloading go1.27.4` |
+| 原因 | Go 1.21+ 默认 `GOTOOLCHAIN=auto`：当 `go` 指令（或 `toolchain` 行）高于当前 SDK 时，go 会**自行下载**对应工具链；离线必然失败 |
+| 修法 | ① 离线矩阵/构建注入 `GOTOOLCHAIN=local`；② 多版本夹具的 `go.mod` 不要写成最高版本（用被测版本能编译的最低版本） |
+| 判断 | `go env GOTOOLCHAIN`；报错里出现 `downloading goX.Y.Z` 就是这条 |
+
 ## 四、pack 与平台兼容
 
 ### 13. pack 需要的 builder 契约

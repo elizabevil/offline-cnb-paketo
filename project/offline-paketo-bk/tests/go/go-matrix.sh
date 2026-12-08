@@ -137,7 +137,11 @@ case_versions() {
       no "go$v 实际版本不符（$(grep_line "$log_online" 'go-dist complete: go[0-9.]+')）"
     fi
     if matrix_build_offline "$log_off" "$dir" "" "GOPROXY=off BP_GO_VERSION=$v"; then
-      ok "go$v 离线构建成功（命中 SDK 缓存）"
+      if has "$log_off" "Go: go$v"; then
+        ok "go$v 离线构建成功（go-build 实际使用 $(grep_line "$log_off" 'Go: go[0-9.]+')）"
+      else
+        ok "go$v 离线构建成功（命中 SDK 缓存）"
+      fi
     else
       no "go$v 离线构建失败"
       log_tail "$log_off" 25
@@ -163,7 +167,7 @@ case_versions() {
 
   # 只请求 minor（1.25）时应命中该 minor 的最新 patch（缓存里是 1.25.4）
   if matrix_build_offline "$f-minor" "$dir" "" "GOPROXY=off BP_GO_VERSION=1.25"; then
-    if has "$f-minor" "go-dist complete: go1.25.4"; then
+    if has "$f-minor" "Go: go1.25.4"; then
       ok "只请求 1.25 时命中缓存的 1.25.4（该 minor 最新 patch）"
     else
       no "只请求 1.25 未命中 1.25.4（$(grep_line "$f-minor" 'go-dist complete: go[0-9.]+')）"

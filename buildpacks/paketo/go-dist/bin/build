@@ -68,6 +68,12 @@ if [ -z "${version}" ] && [ -f "${app_dir:-/workspace}/go.mod" ]; then
   [ -n "${v}" ] && version="$(normalize_go_version "${v}")"
 fi
 version="${version:-1.27.4}"
+if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
+  src="默认"
+  [ -n "${BP_GO_VERSION:-}" ] && src="BP_GO_VERSION"
+  [ -z "${BP_GO_VERSION:-}" ] && [ -f "${app_dir:-/workspace}/go.mod" ] && src="go.mod"
+  echo "  · debug: 版本来源=${src} version=${version} arch=${arch}" >&2
+fi
 layer="${layers_dir}/go"
 cache="${cache_root}/targets/${target}/go"
 download="${cache}/download"; sdk="${cache}/sdk"
@@ -114,23 +120,40 @@ if [ -z "${go_root}" ]; then
     XDG_CONFIG_HOME=/tmp/.xh xh --ignore-stdin --body --follow --check-status --timeout 15 "$1"
   }
   ok=""
+  tried=""
   for base in ${mirrors}; do
     url="${base%/}/go${version}.linux-${arch}.tar.gz"
     echo "  ⬇️  ${url}" >&2
+    tried="${tried}${tried:+ }${url}"
     tmp="${sdk}/.tmp-go${version}.$$"
     rm -rf "${tmp}"
-    if mkdir -p "${tmp}" && \
-       fetch "$url" | tar -xz --strip-components=1 -C "${tmp}" 2>/dev/null; then
-      rm -rf "${sdk}/go${version}"
-      if mv "${tmp}" "${sdk}/go${version}"; then
-        ok=1
-        break
+    mkdir -p "${tmp}"
+    # 下载与解压分两步，失败时能说清是"取不到"还是"解不开"
+    dl_err="${sdk}/.err-${version}.$$"
+    if fetch "$url" > "${tmp}/.dl" 2>"${dl_err}"; then
+      if tar -xzf "${tmp}/.dl" --strip-components=1 -C "${tmp}" 2>"${dl_err}"; then
+        rm -f "${tmp}/.dl"
+        rm -rf "${sdk}/go${version}"
+        if mv "${tmp}" "${sdk}/go${version}"; then
+          ok=1
+          echo "  ✅ 已下载 go${version}（${arch}）→ ${sdk}/go${version}" >&2
+          rm -f "${dl_err}"
+          break
+        fi
+        echo "  · 落盘失败：${sdk}/go${version}" >&2
+      else
+        echo "  · 解压失败：$(tail -1 "${dl_err}" 2>/dev/null)" >&2
       fi
+    else
+      echo "  · 下载失败：$(tail -1 "${dl_err}" 2>/dev/null)" >&2
     fi
-    rm -rf "${tmp}"
-    echo "  · 失败，尝试下一个源" >&2
+    rm -rf "${tmp}" "${dl_err}"
+    echo "  · 尝试下一个源" >&2
   done
-  [ -n "${ok}" ] || { echo "  ✗ 所有下载源均失败（可设 BP_GO_MIRROR）" >&2; exit 1; }
+  [ -n "${ok}" ] || {
+    echo "  ✗ 所有下载源均失败：${tried}（可设 BP_GO_MIRROR）" >&2
+    exit 1
+  }
   go_root="${sdk}/go${version}"
 fi
 
@@ -144,7 +167,12 @@ cat > "${layer}.toml" <<TOML
 build  = true
 cache  = true
 TOML
-ver="$("${go_root}/bin/go" version 2>/dev/null | awk '{print $3}' | tr -d 'go')"
+if ! go_out="$("${go_root}/bin/go" version 2>&1)"; then
+  echo "  ✗ 无法执行 go：${go_out}（GOROOT=${go_root}）" >&2
+  exit 1
+fi
+ver="$(printf '%s' "${go_out}" | awk '{print $3}' | tr -d 'go')"
+echo "  · GOROOT=${go_root}（go${ver}）" >&2
 arch_now="${CNB_TARGET_ARCH:-$(uname -m)}"; case "${arch_now}" in x86_64) arch_now=amd64;; aarch64) arch_now=arm64;; esac
 "${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom layer \
   --output "${layer}.sbom.cdx.json" \

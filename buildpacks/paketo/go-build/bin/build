@@ -47,18 +47,24 @@ export PATH="${go_bin}:${PATH}"
 go_real="$(readlink -f "${go_bin}/go" 2>/dev/null || echo "${go_bin}/go")"
 goroot="$(cd "$(dirname "${go_real}")/.." && pwd)"
 export GOROOT="${goroot}"
-echo "  GOROOT=${GOROOT}" >&2
 export GOMODCACHE="${cache_root}/shared/gomod"
 export GOCACHE="${cache_root}/shared/gocache"
 export GOFLAGS="${GOFLAGS:--mod=mod}"
 
-cd "${app_dir}"
+# 统一日志口径（与 python/node 组件一致）：· 过程 / ✅ 完成 / ✗ 失败
+go_ver="$(go version 2>/dev/null | awk '{print $3}' || true)"
+echo "  · Go: ${go_ver:-unknown} GOROOT=${GOROOT}" >&2
+echo "  · GOFLAGS=${GOFLAGS} GOPROXY=${GOPROXY:-<默认>} GOMODCACHE=${GOMODCACHE}" >&2
 if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
-  echo "  · debug: GOROOT=${GOROOT}" >&2
-  echo "  · debug: GOMODCACHE=${GOMODCACHE} GOCACHE=${GOCACHE} GOFLAGS=${GOFLAGS}" >&2
-  echo "  · debug: app=${app_dir} output=${layer}/app" >&2
+  echo "  · debug: GOCACHE=${GOCACHE} app=${app_dir} output=${layer}/app" >&2
 fi
-go build -o "${layer}/app" -trimpath -buildvcs=false -ldflags '-s -w' . >&2
+
+cd "${app_dir}"
+if ! go build -o "${layer}/app" -trimpath -buildvcs=false -ldflags '-s -w' . >&2; then
+  echo "  ✗ go build 失败（GOROOT=${GOROOT} GOPROXY=${GOPROXY:-<默认>} GOMODCACHE=${GOMODCACHE}）" >&2
+  echo "    · 离线构建需先预热模块缓存；工具链版本不足时 go 会尝试下载（受 GOPROXY/GOTOOLCHAIN 控制）" >&2
+  exit 1
+fi
 
 "${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" --types launch,build
 "${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom go \
@@ -70,4 +76,4 @@ cat > "${layers_dir}/launch.toml" <<TOML
   command = ["${layer}/app"]
   default = true
 TOML
-echo "  ✅ go-build complete" >&2
+echo "  ✅ go-build complete: ${layer}/app" >&2
