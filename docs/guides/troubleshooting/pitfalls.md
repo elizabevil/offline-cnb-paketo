@@ -192,6 +192,16 @@ sha256 = ""                             # 发布后自动回填
   `bundle/<platform>/binaries/cnb/<version>/cnb` 并回填哈希
 - 本地物料的哈希是**构建指纹**，每次发布覆盖（不是下载物的校验语义）
 
+### 20. 环境变量拼出尾随空格，`--env` 变悬空
+
+| | |
+|---|---|
+| 现象 | 所有离线构建在**参数解析阶段**就失败：`--env: expected string value but got "--builder-image"`；每个用例日志只有几百字节 |
+| 原因 | recipe 里写 `BKS_BUILD_ENV="UV_NO_INDEX=1 ${EXTRA:-}"`，`EXTRA` 为空时**留下尾随空格**；嵌套 `just package` 用 `replace(bp_env, " ", " --env ")` 把空格逐个转成 flag，行尾于是多出一个空 `--env`，把后面的 `--builder-image` 当成它的值 |
+| 复现 | `BKS_BUILD_ENV="UV_NO_INDEX=1 " just --justfile <justfile> --evaluate \| grep env_flags` → `" --env UV_NO_INDEX=1 --env "` |
+| 修法 | ① 拼接用 `${EXTRA:+ ${EXTRA}}` 而不是 `${EXTRA:-}`；② 拼 flag 前先 `trim`，再用 `replace_regex(x, "[[:space:]]+", " --env ")` 折叠连续空白；③ 同一问题也存在于 `BKS_MODULES` → `--module` |
+| 教训 | 日志只有几百字节的"构建失败"通常发生在参数解析阶段，先检查命令行拼装，不要先怀疑 buildpack |
+
 ## 附：脚本层的坑（来自基座早期）
 
 | 坑 | 现象 | 处置 |
