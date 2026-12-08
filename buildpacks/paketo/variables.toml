@@ -8,7 +8,7 @@ name = "BP_CPYTHON_VERSION"
 buildpack = "paketo-buildpacks/cpython"
 aliases = ["BP_PYTHON_VERSION"]
 defined_in = "cpython/bin/build"
-description = "Python 解释器版本；未设置时读取应用 runtime.txt，最后回退默认"
+description = "Python 解释器版本（3.12 / 3.12.9 / 3.13t；裸主版本如 3 会被拒绝）；未设置时读取应用 runtime.txt，最后回退默认"
 
 [[variable]]
 name = "BP_GO_VERSION"

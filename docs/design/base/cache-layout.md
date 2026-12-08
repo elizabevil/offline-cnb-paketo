@@ -134,6 +134,15 @@ npm-install 按锁文件选择包管理器（pnpm / yarn / npm），依赖装进
 版本不符不会静默降级：打印实际缓存版本后重新安装。命中后把解释器树
 `cp -a` 进层，venv 的软链才不会随 subPath 失效。
 
+**层缓存的实际行为**
+
+本流水线的打包器不产出 analyzed 元数据（构建日志可见
+`No analyzed metadata found at /layers/analyzed.toml`），因此 lifecycle
+不会把 `cache = true` 的层恢复回来：这些层每轮都是全新内容
+（导出日志为 `Adding cache layer` 而非 `Reusing`），缓存目录里的层归档只写不读。
+cpython 层因此**不**依赖"层里已有 python3"判断复用，而是比对层内 `.python-version`
+版本戳，不匹配就重建解释器树（保留 `env/`、`profile.d/`）。
+
 **依赖**
 
 ```text
