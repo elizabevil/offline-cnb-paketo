@@ -42,7 +42,7 @@ func newBuildpackCmd() *cobra.Command {
 		RunE:  runGroup,
 		Short: "buildpack tooling (layout, metadata, SBOM)",
 	}
-	cmd.AddCommand(newBuildpackLayoutCmd(), newBuildpackArgsCmd(), newBuildpackSBOMCmd())
+	cmd.AddCommand(newBuildpackLayoutCmd(), newBuildpackArgsCmd(), newBuildpackLayerCmd(), newBuildpackSBOMCmd())
 	return cmd
 }
 

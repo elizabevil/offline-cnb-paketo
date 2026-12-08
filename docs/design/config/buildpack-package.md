@@ -63,3 +63,16 @@ buildpacks/
 - 构建顺序（`docker/common/order.toml` + 各 meta 的 `[[order]]`）
 - 镜像构建（`docker/variants/*/builder.dockerfile`）
 - 变量注入（executor 按 `build-vars.toml` 优先级注入）
+
+## 层协议产物统一由 `cnb buildpack layer env` 写
+
+`<layer>.toml` 的 `[types]` 与 `<layer>/env/*` 属于 CNB spec 固定的协议产物，
+由 `cnb buildpack layer env` 统一生成（不要在 buildpack 里手写 heredoc）：
+
+```bash
+"${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
+  --types launch,build --prepend "PATH=${venv}/bin" --delim "PATH=:"
+```
+
+好处：`--types` 与 env 文件名/后缀（`.prepend`/`.default`/`.delim`…）的校验集中一处，
+不会出现某个组件把 `cache=false` 写错或漏写 `.delim` 的情况。

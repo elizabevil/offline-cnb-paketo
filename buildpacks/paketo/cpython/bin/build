@@ -329,10 +329,11 @@ fi
 
 phase="env"
 path_dir="${layer}/bin"
-printf '%s' "${path_dir}" > "${layer}/env/PATH.prepend"
-printf '%s' ":" > "${layer}/env/PATH.delim"
-# 与官方 cpython 对齐：__pycache__ 落到 /tmp，产物可复现（用户显式设置时优先）
-printf '%s' "/tmp" > "${layer}/env/PYTHONPYCACHEPREFIX.default"
+# 层协议产物（[types] + env/）交给 cnb：命名与语义由 CNB spec 固定
+"${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
+  --types launch,build,cache \
+  --prepend "PATH=${path_dir}" --delim "PATH=:" \
+  --default "PYTHONPYCACHEPREFIX=/tmp"
 # 官方还设 PYTHONPATH 指向层内 site-packages；我们不用：
 # 依赖由 uv 装进 venv，靠 PATH 前置生效，PYTHONPATH 反而会插到 venv
 # site-packages 之前，干扰 uv 构建隔离。这是 uv 决议下的有意差异。
@@ -344,12 +345,6 @@ PROFILE
 # 部分运行时直接 source $HOME/.profile.d
 mkdir -p "${app_dir}/.profile.d"
 printf 'export PATH="%s:$PATH"\n' "${path_dir}" > "${app_dir}/.profile.d/000_python_path.sh"
-cat > "${layer}.toml" <<TOML
-[types]
-launch = true
-build  = true
-cache  = true
-TOML
 
 phase="sbom"
 ver="$(version_of_python "${py}")"

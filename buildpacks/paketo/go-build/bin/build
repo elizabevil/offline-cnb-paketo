@@ -60,11 +60,7 @@ if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
 fi
 go build -o "${layer}/app" -trimpath -buildvcs=false -ldflags '-s -w' . >&2
 
-cat > "${layer}.toml" <<TOML
-[types]
-launch = true
-build  = true
-TOML
+"${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" --types launch,build
 "${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom go \
   --binary "${layer}/app" \
   --output "${layer}.sbom.cdx.json"

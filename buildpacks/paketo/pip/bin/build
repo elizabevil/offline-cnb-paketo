@@ -99,12 +99,7 @@ fi
 echo "  · pip wheelhouse: ${wheelhouse}（pip ${pip_ver}）" >&2
 
 # build-only：不写 env/profile.d，不影响运行期
-cat > "${layer}.toml" <<TOML
-[types]
-launch = false
-build  = true
-cache  = false
-TOML
+"${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" --types build
 
 phase="sbom"
 arch_now="${CNB_TARGET_ARCH:-$(uname -m)}"

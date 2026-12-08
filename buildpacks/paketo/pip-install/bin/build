@@ -194,8 +194,9 @@ fi
 # ── 运行期环境 ─────────────────────────────────────────────────────────
 phase="env"
 py_path="${venv}/bin:${py_bin}"
-printf '%s' "${py_path}" > "${layer}/env/PATH.prepend"
-printf '%s' ":" > "${layer}/env/PATH.delim"
+"${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
+  --types launch,build \
+  --prepend "PATH=${py_path}" --delim "PATH=:"
 # 运行时入口可能直接 source /app/.profile.d 或 layer profile.d
 mkdir -p "${layer}/profile.d"
 cat > "${layer}/profile.d/000_pip_path.sh" <<PROFILE
@@ -205,12 +206,6 @@ mkdir -p "${app_dir}/.profile.d"
 printf 'export PATH="%s:$PATH"\n' "${py_path}" > "${app_dir}/.profile.d/000_pip_path.sh"
 # cache=false：这一层装的是应用私有依赖，不能跨应用复用。
 # restorer 启用后 cache=true 会把上一个应用的 venv 恢复到本应用构建里。
-cat > "${layer}.toml" <<TOML
-[types]
-launch = true
-build  = true
-cache  = false
-TOML
 
 phase="sbom"
 "${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom python \

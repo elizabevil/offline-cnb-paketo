@@ -123,20 +123,15 @@ uv_run pip install "$@" . >&2
 # ── 运行期环境 ─────────────────────────────────────────────────────────
 phase="env"
 py_path="${venv}/bin:${py_bin}"
-printf '%s' "${py_path}" > "${layer}/env/PATH.prepend"
-printf '%s' ":" > "${layer}/env/PATH.delim"
+"${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
+  --types launch,build \
+  --prepend "PATH=${py_path}" --delim "PATH=:"
 mkdir -p "${layer}/profile.d"
 cat > "${layer}/profile.d/000_poetry_path.sh" <<PROFILE
 export PATH="${py_path}:\${PATH}"
 PROFILE
 mkdir -p "${app_dir}/.profile.d"
 printf 'export PATH="%s:$PATH"\n' "${py_path}" > "${app_dir}/.profile.d/000_poetry_path.sh"
-cat > "${layer}.toml" <<TOML
-[types]
-launch = true
-build  = true
-cache  = false
-TOML
 
 phase="sbom"
 "${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom python \
