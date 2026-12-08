@@ -167,6 +167,10 @@ case_private_missing() {
   fi
 }
 
+# find_links <日志名>：取出本次构建的 find-links 行（用于比较两次构建是否一致）
+# Python 专属：go/node 没有 find-links 概念，所以放在本文件而不是共享脚手架
+find_links() { grep -oE 'find-links: .*' "$LOG/$1.log" 2>/dev/null | head -1; }
+
 # 重复构建：断网下再构建一次，验证挂载参数稳定且可重复构建
 # （不再声称验证缓存复用——find-links 由挂载决定，恒定）
 case_repeat_build() {

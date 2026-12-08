@@ -23,8 +23,15 @@ LOG="${BKS_TEST_LOGS:-$ROOT/.cache/test-logs}"
 SRC="${BKS_TEST_SRC:-$ROOT/.cache/test-src}"
 
 # ── 断言 ────────────────────────────────────────────────────────────────
+# 失败信息累积起来，末尾统一汇总（否则只能在上百行输出里翻）
+MATRIX_FAILS=()
+
 ok() { printf '  PASS   %s\n' "$1"; pass=$((pass+1)); }
-no() { printf '  FAIL   %s\n' "$1"; fail=$((fail+1)); }
+no() {
+  printf '  FAIL   %s\n' "$1"
+  fail=$((fail+1))
+  MATRIX_FAILS+=("$1")
+}
 sk() { printf '  SKIP   %s\n' "$1"; skip=$((skip+1)); }
 
 # ctx <键>=<值> ...：打印用例上下文（builder、平台、日志路径等），可审计
@@ -115,6 +122,15 @@ matrix_build_online() {
 # ── 结果 ────────────────────────────────────────────────────────────────
 matrix_summary() {
   echo
+  if [ "${fail}" -gt 0 ] && [ "${#MATRIX_FAILS[@]}" -gt 0 ]; then
+    echo "== 失败清单 =="
+    _ms_i=0
+    for _ms_m in "${MATRIX_FAILS[@]}"; do
+      _ms_i=$((_ms_i + 1))
+      printf '  %2d) %s\n' "${_ms_i}" "${_ms_m}"
+    done
+    echo
+  fi
   echo "PASS=$pass FAIL=$fail SKIP=$skip"
   [ "$fail" -eq 0 ]
 }
