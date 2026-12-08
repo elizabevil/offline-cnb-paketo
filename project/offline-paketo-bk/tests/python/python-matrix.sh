@@ -233,8 +233,12 @@ for f in "${targets[@]}"; do
   case_repeat_build "$f"
 done
 
-# 阶段三：私库缺包
-if [ "${targets[*]}" = *"py-private"* ]; then
+# 阶段三：私库缺包（目标里含 py-private 才跑）
+has_private=0
+for f in "${targets[@]}"; do
+  [ "$f" = "py-private" ] && has_private=1
+done
+if [ "$has_private" = "1" ]; then
   echo
   echo "== phase private =="
   case_private_missing "py-private"
