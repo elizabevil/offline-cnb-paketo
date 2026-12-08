@@ -1,7 +1,7 @@
 schema = 1
 
 [manifest]
-sha256 = '9cbe26123dffe4e004885f2a4f13bf2d68ba0c67d1d03a1d04d4df43e0d3ee83'
+sha256 = '909858e79544c29b2e9d17b15576643963a304a34043fa03e69b9dade96ea7ea'
 
 [[locked]]
 id = 'fnm'

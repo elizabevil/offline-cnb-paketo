@@ -198,3 +198,15 @@ required = false
 sensitive = false
 default_policy = "none"
 description = "Disable Python package index"
+
+[[var]]
+name = "BP_CPYTHON_RM_SETUPTOOLS"
+type = "bool"
+kind = "infra"
+allowed_sources = ["executor", "environment"]
+readers = ["buildpack"]
+phase = "build"
+required = false
+sensitive = false
+default_policy = "buildpack"
+description = "Remove bundled setuptools from the interpreter layer"

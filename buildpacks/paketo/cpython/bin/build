@@ -298,6 +298,35 @@ if [ "${py}" != "${layer}/bin/python3" ]; then
 fi
 ln -sf python3 "${layer}/bin/python"
 
+# ── 移除解释器捆绑的 setuptools（可选） ────────────────────────────────
+# 背景：构建后端已统一由物料 /cnb/python-backends/setuptools 提供，
+# 解释器层自带的那份只会增加镜像体积与 CVE 面（官方 paketo 同款开关）。
+# 变量名沿用官方 paketo 的 BP_CPYTHON_RM_SETUPTOOLS（本仓库 buildpack 变量
+# 统一使用 BP_ 命名空间，见 docs/design/base/env-vars.md）。
+# 语义与官方一致：**只要设了值就移除**（设为 false 也会移除）。
+phase="strip-setuptools"
+rm_setuptools="${BP_CPYTHON_RM_SETUPTOOLS:-}"
+if [ -n "${rm_setuptools}" ]; then
+  removed=0
+  for sp in "${layer}"/lib/python*/site-packages; do
+    [ -d "${sp}" ] || continue
+    # 每个 pattern 直接写在 glob 里（变量只加引号），避免"变量存 glob"无法展开
+    for hit in "${sp}"/setuptools "${sp}"/setuptools-*.dist-info \
+               "${sp}"/pkg_resources "${sp}"/pkg_resources-*.dist-info \
+               "${sp}"/_distutils_hack "${sp}"/distutils-precedence.pth \
+               "${sp}"/easy-install.pth; do
+      [ -e "${hit}" ] || continue
+      rm -rf "${hit:?}"
+      removed=$((removed + 1))
+    done
+  done
+  if [ "${removed}" -gt 0 ]; then
+    echo "  · 已从解释器层移除 setuptools（${removed} 项）" >&2
+  else
+    echo "  · 解释器层无捆绑 setuptools（3.12+ 属正常）" >&2
+  fi
+fi
+
 phase="env"
 path_dir="${layer}/bin"
 printf '%s' "${path_dir}" > "${layer}/env/PATH.prepend"
