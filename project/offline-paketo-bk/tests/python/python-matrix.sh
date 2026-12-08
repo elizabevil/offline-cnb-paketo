@@ -74,7 +74,7 @@ _arch() {
 # 缓存 target：与 buildpack 的 cache_target() 同规则（os-arch-libc）
 _target_dir() {
   local os="${CNB_TARGET_OS:-linux}" arch libc
-  arch="${CNB_TARGET_ARCH:-${_arch}}"
+  arch="${CNB_TARGET_ARCH:-$(_arch)}"
   case "$arch" in
     x86_64|amd64) arch=amd64 ;;
     aarch64|arm64) arch=arm64 ;;
@@ -192,11 +192,14 @@ command -v podman >/dev/null 2>&1 || { echo "  ✗ 缺少 podman"; exit 1; }
 # builder 镜像名由项目 justfile 决定（BUILDER_IMAGE / REGISTRY / CNB_PLATFORM），
 # 这里用同一套规则推导，避免两处各写一份。
 _builder_name() {
-  local registry="${REGISTRY:-localhost}" arch target variant
-  target="${CNB_PLATFORM:-linux-amd64}"
+  local registry="${REGISTRY:-localhost}" arch target variant libc
+  target="${CNB_PLATFORM:-linux-$(_arch)}"
   target="${target//\//-}"            # linux/arm64 → linux-arm64
   arch="${target#linux-}"
-  [ "$arch" = "amd64" ] || arch="arm64"
+  case "$arch" in
+    amd64|arm64) ;;
+    *) echo "  ✗ 不支持的平台: $target（仅 linux-amd64 / linux-arm64）" >&2; exit 2 ;;
+  esac
   variant="${BKS_BUILDER_VARIANT:-debian}"   # 默认 debian，可选 distroless
   libc="${BKS_BUILDER_LIBC:-gnu}"
   printf '%s/offline-paketo-bk/builder:%s-%s-%s\n' "$registry" "$arch" "$variant" "$libc"
