@@ -204,6 +204,24 @@ case_repeat_build() {
     || no "$f 重复构建 find-links 变化（$first → $second）"
 }
 
+# ── 遗留命名 app/pkgs ───────────────────────────────────────────────────
+# 现状：pip/poetry 安装器对 app/pkgs 是**硬拦截**（历史上为防"扁平目录 + uv
+# 不可变缓存"装错版本而移除的自动探测）。这条用例把当前行为固化：
+#   - 应用里出现 app/pkgs 且没有显式 find-links → 构建失败并给出指引
+# 等 vendor 目录的支持方案（见 docs/proposals/pip-dest-path-alignment.md）拍板后，
+# 要么改成"支持叠加"，要么保留为拒绝，届时同步更新本用例。
+case_legacy_pkgs() {
+  local f=py-pkgs
+  if build "$f"; then
+    no "$f 构建成功——但 app/pkgs 当前应被拒绝（若已改为支持，请更新本用例）"
+  elif has "$f" "已移除 app/pkgs 自动探测"; then
+    ok "$f 遗留命名 app/pkgs 被拒绝并给出指引"
+  else
+    no "$f 构建失败，但不是预期的 app/pkgs 拦截"
+    log_tail "$f" 20
+  fi
+}
+
 # ── 多 Python 版本共存 ──────────────────────────────────────────────────
 # Python 各 minor 版本互不兼容（ABI、wheel tag、ensurepip 内容都不同），
 # 因此按 3.11 / 3.12 / 3.13 / 3.14 逐个覆盖，每个 minor 由 uv 解析到最新 patch。
@@ -344,10 +362,15 @@ targets=("$@")
 [ ${#targets[@]} -eq 0 ] && targets=(py-pure py-native py-multi py-sdist py-poetry py-real py-private)
 # 多版本共存用例：默认全量跑；只指定个别夹具时，仅当目标含 py-poetry 才跑
 run_versions=0
+run_legacy=0
 if [ "$explicit_targets" -eq 0 ]; then
   run_versions=1
+  run_legacy=1
 else
-  for f in "${targets[@]}"; do [ "$f" = "py-poetry" ] && run_versions=1; done
+  for f in "${targets[@]}"; do
+    [ "$f" = "py-poetry" ] && run_versions=1
+    [ "$f" = "py-pkgs" ] && run_legacy=1
+  done
 fi
 
 # 阶段一：在线（下载依赖 + 预热解释器）
@@ -385,6 +408,13 @@ if [ "$run_versions" = "1" ]; then
   echo
   echo "== phase versions =="
   case_multi_version
+fi
+
+# 阶段五：遗留命名 app/pkgs（当前应被拒绝）
+if [ "$run_legacy" = "1" ]; then
+  echo
+  echo "== phase legacy =="
+  case_legacy_pkgs
 fi
 
 echo
