@@ -10,7 +10,7 @@ import (
 )
 
 func newBuildpackLayoutCmd() *cobra.Command {
-	var dir, out string
+	var dir, out, vendor string
 	cmd := &cobra.Command{
 		Use:   "layout",
 		Short: "generate /cnb/buildpacks layout from buildpack.toml",
@@ -18,7 +18,7 @@ func newBuildpackLayoutCmd() *cobra.Command {
 			if dir == "" || out == "" {
 				return failExecution(fmt.Errorf("--dir and --out are required"))
 			}
-			if err := buildpack.Layout(dir, out); err != nil {
+			if err := buildpack.Layout(dir, out, vendor); err != nil {
 				return failExecution(err)
 			}
 			log.Info("buildpack layout written", "dir", dir, "out", out)
@@ -27,6 +27,7 @@ func newBuildpackLayoutCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&dir, "dir", "", "buildpacks source directory")
 	cmd.Flags().StringVar(&out, "out", "", "layout output directory")
+	cmd.Flags().StringVar(&vendor, "vendor", "", "vendored buildpack binaries directory (default <dir>/../vendor)")
 	return cmd
 }
 

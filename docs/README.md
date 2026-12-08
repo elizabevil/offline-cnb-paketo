@@ -69,6 +69,7 @@
 |---|---|
 | [buildpack-split-progress.md](archive/buildpack-split-progress.md) | buildpack 拆分进度（已完成） |
 | [test-layout-migration.md](archive/test-layout-migration.md) | 测试目录分层：通用 CNB 与 BK 私有协议（已实施） |
+| [2026-12-07-build-time-uv-unification.md](archive/2026-12-07-build-time-uv-unification.md) | 构建期 uv 统一重构的 review 与处理结果 |
 | [env-vars-naming.md](archive/env-vars-naming.md) | 环境变量命名收敛（已实施） |
 | [docs-sync-after-cf13c246.md](archive/docs-sync-after-cf13c246.md) | cf13c246 之后文档同步（已实施） |
 | [executor-helper-boundaries.md](archive/executor-helper-boundaries.md) | executor 辅助函数边界（已实施） |

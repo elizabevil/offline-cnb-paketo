@@ -82,12 +82,62 @@ cnb pipeline profile show           # 查看 profile
 ## buildpack
 
 ```bash
-cnb buildpack layout --dir <src> --out <dest>   # 生成 /cnb/buildpacks 布局
+cnb buildpack layout --dir <src> --out <dest>   # 生成布局（含共享脚本与 vendor 合并）
 cnb buildpack args                              # 从 buildpack.toml 打印构建参数
+cnb buildpack layer env --layer <dir> --types <launch,build,cache> \
+  [--set/--prepend/--append/--default/--override/--delim KEY=VALUE]  # 写层协议产物
 cnb buildpack sbom <layer|go|python|node>       # 生成 CycloneDX SBOM
 ```
 
 ### sbom
+
+层的协议产物（`<layer>.toml` 的 `[types]` 与 `<layer>/env/*`）由本命令统一写。
+
+**参数**
+
+| 参数 | 必填 | 说明 |
+|---|---|---|
+| `--layer <dir>` | ✅ | 层目录（容器内绝对路径，如 `/layers/<bp>/<layer>`） |
+| `--types <list>` | ✅ | 逗号分隔，取值 `launch` / `build` / `cache`，至少一种 |
+| `--set KEY=VALUE` | | 写 `env/KEY`（直接设值） |
+| `--prepend KEY=VALUE` | | 写 `env/KEY.prepend`（前插） |
+| `--append KEY=VALUE` | | 写 `env/KEY.append`（后附） |
+| `--default KEY=VALUE` | | 写 `env/KEY.default`（未设置时给默认值） |
+| `--override KEY=VALUE` | | 写 `env/KEY.override`（强制覆盖） |
+| `--delim KEY=VALUE` | | 写 `env/KEY.delim`（拼接分隔符，如 `:`） |
+
+`--set/--prepend/...` 均可重复；`KEY=VALUE` 以第一个 `=` 切分，值里可再出现 `=`。
+
+**产出**
+
+| 文件 | 内容 |
+|---|---|
+| `<layer>.toml` | `[types]` 三项布尔（固定格式，不手写） |
+| `<layer>/env/KEY[.mode]` | 值按原文写入，**不带结尾换行**（spec 只取文件内容作为值） |
+| `<layer>/`、`<layer>/env/` | 按需创建 |
+
+**校验**（失败即构建失败，不会产出半成品）
+
+| 规则 | 报错示例 |
+|---|---|
+| layer 目录不能为空 / `.` / `/` | `layer 目录非法: ""` |
+| `--types` 至少一种、只接受三种 | `未知的层类型 "runtime"` |
+| 变量名 `^[A-Za-z_][A-Za-z0-9_]*$` | `环境变量名非法: "1BAD"` |
+| mode 只接受 6 种 | `环境变量 PATH 的 mode 非法: "bogus"` |
+| 必须是 `KEY=VALUE` | `环境变量必须是 KEY=VALUE 形式: "NOVALUE"` |
+
+**不负责**：`launch.toml` / process types（各组件自写）、`profile.d/*.sh`、SBOM（见 `buildpack sbom`）、层内容本身。
+
+示例：
+
+```bash
+cnb buildpack layer env --layer /layers/paketo-buildpacks_pip-install/site-packages \
+  --types launch,build \
+  --prepend "PATH=/venv/bin:/python/bin" --delim "PATH=:" \
+  --default "PYTHONPYCACHEPREFIX=/tmp"
+```
+
+当前 8 个自研组件（cpython、pip、pip-install、poetry-install、go-build、go-dist、node-engine、npm-install）全部使用本命令，没有组件再手写 `layer.toml`。
 
 buildpack 统一通过本命令生成 CycloneDX 记录：
 

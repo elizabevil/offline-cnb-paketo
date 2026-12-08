@@ -18,6 +18,7 @@
 | [bk-export-plan.md](bk-export-plan.md) | BK 导出改造的提交计划 |
 | [platform-env-injection.md](platform-env-injection.md) | 构建变量注入：platform env 目录方案（已实现） |
 | [script-test-migration.md](script-test-migration.md) | 脚本与测试目录迁移（P0–P3 已实施） |
+| [2026-12-07-build-time-uv-unification.md](2026-12-07-build-time-uv-unification.md) | 构建期 uv 统一重构的 review 与逐条处理结果 |
 | [cli-struct-refactor.md](cli-struct-refactor.md) | bksmartpacker CLI 结构体化（已实施） |
 | [runtime-matrix-doc-structure.md](runtime-matrix-doc-structure.md) | Runtime 测试矩阵文档结构（已实施） |
 | [package-size-optimization.md](package-size-optimization.md) | 镜像包体积优化（D1 已验证，D6 被否决） |

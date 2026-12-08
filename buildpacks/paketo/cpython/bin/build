@@ -245,7 +245,9 @@ fi
 phase="copy-layer"
 stamp="${layer}/.python-version"
 src_root="$(dirname -- "$(dirname -- "${py}")")"
-if [ -d "${src_root}" ] && [ "$(dirname -- "${src_root}")" = "${install_root}" ]; then
+# 层必须自包含：解释器树总是从源目录复制进层，不把 launch 层软链到
+# 缓存 / /cnb/runtimes 这类「只在构建期存在」的路径（运行期会悬空）。
+if [ -d "${src_root}" ] && [ -x "${src_root}/bin/python3" ]; then
   # 版本戳记录的是层内解释器的**实际**版本，判定用 pick_matches：
   # 请求 3.12 与 3.12.9 命中同一个解释器时不会白重建。
   layer_ver="$(cat "${stamp}" 2>/dev/null || true)"
@@ -269,13 +271,14 @@ if [ -d "${src_root}" ] && [ "$(dirname -- "${src_root}")" = "${install_root}" ]
     esac
     rm -rf "${layer:?}/bin" "${layer:?}/lib" "${layer:?}/include" "${layer:?}/share"
     mkdir -p "${layer}/bin"
-    if cp -a "${src_root}/." "${layer}/"; then
-      printf '%s' "$(version_of_python "${layer}/bin/python3")" > "${stamp}"
-    else
-      # 不清版本戳：下次构建会重试，而不是把半棵树当成有效产物
-      rm -f "${stamp}"
-      echo "  ⚠ 解释器树复制不完整，回退到缓存路径（下次构建重试）" >&2
+    # 复制失败必须硬失败：半棵树当作有效产物会在运行期才暴露，且不留版本戳
+    # 会让「下次会重试」变成不可预期的静默降级。
+    cp -a "${src_root}/." "${layer}/"
+    if [ ! -x "${layer}/bin/python3" ]; then
+      echo "  ✗ 解释器树复制后缺少 ${layer}/bin/python3（源 ${src_root}）" >&2
+      exit 1
     fi
+    printf '%s' "$(version_of_python "${layer}/bin/python3")" > "${stamp}"
   fi
   if [ -x "${layer}/bin/python3" ]; then py="${layer}/bin/python3"; fi
 fi
@@ -284,9 +287,14 @@ if [ -z "${py}" ]; then
   exit 1
 fi
 
-# python3 已是实体文件时，只补 python 别名
-if [ "$(readlink -f "${py}")" != "$(readlink -f "${layer}/bin/python3" 2>/dev/null)" ]; then
-  ln -sf "$(readlink -f "${py}")" "${layer}/bin/python3"
+# 到这里层内解释器必须已经是实体文件（不再软链到缓存/挂载路径）
+if [ ! -x "${layer}/bin/python3" ]; then
+  echo "  ✗ 层内解释器缺失：${layer}/bin/python3" >&2
+  exit 1
+fi
+if [ "${py}" != "${layer}/bin/python3" ]; then
+  echo "  ✗ 解释器未落到层内（py=${py}），拒绝生成指向构建期路径的软链" >&2
+  exit 1
 fi
 ln -sf python3 "${layer}/bin/python"
 
