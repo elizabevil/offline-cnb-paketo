@@ -1,49 +1,70 @@
 #!/bin/sh
+# pip-install buildpack：创建 venv 并安装应用依赖
+#
+# 退出码：0 成功，非 0 失败（100 语义只属于 bin/detect）
+#
+# 方言：POSIX sh。builder 的 distroless 变体只有 busybox ash，没有 bash，
+# 因此 docs/ai/shell-build.md 中的 bash 专属能力在此以等价手段实现：
+#   严格模式  set -eu；pipefail 在 shell 支持时开启
+#   错误定位  EXIT trap + 阶段标记 phase（POSIX 无 ERR trap / LINENO）
+#   多参数    位置参数 "$@"（POSIX 无数组）
+#
+# 依赖：
+#   _uv.sh   uv 环境与缓存契约（单一真源 buildpacks/paketo/common/uv.sh）
+#   _lib.sh  pip 专属：应用目录、解释器定位、索引与 find-links
 
-# 应用目录：优先 CNB_APP_DIR，其次常见挂载点（/workspace 或 /app）
-resolve_app_dir() {
-  if [ -n "${CNB_APP_DIR:-}" ]; then echo "${CNB_APP_DIR}"; return; fi
-  # lifecycle 执行 buildpack 时 cwd 就是应用目录（/cnb/* 除外）
-  case "$(pwd)" in
-    /cnb/*) ;;
-    *) echo "$(pwd)"; return ;;
-  esac
-  for d in /workspace /app; do [ -d "$d" ] && { echo "$d"; return; }; done
-  echo /workspace
-}
+set -eu
+# 默认 IFS 去掉空格，降低「文件名/路径含空格被意外拆分」的风险；
+# 需要按空格拆分的场合（find-links 列表）在下面局部改回。
+IFS="$(printf '\n\t')"
+# dash 与 busybox ash 均支持 pipefail；探测后再开启，POSIX 方言下需显式豁免
+# shellcheck disable=SC3040
+if ( set -o pipefail ) 2>/dev/null; then set -o pipefail; fi
 
-set -euo pipefail
+# shellcheck source=/dev/null
+. "$(cd "$(dirname -- "$0")" && pwd)/_uv.sh"
+# shellcheck source=/dev/null
+. "$(cd "$(dirname -- "$0")" && pwd)/_lib.sh"
 
-cache_root="${CNB_CACHE_DIR:-/layers/cache}"
-cache_target() {
-  os="${CNB_TARGET_OS:-linux}"
-  arch="${CNB_TARGET_ARCH:-$(uname -m)}"
-  case "$arch" in
-    x86_64|amd64) arch=amd64 ;;
-    aarch64|arm64) arch=arm64 ;;
-  esac
-  libc="${CNB_TARGET_LIBC:-}"
-  if [ -z "$libc" ]; then
-    if [ -f /etc/alpine-release ] || ls /lib/ld-musl-*.so.1 >/dev/null 2>&1; then
-      libc=musl
-    else
-      libc=gnu
-    fi
+phase="init"
+on_exit() {
+  _exit_code=$?
+  trap - EXIT
+  if [ "${_exit_code}" -ne 0 ]; then
+    printf 'ERROR: %s failed at phase "%s" with exit code %s\n' \
+      "${0##*/}" "${phase}" "${_exit_code}" >&2
   fi
-  printf '%s-%s-%s\n' "$os" "$arch" "$libc"
+  exit "${_exit_code}"
 }
+trap on_exit EXIT
+
+# ── 输入校验 ───────────────────────────────────────────────────────────
+layers_dir="${1:-}"
+if [ -z "${layers_dir}" ]; then
+  echo "  ✗ 缺少 layers 目录参数（bin/build <layers_dir>）" >&2
+  exit 1
+fi
+if [ ! -d "${layers_dir}" ]; then
+  echo "  ✗ layers 目录不存在: ${layers_dir}" >&2
+  exit 1
+fi
+
+phase="resolve"
+cache_root="${CNB_CACHE_DIR:-/layers/cache}"
 target="$(cache_target)"
-layers_dir="${1:?missing layers dir}"
 app_dir="$(resolve_app_dir)"
-root="$(dirname "${layers_dir}")"
+root="$(dirname -- "${layers_dir}")"
 layer="${layers_dir}/site-packages"
 cache="${cache_root}/targets/${target}/python"
 mkdir -p "${layer}/env" "${cache}"
 
-py_bin="$(ls -d "${root}"/*/python/bin 2>/dev/null | head -1)"
-[ -n "${py_bin}" ] || { echo "  ✗ 未找到 python 层" >&2; exit 1; }
+py_bin="$(find_python_bin "${root}")" || {
+  echo "  ✗ 未找到 python 层" >&2
+  exit 1
+}
+# 与 cpython 层一致：让解释器在本次构建内可直接调用（uv 自身用 --python 定位）
 export PATH="${py_bin}:${PATH}"
-export UV_CACHE_DIR="${cache}/uv"
+
 # 源与本地 wheels 都可配置：
 #   UV_INDEX_URL / PIP_INDEX_URL      主索引
 #   UV_EXTRA_INDEX_URL                额外索引
@@ -51,90 +72,114 @@ export UV_CACHE_DIR="${cache}/uv"
 #   PIP_FIND_LINKS                    已废弃，仅告警兼容
 #   BKS_PY_WHEELS_ROOT                平台注入的缓存目录（扁平布局）
 #   UV_NO_INDEX=1                     只从 find-links 安装
-index="${UV_INDEX_URL:-${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}}"
-find_links="${BP_PIP_FIND_LINKS:-}"
-if [ -z "${find_links}" ] && [ -n "${PIP_FIND_LINKS:-}" ]; then
-  echo "  ⚠ PIP_FIND_LINKS 已废弃：请改用 BP_PIP_FIND_LINKS" >&2
-  find_links="${PIP_FIND_LINKS}"
-fi
-if [ -z "${find_links}" ] && [ -d "${app_dir}/pkgs" ]; then
-  echo "  ✗ 已移除 app/pkgs 自动探测：请用 BKS_WHEELS_DIR 或 BP_PIP_FIND_LINKS" >&2
-  exit 1
-fi
-if [ -z "${find_links}" ] && [ -n "${BKS_PY_WHEELS_ROOT:-}" ]; then
-  find_links="${BKS_PY_WHEELS_ROOT}"
-fi
-# 构建后端随 builder 镜像提供：源码包离线构建不应要求用户自己准备 setuptools/wheel
-bootstrap="$(cd "$(dirname "$0")/.." && pwd)/bootstrap"
-if [ -d "${bootstrap}" ]; then
-  find_links="${find_links} ${bootstrap}"
-  find_links="${find_links# }"
-fi
+index="$(resolve_index)"
+find_links="$(resolve_find_links "${app_dir}" "${py_bin}")" || exit 1
 echo "  index: ${index}" >&2
-[ -n "${find_links}" ] && echo "  find-links: ${find_links}" >&2
+if [ -n "${find_links}" ]; then
+  echo "  find-links: ${find_links}" >&2
+fi
 
-# 源码包（sdist）离线构建依赖构建隔离环境里的 setuptools/wheel：
+# 源码包（sdist）离线构建依赖构建隔离环境里的 setuptools：
 # 缺了只会看到 uv 的 "not found in the provided package locations"，很难定位。
+phase="preflight"
 if [ -n "${find_links}" ]; then
   has_sdist=0
   has_setuptools=0
-  has_wheel=0
-  for d in ${find_links}; do
-    [ -d "${d}" ] || continue
-    for f in "${d}"/*.tar.gz "${d}"/*.zip; do
-      [ -e "${f}" ] && has_sdist=1
-    done
-    for f in "${d}"/setuptools-*.whl; do
-      [ -e "${f}" ] && has_setuptools=1
-    done
-    for f in "${d}"/wheel-*.whl; do
-      [ -e "${f}" ] && has_wheel=1
-    done
+  # find-links 按空格分隔是 BP_PIP_FIND_LINKS 的既有契约：这里局部改回空格拆分
+  _IFS_SAVED="${IFS}"
+  IFS=' '
+  # shellcheck disable=SC2086  # 有意按空格拆分：BP_PIP_FIND_LINKS 的既有契约
+  for _fl_dir in ${find_links}; do
+    if [ -d "${_fl_dir}" ]; then
+      for _fl_f in "${_fl_dir}"/*.tar.gz "${_fl_dir}"/*.zip; do
+        if [ -e "${_fl_f}" ]; then has_sdist=1; fi
+      done
+      for _fl_f in "${_fl_dir}"/setuptools-*.whl; do
+        if [ -e "${_fl_f}" ]; then has_setuptools=1; fi
+      done
+    fi
   done
-  if [ "${has_sdist}" = "1" ] && { [ "${has_setuptools}" = "0" ] || [ "${has_wheel}" = "0" ]; }; then
-    echo "  ⚠ find-links 含源码包，但缺 setuptools/wheel：离线构建会在构建隔离阶段失败" >&2
-    echo "    处理：确认 builder 镜像内含 pip-install/bootstrap（setuptools、wheel）" >&2
+  IFS="${_IFS_SAVED}"
+  if [ "${has_sdist}" = "1" ] && [ "${has_setuptools}" = "0" ]; then
+    echo "  ⚠ find-links 含源码包，但缺 setuptools：离线构建会在构建隔离阶段失败" >&2
+    echo "    处理：确认解释器自带 ensurepip/_bundled（pip、setuptools）" >&2
   fi
 fi
-[ "${UV_NO_INDEX:-0}" = "1" ] && echo "  no-index: true" >&2
-[ -n "${UV_EXTRA_INDEX_URL:-}" ] && echo "  extra-index: ${UV_EXTRA_INDEX_URL}" >&2
-
-venv="${layer}/venv"
-[ -x "${venv}/bin/python" ] || uv venv --relocatable --python "${py_bin}/python3" "${venv}" >&2
-# uv venv 默认不装 pip；部分应用运行期会 import pip。
-# ensurepip 使用解释器自带的 wheel，完全离线。
-"${venv}/bin/python" -m ensurepip --upgrade >&2 || true
-
-cd "${app_dir}"
-set -- --python "${venv}/bin/python" --index-url "${index}"
-[ -n "${UV_EXTRA_INDEX_URL:-}" ] && set -- "$@" --extra-index-url "${UV_EXTRA_INDEX_URL}"
-[ -n "${find_links}" ] && for d in ${find_links}; do set -- "$@" --find-links "${d}"; done
-[ "${UV_NO_INDEX:-0}" = "1" ] && set -- "$@" --no-index
-
-if [ -f requirements.txt ]; then
-  uv pip install "$@" -r requirements.txt >&2
-elif [ -f pyproject.toml ]; then
-  uv pip install "$@" . >&2
+if [ "${UV_NO_INDEX:-0}" = "1" ]; then
+  echo "  no-index: true" >&2
+fi
+if [ -n "${UV_EXTRA_INDEX_URL:-}" ]; then
+  echo "  extra-index: ${UV_EXTRA_INDEX_URL}" >&2
 fi
 
-[ -d .venv ] || true
-printf '%s' "${layer}/venv/bin:${py_bin}" > "${layer}/env/PATH.prepend"
+# ── venv ───────────────────────────────────────────────────────────────
+phase="venv"
+venv="${layer}/venv"
+if [ ! -x "${venv}/bin/python" ]; then
+  uv_run venv --relocatable --python "${py_bin}/python3" "${venv}" >&2
+fi
+# uv venv 默认不装 pip；部分应用运行期会 import pip。
+# ensurepip 使用解释器自带的 wheel，完全离线。
+"${venv}/bin/python" -m ensurepip --upgrade >&2
+# ensurepip 只生成 pip3/pip3.11，没有裸 pip；
+# PATH.prepend 里 venv/bin 优先，若不补裸 pip，应用的 pip 会命中 cpython 层那份（装错位置）。
+if [ -x "${venv}/bin/pip3" ]; then
+  ln -sf pip3 "${venv}/bin/pip"
+fi
+
+# ── 安装依赖 ───────────────────────────────────────────────────────────
+phase="install"
+cd -P -- "${app_dir}" || {
+  echo "  ✗ 无法进入应用目录: ${app_dir}" >&2
+  exit 1
+}
+# 可选参数用位置参数承载（POSIX 无数组）
+set -- --python "${venv}/bin/python" --index-url "${index}"
+if [ -n "${UV_EXTRA_INDEX_URL:-}" ]; then
+  set -- "$@" --extra-index-url "${UV_EXTRA_INDEX_URL}"
+fi
+if [ -n "${find_links}" ]; then
+  _IFS_SAVED="${IFS}"
+  IFS=' '
+  # shellcheck disable=SC2086  # 有意按空格拆分：BP_PIP_FIND_LINKS 的既有契约
+  for _fl_dir in ${find_links}; do
+    set -- "$@" --find-links "${_fl_dir}"
+  done
+  IFS="${_IFS_SAVED}"
+fi
+if [ "${UV_NO_INDEX:-0}" = "1" ]; then
+  set -- "$@" --no-index
+fi
+
+if [ -f requirements.txt ]; then
+  uv_run pip install "$@" -r requirements.txt >&2
+elif [ -f pyproject.toml ]; then
+  uv_run pip install "$@" . >&2
+fi
+
+# ── 运行期环境 ─────────────────────────────────────────────────────────
+phase="env"
+py_path="${venv}/bin:${py_bin}"
+printf '%s' "${py_path}" > "${layer}/env/PATH.prepend"
 printf '%s' ":" > "${layer}/env/PATH.delim"
 # 运行时入口可能直接 source /app/.profile.d 或 layer profile.d
 mkdir -p "${layer}/profile.d"
 cat > "${layer}/profile.d/000_pip_path.sh" <<PROFILE
-export PATH="${layer}/venv/bin:${py_bin}:\${PATH}"
+export PATH="${py_path}:\${PATH}"
 PROFILE
 mkdir -p "${app_dir}/.profile.d"
-printf 'export PATH="%s/venv/bin:%s:$PATH"\n' "${layer}" "${py_bin}" > "${app_dir}/.profile.d/000_pip_path.sh"
+printf 'export PATH="%s:$PATH"\n' "${py_path}" > "${app_dir}/.profile.d/000_pip_path.sh"
 cat > "${layer}.toml" <<TOML
 [types]
 launch = true
 build  = true
 cache  = true
 TOML
+
+phase="sbom"
 "${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom python \
   --venv "${venv}" \
   --output "${layer}.sbom.cdx.json"
 
+phase="done"
 echo "  ✅ pip-install complete" >&2

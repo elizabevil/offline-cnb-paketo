@@ -31,9 +31,21 @@ generate-order:
     @{{_cnb}} generate buildpack-order --dir {{_root}}/buildpacks/paketo --order {{_order}} --assets {{_manifest}}
 
 # 生成 buildpacks 的 CNB 布局
+# 共享脚本单一真源在 buildpacks/paketo/common/，layout 时复制进各 buildpack 的 bin/：
+# buildpack 的 bin/build 里出现 _<name>.sh 就复制对应文件，不出现则不复制。
 layout:
     @mkdir -p {{_dir}}/.build
     @{{_cnb}} buildpack layout --dir {{_root}}/buildpacks/paketo --out {{_dir}}/.build/buildpacks
+    @set -eu; \
+      for bp in {{_dir}}/.build/buildpacks/*/*/; do \
+        [ -f "${bp}bin/build" ] || continue; \
+        for src in {{_root}}/buildpacks/paketo/common/*.sh; do \
+          [ -e "${src}" ] || continue; \
+          name="_$(basename -- "${src}")"; \
+          grep -qF -- "${name}" "${bp}bin/build" 2>/dev/null || continue; \
+          install -m 0644 -- "${src}" "${bp}bin/${name}"; \
+        done; \
+      done
 
 # 单个 runtime 变体的镜像测试
 image-test component variant:

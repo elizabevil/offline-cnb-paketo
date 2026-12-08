@@ -84,24 +84,24 @@ and you require setuptools>=40.8.0
 
 源码包（`.tar.gz` / `.zip`）安装前要建隔离环境，uv 会先解析
 `pyproject.toml` / `setup.py` 的构建依赖。离线时这些构建依赖
-（通常 `setuptools`、`wheel`）也必须来自 find-links。
+（通常 `setuptools`）也必须来自 find-links。
 
 分发目录里只有源码包、没有构建后端时就会失败；pip-install 会在
 构建前打印提示：
 
 ```text
-⚠ find-links 含源码包，但缺 setuptools/wheel：离线构建会在构建隔离阶段失败
+⚠ find-links 含源码包，但缺 setuptools：离线构建会在构建隔离阶段失败
 ```
 
 ### 修法
 
-构建后端随 builder 镜像提供：`pip-install/bootstrap/` 内的
-`setuptools` 与 `wheel` 会被自动追加到 find-links 末尾，通常无需处理。
+构建后端跟随解释器：CPython 发行版自带的 `ensurepip/_bundled`
+（`pip`、`setuptools`）会被自动追加到 find-links 末尾，通常无需处理。
 
-只有自制 builder、未带 bootstrap 时，才需要自己补：
+只有解释器不带 `ensurepip/_bundled`（非常规发行版）时，才需要自己补：
 
 ```bash
-pip download -d wheels setuptools wheel
+pip download -d wheels setuptools
 ```
 
 源码包本身这样取（`pip download --no-binary` 才会拿 sdist）：

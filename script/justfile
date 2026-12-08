@@ -139,7 +139,9 @@ check: _ensure_tools
       {{_go}} test ./...
     @if command -v shellcheck >/dev/null 2>&1; then \
       echo "── shellcheck ──"; \
-      shellcheck -S warning {{_script}}/ci.sh {{_script}}/check-updates.sh && echo "  ✓ shellcheck 通过"; \
+      shellcheck -S warning -s bash {{_script}}/ci.sh {{_script}}/check-updates.sh && \
+      shellcheck -S warning -s sh {{_script}}/../buildpacks/paketo/*/bin/* {{_script}}/../buildpacks/paketo/common/*.sh && \
+      echo "  ✓ shellcheck 通过"; \
     else \
       echo "  · shellcheck 未安装，跳过"; \
     fi

@@ -81,13 +81,14 @@ Python 依赖的取法：
 ```text
 官方变量   BP_PIP_FIND_LINKS（本地分发目录，空格分隔）
 平台注入   BKS_PY_WHEELS_ROOT（只读挂载的 /cnb/wheels）
-构建后端   pip-install/bootstrap/（setuptools、wheel）随 builder 提供
+构建后端   解释器自带 ensurepip/_bundled（setuptools），自动追加到 find-links
 ```
 
-源码包（sdist）与 wheel 同处 find-links，构建隔离所需的 setuptools/wheel
-由 bootstrap 提供，不要求使用方自己准备。
+源码包（sdist）与 wheel 同处 find-links，构建隔离所需的 setuptools
+由解释器自带的 `ensurepip/_bundled` 提供，不要求使用方自己准备。
 
-构建后端当前随 buildpack 目录入库（`bootstrap/`），版本由该目录内容决定。
+构建后端跟随解释器版本（CPython 发行版自带的 `ensurepip/_bundled`），
+本项目不再单独维护 setuptools 版本。
 `poetry-core` 已在 `project/assets.toml` 备为物料（2.x），但**尚未接入镜像**，
 故 sdist 且使用 poetry 后端的项目暂不能完全离线构建。
 

@@ -12,6 +12,8 @@ resolve_app_dir() {
   echo /workspace
 }
 
+# dash 与 busybox ash 均支持 pipefail；POSIX 方言下需显式豁免
+# shellcheck disable=SC3040
 set -euo pipefail
 
 cache_root="${CNB_CACHE_DIR:-/layers/cache}"
@@ -32,7 +34,6 @@ cache_target() {
   fi
   printf '%s-%s-%s\n' "$os" "$arch" "$libc"
 }
-target="$(cache_target)"
 layers_dir="${1:?missing layers dir}"
 app_dir="$(resolve_app_dir)"
 root="$(dirname "${layers_dir}")"
@@ -44,7 +45,8 @@ go_bin="$(ls -d "${root}"/*/go/bin 2>/dev/null | head -1)"
 export PATH="${go_bin}:${PATH}"
 # go 会根据可执行文件位置推断 GOROOT，但经软链时可能失败；显式解析
 go_real="$(readlink -f "${go_bin}/go" 2>/dev/null || echo "${go_bin}/go")"
-export GOROOT="$(cd "$(dirname "${go_real}")/.." && pwd)"
+goroot="$(cd "$(dirname "${go_real}")/.." && pwd)"
+export GOROOT="${goroot}"
 echo "  GOROOT=${GOROOT}" >&2
 export GOMODCACHE="${cache_root}/shared/gomod"
 export GOCACHE="${cache_root}/shared/gocache"

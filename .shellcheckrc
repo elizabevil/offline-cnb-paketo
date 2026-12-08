@@ -1,0 +1,8 @@
+# ShellCheck 全局配置（规范见 docs/ai/shell-build.md）
+#
+# SC1090/SC1091：source 的路径在运行时才确定，静态分析无法跟随。
+#   典型场景：buildpack 里的 . "$(dirname -- "$0")/_uv.sh"（layout 阶段才复制到位）、
+#   tests 里的 . "$(dirname "$0")/lib.sh"。
+#   注意：不要为了省事大面积禁用 SC2086（未引用变量）——那是这套规范的主要防线。
+disable=SC1090
+disable=SC1091

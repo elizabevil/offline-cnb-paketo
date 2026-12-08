@@ -30,7 +30,7 @@
 | 类别 | 内容 | 谁提供 | 是否进 `bundle/` |
 |---|---|---|---|
 | **工具链** | go / python / node 运行时与 SDK、buildpack、lifecycle、pack | 本项目 | ✅ `assets.toml` → `bundle/` |
-| **构建环境** | 构建后端（setuptools、wheel、poetry-core 等） | 本项目 | ✅ 进 builder 镜像（bootstrap 目录） |
+| **构建环境** | 构建后端（setuptools、poetry-core 等） | 本项目 | ✅ setuptools 跟随解释器；poetry-core 走物料 |
 | **应用依赖** | 应用自己的第三方包（flask、requests、django…） | **应用方** | ❌ 不进 |
 
 理由：具体应用的依赖在遇到该应用之前不可知，也无法提前内嵌进通用镜像；
@@ -44,6 +44,9 @@
 - "离线构建"在本项目语境下指：**依赖可由本地 wheel 目录提供时，构建全程断网完成**
 
 构建后端属于"构建环境"，因此随 builder 镜像提供，而不是让使用者或测试临时下载。
+其中 **setuptools 跟随解释器**：直接取自 CPython 发行版自带的 `ensurepip/_bundled`，
+随 cpython 层一起落地，本项目不单独维护其版本（见
+[cache-layout.md](cache-layout.md) §3.3）。
 
 ---
 

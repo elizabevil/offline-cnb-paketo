@@ -1,7 +1,26 @@
 #!/bin/sh
-set -e
+# pip-install buildpack / detect
+#
+# 退出码语义（CNB 约定）：
+#   0   匹配：应用有 requirements.txt 或 pyproject.toml
+#   100 不匹配：不安装依赖
+#
+# 方言：POSIX sh（distroless builder 只有 busybox ash）。
+
+set -eu
+# 默认 IFS 去掉空格，降低「文件名/路径含空格被意外拆分」的风险
+IFS="$(printf '\n\t')"
+
 app_dir="${CNB_APP_DIR:-$(pwd)}"
-[ -f "${app_dir}/requirements.txt" ] || [ -f "${app_dir}/pyproject.toml" ] || exit 100
+if [ ! -d "${app_dir}" ]; then
+  echo "  ✗ 应用目录不存在: ${app_dir}" >&2
+  exit 1
+fi
+
+if [ ! -f "${app_dir}/requirements.txt" ] && [ ! -f "${app_dir}/pyproject.toml" ]; then
+  exit 100
+fi
+
 echo 'provides = [{ name = "site-packages" }]'
 echo 'requires = [{ name = "python" }]'
 exit 0

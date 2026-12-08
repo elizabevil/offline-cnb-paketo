@@ -2,7 +2,7 @@
 # check-updates.sh — 对照上游最新版，检查 project/assets.lock.toml 是否落后
 # 需要网络；只读取，不修改任何文件。
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 declare -A REPO=(
   [lifecycle]=buildpacks/lifecycle

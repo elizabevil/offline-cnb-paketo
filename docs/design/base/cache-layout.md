@@ -120,7 +120,7 @@ npm-install 按锁文件选择包管理器（pnpm / yarn / npm），依赖装进
 | 目录 | 写入者 | 说明 |
 |---|---|---|
 | `targets/<t>/python/install/` | cpython（`uv python install`） | 解释器，目录名带版本与平台 |
-| `targets/<t>/python/uv/` | pip-install（`UV_CACHE_DIR`） | uv 自管，不解析 |
+| `targets/<t>/python/uv/` | cpython 与 pip-install（`UV_CACHE_DIR`，由 `common/uv.sh` 统一给出） | uv 自管，不解析 |
 | `targets/<t>/python/sdists-v11/` | uv | sdist 构建桶，uv 版本化 |
 
 **解释器**
@@ -140,10 +140,12 @@ npm-install 按锁文件选择包管理器（pnpm / yarn / npm），依赖装进
 UV_CACHE_DIR = targets/<t>/python/uv
 venv         在 pip-install 层内（site-packages/venv）
 find-links   BP_PIP_FIND_LINKS（用户） / BKS_PY_WHEELS_ROOT（平台注入）
+构建后端     解释器自带 ensurepip/_bundled，自动追加为 find-links
 ```
 
-源码包需要的构建后端（setuptools、wheel）随 builder 提供
-（`pip-install/bootstrap/`），不要求使用方准备。
+源码包需要的构建后端（setuptools）跟随解释器：CPython 发行版自带的
+`ensurepip/_bundled` 会被自动追加为 find-links，本项目不额外维护版本，
+也不要求使用方准备。
 
 **本地 wheel 目录**
 

@@ -31,20 +31,20 @@ description = "Node.js 版本"
 [[variable]]
 name = "UV_PYTHON_INSTALL_MIRROR"
 buildpack = "paketo-buildpacks/cpython"
-defined_in = "cpython/bin/build"
+defined_in = "common/uv.sh"
 description = "Python 运行时下载前缀；支持 file:// 本地镜像"
 
 [[variable]]
 name = "UV_PYTHON_DOWNLOADS_JSON_URL"
 buildpack = "paketo-buildpacks/cpython"
-defined_in = "cpython/bin/build"
+defined_in = "common/uv.sh"
 description = "Python 运行时下载元数据地址，配合镜像使用"
 
 [[variable]]
 name = "UV_INDEX_URL"
 buildpack = "paketo-buildpacks/pip-install"
 aliases = ["PIP_INDEX_URL"]
-defined_in = "pip-install/bin/build"
+defined_in = "pip-install/bin/_lib.sh"
 description = "PyPI 主索引"
 
 [[variable]]
@@ -57,7 +57,7 @@ description = "PyPI 额外索引"
 name = "BP_PIP_FIND_LINKS"
 buildpack = "paketo-buildpacks/pip-install"
 aliases = ["PIP_FIND_LINKS"]
-defined_in = "pip-install/bin/build"
+defined_in = "pip-install/bin/_lib.sh"
 description = "本地分发目录（wheel 与 sdist），空格分隔多目录；PIP_FIND_LINKS 为废弃别名"
 
 [[variable]]

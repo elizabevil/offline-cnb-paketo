@@ -1,7 +1,27 @@
 #!/bin/sh
-set -e
+# cpython buildpack / detect
+#
+# 退出码语义（CNB 约定）：
+#   0   匹配：应用需要 Python
+#   100 不匹配：交给 order 里的下一个 buildpack
+#
+# 方言：POSIX sh（distroless builder 只有 busybox ash）。
+
+set -eu
+# 默认 IFS 去掉空格，降低「文件名/路径含空格被意外拆分」的风险
+IFS="$(printf '\n\t')"
+
 app_dir="${CNB_APP_DIR:-$(pwd)}"
+if [ ! -d "${app_dir}" ]; then
+  echo "  ✗ 应用目录不存在: ${app_dir}" >&2
+  exit 1
+fi
+
 for f in requirements.txt pyproject.toml setup.py Pipfile; do
-  [ -f "${app_dir}/${f}" ] && { echo 'provides = [{ name = "python" }]'; exit 0; }
+  if [ -f "${app_dir}/${f}" ]; then
+    echo 'provides = [{ name = "python" }]'
+    exit 0
+  fi
 done
+
 exit 100

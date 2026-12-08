@@ -72,7 +72,7 @@ wheels/
 ```text
 用户     BP_PIP_FIND_LINKS（空格分隔多目录；PIP_FIND_LINKS 为废弃别名，命中会告警）
 平台     BKS_PY_WHEELS_ROOT → 只读挂载的 /cnb/wheels（扁平目录）
-构建后端 pip-install/bootstrap/（setuptools、wheel），固定追加在最后
+构建后端 解释器 ensurepip/_bundled（setuptools），固定追加在最后
 ```
 
 平台注入的 wheel 目录是**只读挂载**（`BKS_WHEELS_DIR` → `/cnb/wheels`），
@@ -181,7 +181,7 @@ ensurepip 带来的 pip / setuptools
 | 类别 | 谁提供 | 是否进 `bundle/` |
 |---|---|---|
 | 工具链（go/python/node SDK、buildpack、lifecycle） | 本项目 | ✅ |
-| 构建后端（setuptools、wheel、poetry-core） | 本项目 | ✅（bootstrap） |
+| 构建后端（setuptools、poetry-core） | 本项目 | ✅ setuptools 跟随解释器；poetry-core 物料化 |
 | 应用依赖（flask、requests…） | **应用方** | ❌ |
 
 见 [constraints.md 第零节](../design/base/constraints.md#零离线的边界)。
@@ -200,7 +200,7 @@ BKS_WHEELS_DIR 输入
 临时目录 + 原子 rename 发布，陈旧临时目录回收
 BKS_PY_WHEELS_ROOT 注入为单一目录
 源码包（.tar.gz / .zip）纳入 hash 与 staging
-pip-install/bootstrap 提供构建后端（setuptools、wheel）
+构建后端跟随解释器：ensurepip/_bundled 提供 setuptools，bootstrap 目录已删除
 兄弟变量：BP_PIP_FIND_LINKS 为正式名，PIP_FIND_LINKS 仅告警兼容
 ```
 
@@ -211,7 +211,7 @@ pip-install/bootstrap 提供构建后端（setuptools、wheel）
 2. staging 扁平布局与清单校验
 3. 原子 rename 发布
 4. buildpack 侧收敛为单一 find-links 入口
-5. 源码包支持与 bootstrap 构建后端
+5. 源码包支持与构建后端（跟随解释器）
 6. 文档同步（cache-layout / 排查指南）
 ```
 
@@ -223,7 +223,7 @@ pip-install/bootstrap 提供构建后端（setuptools、wheel）
 SOPS:
   BKS_WHEELS_DIR 指向本地 wheel 目录
   just package 成功
-  日志 find-links 指向 local-<hash> 与 bootstrap
+  日志 find-links 指向 /cnb/wheels 与解释器 ensurepip/_bundled
   最终镜像不包含未使用 wheel
 
 CMDB:
@@ -546,7 +546,7 @@ pip-install 只做安装，不再感知 pymirror 布局
 ```text
 1 扁平化是否接受
 2 link-mode 自动判定是否采用（替代永远 copy）
-3 --no-build：已否决。源码包按 sdist 支持；缺 setuptools/wheel 时由 pip-install 提示
+3 --no-build：已否决。源码包按 sdist 支持；缺 setuptools 时由 pip-install 提示
 4 wheel 是否纳入 assets.toml（建议留后续提案）
 ```
 
