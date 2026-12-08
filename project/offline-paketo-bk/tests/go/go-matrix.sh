@@ -114,10 +114,11 @@ case_repeat() {
 }
 
 # ── 多 Go 版本（BKS_MATRIX_FULL=1 才跑） ────────────────────────────────
-# 每个 minor 用其最新 patch；每个版本只下载一次 SDK（online 预热 → offline 命中缓存）。
-GO_VERSIONS=(1.25.4 1.26.4 1.27.4)
+# 规则：只维护"每个 minor 的最新 patch"，不测中间版本。
+# 每个版本只下载一次 SDK（online 预热 → offline 命中缓存）。
+GO_VERSIONS=(1.25.14 1.26.11 1.27.4)
 case_versions() {
-  local f=single dir v log_online log_off
+  local f=go-versions dir v log_online log_off
   dir=$(fixture_of "$f") || return 1
   ctx "fixture=$dir" "versions=${GO_VERSIONS[*]}" "cache=$GO_SDK_DIR"
   for v in "${GO_VERSIONS[@]}"; do
@@ -136,11 +137,16 @@ case_versions() {
     else
       no "go$v 实际版本不符（$(grep_line "$log_online" 'go-dist complete: go[0-9.]+')）"
     fi
-    if matrix_build_offline "$log_off" "$dir" "" "GOPROXY=off BP_GO_VERSION=$v"; then
+    if matrix_build_offline "$log_off" "$dir" "" "GOPROXY=off GOTOOLCHAIN=local BP_GO_VERSION=$v"; then
       if has "$log_off" "Go: go$v"; then
         ok "go$v 离线构建成功（go-build 实际使用 $(grep_line "$log_off" 'Go: go[0-9.]+')）"
       else
         ok "go$v 离线构建成功（命中 SDK 缓存）"
+      fi
+      if has "$log_off" "downloading go1\\."; then
+        no "go$v 离线构建仍在下载工具链（$(grep_line "$log_off" 'downloading go1[^ ]*')）"
+      else
+        ok "go$v 没有触发工具链下载（GOTOOLCHAIN=local）"
       fi
     else
       no "go$v 离线构建失败"
@@ -156,21 +162,21 @@ case_versions() {
     no "缓存只有 ${n} 份 SDK，版本未共存"
   fi
 
-  # 降级：最后构建的是 1.27.4，回到 1.25.4 必须命中缓存
-  if matrix_build_offline "$f-downgrade" "$dir" "" "GOPROXY=off BP_GO_VERSION=1.25.4" \
-     && has "$f-downgrade" "go-dist complete: go1.25.4"; then
-    ok "降级回 1.25.4 正确"
+  # 降级：最后构建的是 1.27.4，回到 1.25.14 必须命中缓存
+  if matrix_build_offline "$f-downgrade" "$dir" "" "GOPROXY=off GOTOOLCHAIN=local BP_GO_VERSION=1.25.14" \
+     && has "$f-downgrade" "go-dist complete: go1.25.14"; then
+    ok "降级回 1.25.14 正确"
   else
-    no "降级回 1.25.4 失败（$(grep_line "$f-downgrade" 'go-dist complete: go[0-9.]+')）"
+    no "降级回 1.25.14 失败（$(grep_line "$f-downgrade" 'go-dist complete: go[0-9.]+')）"
     log_tail "$f-downgrade" 25
   fi
 
-  # 只请求 minor（1.25）时应命中该 minor 的最新 patch（缓存里是 1.25.4）
-  if matrix_build_offline "$f-minor" "$dir" "" "GOPROXY=off BP_GO_VERSION=1.25"; then
-    if has "$f-minor" "Go: go1.25.4"; then
-      ok "只请求 1.25 时命中缓存的 1.25.4（该 minor 最新 patch）"
+  # 只请求 minor（1.25）时解析到该 minor 的最新 patch（缓存里是 1.25.14）
+  if matrix_build_offline "$f-minor" "$dir" "" "GOPROXY=off GOTOOLCHAIN=local BP_GO_VERSION=1.25"; then
+    if has "$f-minor" "go-dist complete: go1.25.14"; then
+      ok "只请求 1.25 时解析到最新 patch 1.25.14"
     else
-      no "只请求 1.25 未命中 1.25.4（$(grep_line "$f-minor" 'go-dist complete: go[0-9.]+')）"
+      no "只请求 1.25 未解析到 1.25.14（$(grep_line "$f-minor" 'go-dist complete: go[0-9.]+')）"
     fi
   else
     no "只请求 1.25 构建失败"

@@ -38,42 +38,121 @@ target="$(cache_target)"
 layers_dir="${1:?missing layers dir}"
 
 app_dir="$(resolve_app_dir)"
-# Go 发布包命名：<=1.20 用 go1.20，>=1.21 用 go1.21.0。
+# 版本形态：
+#   1.27      → 只有 minor：后面解析成"该 minor 的最新 patch"
+#   1.27.4    → 完整 patch：视为用户显式 pin，原样使用（这就是版本号即开关）
+# <=1.20 的发布包名是 go1.20（无 patch 段），由 go_tarball_name 处理。
 normalize_go_version() {
   v="$1"
   case "$v" in
-    *.*.*)
-      mm="${v%.*}"; patch="${v##*.}"
-      if [ "$patch" = "0" ] && printf '%s\n1.21\n' "$v" | sort -V -C 2>/dev/null; then
-        echo "$mm"
-      else
-        echo "$v"
-      fi
-      ;;
-    *.*)
-      if printf '1.21\n%s\n' "$v" | sort -V -C 2>/dev/null; then
-        echo "$v.0"
-      else
-        echo "$v"
-      fi
-      ;;
+    *.*.*) echo "$v" ;;
+    *.*) echo "$v" ;;
     *) echo "$v" ;;
+  esac
+}
+
+# 下载文件名：<=1.20 用 go1.20.tar.gz，>=1.21 用 go1.21.0.tar.gz
+go_tarball_name() {
+  v="$1"
+  case "$v" in
+    *.*.*) echo "go${v}" ;;
+    *.*)
+      # >=1.21 的 minor 需要补 .0（如 1.21 → go1.21.0）；更早的版本无 patch 段
+      if printf '1.21\n%s\n' "$v" | sort -V -C 2>/dev/null; then
+        echo "go${v}.0"
+      else
+        echo "go${v}"
+      fi
+      ;;
+    *) echo "go${v}" ;;
   esac
 }
 
 # 版本优先级：BP_GO_VERSION > go.mod 的 go 指令 > 默认
 version="${BP_GO_VERSION:-}"
+requested_minor=0
 if [ -z "${version}" ] && [ -f "${app_dir:-/workspace}/go.mod" ]; then
   v="$(awk '/^go /{print $2; exit}' "${app_dir:-/workspace}/go.mod" 2>/dev/null || true)"
   [ -n "${v}" ] && version="$(normalize_go_version "${v}")"
 fi
 version="${version:-1.27.4}"
+
+layer="${layers_dir}/go"
+cache="${cache_root}/targets/${target}/go"
+download="${cache}/download"; sdk="${cache}/sdk"
+arch="${CNB_TARGET_ARCH:-$(uname -m)}"; case "${arch}" in x86_64) arch=amd64;; aarch64) arch=arm64;; esac
+runtime_root="${CNB_RUNTIME_DIR:-/cnb/runtimes}/go"
+# 下载源可配置：BP_GO_MIRROR → builder 内 /cnb/go-mirror → 阿里云
+mirror_dir="${BP_GO_MIRROR:-}"
+if [ -z "${mirror_dir}" ] && [ -f /cnb/go-mirror ]; then
+  mirror_dir="$(cat /cnb/go-mirror 2>/dev/null || true)"
+fi
+mirror_dir="${mirror_dir:-https://mirrors.aliyun.com/golang/}"
+mkdir -p "${layer}/bin" "${layer}/env" "${download}" "${sdk}"
+
+# ── minor → 最新 patch ────────────────────────────────────────────────
+# 规则：只维护"每个 minor 的最新 patch"，不提供中间版本的常规路径；
+# 需要固定到具体 patch 时，直接用完整版本号（版本号本身即开关）。
+# 解析顺序：远端列表（go.dev JSON → 镜像目录页）→ 本地缓存/挂载。
+# 网络不可用时自然回退到本地，保证离线仍可构建。
+is_minor_only() {
+  case "$1" in
+    *.*.*) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+# 统一的下载入口：xh 需要可写的 XDG_CONFIG_HOME（容器里 HOME 可能不可写）
+fetch_url() {
+  XDG_CONFIG_HOME=/tmp/.xh xh --ignore-stdin --body --follow --check-status \
+    --timeout "${2:-15}" "$1"
+}
+
+latest_patch() {
+  _lp_minor="$1"
+  _lp_pat="$(printf '%s' "${_lp_minor}" | sed 's/\./\\./g')"
+  # 1) go.dev 的稳定版列表（体积小，优先）
+  _lp_json="$(fetch_url "https://go.dev/dl/?mode=json" 15 2>/dev/null || true)"
+  if [ -n "${_lp_json}" ]; then
+    _lp_hit="$(printf '%s' "${_lp_json}" | grep -oE "\"go${_lp_pat}\.[0-9]+\"" | tr -d '"' | sed 's/^go//' | sort -V | tail -1)"
+    [ -n "${_lp_hit}" ] && { printf '%s\n' "${_lp_hit}"; return 0; }
+  fi
+  # 2) 镜像目录页（go.dev 不可达时）
+  _lp_page="$(fetch_url "${mirror_dir}" 25 2>/dev/null || true)"
+  if [ -n "${_lp_page}" ]; then
+    _lp_hit="$(printf '%s' "${_lp_page}" \
+        | grep -oE "go${_lp_pat}\.[0-9]+\.linux-${arch}\.tar\.gz" \
+        | sed "s#^go##; s#\.linux-${arch}\.tar\.gz##" | sort -V | tail -1)"
+    [ -n "${_lp_hit}" ] && { printf '%s\n' "${_lp_hit}"; return 0; }
+  fi
+  # 3) 本地缓存/挂载里该 minor 的最新
+  _lp_hit="$(ls -d "${sdk}/go${_lp_minor}"* "${runtime_root}/${_lp_minor}"* 2>/dev/null \
+      | sed 's#.*/##; s#^go##' | grep -E "^${_lp_pat}\.[0-9]+$" | sort -V | tail -1)"
+  [ -n "${_lp_hit}" ] && { printf '%s\n' "${_lp_hit}"; return 0; }
+  return 1
+}
+
+# 只对 >=1.21 的 minor 做"取最新 patch"（更早的版本没有 patch 段命名）
+if is_minor_only "${version}" && printf '1.21\n%s\n' "${version}" | sort -V -C 2>/dev/null; then
+  requested_minor=1
+  resolved="$(latest_patch "${version}" || true)"
+  if [ -n "${resolved}" ]; then
+    echo "  · 请求 go${version} → 最新 patch go${resolved}" >&2
+    version="${resolved}"
+  else
+    echo "  ✗ 无法解析 go${version} 的最新 patch（离线且本地没有该 minor）" >&2
+    echo "    · 给完整版本（如 BP_GO_VERSION=1.27.4，即固定到具体 patch）或先联网预热" >&2
+    exit 1
+  fi
+fi
+
 if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
   src="默认"
   [ -n "${BP_GO_VERSION:-}" ] && src="BP_GO_VERSION"
   [ -z "${BP_GO_VERSION:-}" ] && [ -f "${app_dir:-/workspace}/go.mod" ] && src="go.mod"
-  echo "  · debug: 版本来源=${src} version=${version} arch=${arch}" >&2
+  echo "  · debug: 版本来源=${src} version=${version} arch=${arch} mirror=${mirror_dir}" >&2
 fi
+
 layer="${layers_dir}/go"
 cache="${cache_root}/targets/${target}/go"
 download="${cache}/download"; sdk="${cache}/sdk"
@@ -86,16 +165,20 @@ if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
 fi
 
 # 1) 挂载的本地运行时 2) 缓存里的 SDK 3) 下载
-# 挂载目录名允许是 1.21 或 1.21.0：按 major.minor 前缀匹配
+# 挂载目录名允许是 1.21 或 1.21.0：按 major.minor 前缀匹配（挂载由运维摆放，名字不严格）。
+# 缓存只认**精确版本**：请求 1.25.14 时不能退回到缓存里的 1.25.4，
+# 否则"固定到具体 patch"的语义失效（曾导致 1.25.14 被解析成 1.25.4）。
+# 只有"原始请求就是 minor"时，缓存才允许按前缀取该 minor 的最新。
 major_minor="$(echo "${version}" | cut -d. -f1-2)"
 go_root=""
 runtime_root="${CNB_RUNTIME_DIR:-/cnb/runtimes}/go"
-# 缓存目录按架构 + 版本命名，避免 amd64/arm64 共用 SDK
 cached="${sdk}/go${version}"
-for cand in "${runtime_root}/${version}" \
-            "$(ls -d "${runtime_root}/${major_minor}"* 2>/dev/null | sort -V | tail -1)" \
-            "${cached}" \
-            "$(ls -d "${sdk}/go${major_minor}"* 2>/dev/null | sort -V | tail -1)"; do
+# 注意：赋值里的 $( ) 若失败会因 set -e/pipefail 直接杀脚本，必须 || true
+cands="${runtime_root}/${version} $(ls -d "${runtime_root}/${major_minor}"* 2>/dev/null | sort -V | tail -1 || true) ${cached}"
+if [ "${requested_minor}" = "1" ]; then
+  cands="${cands} $(ls -d "${sdk}/go${major_minor}"* 2>/dev/null | sort -V | tail -1 || true)"
+fi
+for cand in ${cands}; do
   [ -n "${cand}" ] || continue
   if [ -x "${cand}/bin/go" ]; then
     go_root="${cand}"
@@ -107,22 +190,15 @@ for cand in "${runtime_root}/${version}" \
   fi
 done
 if [ -z "${go_root}" ]; then
-  # 下载源可配置：BP_GO_MIRROR（默认阿里云）→ 官方 go.dev 兜底
-  mirror="${BP_GO_MIRROR:-}"
-  if [ -z "${mirror}" ] && [ -f /cnb/go-mirror ]; then
-    mirror="$(cat /cnb/go-mirror 2>/dev/null || true)"
-  fi
-  mirror="${mirror:-https://mirrors.aliyun.com/golang/}"
-  mirrors="${mirror} https://go.dev/dl/"
+  # 下载源：配置的镜像 → 官方 go.dev 兜底
+  mirrors="${mirror_dir} https://go.dev/dl/"
 
-  # 离线资产自带 xh；与 curl 不兼容，单独封装下载。
-  fetch() {
-    XDG_CONFIG_HOME=/tmp/.xh xh --ignore-stdin --body --follow --check-status --timeout 15 "$1"
-  }
+  # 离线资产自带 xh；与 curl 不兼容，统一走 fetch_url。
+  fetch() { fetch_url "$1" 15; }
   ok=""
   tried=""
   for base in ${mirrors}; do
-    url="${base%/}/go${version}.linux-${arch}.tar.gz"
+    url="${base%/}/$(go_tarball_name "${version}").linux-${arch}.tar.gz"
     echo "  ⬇️  ${url}" >&2
     tried="${tried}${tried:+ }${url}"
     tmp="${sdk}/.tmp-go${version}.$$"
@@ -167,11 +243,13 @@ cat > "${layer}.toml" <<TOML
 build  = true
 cache  = true
 TOML
-if ! go_out="$("${go_root}/bin/go" version 2>&1)"; then
-  echo "  ✗ 无法执行 go：${go_out}（GOROOT=${go_root}）" >&2
-  exit 1
+# 版本只用于 SBOM/日志：直接读 SDK 自带的 VERSION 文件，不执行 go
+# （执行 go 会受 GOTOOLCHAIN=auto 影响，在模块目录里可能触发工具链下载）
+ver=""
+if [ -f "${go_root}/VERSION" ]; then
+  ver="$(head -1 "${go_root}/VERSION" 2>/dev/null | tr -d 'go')"
 fi
-ver="$(printf '%s' "${go_out}" | awk '{print $3}' | tr -d 'go')"
+[ -n "${ver}" ] || ver="${version}"
 echo "  · GOROOT=${go_root}（go${ver}）" >&2
 arch_now="${CNB_TARGET_ARCH:-$(uname -m)}"; case "${arch_now}" in x86_64) arch_now=amd64;; aarch64) arch_now=arm64;; esac
 "${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom layer \

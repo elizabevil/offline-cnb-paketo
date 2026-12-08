@@ -19,12 +19,28 @@
 | `case_online` | 联网构建成功；Go SDK 落到持久缓存 `<cache>/targets/<t>/go/sdk/go<ver>`；模块缓存写入 `<cache>/shared/gomod` |
 | `case_offline` | **真断网**（`BKS_CONTAINER_NETWORK=none`）+ `GOPROXY=off` 构建成功；日志「使用缓存的 Go SDK」；**没有** `⬇️` 下载行 |
 | `case_repeat` | 不清缓存再构建一次，仍成功（缓存稳定） |
-| `case_versions`（full） | 1.25.4 / 1.26.4 / 1.27.4 各预热一次，离线命中缓存；缓存三份并存；降级回 1.25.4；只请求 `1.25` 时命中该 minor 最新 patch |
+| `case_versions`（full） | 1.25.14 / 1.26.11 / 1.27.4 各预热一次，离线命中缓存；缓存三份并存；降级回 1.25.14；只请求 `1.25` 时解析到最新 patch 1.25.14；全程 `GOTOOLCHAIN=local` 且不得出现 `downloading go1.` |
 | `case_private`（full） | `go-private` 夹具在 `GOPROXY=off` 下构建失败，且报错点名私有模块路径 |
 
 阶段顺序：`phase online` → `phase offline`（`BKS_MATRIX_FULL=1` 时追加 `phase versions` → `phase private`）。
 
-## 3. 与 Python 的差异（重要）
+## 3. Go 版本规则
+
+**只维护"每个 minor 的最新 patch"，不提供中间版本的常规路径。**
+
+| 请求 | 行为 |
+|---|---|
+| `BP_GO_VERSION=1.27` | 解析该 minor 的**最新 patch**（当前 1.27.4 / 1.26.11 / 1.25.14） |
+| `BP_GO_VERSION=1.27.4` | 原样使用（**版本号本身即开关**，用于固定到具体 patch） |
+| 不设置 | 取 `go.mod` 的 `go` 指令，同样按上面两条处理 |
+
+解析顺序：go.dev 的稳定版列表 → 镜像目录页 → 本地缓存/挂载里该 minor 的最新
+（离线时自然回退到本地，仍可构建）。
+
+`go-dist` **不再执行 `go version` 探测**：版本直接读 `<GOROOT>/VERSION` 首行，
+避免 `GOTOOLCHAIN=auto` 在模块目录里触发工具链下载。
+
+## 4. 与 Python 的差异（重要）
 
 Python 的离线靠显式 `UV_NO_INDEX=1` + `find-links` 指向挂载的 wheel 目录；**Go 没有这种机制**：
 
@@ -36,7 +52,7 @@ Python 的离线靠显式 `UV_NO_INDEX=1` + `find-links` 指向挂载的 wheel �
 所以 **SDK 只需下载一次**：`phase online` 负责下载并落缓存，`phase offline` 必须命中缓存。
 若缓存里没有 SDK，`case_offline` 会记 SKIP 而不是 FAIL——避免"没预热"被误判成功能坏了。
 
-## 4. 运行
+## 5. 运行
 
 ```bash
 # 默认：online + offline，两个夹具
