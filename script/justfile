@@ -148,7 +148,7 @@ check: _ensure_tools
       echo "  ✓ 环境变量均使用常量"
 
     @echo "── 项目静态检查 ──"
-    @{{_cnb_bin}} check --all
+    @{{_cnb_bin}} check --all --strict
 
     @echo "── buildpack 变量登记 ──"
     @cd {{_script}}/.. && \
