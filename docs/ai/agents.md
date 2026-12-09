@@ -100,3 +100,14 @@ just check && bash script/ci.sh
    「错误原文 → 根因（含复现证据）→ 影响面 → 修复方案」，然后**停下来等批准**；
    诊断未确认前不改代码。能本地复现的一定复现（例如用 `just --evaluate`
    展示变量求值、用 `sh -c` 展示展开结果），不要用"可能是……"代替定位。
+
+## 上游取证
+
+引用上游（官方 Paketo buildpack、CNB 文档、lifecycle 源码）时：
+
+1. **先下载存档**到 `docs/reference/upstream/`，不要只靠联网阅读；
+2. 结论写进 `docs/design/`，并在同处或 `docs/reference/upstream/README.md`
+   标注证据文件与行号；
+3. 上游更新时重新下载覆盖，并更新取证日期。
+
+目录与已有快照见 [docs/reference/upstream/README.md](../reference/upstream/README.md)。
