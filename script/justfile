@@ -186,8 +186,8 @@ ci-full: ci verify arm64-tools arm64-verify arm64-plan
 
 # arm64 工具交叉编译（两个工具并行）
 arm64-tools:
-    @TARGET=linux-arm64 just --justfile {{_tools_just}}/cnb/justfile build & \
-     TARGET=linux-arm64 just --justfile {{_tools_just}}/bksmartpacker_v3/justfile build & \
+    @TARGET=linux-arm64 just --justfile {{_tools_just}} build-cnb-only & \
+     TARGET=linux-arm64 just --justfile {{_tools_just}} build-bps & \
      wait
 
 # arm64 物料校验（bundle/linux-arm64 必须已就位）
