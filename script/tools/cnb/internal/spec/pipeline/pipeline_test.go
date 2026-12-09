@@ -37,12 +37,12 @@ linux-amd64 = "debian:trixie-slim"
 
 [variants.debian]
 base = "debian"
-
-[[images]]
-id = "base"
 `
 
 const minimalConfig = head + `
+[[images]]
+id = "base"
+
 [[stages.image]]
 name = "base"
 image_id = "base"
@@ -238,6 +238,9 @@ command = "generate"
 
 func TestTypedStages(t *testing.T) {
 	f := configWith(t, `
+[[images]]
+id = "base"
+
 [[stages.cnb]]
 name = "order"
 per_target = false
@@ -315,6 +318,9 @@ func TestParseRejectsUnknownKeys(t *testing.T) {
 func TestValidateImageVariantOverrides(t *testing.T) {
 	// 键必须是某个 [[project.targets]] 用到的变体，否则 build_args 永不生效。
 	f := configWith(t, `
+[[images]]
+id = "base"
+
 [[stages.image]]
 name       = "base"
 image_id   = "base"
@@ -326,6 +332,9 @@ build_args = { X = "${variant.base}" }
 	wantErr(t, f.Validate(), `stages.image[0].variants.ghost`)
 
 	ok := configWith(t, `
+[[images]]
+id = "base"
+
 [[stages.image]]
 name       = "base"
 image_id   = "base"
@@ -380,10 +389,10 @@ args = ["--arch", "${target.arch}"]
 
 func TestValidateMaterialsMustBeReferenced(t *testing.T) {
 	// 声明了物料却没有任何 ${asset.<id>.*} 引用 = 死配置。
-	unused := strings.Replace(head, "[[images]]", `[project.materials]
+	unused := strings.Replace(head, "[variants.debian]", `[project.materials]
 distroless-static = {}
 
-[[images]]`, 1) + `
+[variants.debian]`, 1) + `
 [[stages.shell]]
 name = "s"
 run = ["true"]
@@ -396,6 +405,9 @@ requires = ["pipeline.toml"]
 uv = {}
 
 [variants.debian]`, 1) + `
+[[images]]
+id = "base"
+
 [[stages.image]]
 name = "base"
 image_id = "base"
@@ -445,6 +457,44 @@ run = ["sh", "-c", "echo $${target.arch}"]
 requires = ["pipeline.toml"]
 `)
 	if errsOut := f.Validate(); len(errsOut) > 0 {
+		t.Fatalf("Validate: %v", errsOut)
+	}
+}
+
+func TestValidateImageContracts(t *testing.T) {
+	// image_id 指向不存在的契约条目
+	ghost := configWith(t, `
+[[stages.image]]
+name       = "base"
+image_id   = "ghost"
+dockerfile = "base.dockerfile"
+`)
+	wantErr(t, ghost.Validate(), `stages.image[0].image_id`)
+
+	// 孤儿契约：既没有 image 阶段构建它，也没声明 artifact
+	orphan := configWith(t, `
+[[images]]
+id = "orphan"
+
+[[stages.shell]]
+name = "s"
+run = ["true"]
+requires = ["pipeline.toml"]
+`)
+	wantErr(t, orphan.Validate(), "dead contract")
+
+	// 消费方契约（有 artifact、没有 image 阶段）合法
+	consume := configWith(t, `
+[[images]]
+id = "upstream"
+artifact = "upstream-${target.variant}.tar"
+
+[[stages.shell]]
+name = "s"
+run = ["true"]
+requires = ["pipeline.toml"]
+`)
+	if errsOut := consume.Validate(); len(errsOut) > 0 {
 		t.Fatalf("Validate: %v", errsOut)
 	}
 }

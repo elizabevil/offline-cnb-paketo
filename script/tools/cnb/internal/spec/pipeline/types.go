@@ -397,6 +397,7 @@ func (f *File) Validate() []error {
 	out = append(out, f.validateVariants()...)
 	out = append(out, f.validateImages()...)
 	out = append(out, f.validateStages()...)
+	out = append(out, f.validateImageContracts()...)
 	out = append(out, f.validateMaterials()...)
 	return out
 }
@@ -460,6 +461,56 @@ func (f *File) validateBases() []error {
 		case !b.MultiArch && len(b.Platforms) == 0:
 			out = append(out, &errs.Missing{What: path + ".platforms"})
 		}
+	}
+	return out
+}
+
+// validateImageContracts 校验镜像契约与构建阶段的对应关系。
+//
+// 两条规则：
+//  1. [[stages.image]].image_id 必须命中一个 [[images]] 条目（否则 ${output.*} /
+//     ${artifact.*} 会在 plan 阶段以「未知占位符」的形式报错，指不到字段）；
+//  2. [[images]] 条目必须"有用"：要么被某个 image 阶段构建，要么声明了
+//     artifact（消费方要加载的归档）。两者都没有就是死契约。
+func (f *File) validateImageContracts() []error {
+	known := map[string]bool{}
+	for _, im := range f.Images {
+		if im.ID != "" {
+			known[im.ID] = true
+		}
+	}
+	knownIDs := slices.Sorted(maps.Keys(known))
+	var out []error
+	built := map[string]bool{}
+	for _, g := range f.Stages.groups() {
+		if g.tag != string(KindImage) {
+			continue
+		}
+		for i, st := range g.stages {
+			img, ok := st.(ImageStage)
+			if !ok || img.ImageID == "" {
+				continue
+			}
+			built[img.ImageID] = true
+			if known[img.ImageID] {
+				continue
+			}
+			out = append(out, &errs.Invalid{
+				Field:  fmt.Sprintf("%s.image[%d].image_id", FieldStages, i),
+				Value:  img.ImageID,
+				Reason: "no [[images]] entry with this id (known: " + strings.Join(knownIDs, ", ") + ")",
+			})
+		}
+	}
+	for i, im := range f.Images {
+		if im.ID == "" || built[im.ID] || im.Artifact != "" {
+			continue
+		}
+		out = append(out, &errs.Invalid{
+			Field:  fmt.Sprintf("%s[%d]", FieldImages, i),
+			Value:  im.ID,
+			Reason: "dead contract: no [[stages.image]] builds it and it declares no artifact",
+		})
 	}
 	return out
 }
