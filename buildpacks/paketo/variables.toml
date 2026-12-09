@@ -1,85 +1,162 @@
 # buildpack 输入变量登记表（单一来源）
 # CI 会校验 buildpacks/paketo/*/bin/* 中引用的 BP_* 必须在此登记。
+#
+# 字段：
+#   name         变量名（规范名）
+#   owner        变量归属：paketo（官方 Paketo 的 BP_*）/ tool（工具原生）/ ours（我们自建）
+#   buildpack    所属 buildpack；all 表示所有 buildpack 通用
+#   default      默认值；为空表示无默认（工具/代码自带兜底）
+#   aliases      同功能的其他名字；owner=paketo 时为官方别名，owner=tool 时为等价工具变量
+#   defined_in   实际读取它的脚本
+#   description  用途
+#
+# 优先级（高 → 低）：
+#   运行时平台 env（app_desc / --env-file / --env）
+#     → builder 镜像 ENV（默认值，可用 --build-arg 覆盖）
+#     → buildpack 代码内置兜底
 
 schema = 1
 
+# ── 官方 Paketo 的 BP_* ───────────────────────────────────────────────────
+
 [[variable]]
 name = "BP_CPYTHON_VERSION"
+owner = "paketo"
 buildpack = "paketo-buildpacks/cpython"
-aliases = ["BP_PYTHON_VERSION"]
+default = ""
 defined_in = "cpython/bin/build"
 description = "Python 解释器版本，支持 semver 约束（3 / 3.12 / 3.12.* / 3.12.9 / 3.13t）；未设置时读取应用 runtime.txt，最后回退默认"
 
 [[variable]]
 name = "BP_CPYTHON_RM_SETUPTOOLS"
+owner = "paketo"
 buildpack = "paketo-buildpacks/cpython"
+default = ""
 defined_in = "cpython/bin/build"
 description = "设任意值即从解释器层移除捆绑的 setuptools（构建后端统一由 /cnb/share/backends/python 提供）"
 
 [[variable]]
+name = "BP_PIP_REQUIREMENT"
+owner = "paketo"
+buildpack = "paketo-buildpacks/pip-install"
+default = "requirements.txt"
+defined_in = "pip-install/bin/detect"
+description = "依赖清单路径，空格分隔多个（相对应用目录或绝对路径），全部必须存在"
+
+[[variable]]
+name = "BP_PIP_FIND_LINKS"
+owner = "paketo"
+buildpack = "paketo-buildpacks/pip-install"
+default = ""
+aliases = ["PIP_FIND_LINKS"]
+defined_in = "common/python-sources.sh"
+description = "本地分发目录（wheel 与 sdist），空格分隔多目录；PIP_FIND_LINKS 为 pip 原生的等价变量"
+
+[[variable]]
 name = "BP_GO_VERSION"
+owner = "paketo"
 buildpack = "paketo-buildpacks/go-dist"
+default = ""
 defined_in = "go-dist/bin/build"
 description = "Go SDK 版本；未设置时读 go.mod 的 go 指令，最后回退 buildpack 默认"
 
 [[variable]]
-name = "BP_GO_MIRROR"
-buildpack = "paketo-buildpacks/go-dist"
-defined_in = "go-dist/bin/build"
-description = "Go SDK 下载前缀；失败时回退官方 go.dev"
-
-[[variable]]
 name = "BP_NODE_VERSION"
+owner = "paketo"
 buildpack = "paketo-buildpacks/node-engine"
+default = ""
 defined_in = "node-engine/bin/build"
-description = "Node.js 版本"
+description = "Node.js 版本；未设置时读 .nvmrc / .node-version"
 
 [[variable]]
-name = "UV_PYTHON_INSTALL_MIRROR"
-buildpack = "paketo-buildpacks/cpython"
-defined_in = "common/uv.sh"
-description = "Python 运行时下载前缀；支持 file:// 本地镜像"
-
-[[variable]]
-name = "UV_PYTHON_DOWNLOADS_JSON_URL"
-buildpack = "paketo-buildpacks/cpython"
-defined_in = "common/uv.sh"
-description = "Python 运行时下载元数据地址，配合镜像使用"
-
-[[variable]]
-name = "UV_INDEX_URL"
-buildpack = "paketo-buildpacks/pip-install"
-aliases = ["PIP_INDEX_URL"]
-defined_in = "common/python-sources.sh"
-description = "PyPI 主索引"
-
-[[variable]]
-name = "UV_EXTRA_INDEX_URL"
-buildpack = "paketo-buildpacks/pip-install"
-defined_in = "pip-install/bin/build"
-description = "PyPI 额外索引"
-
-[[variable]]
-name = "BP_PIP_FIND_LINKS"
-buildpack = "paketo-buildpacks/pip-install"
-aliases = ["PIP_FIND_LINKS"]
-defined_in = "common/python-sources.sh"
-description = "本地分发目录（wheel 与 sdist），空格分隔多目录；PIP_FIND_LINKS 为废弃别名"
-
-[[variable]]
-name = "BP_PIP_REQUIREMENT"
-buildpack = "paketo-buildpacks/pip-install"
-defined_in = "pip-install/bin/detect"
-description = "依赖清单路径，空格分隔多个（相对应用目录或绝对路径），全部必须存在；默认 requirements.txt"
+name = "BP_NODE_OPTIMIZE_MEMORY"
+owner = "paketo"
+buildpack = "paketo-buildpacks/node-engine"
+default = ""
+defined_in = "node-engine/bin/build"
+description = "为 true 时按容器内存上限的 75% 设置 NODE_OPTIONS=--max-old-space-size，缓解小内存容器 OOM"
 
 [[variable]]
 name = "BP_LOG_LEVEL"
+owner = "paketo"
 buildpack = "all"
+default = ""
 defined_in = "common/uv.sh"
 description = "为 debug 时输出命令与内部路径（所有语言 buildpack 通用；python 侧在 common/uv.sh，go/node 侧在各 bin/build）"
 
+# ── 我们自建（官方与工具均无）──────────────────────────────────────────
+
+[[variable]]
+name = "BP_GO_MIRROR"
+owner = "ours"
+buildpack = "paketo-buildpacks/go-dist"
+default = "https://mirrors.aliyun.com/golang/"
+defined_in = "go-dist/bin/build"
+description = "Go SDK 下载前缀；运行时可覆盖，缺省取 builder 镜像 ENV，再回退内置值；失败时兜底官方 go.dev"
+
+# ── 工具原生变量 ─────────────────────────────────────────────────────────
+
+[[variable]]
+name = "UV_PYTHON_INSTALL_MIRROR"
+owner = "tool"
+buildpack = "paketo-buildpacks/cpython"
+default = "https://gh-proxy.com/https://github.com/astral-sh/python-build-standalone/releases/download"
+defined_in = "common/uv.sh"
+description = "Python 运行时下载前缀（uv 原生）；支持 file:// 本地镜像"
+
+[[variable]]
+name = "UV_PYTHON_DOWNLOADS_JSON_URL"
+owner = "tool"
+buildpack = "paketo-buildpacks/cpython"
+default = ""
+defined_in = "common/uv.sh"
+description = "Python 运行时下载元数据地址（uv 原生），配合镜像使用"
+
+[[variable]]
+name = "UV_INDEX_URL"
+owner = "tool"
+buildpack = "paketo-buildpacks/pip-install"
+default = "https://pypi.tuna.tsinghua.edu.cn/simple"
+aliases = ["PIP_INDEX_URL"]
+defined_in = "common/python-sources.sh"
+description = "PyPI 主索引（uv 原生）；PIP_INDEX_URL 为 pip 原生的等价变量"
+
+[[variable]]
+name = "UV_EXTRA_INDEX_URL"
+owner = "tool"
+buildpack = "paketo-buildpacks/pip-install"
+default = ""
+defined_in = "pip-install/bin/build"
+description = "PyPI 额外索引（uv 原生）"
+
 [[variable]]
 name = "UV_NO_INDEX"
+owner = "tool"
 buildpack = "paketo-buildpacks/pip-install"
+default = "0"
 defined_in = "pip-install/bin/build"
-description = "为 1 时只从 find-links 安装，完全离线"
+description = "为 1 时只从 find-links 安装，完全离线（uv 原生）"
+
+[[variable]]
+name = "GOPROXY"
+owner = "tool"
+buildpack = "paketo-buildpacks/go-build"
+default = "https://goproxy.cn,direct"
+defined_in = "go-build/bin/build"
+description = "Go 模块代理（Go 原生）；未设置时取 builder 镜像 ENV，再回退内置值"
+
+[[variable]]
+name = "NPM_CONFIG_REGISTRY"
+owner = "tool"
+buildpack = "paketo-buildpacks/npm-install"
+default = "https://registry.npmmirror.com"
+defined_in = "npm-install/bin/build"
+description = "npm registry（npm 原生）"
+
+[[variable]]
+name = "FNM_NODE_DIST_MIRROR"
+owner = "tool"
+buildpack = "paketo-buildpacks/node-engine"
+default = "https://npmmirror.com/mirrors/node/"
+defined_in = "node-engine/bin/build"
+description = "Node.js 运行时下载前缀（fnm 原生）"

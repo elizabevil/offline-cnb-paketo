@@ -95,6 +95,7 @@ uv_run_timeout() {
 uv_python_install_setup() {
   _uv_dir="${1:?missing python install dir}"
   UV_PYTHON_INSTALL_DIR="${_uv_dir}"
+  # 默认值来自 builder 镜像 ENV（可用 --build-arg 覆盖）；未提供时回退内置值
   UV_PYTHON_INSTALL_MIRROR="${UV_PYTHON_INSTALL_MIRROR:-https://gh-proxy.com/https://github.com/astral-sh/python-build-standalone/releases/download}"
   export UV_PYTHON_INSTALL_DIR UV_PYTHON_INSTALL_MIRROR
   if [ -n "${UV_PYTHON_DOWNLOADS_JSON_URL:-}" ]; then

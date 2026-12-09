@@ -31,11 +31,23 @@ ARG APP_DIR=/app
 # ═══════════════════════════════════════════════════════════
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/lifecycle/${LIFECYCLE_VERSION}/ /cnb/lifecycle/
 
-# Go SDK 下载源（内网镜像；可用 --build-arg BP_GO_MIRROR 覆盖）
+# 构建期镜像源默认值（可用 --build-arg 覆盖；运行时可用同名环境变量覆盖）
+# 优先级：运行时平台 env > 镜像 ENV > buildpack 内置兜底
 ARG BP_GO_MIRROR=https://mirrors.aliyun.com/golang/
+ARG GOPROXY=https://goproxy.cn,direct
+ARG UV_PYTHON_INSTALL_MIRROR=https://gh-proxy.com/https://github.com/astral-sh/python-build-standalone/releases/download
+ARG UV_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+ARG FNM_NODE_DIST_MIRROR=https://npmmirror.com/mirrors/node/
+ARG NPM_CONFIG_REGISTRY=https://registry.npmmirror.com
 ARG TARGET_LIBC=gnu
-ENV BP_GO_MIRROR=${BP_GO_MIRROR}
-ENV CNB_TARGET_LIBC=${TARGET_LIBC}
+ENV BP_GO_MIRROR=${BP_GO_MIRROR} \
+    GOPROXY=${GOPROXY} \
+    UV_PYTHON_INSTALL_MIRROR=${UV_PYTHON_INSTALL_MIRROR} \
+    UV_INDEX_URL=${UV_INDEX_URL} \
+    FNM_NODE_DIST_MIRROR=${FNM_NODE_DIST_MIRROR} \
+    NPM_CONFIG_REGISTRY=${NPM_CONFIG_REGISTRY} \
+    CNB_TARGET_LIBC=${TARGET_LIBC}
+# 文件兜底（Go 历史约定，保留）
 RUN mkdir -p /cnb/share/go && \
     echo "${BP_GO_MIRROR}" > /cnb/share/go/mirror
 

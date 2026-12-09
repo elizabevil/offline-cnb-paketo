@@ -18,7 +18,8 @@ while IFS= read -r f; do
       echo "BROKEN $f -> $t" >> "$tmp"
     fi
   done
-done < <(find docs -name '*.md' -type f | sort)
+# docs/reference/ 是上游材料快照，链接指向原仓库，不做本地存在性校验。
+done < <(find docs -name '*.md' -type f -not -path 'docs/reference/*' | sort)
 
 if [ -s "$tmp" ]; then
   cat "$tmp"

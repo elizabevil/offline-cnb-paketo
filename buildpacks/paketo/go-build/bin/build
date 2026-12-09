@@ -28,18 +28,20 @@ export GOROOT="${goroot}"
 export GOMODCACHE="${cache_root}/shared/gomod"
 export GOCACHE="${cache_root}/shared/gocache"
 export GOFLAGS="${GOFLAGS:--mod=mod}"
+# 模块代理默认值来自 builder 镜像 ENV（可用 --build-arg 覆盖）；未提供时回退内置值
+export GOPROXY="${GOPROXY:-https://goproxy.cn,direct}"
 
 # 统一日志口径（与 python/node 组件一致）：· 过程 / ✅ 完成 / ✗ 失败
 go_ver="$(go version 2>/dev/null | awk '{print $3}' || true)"
 echo "  · Go: ${go_ver:-unknown} GOROOT=${GOROOT}" >&2
-echo "  · GOFLAGS=${GOFLAGS} GOPROXY=${GOPROXY:-<默认>} GOMODCACHE=${GOMODCACHE}" >&2
+echo "  · GOFLAGS=${GOFLAGS} GOPROXY=${GOPROXY} GOMODCACHE=${GOMODCACHE}" >&2
 if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
   echo "  · debug: GOCACHE=${GOCACHE} app=${app_dir} output=${layer}/app" >&2
 fi
 
 cd "${app_dir}"
 if ! go build -o "${layer}/app" -trimpath -buildvcs=false -ldflags '-s -w' . >&2; then
-  echo "  ✗ go build 失败（GOROOT=${GOROOT} GOPROXY=${GOPROXY:-<默认>} GOMODCACHE=${GOMODCACHE}）" >&2
+  echo "  ✗ go build 失败（GOROOT=${GOROOT} GOPROXY=${GOPROXY} GOMODCACHE=${GOMODCACHE}）" >&2
   echo "    · 离线构建需先预热模块缓存；工具链版本不足时 go 会尝试下载（受 GOPROXY/GOTOOLCHAIN 控制）" >&2
   exit 1
 fi

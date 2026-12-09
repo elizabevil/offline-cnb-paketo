@@ -87,10 +87,37 @@ if [ ! -x "${layer}/bin/node" ]; then
   cp -a "${bin_root}/." "${layer}/"
 fi
 
+# 内存优化（官方 BP_NODE_OPTIMIZE_MEMORY）：按容器内存上限的 75% 限制 V8 堆
+node_opt_args=""
+if [ "${BP_NODE_OPTIMIZE_MEMORY:-}" = "true" ]; then
+  mem_limit=""
+  for _ml in /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory/memory.limit_in_bytes; do
+    [ -r "$_ml" ] || continue
+    _mlv="$(cat "$_ml" 2>/dev/null || true)"
+    case "$_mlv" in
+      max|"") continue ;;
+      *) mem_limit="$_mlv"; break ;;
+    esac
+  done
+  if [ -n "$mem_limit" ]; then
+    node_opt_args="--max-old-space-size=$((mem_limit * 3 / 4))"
+    echo "  · NODE_OPTIONS=${node_opt_args}（容器内存上限 ${mem_limit}）" >&2
+  else
+    echo "  ⚠ 未读到容器内存上限，跳过内存优化" >&2
+  fi
+fi
+
 # 层协议产物（[types] + env/）交给 cnb（命名与校验由 CNB spec 固定）
-"${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
-  --types launch,build,cache \
-  --prepend "PATH=${layer}/bin"
+if [ -n "$node_opt_args" ]; then
+  "${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
+    --types launch,build,cache \
+    --prepend "PATH=${layer}/bin" \
+    --default "NODE_OPTIONS=${node_opt_args}"
+else
+  "${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
+    --types launch,build,cache \
+    --prepend "PATH=${layer}/bin"
+fi
 
 # SBOM
 ver="$("${layer}/bin/node" --version 2>/dev/null | tr -d 'v')"

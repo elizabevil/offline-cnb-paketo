@@ -123,11 +123,6 @@ target="$(cache_target)"
 app_dir="$(resolve_app_dir)"
 
 # 版本优先级：BP_CPYTHON_VERSION > runtime.txt（python-X.Y.Z）> 默认
-# 兼容旧名 BP_PYTHON_VERSION
-if [ -n "${BP_PYTHON_VERSION:-}" ] && [ -z "${BP_CPYTHON_VERSION:-}" ]; then
-  echo "  ⚠ BP_PYTHON_VERSION 已弃用，请改用 BP_CPYTHON_VERSION" >&2
-  BP_CPYTHON_VERSION="${BP_PYTHON_VERSION}"
-fi
 if [ -z "${BP_CPYTHON_VERSION:-}" ]; then
   if _rt_version="$(read_runtime_version "${app_dir}/runtime.txt")"; then
     BP_CPYTHON_VERSION="${_rt_version}"

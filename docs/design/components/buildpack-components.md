@@ -167,6 +167,17 @@ meta order（`buildpacks/paketo/python/buildpack.toml`）分两组：
 `setuptools` 跟随解释器：CPython 3.11 的 `_bundled` 同时含 pip 与 setuptools，
 3.12 起只剩 pip——默认 `BP_CPYTHON_VERSION=3.12` 的离线 sdist 仍需确认后端来源。
 
+### 3.1 变量优先级
+
+```
+运行时平台 env（app_desc / --env-file / --env）
+  → builder 镜像 ENV（默认值，--build-arg 可改）
+  → buildpack 内置兜底
+```
+
+镜像源默认值见 `buildpacks/paketo/variables.toml` 的 `default` 列；
+登记表的 `owner` 列标明变量归属（paketo 官方 / tool 工具原生 / ours 我们自建）。
+
 ## 四、detect 契约
 
 ```

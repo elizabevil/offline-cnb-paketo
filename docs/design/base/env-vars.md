@@ -118,6 +118,32 @@ none     仅 loopback
 （不传）  不添加 --network
 ```
 
+## 6.1 buildpack 输入变量：三层优先级
+
+buildpack 的输入变量（`BP_*` 与工具原生变量）按三层取值，高者覆盖低者：
+
+```
+① 运行时平台 env      app_desc / --env-file / --env  →  /platform/env/<KEY>
+② builder 镜像 ENV    默认值，镜像构建时 --build-arg 可改
+③ buildpack 内置兜底  代码里的最后默认值
+```
+
+同一层内再按变量名自身的优先级（官方 `BP_*` 优先于等价工具变量）。
+
+| 类别 | 变量 | 归属 |
+|---|---|---|
+| 官方 Paketo | `BP_CPYTHON_VERSION`、`BP_CPYTHON_RM_SETUPTOOLS`、`BP_PIP_REQUIREMENT`、`BP_PIP_FIND_LINKS`、`BP_GO_VERSION`、`BP_NODE_VERSION`、`BP_NODE_OPTIMIZE_MEMORY`、`BP_LOG_LEVEL` | paketo |
+| 我们自建 | `BP_GO_MIRROR` | ours |
+| 工具原生 | `UV_*`、`GOPROXY`、`NPM_CONFIG_REGISTRY`、`FNM_NODE_DIST_MIRROR` | tool |
+
+登记表见 [`buildpacks/paketo/variables.toml`](../../../buildpacks/paketo/variables.toml)。
+
+### 6.2 buildpack.toml 的定位
+
+`buildpack.toml` 的 `[[metadata.dependencies]]` 是**打包期**的依赖声明与供应链锚点
+（uri + checksum），不是运行时接口——运行时配置一律走环境变量。
+官方 Paketo 的 SDK 来源即声明在此；我们保留同样的字段，但镜像源可运行时覆盖。
+
 ## 7. 兼容
 
 ```text

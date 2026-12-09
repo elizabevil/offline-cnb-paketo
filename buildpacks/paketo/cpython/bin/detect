@@ -33,7 +33,7 @@ fi
 # 版本约束来源：与 build 阶段的优先级一致
 version="${BP_CPYTHON_VERSION:-}"
 source="BP_CPYTHON_VERSION"
-if [ -z "${version}" ] && [ -z "${BP_PYTHON_VERSION:-}" ] && [ -f "${app_dir}/runtime.txt" ]; then
+if [ -z "${version}" ] && [ -f "${app_dir}/runtime.txt" ]; then
   while IFS= read -r line || [ -n "${line}" ]; do
     case "${line}" in
       python-*)
@@ -45,12 +45,6 @@ if [ -z "${version}" ] && [ -z "${BP_PYTHON_VERSION:-}" ] && [ -f "${app_dir}/ru
     esac
   done < "${app_dir}/runtime.txt"
 fi
-# 旧名 BP_PYTHON_VERSION 仍参与（build 阶段会告警）
-if [ -z "${version}" ] && [ -n "${BP_PYTHON_VERSION:-}" ]; then
-  version="${BP_PYTHON_VERSION}"
-  source="BP_PYTHON_VERSION"
-fi
-
 echo 'provides = [{ name = "cpython" }]'
 if [ -n "${version}" ]; then
   printf 'requires = [{ name = "cpython", metadata = { version = "%s", version-source = "%s" } }]\n' \

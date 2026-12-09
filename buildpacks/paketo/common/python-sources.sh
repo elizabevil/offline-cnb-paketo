@@ -52,13 +52,14 @@ find_pip_wheelhouse() {
 
 # ── 包索引 ──────────────────────────────────────────────────────────────
 resolve_index() {
+  # UV_INDEX_URL（uv 原生）优先，PIP_INDEX_URL（pip 原生）等价
   printf '%s\n' "${UV_INDEX_URL:-${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}}"
 }
 
 # ── find-links 来源解析 ─────────────────────────────────────────────────
-# 优先级：
-#   BP_PIP_FIND_LINKS   正式接口（空格分隔多目录）
-#   PIP_FIND_LINKS      已废弃，仅告警兼容
+# 优先级（空格分隔多目录）：
+#   BP_PIP_FIND_LINKS   官方 Paketo 命名（优先）
+#   PIP_FIND_LINKS      pip 原生的等价变量
 #   BKS_PY_WHEELS_ROOT  平台注入
 # 追加（始终）：
 #   解释器自带的 ensurepip/_bundled —— 构建后端跟随解释器版本，
@@ -71,11 +72,7 @@ resolve_find_links() {
   _fl_app_dir="${1:?missing app dir}"
   _fl_py_bin="${2:?missing python bin}"
 
-  _fl_list="${BP_PIP_FIND_LINKS:-}"
-  if [ -z "${_fl_list}" ] && [ -n "${PIP_FIND_LINKS:-}" ]; then
-    echo "  ⚠ PIP_FIND_LINKS 已废弃：请改用 BP_PIP_FIND_LINKS" >&2
-    _fl_list="${PIP_FIND_LINKS}"
-  fi
+  _fl_list="${BP_PIP_FIND_LINKS:-${PIP_FIND_LINKS:-}}"
   if [ -z "${_fl_list}" ] && [ -d "${_fl_app_dir}/pkgs" ]; then
     echo "  ✗ 已移除 app/pkgs 自动探测：请用 BKS_WHEELS_DIR 或 BP_PIP_FIND_LINKS" >&2
     return 1
