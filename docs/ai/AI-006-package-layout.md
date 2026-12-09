@@ -8,10 +8,10 @@
 
 | 层 | 包 | 允许依赖 |
 |---|---|---|
-| 协议 | `spec/*`（manifest、profile、lifecycle、platform、imagefmt） | 仅标准库、`errs`、`spec/warn` |
+| 协议 | `spec/*`（protocol、manifest、pipeline、buildconfig、buildvars、buildpack、lifecycle、platform、imagefmt、checksrules） | 仅标准库、`errs`、`spec/protocol` |
 | 基础设施 | `errs` `fsutil` `strutil` `timefmt` `tomledit` `user` `version` `workspace` `render` | 仅标准库与同层 |
-| 领域模型 | `lock` `materials` `profile` `checks` | 基础设施 + 同层 |
-| 执行 | `lifecycle` `pipeline` `archive` `repack` | 以上全部 |
+| 领域模型 | `materials` `project` `check` `checks` | 基础设施 + 同层 |
+| 执行 | `lifecycle` `plan` `exec` `archive` `container` `sbom` | 以上全部 |
 | 入口 | `cmd/cnb` | 任意 internal |
 
 依赖方向只能自上而下：入口 → 执行 → 领域 → 基础设施 → 协议。
@@ -54,14 +54,14 @@
 | 纯计算返回数据 | 名词或 `Get*` | `plan.Summary` |
 | 判断 | `Is*` / `Has*` | `Platform.IsLinux` |
 | 构造 | `New*` | `log.NewLogger` |
-| 协议枚举 | 自定义类型 + 常量 | `manifest.Kind`、`profile.StageKind`、`materials.Action` |
+| 协议枚举 | 自定义类型 + 常量 | `manifest.Kind`、`pipeline.StageKind`、`materials.Action` |
 
 ## 六、协议常量归属
 
 协议的解析器归属见 [协议分层](../design/base/DES-013-protocol-layers.md)：每个协议只有一个解析器，统一放在 `internal/spec/*`。
 
 - 清单相关（平台、解包方式、段落名、默认文件名）→ `lock`
-- 计划相关（阶段类型）→ `profile`
+- 计划相关（阶段类型、占位符）→ `pipeline`，协议字面量 → `protocol`
 - 同步动作 → `materials`
 - Dockerfile/元数据检查 → `checks`
 
@@ -75,14 +75,20 @@
 - [ ] 常量只有一个来源
 - [ ] `just check`（fmt / vet / lint / test / tags）全绿
 
-## 八、当前快照（17 个包）
+## 八、当前快照
 
 ```
-archive checks errs fsutil lifecycle lock log materials pipeline
-profile repack strutil timefmt tomledit user version workspace
+archive buildconfig? buildpack? buildvars? check checks cli container errs exec
+fsutil lifecycle log materials plan project sbom spec strutil timefmt user
+version workspace
 ```
 
-历史合并记录：25 → 23（bundle/apparchive）→ 20（检查类）→ 17（基础设施类）。
+带 `?` 的 `buildconfig`/`buildpack`/`buildvars` 是业务侧的校验入口，协议实现在
+`spec/buildconfig`、`spec/buildpack`、`spec/buildvars`。包总数以 `ls internal` 为准
+（不再在此维护数量，避免再出现"文档里的包早就没了"）。
+
+历史合并记录见 git log；协议层的当前状态以
+[DES-013-protocol-layers.md](../design/base/DES-013-protocol-layers.md) 为准。
 
 
 ## 九、bksmartpacker_v3 包布局

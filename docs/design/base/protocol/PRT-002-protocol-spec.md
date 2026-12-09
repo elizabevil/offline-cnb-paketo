@@ -13,17 +13,17 @@ spec 包**只做三件事**：解析、编码、校验。不做以下任何事�
 |---|---|
 | 读文件 / 写文件 | I/O 由业务包负责，spec 只接受 `[]byte` |
 | 读环境变量 | 环境属于 `spec/platform`，且必须 `getenv` 注入 |
-| 打日志 / 打印 | 解析告警以返回值给出 |
+| 打日志 / 打印 | 解析只返回结构体与错误，不打印 |
 | 执行命令、访问网络 | 同上 |
 | 依赖业务包（materials/lifecycle/pipeline…） | 依赖方向只能业务 → spec |
 
-允许依赖：标准库、`internal/errs`、`internal/spec/warn`。
+允许依赖：标准库、`internal/errs`、`internal/spec/protocol`（协议字面量）。
 
 ## 二、统一 API 形状
 
 ```go
-// 解析：输入字节，输出结构体 + 告警 + 错误
-func Parse(data []byte) (*Thing, []warn.Warning, error)
+// 解析：输入字节，输出结构体或错误
+func Parse(data []byte) (*Thing, error)
 
 // 编码：仅用于需要回写的协议（order、profile 模板）
 func (t *Thing) Encode() ([]byte, error)
@@ -35,32 +35,31 @@ func (t *Thing) Validate() []error
 规则：
 
 - 解析函数统一命名 `Parse`，前缀区分协议：`ParseOrder`、`ParseBuildpack`
-- 告警与错误分离：**未知字段**是 `warn.Warning`，**结构非法**是 `error`
+- **未知字段是错误，不是告警**：用严格解码（`DisallowUnknownFields`）直接报错，
+  错误里带键路径与行号。告警通道没有消费者（历史实现里所有 `[]Warning`
+  都被调用方丢弃），而拼错的键会静默产生少参数的产物，必须立刻失败
 - 校验返回切片，一次报告所有问题；不要 `return errors.New(...)` 单条
 
-## 三、未知字段必须报告
+## 三、未知字段必须报错
 
-协议升级最常见的发现方式是“配置里写了新字段，代码没认出来”。因此：
+协议升级最常见的发现方式是“配置里写了新字段，代码没认出来”。因此解析必须
+**严格解码**，未知字段（顶层或嵌套）直接失败，并指出键路径与行号：
 
 ```go
-func unknownKeys(data []byte, known map[string]bool) []warn.Warning {
-	var raw map[string]any
-	if err := toml.Unmarshal(data, &raw); err != nil {
-		return nil
+func Parse(data []byte) (*Thing, error) {
+	var t Thing
+	dec := toml.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&t); err != nil {
+		return nil, unknownKeyError(err) // 把 StrictMissingError 整理成一行一个键
 	}
-	var out []warn.Warning
-	for k := range raw {
-		if !known[k] {
-			out = append(out, warn.Warning{Path: k, Message: "unknown key"})
-		}
-	}
-	return out
+	return &t, nil
 }
 ```
 
-- `known` 集合显式列出当前支持的键
-- 告警要能被上层展示（`cnb check --scope buildpack`、`cnb pipeline variables`）
-- 禁止用 `toml.Decoder.DisallowUnknownFields()` 直接报错：协议升级需要渐进兼容
+- 不再维护 `known` 集合：字段集由 struct 唯一决定，不会和代码漂移
+- 报错格式统一为 `<key>: <reason> (line N)`，`cnb check` 与 `pipeline plan` 都直接展示
+- 测试必须覆盖：顶层未知键、嵌套未知键（如 `stages.image.dockerfilex`）
 
 ## 四、单一解析器
 
@@ -86,13 +85,13 @@ grep -rn 'BKS_\|app_desc\|cnb-image-layers' --include='*.go' script/tools/cnb/in
 
 | 场景 | 约定 | 例子 |
 |---|---|---|
-| 文件根结构 | 协议名 | `Order`、`Buildpack`、`File` |
+| 文件根结构 | 协议名 | `Order`、`Buildpack`、`Config`、`Manifest` |
 | 段落 | 段落名 | `Info`（`[buildpack]`）、`Metadata` |
 | 枚举 | 自定义类型 + 常量 | `Mode`、`Kind`、`Layout` |
 | 可选字段 | 零值即缺省，`omitempty` | `Version string` |
 
 - 字段名与协议键名对应，**只导出需要消费的字段**
-- 新增可扩展字段时同步更新 `known` 集合与测试
+- 新增字段时同步更新注释与测试（未知字段由严格解码兜底）
 - 不在 spec 里做“业务解释”（如“这个版本号是否支持当前平台”属于业务校验）
 
 ## 六、测试要求
@@ -102,7 +101,7 @@ grep -rn 'BKS_\|app_desc\|cnb-image-layers' --include='*.go' script/tools/cnb/in
 | 用例 | 内容 |
 |---|---|
 | 正常解析 | 代表性的真实文件（可来自 `test/contract/spec/`） |
-| 未知字段 | 断言 `warn.Warning` 的 `Path` |
+| 未知字段 | 断言 `error` 非空且包含键路径（顶层 + 嵌套各一条） |
 | 结构非法 | 断言 `error` 非空 |
 | 编码往返 | `Parse → Encode → Parse` 结构一致（仅对有 Encode 的协议） |
 | 过滤/选择 | 若协议提供 `Filter` / `Select` 类方法，需覆盖命中与不命中 |
@@ -117,7 +116,7 @@ grep -rn 'BKS_\|app_desc\|cnb-image-layers' --include='*.go' script/tools/cnb/in
 
 1. 在 `docs/design/base/DES-013-protocol-layers.md` 登记：协议、来源规范、读方、写方
 2. 新建 `internal/spec/<name>/`，写 `Parse` / `Encode` / `Validate`
-3. 补未知字段告警与测试
+3. 严格解码 + 未知字段报错测试
 4. 把业务包里的解析代码改为消费该包，删除旧实现
 5. 跑 `just check`（含单一解析器静态检查）
 
@@ -125,7 +124,7 @@ grep -rn 'BKS_\|app_desc\|cnb-image-layers' --include='*.go' script/tools/cnb/in
 
 - [ ] spec 包没有 `os` / `net` / `os/exec` 导入
 - [ ] 没有读环境变量
-- [ ] `Parse` 返回 `([]byte) (T, []warn.Warning, error)`
-- [ ] 未知字段会产出告警
+- [ ] `Parse` 返回 `([]byte) (T, error)`
+- [ ] 未知字段（顶层与嵌套）直接报错
 - [ ] 该协议没有第二处解析器
 - [ ] 有未知字段、非法结构、往返三类测试

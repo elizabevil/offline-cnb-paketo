@@ -10,9 +10,14 @@
 ## 二、分层
 
 ```
-internal/spec/manifest    物料清单（project/assets.toml / project/assets.lock.toml）
-internal/spec/profile     流水线配置（project/<name>/pipeline.toml）
-internal/spec/lifecycle   CNB 协议：buildpack.toml、order.toml
+internal/spec/protocol    协议字面量（配置键名/占位符/镜像引用/归档与 bundle 布局/
+                          环境变量名/URL scheme），无业务依赖
+internal/spec/manifest    物料清单（assets.toml）与锁（assets.lock.toml）
+internal/spec/pipeline    流水线配置（project/<name>/pipeline.toml）
+internal/spec/buildconfig build-vars.toml
+internal/spec/buildvars   variables.toml
+internal/spec/buildpack   buildpack.toml / order.toml 的轻量读取
+internal/spec/lifecycle   CNB 协议：buildpack.toml、order.toml 的完整解析
 internal/spec/platform    平台契约：环境变量 → 结构化 Env
 internal/spec/imagefmt    镜像归档：OCI layout ↔ docker-archive
 internal/spec/checksrules lint 规则覆盖（TOML）
@@ -26,9 +31,9 @@ internal/spec/checksrules lint 规则覆盖（TOML）
 ## 三、四条硬规则
 
 1. **单一解析器**：每类文件只有一处 `Parse`，其他包只消费结构体，不再解析文本。
-   `just check` 用 grep 强制：`toml.Unmarshal` 只允许出现在 `internal/spec/` 与 `internal/profile/`。
+   `just check` 用 grep 强制：`toml.Unmarshal` 只允许出现在 `internal/spec/`。
 2. **读写同包**：`Parse` 与写回逻辑同包；写回保留注释（`manifest.EditVersion`）。
-3. **未知键报 Warn**：解析返回 `[]errs.Warning`，不静默忽略。
+3. **未知键报错**：严格解码直接失败（键路径 + 行号），不静默忽略、也不走告警通道。
 4. **平台私有协议不进通用包**：`BKS_*`、`app_desc`、`cnb-image-layers`
    不得出现在 `internal/`；`just check` 有对应 grep。
 
@@ -36,19 +41,25 @@ internal/spec/checksrules lint 规则覆盖（TOML）
 
 | 包 | 入口 | 返回 |
 |---|---|---|
-| `spec/manifest` | `Parse([]byte)` | `(*File, []errs.Warning, error)` |
-| | `(*File).Validate()` | `[]error` |
+| `spec/manifest` | `Load(path)` | `(*Manifest, error)` |
+| | `Parse([]byte)` | `(*Manifest, error)` |
+| | `(*Manifest).Validate()` | `[]error` |
 | | `EditVersion(path, id, old, new)` | `(bool, error)`，保留注释 |
+| | `LoadLockFile(path)` / `ParseLock([]byte)` | `(*Lock, error)` |
 | | `ParsePlatform(string)` | `(Platform, error)` |
-| `spec/profile` | `Parse([]byte)` | `(*File, []errs.Warning, error)` |
-| | `(*File).Validate()` | `[]error` |
-| `spec/lifecycle` | `ParseBuildpack([]byte)` | `(*Buildpack, []errs.Warning, error)` |
-| | `ParseOrder([]byte)` | `(*Order, []errs.Warning, error)` |
-| `spec/platform` | `Parse(getenv func(string) string)` | `(Env, []errs.Warning, error)` |
+| `spec/pipeline` | `Parse([]byte)` | `(*Config, error)` |
+| | `(*Config).Validate()` | `[]error` |
+| `spec/buildconfig` | `Read(path)` | `(*Config, error)` |
+| `spec/buildvars` | `Read(path)` | `(*Config, error)` |
+| `spec/buildpack` | `Read(path)` / `ReadOrder(path)` | `(Meta, error)` / `([]OrderEntry, error)` |
+| `spec/lifecycle` | `ParseBuildpack([]byte)` | `(*Buildpack, error)` |
+| | `ParseOrder([]byte)` | `(*Order, error)` |
+| `spec/platform` | `Parse(getenv func(string) string)` | `(Env, error)` |
 | | `(Env).Validate()` | `error` |
 | `spec/imagefmt` | `Open(path)` | `(*Image, 格式, error)` |
 | | `(*Image).Write(format, dest)` | `error` |
 | `spec/checksrules` | `Parse([]byte)` | `(*Ruleset, error)` |
+| `spec/protocol` | 协议字面量构造函数 | 无解析入口，纯函数 |
 
 约定：
 
