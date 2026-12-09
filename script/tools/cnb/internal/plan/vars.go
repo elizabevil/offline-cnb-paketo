@@ -18,10 +18,13 @@ const (
 	PlaceholderSuffix = "}"
 )
 
+// PlaceholderEscape 是转义前缀：$${...} 输出字面量 ${...}，$$ 输出 $。
+const PlaceholderEscape = "$$"
+
 // vars 保存受控占位符的替换表。
 type vars struct {
-	replacer *strings.Replacer
-	entries  []Placeholder
+	values  map[string]string
+	entries []Placeholder
 	// platformFlag 是当前 target 的容器平台（linux/arm64）。
 	platformFlag string
 	// target 是当前 target。
@@ -61,12 +64,12 @@ func (v vars) Table() []Placeholder { return v.entries }
 //	${artifact.<id>} 镜像的归档路径
 func newVars(f *pipeline.File, lock *manifest.File, opts Options, t pipeline.Target) (vars, error) {
 	v := vars{
-		replacer: strings.NewReplacer(),
-		target:   t,
-		file:     f,
-		lock:     lock,
-		bundle:   opts.Bundle,
-		repo:     opts.Repo,
+		values: map[string]string{},
+		target: t,
+		file:   f,
+		lock:   lock,
+		bundle: opts.Bundle,
+		repo:   opts.Repo,
 	}
 	arch := archOf(t.Platform)
 	v.platformFlag = strings.Replace(t.Platform, "-", "/", 1)
@@ -133,12 +136,10 @@ func newVars(f *pipeline.File, lock *manifest.File, opts Options, t pipeline.Tar
 			)
 		}
 	}
-	pairs := make([]string, 0, len(entries)*2)
 	for _, e := range entries {
-		pairs = append(pairs, PlaceholderPrefix+e.Name+PlaceholderSuffix, e.Value)
+		v.values[e.Name] = e.Value
 	}
 	v.entries = entries
-	v.replacer = strings.NewReplacer(pairs...)
 	return v, nil
 }
 
@@ -180,25 +181,79 @@ func resolveBaseRef(f *pipeline.File, name string, t pipeline.Target) string {
 	return b.Platforms[t.Platform]
 }
 
-// expandPlain 展开只含 ${target.variant} 一类简单占位符的字符串。
+// expandPlain 展开 target 维度的简单占位符（归档名、测试脚本用）。
+//
+// 其它命名空间的占位符原样保留：这里只负责 target 维度。
 func expandPlain(s string, t pipeline.Target) string {
-	r := strings.NewReplacer(
-		PlaceholderPrefix+"target.variant"+PlaceholderSuffix, t.Variant,
-		PlaceholderPrefix+"target.id"+PlaceholderSuffix, t.ID,
-		PlaceholderPrefix+"target.arch"+PlaceholderSuffix, archOf(t.Platform),
-		PlaceholderPrefix+"target.platform"+PlaceholderSuffix, t.Platform,
-		PlaceholderPrefix+"target.libc"+PlaceholderSuffix, t.Libc,
-	)
-	return r.Replace(s)
+	values := map[string]string{
+		"target.variant":  t.Variant,
+		"target.id":       t.ID,
+		"target.arch":     archOf(t.Platform),
+		"target.platform": t.Platform,
+		"target.libc":     t.Libc,
+	}
+	out, err := expandPlaceholders(s, func(name string) (string, bool) {
+		value, ok := values[name]
+		if !ok {
+			// 其它命名空间不归这里管，原样保留。
+			return PlaceholderPrefix + name + PlaceholderSuffix, true
+		}
+		return value, true
+	})
+	if err != nil {
+		return s
+	}
+	return out
 }
 
-// expand 一次性替换已知占位符；出现未知占位符时报错。
+// expand 展开已知占位符；出现未知占位符时报错。
 func (v vars) expand(s string) (string, error) {
-	out := v.replacer.Replace(s)
-	if i := strings.Index(out, PlaceholderPrefix); i >= 0 {
-		return "", &errs.Invalid{Field: "placeholder", Value: placeholderAt(out, i), Reason: "unknown placeholder (see `cnb pipeline variables <profile>`)"}
+	return expandPlaceholders(s, func(name string) (string, bool) {
+		value, ok := v.values[name]
+		return value, ok
+	})
+}
+
+// expandPlaceholders 扫描 s，把 ${name} 交给 lookup 替换。
+//
+//   - $${...} 是转义：输出字面量 ${...}，供 shell / 模板里写原生变量
+//   - $$ 输出字面量 $
+//   - ${name} 由 lookup 决定取值；lookup 返回 false 表示未知占位符，直接报错
+//     （留原样会把拼错的占位符带进产物）
+func expandPlaceholders(s string, lookup func(name string) (value string, known bool)) (string, error) {
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); i++ {
+		if s[i] != '$' || i+1 >= len(s) {
+			b.WriteByte(s[i])
+			continue
+		}
+		switch s[i+1] {
+		case '$':
+			b.WriteByte('$')
+			i++
+		case '{':
+			rest := s[i+2:]
+			end := strings.IndexByte(rest, '}')
+			if end < 0 {
+				return "", &errs.Invalid{Field: "placeholder", Value: s[i:], Reason: "unclosed placeholder"}
+			}
+			name := rest[:end]
+			value, ok := lookup(name)
+			if !ok {
+				return "", &errs.Invalid{
+					Field:  "placeholder",
+					Value:  PlaceholderPrefix + name + PlaceholderSuffix,
+					Reason: "unknown placeholder (see `cnb pipeline variables <profile>`; write $" + PlaceholderEscape[1:] + "{...} for a literal)",
+				}
+			}
+			b.WriteString(value)
+			i += 2 + end
+		default:
+			b.WriteByte('$')
+		}
 	}
-	return out, nil
+	return b.String(), nil
 }
 
 // rawBuildArgs 合并公共与按变体追加的构建参数，保留占位符原文。
@@ -239,14 +294,4 @@ func (v vars) buildArgs(spec pipeline.ImageStage, stage string) (map[string]stri
 		}
 	}
 	return out, nil
-}
-
-// placeholderAt 取出 out[i:] 处的占位符名称，仅用于错误信息。
-func placeholderAt(out string, i int) string {
-	body := out[i+len(PlaceholderPrefix):]
-	name, _, ok := strings.Cut(body, PlaceholderSuffix)
-	if !ok {
-		return out[i:]
-	}
-	return PlaceholderPrefix + name + PlaceholderSuffix
 }

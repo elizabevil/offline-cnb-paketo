@@ -163,6 +163,9 @@ ENV 侧只校验「引用成立」：`ENV X=${Y}` 的 `Y` 必须是同文件的 
 未知占位符在 plan 阶段直接报错；`cnb pipeline variables <profile> --target <id>`
 可查看解析值。
 
+**转义**：`$${...}` → 字面量 `${...}`，`$$` → `$`。shell 阶段里要写 shell 自己的
+变量（如 `echo $${HOME}`）必须用转义，否则会被当成 pipeline 占位符。
+
 ## 7. 常用命令
 
 ```bash

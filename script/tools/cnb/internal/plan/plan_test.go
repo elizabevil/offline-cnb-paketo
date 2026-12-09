@@ -474,3 +474,71 @@ requires = ["pipeline.toml"]
 		t.Fatalf("err = %v, want duplicate-name rejection", err)
 	}
 }
+
+func TestPlaceholderEscape(t *testing.T) {
+	f, _, err := specpipeline.Parse([]byte(demoConfig))
+	if err != nil {
+		t.Fatal(err)
+	}
+	vars, err := newVars(f, testManifest(t), testOptions(t), f.Project.Targets[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]string{
+		"$${target.arch}":   "${target.arch}", // 转义成字面量
+		"$$":                "$",
+		"$$$$":              "$$",
+		"x-$${target.arch}": "x-${target.arch}",
+		"${target.arch}":    "amd64",
+	}
+	for in, want := range cases {
+		got, err := vars.expand(in)
+		if err != nil {
+			t.Errorf("expand(%q): %v", in, err)
+			continue
+		}
+		if got != want {
+			t.Errorf("expand(%q) = %q, want %q", in, got, want)
+		}
+	}
+	// 转义后剩下的字面量不再触发未知占位符错误。
+	if _, err := vars.expand("sh -c 'echo $${HOME}'"); err != nil {
+		t.Errorf("escaped shell variable should pass: %v", err)
+	}
+}
+
+func TestEscapedPlaceholderInShellStage(t *testing.T) {
+	// shell 阶段里写 shell 自己的变量：$${HOME} 输出 ${HOME}。
+	config := strings.Replace(demoConfig,
+		`[[stages.cnb]]
+name = "order"
+per_target = false
+command = "generate"
+args = ["buildpack-order"]`,
+		`[[stages.cnb]]
+name = "order"
+per_target = false
+command = "generate"
+args = ["buildpack-order"]
+
+[[stages.shell]]
+name = "echo-home"
+run = ["sh", "-c", "echo $${HOME}/x"]
+requires = ["pipeline.toml"]`, 1)
+	f, _, err := specpipeline.Parse([]byte(config))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, _, err := Build(f, testManifest(t), testOptions(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, st := range p.Stages {
+		if !strings.HasPrefix(st.Name, "echo-home@") {
+			continue
+		}
+		if got := st.Argv[len(st.Argv)-1]; got != "echo ${HOME}/x" {
+			t.Errorf("shell argv = %q, want literal ${HOME}", got)
+		}
+	}
+}

@@ -817,6 +817,19 @@ uv        = {}
 | `${output.<id>}` | `${output.builder}` | 已声明镜像 |
 | `${artifact.<id>}` | `${artifact.runtime-pind}` | 已声明镜像的归档 |
 
+**转义**：`$${...}` 输出字面量 `${...}`，`$$` 输出字面量 `$`。
+写给 shell / 其它模板工具的原生变量必须走转义，否则会被当成 pipeline 占位符：
+
+```toml
+[[stages.shell]]
+name = "smoke"
+run  = ["sh", "-c", "echo $${HOME} && test -x ${runtime.repo}/script/bin"]
+requires = ["script/bin"]
+```
+
+上面 `$${HOME}` 进 argv 时是字面 `${HOME}`，`${runtime.repo}` 才是 pipeline 占位符。
+转义后的 `${...}` 不计入「全局阶段禁用 target 维度占位符」的判断。
+
 未知占位符在 plan 阶段报错（与 v1 一致）。
 
 ---

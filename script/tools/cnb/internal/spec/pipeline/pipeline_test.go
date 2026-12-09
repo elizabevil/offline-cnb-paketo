@@ -436,3 +436,17 @@ command = "generate"
 		t.Fatalf("Validate: %v", errsOut)
 	}
 }
+
+func TestGlobalStageAllowsEscapedPlaceholders(t *testing.T) {
+	// $${target.arch} 是字面量，不是 target 维度引用，全局阶段里合法。
+	f := configWith(t, `
+[[stages.shell]]
+name = "s"
+per_target = false
+run = ["sh", "-c", "echo $${target.arch}"]
+requires = ["pipeline.toml"]
+`)
+	if errsOut := f.Validate(); len(errsOut) > 0 {
+		t.Fatalf("Validate: %v", errsOut)
+	}
+}
