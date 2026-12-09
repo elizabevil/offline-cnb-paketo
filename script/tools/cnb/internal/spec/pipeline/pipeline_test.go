@@ -498,3 +498,65 @@ requires = ["pipeline.toml"]
 		t.Fatalf("Validate: %v", errsOut)
 	}
 }
+
+func TestValidateArtifacts(t *testing.T) {
+	// 两个产出契约用同一个归档名 → Validate 直接报（plan 会生成两个 save 阶段
+	// 写同一个文件，后者覆盖前者）。
+	dup := configWith(t, `
+[[images]]
+id = "a"
+artifact = "same.tar"
+
+[[images]]
+id = "b"
+artifact = "same.tar"
+
+[[stages.image]]
+name = "a"
+image = "a"
+dockerfile = "a.dockerfile"
+
+[[stages.image]]
+name = "b"
+image = "b"
+dockerfile = "a.dockerfile"
+`)
+	wantErr(t, dup.Validate(), "duplicate artifact name")
+
+	// 含变体占位符的名字在不同变体下不冲突
+	perVariant := configWith(t, `
+[[images]]
+id = "a"
+artifact = "a-${target.variant}.tar"
+
+[[images]]
+id = "b"
+artifact = "b-${target.variant}.tar"
+
+[[stages.image]]
+name = "a"
+image = "a"
+dockerfile = "a.dockerfile"
+
+[[stages.image]]
+name = "b"
+image = "b"
+dockerfile = "a.dockerfile"
+`)
+	if errsOut := perVariant.Validate(); len(errsOut) > 0 {
+		t.Fatalf("Validate: %v", errsOut)
+	}
+
+	// 只允许 ${target.variant}
+	badRef := configWith(t, `
+[[images]]
+id = "a"
+artifact = "a-${variant.base}.tar"
+
+[[stages.image]]
+name = "a"
+image = "a"
+dockerfile = "a.dockerfile"
+`)
+	wantErr(t, badRef.Validate(), "artifact names may only use ${target.variant}")
+}

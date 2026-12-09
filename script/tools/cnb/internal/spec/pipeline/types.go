@@ -151,8 +151,19 @@ type Asset struct{}
 type Image struct {
 	// ID 是逻辑镜像 id，不含变体。
 	ID string `toml:"id"`
-	// Artifact 是归档文件名，可用 ${target.variant}；留空表示只产出镜像引用。
+	// Artifact 是归档文件名，只允许 ${target.variant} 占位符；留空表示不产出归档。
 	Artifact string `toml:"artifact,omitempty"`
+}
+
+// ArtifactFor 返回该条目在指定变体下的归档文件名。
+//
+// 归档名只允许随变体变化（同一个镜像在不同变体下各有一份 tar），
+// 其它占位符由 Validate 拒绝（§4.1）。
+func (im Image) ArtifactFor(variant string) string {
+	if im.Artifact == "" {
+		return ""
+	}
+	return strings.NewReplacer("${target.variant}", variant).Replace(im.Artifact)
 }
 
 // Stages 是按 kind 分组的阶段声明。
@@ -398,6 +409,7 @@ func (f *File) Validate() []error {
 	out = append(out, f.validateImages()...)
 	out = append(out, f.validateStages()...)
 	out = append(out, f.validateImageContracts()...)
+	out = append(out, f.validateArtifacts()...)
 	out = append(out, f.validateMaterials()...)
 	return out
 }
@@ -511,6 +523,44 @@ func (f *File) validateImageContracts() []error {
 			Value:  im.ID,
 			Reason: "dead contract: no [[stages.image]] builds it and it declares no artifact",
 		})
+	}
+	return out
+}
+
+// validateArtifacts 校验归档名：只允许 ${target.variant}，且展开后在项目内唯一。
+//
+// 所有归档都落在同一个 bundle/<platform>/images/ 下，名字撞了会互相覆盖，
+// 而 plan 会为每条产出的契约各生成一个 save 阶段——必须在 Validate 阶段拦住。
+func (f *File) validateArtifacts() []error {
+	variants := targetVariantNames(f)
+	owner := map[string]string{}
+	var out []error
+	for i, im := range f.Images {
+		if im.Artifact == "" {
+			continue
+		}
+		path := fmt.Sprintf("%s[%d].artifact", FieldImages, i)
+		for _, ref := range placeholderNames(im.Artifact) {
+			if ref != "target.variant" {
+				out = append(out, &errs.Invalid{
+					Field:  path,
+					Value:  im.Artifact,
+					Reason: "artifact names may only use ${target.variant} (found ${" + ref + "})",
+				})
+			}
+		}
+		for _, variant := range variants {
+			name := im.ArtifactFor(variant)
+			if prev, ok := owner[name]; ok && prev != im.ID {
+				out = append(out, &errs.Invalid{
+					Field:  path,
+					Value:  name,
+					Reason: "duplicate artifact name (also produced by image " + prev + ")",
+				})
+				continue
+			}
+			owner[name] = im.ID
+		}
 	}
 	return out
 }

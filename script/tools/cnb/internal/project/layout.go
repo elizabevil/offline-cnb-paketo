@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/spec/pipeline"
 )
@@ -32,19 +31,11 @@ func Check(dir string) Result {
 		r.Errors = append(r.Errors, "missing "+pipelineFile)
 		return r
 	}
-	// 归档都落在同一个 bundle/<platform>/images/ 下，名字撞了会互相覆盖，
-	// 所以按「项目内唯一」检查（跨变体展开后再比）。
-	seen := map[string]bool{}
+	// 每个 target 变体都要有对应的 Dockerfile 目录；归档名唯一性由
+	// pipeline.Validate 负责（那是协议事实，plan 阶段就要拦住）。
 	for _, variant := range variantsOf(f) {
-		for _, im := range f.Images {
-			name := expandVariant(im.Artifact, variant)
-			if name == "" {
-				continue
-			}
-			if seen[name] {
-				r.Errors = append(r.Errors, "duplicate artifact: "+name)
-			}
-			seen[name] = true
+		if st, err := os.Stat(filepath.Join(dir, variantsDir, variant)); err != nil || !st.IsDir() {
+			r.Errors = append(r.Errors, "missing directory: "+variantsDir+"/"+variant)
 		}
 	}
 	return r
@@ -62,11 +53,6 @@ func variantsOf(f *pipeline.File) []string {
 	}
 	sort.Strings(out)
 	return out
-}
-
-// expandVariant 展开归档名里的变体占位符。
-func expandVariant(s, variant string) string {
-	return strings.NewReplacer("${target.variant}", variant, "${variant}", variant).Replace(s)
 }
 
 // readPipeline 读取项目的流水线配置。
