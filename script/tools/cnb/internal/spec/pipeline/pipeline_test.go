@@ -40,7 +40,6 @@ base = "debian"
 
 [[images]]
 id = "base"
-component = "base"
 `
 
 const minimalConfig = head + `

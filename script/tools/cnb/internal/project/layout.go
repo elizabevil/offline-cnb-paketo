@@ -1,11 +1,13 @@
-// Package project 校验两个构建项目的目录结构与镜像契约。
+// Package project 校验构建项目的目录结构与镜像契约。
 //
 // 镜像契约来自 pipeline.toml 的 [[images]] 段（v2 协议），不再有独立的
 // docker/variants/*/images.toml 文件。
+//
+// 这里只做项目级检查：目录结构与「同一项目内归档名唯一」。字段级校验
+// （id 唯一、引用存在、物料声明等）由 pipeline.Validate 负责，不重复实现。
 package project
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -16,24 +18,9 @@ import (
 
 var requiredDirs = []string{"docker/common", variantsDir, "tests/images"}
 
-// Entry 是一个镜像契约条目（带变体）。
-type Entry struct {
-	// ID 是逻辑镜像 id。
-	ID string
-	// Component 是逻辑组件。
-	Component string
-	// Variant 是该条目所属的变体。
-	Variant string
-	// Artifact 是归档文件名。
-	Artifact string
-	// Tests 是验收脚本。
-	Tests []string
-}
-
 // Result 是一个项目的检查结果。
 type Result struct {
-	Entries []Entry
-	Errors  []string
+	Errors []string
 }
 
 // Check 校验单个项目。
@@ -45,52 +32,29 @@ func Check(dir string) Result {
 		r.Errors = append(r.Errors, "missing "+pipelineFile)
 		return r
 	}
-	ids := map[string]bool{}
-	artifacts := map[string][]string{}
-	for _, im := range f.Images {
-		for _, variant := range variantsOf(f) {
-			e := Entry{
-				ID:        im.ID,
-				Component: im.Component,
-				Variant:   variant,
-				Artifact:  expandVariant(im.Artifact, variant),
-				Tests:     expandVariants(im.Tests, variant),
+	// 归档都落在同一个 bundle/<platform>/images/ 下，名字撞了会互相覆盖，
+	// 所以按「项目内唯一」检查（跨变体展开后再比）。
+	seen := map[string]bool{}
+	for _, variant := range variantsOf(f) {
+		for _, im := range f.Images {
+			name := expandVariant(im.Artifact, variant)
+			if name == "" {
+				continue
 			}
-			r.checkEntry(e, ids, artifacts)
+			if seen[name] {
+				r.Errors = append(r.Errors, "duplicate artifact: "+name)
+			}
+			seen[name] = true
 		}
 	}
-	r.checkAggregates(artifacts)
 	return r
 }
 
-// expandVariant 展开只含 ${target.variant} 一类简单占位符的字符串。
-func expandVariant(s string, variant string) string {
-	if s == "" {
-		return ""
-	}
-	r := strings.NewReplacer("${target.variant}", variant, "${variant}", variant)
-	return r.Replace(s)
-}
-
-// expandVariants 展开列表里每个元素的 ${target.variant} 占位符。
-func expandVariants(list []string, variant string) []string {
-	out := make([]string, 0, len(list))
-	for _, item := range list {
-		out = append(out, expandVariant(item, variant))
-	}
-	return out
-}
-
 // variantsOf 返回 target 覆盖到的全部变体。
-//
-// 契约条目按 component 声明且与变体无关；变体由 target 决定，所以每个
-// component 在每个变体下各有一个实例。
 func variantsOf(f *pipeline.File) []string {
 	seen := map[string]bool{}
 	for _, t := range f.Project.Targets {
-		if !seen[t.Variant] {
-			seen[t.Variant] = true
-		}
+		seen[t.Variant] = true
 	}
 	out := make([]string, 0, len(seen))
 	for v := range seen {
@@ -98,6 +62,11 @@ func variantsOf(f *pipeline.File) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// expandVariant 展开归档名里的变体占位符。
+func expandVariant(s, variant string) string {
+	return strings.NewReplacer("${target.variant}", variant, "${variant}", variant).Replace(s)
 }
 
 // readPipeline 读取项目的流水线配置。
@@ -119,84 +88,4 @@ func checkDirs(r *Result, dir string) {
 			r.Errors = append(r.Errors, "missing directory: "+d)
 		}
 	}
-}
-
-func (r *Result) checkEntry(e Entry, ids map[string]bool, artifacts map[string][]string) {
-	key := e.ID + "@" + e.Variant
-	if e.ID == "" || e.Component == "" {
-		r.Errors = append(r.Errors, e.Variant+": entry missing id/component")
-		return
-	}
-	if ids[key] {
-		r.Errors = append(r.Errors, "duplicate id: "+key)
-	}
-	ids[key] = true
-	if e.Artifact != "" {
-		artifacts[e.Component] = append(artifacts[e.Component], e.Artifact)
-	}
-	r.Entries = append(r.Entries, e)
-}
-
-func (r *Result) checkAggregates(artifacts map[string][]string) {
-	for comp, arts := range artifacts {
-		seen := map[string]bool{}
-		for _, a := range arts {
-			if seen[a] {
-				r.Errors = append(r.Errors, comp+": duplicate artifact")
-			}
-			seen[a] = true
-		}
-	}
-}
-
-// Compare 校验两个项目的组件与变体一致。
-func Compare(aName string, a Result, bName string, b Result) []string {
-	errors := append([]string{}, prefix(aName, a.Errors)...)
-	errors = append(errors, prefix(bName, b.Errors)...)
-	am, bm := variants(a.Entries), variants(b.Entries)
-	keys := map[string]bool{}
-	for k := range am {
-		keys[k] = true
-	}
-	for k := range bm {
-		keys[k] = true
-	}
-	var comps []string
-	for k := range keys {
-		comps = append(comps, k)
-	}
-	sort.Strings(comps)
-	for _, comp := range comps {
-		av, aok := am[comp]
-		bv, bok := bm[comp]
-		switch {
-		case !aok:
-			errors = append(errors, fmt.Sprintf("%s: component %s missing in %s", bName, comp, aName))
-		case !bok:
-			errors = append(errors, fmt.Sprintf("%s: component %s missing in %s", aName, comp, bName))
-		case fmt.Sprint(av) != fmt.Sprint(bv):
-			errors = append(errors, fmt.Sprintf("%s: variants differ: %v vs %v", comp, av, bv))
-		}
-	}
-	return errors
-}
-
-func prefix(name string, errs []string) []string {
-	out := make([]string, 0, len(errs))
-	for _, e := range errs {
-		out = append(out, name+": "+e)
-	}
-	return out
-}
-
-// variants maps component → the variants it appears in.
-func variants(entries []Entry) map[string][]string {
-	out := map[string][]string{}
-	for _, e := range entries {
-		out[e.Component] = append(out[e.Component], e.Variant)
-	}
-	for k := range out {
-		sort.Strings(out[k])
-	}
-	return out
 }

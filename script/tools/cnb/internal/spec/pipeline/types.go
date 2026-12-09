@@ -114,7 +114,7 @@ type Target struct {
 	Variant string `toml:"variant"`
 	// Libc 是 C 运行库：gnu | musl。
 	Libc string `toml:"libc"`
-	// Default 标记该 component 的默认变体。
+	// Default 标记项目默认 target（每个项目恰好一个）。
 	Default bool `toml:"default,omitempty"`
 }
 
@@ -151,8 +151,6 @@ type Asset struct{}
 type Image struct {
 	// ID 是逻辑镜像 id，不含变体。
 	ID string `toml:"id"`
-	// Component 是逻辑组件，如 base / builder / runtime/pind。
-	Component string `toml:"component"`
 	// Artifact 是归档文件名，可用 ${target.variant}；留空表示只产出镜像引用。
 	Artifact string `toml:"artifact,omitempty"`
 	// Tests 列出该镜像的验收脚本。
@@ -548,9 +546,6 @@ func (f *File) validateImages() []error {
 			out = append(out, &errs.Invalid{Field: path + ".id", Value: im.ID, Reason: "duplicate image id"})
 		}
 		seen[im.ID] = true
-		if im.Component == "" {
-			out = append(out, &errs.Missing{What: path + ".component"})
-		}
 	}
 	return out
 }

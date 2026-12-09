@@ -87,15 +87,6 @@ func runCheck(cmd *cobra.Command, args []string, o *checkOptions) error {
 			}
 		}
 	}
-	// Cross-project consistency: the first project is the reference.
-	if compareScopeSelected(o.scopes) && len(reports) > 1 {
-		findings := compareProjects(reports)
-		if len(findings) > 0 {
-			reports[0].Findings = append(reports[0].Findings, findings...)
-			reports[0].Sort()
-			failed = true
-		}
-	}
 	if err := printReports(cmd, reports, o.format); err != nil {
 		return err
 	}

@@ -106,21 +106,17 @@ busybox-static = {}
 # ── 镜像契约 ──────────────────────────────────────────────────────────────
 [[images]]
 id = "base"
-component = "base"
 
 [[images]]
 id = "builder"
-component = "builder"
 
 [[images]]
 id = "runtime-pind"
-component = "runtime/pind"
 artifact = "runtime-pind-${target.variant}.tar"
 tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 
 [[images]]
 id = "runtime-dind"
-component = "runtime/dind"
 artifact = "runtime-dind-${target.variant}.tar"
 tests = ["tests/images/runtime-dind-${target.variant}.sh"]
 
