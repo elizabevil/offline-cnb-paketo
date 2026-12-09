@@ -10,8 +10,8 @@
 |---|---|---|
 | 协议 | `spec/*`（protocol、manifest、pipeline、buildconfig、buildvars、buildpack、lifecycle、platform、imagefmt、checksrules） | 仅标准库、`errs`、`spec/protocol` |
 | 基础设施 | `errs` `fsutil` `strutil` `timefmt` `tomledit` `user` `version` `workspace` `render` | 仅标准库与同层 |
-| 领域模型 | `materials` `project` `check` `checks` | 基础设施 + 同层 |
-| 执行 | `lifecycle` `plan` `exec` `archive` `container` `sbom` | 以上全部 |
+| 领域模型 | `materials` `check`（含 `check/project`、`check/buildvars`）`checks` | 基础设施 + 同层 |
+| 执行 | `lifecycle` `plan`（含 `plan/exec`）`archive` `container` `sbom` | 以上全部 |
 | 入口 | `cmd/cnb` | 任意 internal |
 
 依赖方向只能自上而下：入口 → 执行 → 领域 → 基础设施 → 协议。
@@ -26,6 +26,11 @@
 2. 至少有两个以上消费方，或该职责本身有内部状态/多条流程。
 
 只有单个消费方、又只是几行辅助函数 → 放回消费方所在包。
+
+**目录嵌套**：子包只被父包使用、或语义上属于父包时，用嵌套目录
+（`check/project`、`check/buildvars`、`plan/exec`）；被多个上层包消费的基础设施
+（`container`、`archive`）或按角色分组的协议层（`spec/*`）保持扁平。判据是
+import 关系，不是目录树美观。
 
 ## 三、什么时候该合并
 
@@ -78,12 +83,12 @@
 ## 八、当前快照
 
 ```
-archive buildconfig? buildpack? buildvars? check checks cli container errs exec
-fsutil lifecycle log materials plan project sbom spec strutil timefmt user
-version workspace
+archive buildconfig? buildpack? check/ (check.go, project/, buildvars/)
+checks cli container errs fsutil lifecycle log materials plan/ (plan.go, exec/)
+sbom spec strutil timefmt user version workspace
 ```
 
-带 `?` 的 `buildconfig`/`buildpack`/`buildvars` 是业务侧的校验入口，协议实现在
+带 `?` 的 `buildconfig`/`buildpack` 是业务侧的校验入口，协议实现在
 `spec/buildconfig`、`spec/buildpack`、`spec/buildvars`。包总数以 `ls internal` 为准
 （不再在此维护数量，避免再出现"文档里的包早就没了"）。
 

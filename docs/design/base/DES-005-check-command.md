@@ -180,7 +180,7 @@ internal/check/
 ├── check.go              # 选择项目、scope、聚合结果；Finding / Report
 ├── const.go              # 文件名与 scope 常量
 ├── pipeline_dockerfiles.go  # pipeline 对照 Dockerfile 的静态校验
-internal/project/
+internal/check/project/
 └── layout.go             # 项目目录（layout / images scope）
 internal/checks/
 ├── dockerfile.go         # Dockerfile 解析与 COPY/ADD 源校验
@@ -189,7 +189,7 @@ internal/checks/
 ├── detect.go / rules.go  # 自动探测与规则表
 ```
 
-`--scope images` 的目录检查走 `internal/project`，`--scope pipeline` 的
+`--scope images` 的目录检查走 `internal/check/project`，`--scope pipeline` 的
 Dockerfile/COPY 检查走 `internal/check` + `internal/checks`。
 
 统一结果类型：
