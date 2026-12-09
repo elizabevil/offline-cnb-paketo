@@ -87,11 +87,11 @@ func testManifest(t *testing.T) *manifest.Manifest {
 
 func buildDemo(t *testing.T, opts Options) *Plan {
 	t.Helper()
-	f, _, err := specpipeline.Parse([]byte(demoConfig))
+	f, err := specpipeline.Parse([]byte(demoConfig))
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	p, _, err := Build(f, testManifest(t), opts)
+	p, err := Build(f, testManifest(t), opts)
 	if err != nil {
 		t.Fatalf("build: %v", err)
 	}
@@ -207,17 +207,17 @@ func TestSelectSingleTarget(t *testing.T) {
 func TestUnknownTargetFails(t *testing.T) {
 	opts := testOptions(t)
 	opts.Target = "ghost"
-	f, _, err := specpipeline.Parse([]byte(demoConfig))
+	f, err := specpipeline.Parse([]byte(demoConfig))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := Build(f, testManifest(t), opts); err == nil {
+	if _, err := Build(f, testManifest(t), opts); err == nil {
 		t.Fatal("want error for unknown target")
 	}
 }
 
 func TestOutputReferenceRule(t *testing.T) {
-	f, _, err := specpipeline.Parse([]byte(demoConfig))
+	f, err := specpipeline.Parse([]byte(demoConfig))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -237,7 +237,7 @@ func TestOutputReferenceRule(t *testing.T) {
 }
 
 func TestArtifactPathRule(t *testing.T) {
-	f, _, err := specpipeline.Parse([]byte(demoConfig))
+	f, err := specpipeline.Parse([]byte(demoConfig))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -256,7 +256,7 @@ func TestArtifactPathRule(t *testing.T) {
 }
 
 func TestUnknownPlaceholderFails(t *testing.T) {
-	f, _, err := specpipeline.Parse([]byte(demoConfig))
+	f, err := specpipeline.Parse([]byte(demoConfig))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,11 +271,11 @@ func TestUnknownPlaceholderFails(t *testing.T) {
 
 func buildFrom(t *testing.T, config string, opts Options) error {
 	t.Helper()
-	f, _, err := specpipeline.Parse([]byte(config))
+	f, err := specpipeline.Parse([]byte(config))
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	_, _, err = Build(f, testManifest(t), opts)
+	_, err = Build(f, testManifest(t), opts)
 	return err
 }
 
@@ -314,7 +314,7 @@ func TestMissingArgWithoutDefaultRejected(t *testing.T) {
 }
 
 func TestDockerfileTargetsAreAbsolute(t *testing.T) {
-	f, _, err := specpipeline.Parse([]byte(demoConfig))
+	f, err := specpipeline.Parse([]byte(demoConfig))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -395,11 +395,11 @@ func TestStagesUseHostTool(t *testing.T) {
 
 func TestCustomHostTool(t *testing.T) {
 	config := strings.Replace(demoConfig, `registry = "localhost"`, `registry = "localhost"`+"\n"+`host_tool = "script/bin/other-cnb"`, 1)
-	f, _, err := specpipeline.Parse([]byte(config))
+	f, err := specpipeline.Parse([]byte(config))
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, _, err := Build(f, testManifest(t), testOptions(t))
+	p, err := Build(f, testManifest(t), testOptions(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -420,12 +420,12 @@ name = "runtime-pind"
 needs = ["base"]
 image    = "runtime-pind"
 workdir = "docker"`, 1)
-	f, _, err := specpipeline.Parse([]byte(config))
+	f, err := specpipeline.Parse([]byte(config))
 	if err != nil {
 		t.Fatal(err)
 	}
 	opts := testOptions(t)
-	p, _, err := Build(f, testManifest(t), opts)
+	p, err := Build(f, testManifest(t), opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -471,7 +471,7 @@ requires = ["pipeline.toml"]
 }
 
 func TestPlaceholderEscape(t *testing.T) {
-	f, _, err := specpipeline.Parse([]byte(demoConfig))
+	f, err := specpipeline.Parse([]byte(demoConfig))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -520,11 +520,11 @@ args = ["buildpack-order"]
 name = "echo-home"
 run = ["sh", "-c", "echo $${HOME}/x"]
 requires = ["pipeline.toml"]`, 1)
-	f, _, err := specpipeline.Parse([]byte(config))
+	f, err := specpipeline.Parse([]byte(config))
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, _, err := Build(f, testManifest(t), testOptions(t))
+	p, err := Build(f, testManifest(t), testOptions(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -566,16 +566,16 @@ requires = ["tests/images/missing.sh"]`,
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			f, _, err := specpipeline.Parse([]byte(demoConfig + c.extra))
+			f, err := specpipeline.Parse([]byte(demoConfig + c.extra))
 			if err != nil {
 				t.Fatal(err)
 			}
 			opts := testOptions(t)
-			if _, _, err := Build(f, testManifest(t), opts); err != nil {
+			if _, err := Build(f, testManifest(t), opts); err != nil {
 				t.Fatalf("Build without ValidatePaths: %v", err)
 			}
 			opts.ValidatePaths = true
-			_, _, err = Build(f, testManifest(t), opts)
+			_, err = Build(f, testManifest(t), opts)
 			if err == nil || !strings.Contains(err.Error(), c.wantErr) {
 				t.Fatalf("Build with ValidatePaths: err = %v, want %q", err, c.wantErr)
 			}
@@ -584,13 +584,13 @@ requires = ["tests/images/missing.sh"]`,
 
 	// context 目录不存在
 	missingContext := strings.Replace(demoConfig, `context = "."`, `context = "does/not/exist"`, 1)
-	f, _, err := specpipeline.Parse([]byte(missingContext))
+	f, err := specpipeline.Parse([]byte(missingContext))
 	if err != nil {
 		t.Fatal(err)
 	}
 	opts := testOptions(t)
 	opts.ValidatePaths = true
-	_, _, err = Build(f, testManifest(t), opts)
+	_, err = Build(f, testManifest(t), opts)
 	if err == nil || !strings.Contains(err.Error(), "stages[base].context") {
 		t.Fatalf("Build with ValidatePaths: err = %v, want context error", err)
 	}
@@ -601,13 +601,13 @@ requires = ["tests/images/missing.sh"]`,
 name = "staged"
 run = ["true"]
 requires = ["${runtime.repo}/.build/buildpacks"]`
-	f, _, err = specpipeline.Parse([]byte(staged))
+	f, err = specpipeline.Parse([]byte(staged))
 	if err != nil {
 		t.Fatal(err)
 	}
 	opts = testOptions(t)
 	opts.ValidatePaths = true
-	if _, _, err := Build(f, testManifest(t), opts); err != nil {
+	if _, err := Build(f, testManifest(t), opts); err != nil {
 		t.Fatalf("Build: staged path should be skipped: %v", err)
 	}
 }
@@ -628,7 +628,7 @@ func TestValidatePathsHiddenRepoRoot(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	f, _, err := specpipeline.Parse([]byte(demoConfig + `
+	f, err := specpipeline.Parse([]byte(demoConfig + `
 [[stages.script]]
 name = "load"
 script = "docker/runtime/load.sh"`))
@@ -642,7 +642,7 @@ script = "docker/runtime/load.sh"`))
 		Bundle:        filepath.Join(repo, "bundle"),
 		ValidatePaths: true,
 	}
-	_, _, err = Build(f, testManifest(t), opts)
+	_, err = Build(f, testManifest(t), opts)
 	if err == nil || !strings.Contains(err.Error(), "stages[load].script") {
 		t.Fatalf("Build: err = %v, want missing script error", err)
 	}

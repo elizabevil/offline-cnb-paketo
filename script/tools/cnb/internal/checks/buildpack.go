@@ -170,7 +170,7 @@ func loadBuildpack(dir string) *buildpack {
 		bp.readErr = err
 		return bp
 	}
-	parsed, _, err := speclifecycle.ParseBuildpack(data)
+	parsed, err := speclifecycle.ParseBuildpack(data)
 	if err == nil && parsed != nil {
 		bp.parsed, bp.parseOK = parsed, true
 	}

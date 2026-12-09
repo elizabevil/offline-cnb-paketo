@@ -13,7 +13,7 @@ func newProfileCmd() *cobra.Command {
 	showCmd := &cobra.Command{
 		Use: "show <file>", Short: "print the config as structured data", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			f, _, err := loadPipelineFile(args[0])
+			f, err := loadPipelineFile(args[0])
 			if err != nil {
 				return err
 			}

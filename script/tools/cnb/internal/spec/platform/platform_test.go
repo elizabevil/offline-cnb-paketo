@@ -3,12 +3,9 @@ package platform
 import "testing"
 
 func TestParseDefaults(t *testing.T) {
-	env, warns, err := Parse(func(string) string { return "" })
+	env, err := Parse(func(string) string { return "" })
 	if err != nil {
 		t.Fatal(err)
-	}
-	if len(warns) != 0 {
-		t.Fatalf("不应有告警: %v", warns)
 	}
 	if env.AppDir != DefaultAppDir || env.LayersDir != DefaultLayersDir {
 		t.Fatalf("默认值错误: %+v", env)
@@ -26,7 +23,7 @@ func TestParseValues(t *testing.T) {
 		EnvRequired:    "buildpack go 1.0;buildpack nodejs 2.0",
 		EnvSourceURL:   "file:///tmp/source.tgz",
 	}
-	env, _, err := Parse(func(k string) string { return m[k] })
+	env, err := Parse(func(k string) string { return m[k] })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +40,7 @@ func TestParseValues(t *testing.T) {
 
 func TestParseInvalidMode(t *testing.T) {
 	m := map[string]string{EnvExportMode: "weird"}
-	if _, _, err := Parse(func(k string) string { return m[k] }); err == nil {
+	if _, err := Parse(func(k string) string { return m[k] }); err == nil {
 		t.Fatal("非法导出方式应报错")
 	}
 }
@@ -57,7 +54,7 @@ func TestValidateLayoutNeedsDir(t *testing.T) {
 
 func TestParseAliases(t *testing.T) {
 	m := map[string]string{EnvBuildpackAliases: "bk-buildpack-go=paketo-buildpacks/go, x=y "}
-	env, _, err := Parse(func(k string) string { return m[k] })
+	env, err := Parse(func(k string) string { return m[k] })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +64,7 @@ func TestParseAliases(t *testing.T) {
 	if env.BuildpackAliases["x"] != "y" {
 		t.Fatalf("空白未处理: %v", env.BuildpackAliases)
 	}
-	if empty, _, _ := Parse(func(string) string { return "" }); empty.BuildpackAliases != nil {
+	if empty, _ := Parse(func(string) string { return "" }); empty.BuildpackAliases != nil {
 		t.Fatal("未设置时应为 nil")
 	}
 }

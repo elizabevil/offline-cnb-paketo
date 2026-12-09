@@ -21,12 +21,9 @@ import (
 
 // loadPipeline parses a pipeline config and builds the execution plan.
 func loadPipeline(path string) (*specpipeline.Config, *plan.Plan, error) {
-	f, warns, err := loadPipelineFile(path)
+	f, err := loadPipelineFile(path)
 	if err != nil {
 		return nil, nil, err
-	}
-	for _, w := range warns {
-		fmt.Fprintf(os.Stderr, "  ! %s\n", w.String())
 	}
 	applyPipelineOverrides(f)
 	if errsOut := f.Validate(); len(errsOut) > 0 {
@@ -44,7 +41,7 @@ func loadPipeline(path string) (*specpipeline.Config, *plan.Plan, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	p, _, err := plan.Build(f, ctx.Manifest, plan.Options{
+	p, err := plan.Build(f, ctx.Manifest, plan.Options{
 		ConfigDir: configDir,
 		Materials: filepath.Dir(manifestPath),
 		Repo:      ctx.Root,

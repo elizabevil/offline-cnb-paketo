@@ -2,8 +2,6 @@ package lifecycle
 
 import (
 	"github.com/pelletier/go-toml/v2"
-
-	"learn-cnb-paketo/tools/cnb/internal/errs"
 )
 
 // Buildpack 是 buildpack.toml 的结构化表示（只含我们消费的字段）。
@@ -35,29 +33,10 @@ type Dependency struct {
 }
 
 // ParseBuildpack 解析 buildpack.toml。
-func ParseBuildpack(data []byte) (*Buildpack, []errs.Warning, error) {
+func ParseBuildpack(data []byte) (*Buildpack, error) {
 	var bp Buildpack
 	if err := toml.Unmarshal(data, &bp); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	return &bp, buildpackWarnings(data), nil
-}
-
-// buildpackWarnings 报告顶层未知键。
-func buildpackWarnings(data []byte) []errs.Warning {
-	var raw map[string]any
-	if err := toml.Unmarshal(data, &raw); err != nil {
-		return nil
-	}
-	known := map[string]bool{
-		"api": true, "buildpack": true, "order": true, "metadata": true,
-		"sbom-formats": true, "targets": true, "stacks": true, "licenses": true,
-	}
-	var out []errs.Warning
-	for k := range raw {
-		if !known[k] {
-			out = append(out, errs.Warning{Path: k, Message: "unknown top-level key in buildpack.toml"})
-		}
-	}
-	return out
+	return &bp, nil
 }

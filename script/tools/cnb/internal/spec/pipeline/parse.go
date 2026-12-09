@@ -7,8 +7,6 @@ import (
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
-
-	"learn-cnb-paketo/tools/cnb/internal/errs"
 )
 
 // Parse 解析流水线配置。
@@ -16,16 +14,14 @@ import (
 // 反序列化是严格的：文档里出现 struct 没有对应的键（顶层或嵌套）直接报错，
 // 并指出键路径与行号。go-toml 默认会静默忽略未知键——那意味着 `build_arg`
 // 这类拼写错误会悄悄丢掉参数，构建出少参数的镜像。
-//
-// 返回值里的 warnings 目前恒为空，保留签名是为了与其他 spec 解析器一致。
-func Parse(data []byte) (*Config, []errs.Warning, error) {
+func Parse(data []byte) (*Config, error) {
 	var f Config
 	dec := toml.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&f); err != nil {
-		return nil, nil, unknownKeyError(err)
+		return nil, unknownKeyError(err)
 	}
-	return &f, nil, nil
+	return &f, nil
 }
 
 // unknownKeyError 把 go-toml 的严格解码错误整理成一行一个键的可读错误。

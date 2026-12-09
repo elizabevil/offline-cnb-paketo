@@ -32,7 +32,7 @@ func newGenerateBuildpackOrderCmd() *cobra.Command {
 				if err != nil {
 					return failExecution(err)
 				}
-				manifestFile, _, err := manifest.Parse(data)
+				manifestFile, err := manifest.Parse(data)
 				if err != nil {
 					return failExecution(err)
 				}

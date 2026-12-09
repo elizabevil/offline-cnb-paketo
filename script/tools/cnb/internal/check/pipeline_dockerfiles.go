@@ -55,7 +55,7 @@ func (r *Report) checkPipelineDockerfiles(projectDir, pipelinePath, repo string)
 		// （context/contexts、script、shell requires），plan 本身保持离线可用。
 		ValidatePaths: true,
 	}
-	if _, _, err := plan.Build(f, lock, opts); err != nil {
+	if _, err := plan.Build(f, lock, opts); err != nil {
 		r.add(ScopePipeline, path, err.Error())
 		return
 	}
@@ -112,7 +112,7 @@ func readPipelineFile(path string) *specpipeline.Config {
 	if err != nil {
 		return nil
 	}
-	f, _, err := specpipeline.Parse(data)
+	f, err := specpipeline.Parse(data)
 	if err != nil {
 		return nil
 	}

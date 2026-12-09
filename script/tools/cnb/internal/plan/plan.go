@@ -116,17 +116,17 @@ func (o Options) normalize() (Options, error) {
 }
 
 // Build 展开占位符、绝对化路径，按依赖拓扑排序生成执行计划。
-func Build(f *pipeline.Config, lock *manifest.Manifest, opts Options) (*Plan, []errs.Warning, error) {
+func Build(f *pipeline.Config, lock *manifest.Manifest, opts Options) (*Plan, error) {
 	if errsOut := f.Validate(); len(errsOut) > 0 {
-		return nil, nil, errsOut[0]
+		return nil, errsOut[0]
 	}
 	opts, err := opts.normalize()
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	targets, err := selectTargets(f, opts.Target)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	p := &Plan{Project: f.Metadata.Name, Bundle: opts.Bundle}
 	for _, t := range targets {
@@ -135,20 +135,20 @@ func Build(f *pipeline.Config, lock *manifest.Manifest, opts Options) (*Plan, []
 	// 全局阶段（per_target = false）只展开一次，放在所有 target 之前。
 	global, err := expandGlobal(f, lock, opts)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	p.Stages = append(p.Stages, global...)
 	for _, t := range targets {
 		stages, err := expandTarget(f, lock, opts, t)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		p.Stages = append(p.Stages, stages...)
 	}
 	if err := checkStageNames(p.Stages); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	return p, nil, nil
+	return p, nil
 }
 
 // checkStageNames 保证展开后的阶段名唯一。

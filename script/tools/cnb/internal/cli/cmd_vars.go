@@ -8,7 +8,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"learn-cnb-paketo/tools/cnb/internal/errs"
 	"learn-cnb-paketo/tools/cnb/internal/plan"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	specpipeline "learn-cnb-paketo/tools/cnb/internal/spec/pipeline"
@@ -16,16 +15,16 @@ import (
 )
 
 // loadPipelineFile reads and parses a pipeline config.
-func loadPipelineFile(path string) (*specpipeline.Config, []errs.Warning, error) {
+func loadPipelineFile(path string) (*specpipeline.Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, nil, failExecution(err)
+		return nil, failExecution(err)
 	}
-	f, warns, err := specpipeline.Parse(data)
+	f, err := specpipeline.Parse(data)
 	if err != nil {
-		return nil, nil, failExecution(err)
+		return nil, failExecution(err)
 	}
-	return f, warns, nil
+	return f, nil
 }
 
 // newVariablesCmd prints every supported placeholder for a pipeline.
@@ -38,7 +37,7 @@ func newVariablesCmd() *cobra.Command {
 			"Unknown placeholders fail at plan time with the same table in mind.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			f, _, err := loadPipelineFile(args[0])
+			f, err := loadPipelineFile(args[0])
 			if err != nil {
 				return err
 			}

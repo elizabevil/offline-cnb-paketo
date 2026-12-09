@@ -20,7 +20,7 @@ func Load(path string) (*Manifest, error) {
 	if readErr != nil {
 		return nil, readErr
 	}
-	f, _, parseErr := Parse(data)
+	f, parseErr := Parse(data)
 	if parseErr != nil {
 		return nil, errs.Wrap("parse toml", parseErr)
 	}

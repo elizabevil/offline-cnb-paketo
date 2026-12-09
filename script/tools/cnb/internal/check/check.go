@@ -114,13 +114,10 @@ func (r *Report) checkPipeline(path string) {
 		r.add(ScopePipeline, path, err.Error())
 		return
 	}
-	f, warns, err := specpipeline.Parse(data)
+	f, err := specpipeline.Parse(data)
 	if err != nil {
 		r.add(ScopePipeline, path, err.Error())
 		return
-	}
-	for _, w := range warns {
-		r.addLevel(ScopePipeline, path, LevelWarning, w.String())
 	}
 	for _, e := range f.Validate() {
 		r.add(ScopePipeline, path, e.Error())

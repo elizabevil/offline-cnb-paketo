@@ -61,7 +61,7 @@ func readPipeline(dir string) *pipeline.Config {
 	if err != nil {
 		return nil
 	}
-	f, _, err := pipeline.Parse(data)
+	f, err := pipeline.Parse(data)
 	if err != nil {
 		return nil
 	}

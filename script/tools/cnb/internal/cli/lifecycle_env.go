@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"learn-cnb-paketo/tools/cnb/internal/log"
 	"os"
 	"strings"
 
@@ -16,12 +15,9 @@ const defaultLifecycleDir = "/cnb/lifecycle"
 
 // configFromEnv builds a lifecycle config from the platform contract.
 func configFromEnv() (lifecycle.Config, error) {
-	env, warns, err := platform.Parse(os.Getenv)
+	env, err := platform.Parse(os.Getenv)
 	if err != nil {
 		return lifecycle.Config{}, err
-	}
-	for _, w := range warns {
-		log.Warn("platform env", "warning", w.String())
 	}
 	dir := defaultLifecycleDir
 	return lifecycle.Config{

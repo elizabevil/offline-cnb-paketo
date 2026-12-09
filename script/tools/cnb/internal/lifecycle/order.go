@@ -13,7 +13,7 @@ func FilterOrder(src, required string, aliases map[string]string) ([]byte, error
 	if err != nil {
 		return nil, err
 	}
-	doc, _, err := speclifecycle.ParseOrder(data)
+	doc, err := speclifecycle.ParseOrder(data)
 	if err != nil {
 		return nil, errs.Wrap("parse "+src, err)
 	}

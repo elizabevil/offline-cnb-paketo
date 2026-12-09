@@ -7,7 +7,7 @@ import (
 
 func parse(t *testing.T, data string) *Config {
 	t.Helper()
-	f, _, err := Parse([]byte(data))
+	f, err := Parse([]byte(data))
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}
@@ -285,14 +285,14 @@ requires = ["pipeline.toml"]
 
 func TestParseRejectsUnknownKeys(t *testing.T) {
 	// 顶层未知键
-	if _, _, err := Parse([]byte(minimalConfig + "\n[ghost]\nx = 1\n")); err == nil {
+	if _, err := Parse([]byte(minimalConfig + "\n[ghost]\nx = 1\n")); err == nil {
 		t.Fatal("want error for unknown top-level table")
 	} else if !strings.Contains(err.Error(), "ghost") || !strings.Contains(err.Error(), "line") {
 		t.Errorf("err = %v, want key path and line", err)
 	}
 	// 嵌套未知键（stage 内拼错字段名）
 	bad := strings.Replace(minimalConfig, "dockerfile =", "dockerfilex =", 1)
-	if _, _, err := Parse([]byte(bad)); err == nil {
+	if _, err := Parse([]byte(bad)); err == nil {
 		t.Fatal("want error for unknown nested field")
 	} else if !strings.Contains(err.Error(), "stages.image.dockerfilex") {
 		t.Errorf("err = %v, want nested key path", err)

@@ -75,7 +75,7 @@ type Env struct {
 }
 
 // Parse 读取环境变量并填默认值。
-func Parse(getenv func(string) string) (Env, []errs.Warning, error) {
+func Parse(getenv func(string) string) (Env, error) {
 	env := Env{
 		SourceURL:        getenv(EnvSourceURL),
 		Required:         splitList(getenv(EnvRequired)),
@@ -94,9 +94,9 @@ func Parse(getenv func(string) string) (Env, []errs.Warning, error) {
 		LayerArchive:     getenv(EnvLayerArchive),
 	}
 	if err := env.Validate(); err != nil {
-		return Env{}, nil, err
+		return Env{}, err
 	}
-	return env, nil, nil
+	return env, nil
 }
 
 // Validate 校验取值组合。
