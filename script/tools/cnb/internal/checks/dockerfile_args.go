@@ -47,7 +47,7 @@ var EnvRenames = map[string]string{
 	"CNB_TARGET_LIBC": "TARGET_LIBC",
 }
 
-// ArgFinding.Field 的前缀：与 pipeline.toml 的字段名保持一致。
+// Prefixes of ArgFinding.Field, matching the pipeline.toml field names.
 const (
 	fieldBuildArgs = "build_args."
 	fieldEnv       = "env."
