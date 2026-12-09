@@ -270,6 +270,32 @@ prep = "debian"                     # prep 阶段仍用平台对应的 debian
 > v2 里它走 `${asset.distroless-static.image}`，不再硬编码
 > —— **上游镜像引用也收敛到物料清单**。
 
+#### 3.4.0 `prep` 的语义与扩展路径
+
+`[variants.<name>] prep` 是**变体额外声明的一个中间构建阶段镜像引用**，
+对应 distroless base 的 Dockerfile：
+
+```dockerfile
+ARG BASE_IMAGE            # ← variants.<v>.base
+ARG PREP_IMAGE            # ← variants.<v>.prep
+FROM ${PREP_IMAGE} AS prep        # 中间阶段：装 busybox、证书
+FROM ${BASE_IMAGE}                # 最终镜像：从 prep 拷贝
+COPY --from=prep /bin/busybox /bin/busybox
+```
+
+三条边界：
+
+1. **协议只给镜像引用，不描述阶段图。** 中间阶段的个数、顺序、`AS` 名字都属于
+   Dockerfile；协议不再造一套 stage 图去和 Dockerfile 对齐（v1 的病之一）。
+2. **当前只有一个 `prep`，因为现有 Dockerfile 只有一个中间阶段。** 不预留
+   `prep2` / `after` 这类空字段——没有消费点的维度就是配置噪音。
+3. **真要多个中间镜像时的扩展路径**（届时一次破坏性切换）：
+   `[variants.<v>.images]` 具名表 + `${variant.image.<name>}`，
+   `prep` 作为保留名保留语义。注意仍然只声明**镜像引用**，不声明顺序。
+
+「prep 之后」不是协议概念：最终镜像就是 `variants.<v>.base`，
+中间阶段之间的先后由 Dockerfile 决定。
+
 ### 3.4.1 基础镜像与物料的关系
 
 基础镜像分两类，v2 统一处理：
