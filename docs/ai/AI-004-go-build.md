@@ -514,7 +514,7 @@ path = "docker/variants/debian/builder.dockerfile"
 
 同一包内注释/帮助文本中英文混排，对外工具尤其突兀。
 
-- 规则：`internal/cli` 与 `internal/checks` 不得出现中文（`just check` 已加门禁）
+- 规则：`internal/cli` 与 `internal/dockerfile` 不得出现中文（`just check` 已加门禁）
 - 错误信息必须英文（既有规则）
 - 文档可以中文，代码不行
 

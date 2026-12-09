@@ -10,7 +10,7 @@
 |---|---|---|
 | 协议 | `spec/*`（protocol、manifest、pipeline、buildconfig、buildvars、buildpack、lifecycle、platform、imagefmt、checksrules） | 仅标准库、`errs`、`spec/protocol` |
 | 基础设施 | `errs` `fsutil` `strutil` `timefmt` `tomledit` `user` `version` `workspace` `render` | 仅标准库与同层 |
-| 领域模型 | `materials` `check`（含 `check/project`、`check/buildvars`）`checks` | 基础设施 + 同层 |
+| 领域模型 | `materials` `check`（含 `check/project`、`check/buildvars`）`dockerfile` | 基础设施 + 同层 |
 | 执行 | `lifecycle` `plan`（含 `plan/exec`）`archive` `container` `sbom` | 以上全部 |
 | 入口 | `cmd/cnb` | 任意 internal |
 
@@ -84,8 +84,8 @@ import 关系，不是目录树美观。
 
 ```
 archive buildconfig? buildpack? check/ (check.go, project/, buildvars/)
-checks cli container errs fsutil lifecycle log materials plan/ (plan.go, exec/)
-sbom spec strutil timefmt user version workspace
+cli container dockerfile errs fsutil lifecycle log materials
+plan/ (plan.go, exec/) sbom spec strutil timefmt user version workspace
 ```
 
 带 `?` 的 `buildconfig`/`buildpack` 是业务侧的校验入口，协议实现在

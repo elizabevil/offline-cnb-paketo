@@ -57,7 +57,7 @@ func Parse(data []byte) (*Thing, error) {
 ```
 
 **只建模消费子集的协议保持宽松解码**（`assets.toml`、`assets.lock.toml`、
-`build-vars.toml`、`variables.toml`、`buildpack.toml`、`order.toml`、lint 规则）：
+`build-vars.toml`、`variables.toml`、`buildpack.toml`、`order.toml`）：
 struct 只包含 cnb 用到的字段，其余字段属于上游/扩展，忽略即可——上游新增合法
 字段不应该让我们解析失败。
 

@@ -20,7 +20,6 @@ internal/spec/buildpack   buildpack.toml / order.toml 的轻量读取
 internal/spec/lifecycle   CNB 协议：buildpack.toml、order.toml 的完整解析
 internal/spec/platform    平台契约：环境变量 → 结构化 Env
 internal/spec/imagefmt    镜像归档：OCI layout ↔ docker-archive
-internal/spec/checksrules lint 规则覆盖（TOML）
 
 （平台私有）               BK 的 app_desc / s-mart → 只在 bksmartpacker 内
 ```
@@ -58,7 +57,6 @@ internal/spec/checksrules lint 规则覆盖（TOML）
 | | `(Env).Validate()` | `error` |
 | `spec/imagefmt` | `Open(path)` | `(*Image, 格式, error)` |
 | | `(*Image).Write(format, dest)` | `error` |
-| `spec/checksrules` | `Parse([]byte)` | `(*Ruleset, error)` |
 | `spec/protocol` | 协议字面量构造函数 | 无解析入口，纯函数 |
 
 约定：

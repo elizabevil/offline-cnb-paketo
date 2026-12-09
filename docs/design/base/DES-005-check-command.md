@@ -182,15 +182,13 @@ internal/check/
 ├── pipeline_dockerfiles.go  # pipeline 对照 Dockerfile 的静态校验
 internal/check/project/
 └── layout.go             # 项目目录（layout / images scope）
-internal/checks/
-├── dockerfile.go         # Dockerfile 解析与 COPY/ADD 源校验
-├── dockerfile_args.go    # build_args ↔ ARG/ENV 规则
-├── buildpack.go          # buildpack/order 校验
-├── detect.go / rules.go  # 自动探测与规则表
+internal/dockerfile/
+├── dockerfile.go         # COPY/ADD 源校验
+└── dockerfile_args.go    # ARG/ENV 解析与 build_args 规则
 ```
 
 `--scope images` 的目录检查走 `internal/check/project`，`--scope pipeline` 的
-Dockerfile/COPY 检查走 `internal/check` + `internal/checks`。
+Dockerfile/COPY 检查走 `internal/check` + `internal/dockerfile`。
 
 统一结果类型：
 

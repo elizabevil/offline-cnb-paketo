@@ -934,7 +934,7 @@ pipeline: apiVersion "cnb/v1" is not supported by this build
 
 1. 新增 `internal/spec/pipeline`（v2 类型）+ `internal/spec/protocol`（引用与归档名规则）
 2. 重写 `internal/plan`：target 展开、`needs` 拓扑排序、四类 stage 展开与校验
-3. **接线检查**：`checks.CheckDockerfiles` 并入 `cnb check --scope pipeline`；
+3. **接线检查**：`dockerfile.CheckSources` 并入 `cnb check --scope pipeline`；
    `project.Compare` 判定不做、删除（§4.2）
 4. `pipeline run` 按 target 顺序执行
 5. 两个项目的 `pipeline.toml` 改写（按 §九）；删除 `docker/variants/*/images.toml`
@@ -949,7 +949,7 @@ pipeline: apiVersion "cnb/v1" is not supported by this build
 ① internal/spec/pipeline（v2 类型）      ─┐
 ② internal/spec/protocol（引用与归档名规则）├─ 可并行
 ③ internal/plan（target 展开 + 拓扑 + 校验）┘
-④ 接线 checks.CheckDockerfiles；删除 project.Compare   ← 依赖 ③
+④ 接线 dockerfile.CheckSources；删除 project.Compare   ← 依赖 ③
 ⑤ 两个项目的 pipeline.toml 改写                    ← 依赖 ①②③④
 ⑥ 删除 spec/profile 与 v1 解析                    ← 依赖 ⑤
 ⑦ Dockerfile 改动（§8.2）                        ← 依赖 ⑤
@@ -978,7 +978,7 @@ pipeline: apiVersion "cnb/v1" is not supported by this build
 
 | # | 动作 | 立刻拦住的问题 |
 |---|---|---|
-| 1 | 接 `CheckDockerfiles` 到 `cnb check --scope pipeline` | uv `0.13.8` 这类「Dockerfile COPY 源不存在」 |
+| 1 | 接 `CheckSources` 到 `cnb check --scope pipeline` | uv `0.13.8` 这类「Dockerfile COPY 源不存在」 |
 | 3 | 修 `offline-paketo` 的 4 个坏 runtime stage | pipeline 跑到第 4 段必挂 |
 | 4 | `offline-paketo` 的 `[spec.assets.*]` 版本改为继承（与 bk 一致） | builder COPY 找不到 uv |
 
