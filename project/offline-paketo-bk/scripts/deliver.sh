@@ -23,7 +23,7 @@ JUST="${JUST:-just}"
 DEST="$OUT/deliver/offline-paketo-bk-$VERSION-$ARCH-$VARIANT"
 BUILDER="$REGISTRY/offline-paketo-bk/builder:$ARCH-$VARIANT-$LIBC"
 
-"$JUST" --justfile "$PB/justfile" builder "$VARIANT"
+"$JUST" --justfile "$PB/justfile" variant="$VARIANT" builder
 
 rm -rf "$DEST"
 mkdir -p "$DEST/bin" "$DEST/images"

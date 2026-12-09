@@ -60,7 +60,7 @@ targets/<target>/python/uv
 
 ```bash
 BKS_WHEELS_DIR=/path/to/wheels \
-just package /path/to/bk_sops
+just src=/path/to/bk_sops package
 ```
 
 bksmartpacker 会把目录只读挂载进构建容器并注入 find-links，
@@ -126,10 +126,10 @@ cause: Failed to download cpython-3.11...tar.gz
 
 ```bash
 # 1) 先在联网环境预热一次缓存
-BKS_CACHE_HOST_DIR=/path/to/cache just package /path/to/app
+BKS_CACHE_HOST_DIR=/path/to/cache just src=/path/to/app package
 
 # 2) 或挂载本地运行时（按 <lang>/<version> 组织）
-BKS_RUNTIME_HOST_DIR=/opt/cnb-runtimes just package /path/to/app
+BKS_RUNTIME_HOST_DIR=/opt/cnb-runtimes just src=/path/to/app package
 ```
 
 ## sourceDir 与 /workspace
@@ -220,7 +220,7 @@ cp <bk_sops>/pkgs/* "$CACHE/pkgs/"
 BKS_CACHE_HOST_DIR="$CACHE" \
 BKS_PACKAGING_VERSION=v2 \
 BKS_BUILD_ENV="BP_PIP_FIND_LINKS=file:///layers/cache/pkgs UV_HTTP_TIMEOUT=600" \
-just package <bk_sops>
+just src=<bk_sops> package
 ```
 
 该方式：
@@ -246,7 +246,7 @@ just package <bk_sops>
 ```bash
 BKS_CONTAINER_MOUNTS='--mount type=bind,source=/path/to/bk_sops/pkgs,target=/cnb-pkgs,readonly' \
 BKS_BUILD_ENV='BP_PIP_FIND_LINKS=/cnb-pkgs UV_HTTP_TIMEOUT=600' \
-just package /path/to/bk_sops
+just src=/path/to/bk_sops package
 ```
 
 目标目录不要用 `/workspace/pkgs`：`/workspace` 是 lifecycle 解压源码的位置，
@@ -258,7 +258,7 @@ just package /path/to/bk_sops
 
 ```bash
 BKS_BUILD_ENV="BP_PIP_FIND_LINKS=file:///layers/cache/pkgs UV_NO_INDEX=1" \
-just package <bk_sops>
+just src=<bk_sops> package
 ```
 
 要求 `pkgs/` 包含**全部**依赖，包括构建依赖：
@@ -282,7 +282,7 @@ django_tastypie-0.15.0.tar.gz
 
 ```bash
 BKS_BUILD_ENV="UV_INDEX_URL=https://<private-index>/simple" \
-just package <bk_sops>
+just src=<bk_sops> package
 ```
 
 凭据通过 CI secret 注入，不写入仓库。

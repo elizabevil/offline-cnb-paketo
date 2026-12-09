@@ -23,13 +23,13 @@ offline-paketo-bk-<version>-<arch>-<variant>/
 
 ```bash
 cd project/offline-paketo-bk
-just deliver 1.0.0 debian
+just deliver_version=1.0.0 variant=debian deliver
 ```
 
 默认缺少 runtime 镜像会失败。调试时可显式跳过：
 
 ```bash
-just deliver 1.0.0 debian true
+just deliver_version=1.0.0 variant=debian allow_missing=true deliver
 ```
 
 

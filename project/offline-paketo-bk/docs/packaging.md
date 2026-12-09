@@ -22,8 +22,8 @@ builder 镜像已存在：
 
 ```bash
 cd project/offline-paketo-bk
-just builder              # debian
-just builder distroless   # distroless
+just builder                      # debian（默认）
+just variant=distroless builder   # distroless（具名参数）
 ```
 
 `just package` 不负责构建 builder，缺失会直接报错。
@@ -32,7 +32,7 @@ just builder distroless   # distroless
 
 ```bash
 cd project/offline-paketo-bk
-just package /path/to/app
+just src=/path/to/app package
 ```
 
 `src` 是位置参数，不传则用 `fixtures/single`。
@@ -47,7 +47,7 @@ BUILDER_IMAGE=localhost/offline-paketo-bk/builder:amd64-debian-gnu \
 CNB_PLATFORM=linux/amd64 \
 BKS_CACHE_HOST_DIR=/path/to/cnb-cache \
 S_MART_OUT=dist/linux-amd64-v2 \
-just package /path/to/app
+just src=/path/to/app package
 ```
 
 ### 生命周期
@@ -59,7 +59,7 @@ cd project/offline-paketo-bk
 REGISTRY=harbor.example.com just builder
 
 # 2. 用同一前缀打包
-REGISTRY=harbor.example.com just package /path/to/app
+REGISTRY=harbor.example.com just src=/path/to/app package
 ```
 
 绕开 `REGISTRY`，显式指定 builder：
@@ -67,7 +67,7 @@ REGISTRY=harbor.example.com just package /path/to/app
 ```bash
 cd project/offline-paketo-bk
 BUILDER_IMAGE=harbor.example.com/offline-paketo-bk/builder:amd64-debian-gnu \
-just package /path/to/app
+just src=/path/to/app package
 ```
 
 ---
@@ -142,23 +142,23 @@ builder 用 --builder-image 显式指定
 
 ```bash
 cd project/offline-paketo-bk
-BKS_PACKAGING_VERSION=v1 just package /path/to/app
+BKS_PACKAGING_VERSION=v1 just src=/path/to/app package
 ```
 
 ### distroless builder
 
 ```bash
 cd project/offline-paketo-bk
-just builder distroless
+just variant=distroless builder
 BUILDER_IMAGE=localhost/offline-paketo-bk/builder:amd64-distroless-gnu \
-just package /path/to/app
+just src=/path/to/app package
 ```
 
 ### 只打部分模块
 
 ```bash
 cd project/offline-paketo-bk
-BKS_MODULES="default api" just package /path/to/app
+BKS_MODULES="default api" just src=/path/to/app package
 ```
 
 部分模块包可能不独立可部署，仅用于局部验证。

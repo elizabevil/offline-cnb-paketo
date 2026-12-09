@@ -6,31 +6,29 @@
 
 ### 1.1 just 入口（推荐）
 
-签名：
+签名：recipe 不接位置参数，全部是「具名参数（写在 recipe 名之前）+ 环境变量兜底」。
+规则见 [subproject-contract.md](../../../docs/design/base/protocol/subproject-contract.md) §一·五。
 
-```text
-just test-runtime <component> <runtime_variant> <builder_variant> <export> [app] [platform]
-```
-
-位置参数：
-
-| 位置 | 参数 | 取值 | 含义 |
+| 具名参数 | 环境变量 | 取值 | 含义 |
 |---|---|---|---|
-| 1 | `component` | `pind` / `dind` | runtime 组件 |
-| 2 | `runtime_variant` | `debian` / `distroless` | 运行时变体 |
-| 3 | `builder_variant` | `debian` / `distroless` | builder 变体 |
-| 4 | `export` | `layout` / `daemon` | 导出模式 |
-| 5 | `app`（可选） | 目录 | 应用目录，默认 `fixtures/single` |
-| 6 | `platform`（可选） | `linux-amd64` / `linux-arm64` | 目标平台 |
+| `component` | `BKS_COMPONENT` | `pind` / `dind` | runtime 组件 |
+| `runtime_variant` | `BKS_RUNTIME_VARIANT` | `debian` / `distroless` | 运行时变体 |
+| `variant` | `BKS_BUILDER_VARIANT` | `debian` / `distroless` | builder 变体 |
+| `export_mode` | `BKS_TEST_EXPORT` | `layout` / `daemon` | 导出模式 |
+| `app` | `BKS_APP` | 目录 | 应用目录，默认 `fixtures/single` |
+| `platform` | `CNB_PLATFORM` | `linux-amd64` / `linux-arm64` | 目标平台 |
 
 示例：
 
 ```bash
-just test-runtime pind debian debian layout
+just test-runtime
 # component=pind   runtime=debian   builder=debian   export=layout
 
-just test-runtime dind distroless debian daemon
+just component=dind runtime_variant=distroless export_mode=daemon test-runtime
 # component=dind   runtime=distroless   builder=debian   export=daemon
+
+BKS_COMPONENT=dind BKS_TEST_EXPORT=daemon just test-runtime
+# 环境变量兜底，等效
 ```
 
 ### 1.2 直接调用脚本

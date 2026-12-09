@@ -14,6 +14,51 @@ _profile := _root / "config" / "projects" / "<name>.toml"
 
 禁止在 recipe 里写 `{{_dir}}/../../script/bin/cnb-linux-amd64` 这类重复的相对路径。
 
+## 一·五、参数约定（具名参数 + 环境变量兜底）
+
+`just` **没有**「recipe 后接具名参数」。`just builder platform=linux-arm64` 不会设置
+`platform`，而是把 `platform=linux-arm64` 当成 `builder` 的第一个位置参数——
+recipe 一旦声明了位置参数就会静默错绑（真实事故：`error: unsupported builder
+variant: platform=linux-arm64`，根因是 `variant` 被绑成了那个字符串）。
+
+因此子项目入口遵守三条：
+
+1. **recipe 不声明位置参数。** 变参透传（`*args` / `*ids`）除外，它只用于把
+   子命令原样交给脚本（如 `just test-python-matrix py-sdist`）。
+2. **可调项 = 顶层变量覆盖（具名参数）**，必须写在 recipe 名之前：
+   `just variant=distroless builder`。
+3. **同名环境变量兜底。** 变量一律写成
+   `<变量> := env_var_or_default("<环境变量>", <默认值>)`：
+   人用具名参数，脚本/CI 用环境变量，两者共享同一个默认值。
+
+常用具名参数（`offline-paketo-bk` 与 `offline-paketo` 同名同义）：
+
+| 具名参数 | 环境变量 | 默认 | 作用 |
+|---|---|---|---|
+| `platform` | `CNB_PLATFORM`（其次 `PLATFORM`） | 宿主架构 | `linux-amd64` / `linux-arm64`，也接受 `linux/arm64` |
+| `registry` | `REGISTRY` | `localhost` | 镜像仓库前缀 |
+| `variant` | `BKS_BUILDER_VARIANT` | `debian` | builder 变体 `debian` / `distroless` |
+| `libc` | `BKS_BUILDER_LIBC` | `gnu` | builder libc |
+| `component` | `BKS_COMPONENT` | `pind` | runtime sidecar `pind` / `dind` |
+| `runtime_variant` | `BKS_RUNTIME_VARIANT` | `debian` | runtime 变体 |
+| `export_mode` | `BKS_TEST_EXPORT` | `layout` | `layout` / `daemon` |
+| `src` | `S_MART_SRC` | 项目夹具目录 | 打包源目录 |
+| `out` | `S_MART_OUT` | `dist/<platform>` | 产物目录 |
+| `wheels` | `BKS_WHEELS_DIR` | 空 | 离线构建的本地 wheel 目录 |
+| `app` | `BKS_APP` | 项目夹具 | 测试用应用目录 |
+
+写法对照：
+
+```bash
+just builder platform=linux-arm64          # ❌ 具名参数不能写在 recipe 后面
+just platform=linux-arm64 builder          # ✅ 具名参数（优先）
+CNB_PLATFORM=linux-arm64 just builder      # ✅ 环境变量（兜底）
+```
+
+门禁：`just check` 调用 `script/check-just-params.sh`，对每个
+`project/*/justfile` 跑 `just --dump --dump-format json`，出现
+`kind == "singular"` 的参数即失败。
+
 ## 二、必备 recipe
 
 | recipe | 行为 |
@@ -72,10 +117,9 @@ _repo := _root / "../../.."     # fixtures → <name> → project → 仓库根
 
 | 项目 | 命令 | 说明 |
 |---|---|---|
-| offline-paketo | `just test-case /path/to/app` | lifecycle 直连跑一次（复用已建镜像） |
-| offline-paketo-bk | `just package /path/to/app` | 建镜像 + 打包该目录 |
-| offline-paketo-bk | `just package /path/to/app` | 只打包，不重建镜像 |
-| offline-paketo-bk | `just fixtures inspect <case>` | 查看已有 s-mart 结构 |
+| offline-paketo | `just app=/path/to/app test-case` | lifecycle 直连跑一次（复用已建镜像） |
+| offline-paketo-bk | `just src=/path/to/app package` | 建镜像 + 打包该目录 |
+| offline-paketo-bk | `just fixtures inspect single` | 查看已有 s-mart 结构 |
 
 BK 案例目录必须含 `app_desc.yaml`；其余按 detect 规则自动识别语言。
 

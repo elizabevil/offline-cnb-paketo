@@ -66,7 +66,7 @@ ensure_interpreter() {
   fi
   echo "  · 缓存无 CPython，联网预热一次"
   mkdir -p "$LOG" "$OUT/warmup" "$CACHE"
-  if ( cd "$PB" && just build-online "$FX/py-pure" "$OUT/warmup" ) >"$LOG/warmup.log" 2>&1; then
+  if ( cd "$PB" && just src="$FX/py-pure" out="$OUT/warmup" build-online ) >"$LOG/warmup.log" 2>&1; then
     ok "解释器预热完成"
   else
     no "解释器预热失败（见 $LOG/warmup.log）"
@@ -158,7 +158,7 @@ case_private_missing() {
   done
   local dir; dir=$(fixture_of "$f") || return 1
   ctx "partial=$partial files=$(ls -A "$partial" | wc -l)" "log=$log"
-  ( cd "$PB" && just build-offline "$dir" "$partial" "$OUT/$f-missing" ) >"$log" 2>&1 \
+  ( cd "$PB" && just src="$dir" wheels="$partial" out="$OUT/$f-missing" build-offline ) >"$log" 2>&1 \
     && { no "$f 缺私库包时未失败"; log_tail "$f-missing" 20; return; }
   if grep -q "cw-cornerstone" "$log"; then
     ok "$f 缺私库包时点名报错（$(grep_line "$f-missing" '.*cw-cornerstone.*')）"
@@ -244,7 +244,7 @@ version_fixture() {   # $1=基线夹具名 $2=版本 → 输出改造后的夹�
 build_dir() {   # $1=日志/产物名 $2=应用目录 $3=wheel 目录
   local name=$1 dir=$2 wheels=$3
   mkdir -p "$LOG" "$OUT/$name" "$CACHE"
-  ( cd "$PB" && just build-offline "$dir" "$wheels" "$OUT/$name" ) >"$LOG/$name.log" 2>&1
+  ( cd "$PB" && just src="$dir" wheels="$wheels" out="$OUT/$name" build-offline ) >"$LOG/$name.log" 2>&1
 }
 
 cache_has_python() {   # $1=main.minor，如 3.13
@@ -268,7 +268,7 @@ case_multi_version() {
       continue
     fi
     mkdir -p "$LOG" "$OUT/py-poetry-$v-warm"
-    if ! ( cd "$PB" && just build-online "$dir" "$OUT/py-poetry-$v-warm" ) \
+    if ! ( cd "$PB" && just src="$dir" out="$OUT/py-poetry-$v-warm" build-online ) \
         >"$LOG/py-poetry-$v-warm.log" 2>&1; then
       sk "多版本：$v 解释器不可用（预热失败），跳过该版本"
       continue

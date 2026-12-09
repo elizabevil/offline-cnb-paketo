@@ -10,7 +10,7 @@ just test-quick
 完整 lifecycle e2e 仍使用：
 
 ```bash
-just test-case /path/to/app
+just app=/path/to/app test-case
 ```
 
 ## 历史

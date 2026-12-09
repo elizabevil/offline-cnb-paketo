@@ -34,7 +34,7 @@ if ! podman image exists "$IMAGE" 2>/dev/null; then
 fi
 BUILDER="$REGISTRY/offline-paketo-bk/builder:$ARCH-$BUILDER_VARIANT-$BUILDER_LIBC"
 if ! podman image exists "$BUILDER" 2>/dev/null; then
-  echo "missing $BUILDER; run: just builder [debian|distroless]" >&2
+  echo "missing $BUILDER; run: just variant=<debian|distroless> builder" >&2
   exit 1
 fi
 

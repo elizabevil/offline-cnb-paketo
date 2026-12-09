@@ -18,13 +18,13 @@ echo "platform=$PLATFORM"
 echo "out=$OUT"
 
 echo "===== layout ====="
-CNB_PLATFORM="$PLATFORM" just --justfile "$PB/justfile" smart "$APP" >"$OUT/layout.log" 2>&1
+CNB_PLATFORM="$PLATFORM" just --justfile "$PB/justfile" src="$APP" package >"$OUT/layout.log" 2>&1
 echo "layout exit=$?"
 cp -f "$PB/dist/$PLATFORM/s-mart.tar.gz" "$OUT/s-mart-host-layout-$ARCH.tar.gz" 2>/dev/null || true
 
 echo "===== daemon ====="
 BKS_IMAGE_EXPORT_MODE=daemon CNB_PLATFORM="$PLATFORM" \
-  just --justfile "$PB/justfile" smart "$APP" >"$OUT/daemon.log" 2>&1 || true
+  just --justfile "$PB/justfile" src="$APP" package >"$OUT/daemon.log" 2>&1 || true
 echo "daemon exit=$?"
 cp -f "$PB/dist/$PLATFORM/s-mart.tar.gz" "$OUT/s-mart-host-daemon-$ARCH.tar.gz" 2>/dev/null || true
 

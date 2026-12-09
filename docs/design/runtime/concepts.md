@@ -270,14 +270,18 @@ dind        + non-root builder
 
 选型规则、命令与硬性前提见 [rootless-recommendation.md](rootless-recommendation.md)。
 
-测试入口（默认非 root builder）：
+测试入口（默认非 root builder；在 `project/offline-paketo-bk` 下执行）：
 
 ```bash
 just test-quick
-just test-runtime pind debian debian layout
-just test-runtime dind debian debian layout
-just test-runtime dind debian debian daemon
+just test-runtime
+just component=dind test-runtime
+just component=dind export_mode=daemon test-runtime
 ```
+
+`just` 的具名参数写在 recipe 名之前；环境变量（`BKS_COMPONENT` /
+`BKS_TEST_EXPORT`）兜底，规则见
+[subproject-contract.md](../base/protocol/subproject-contract.md) §一·五。
 
 ## 8. 缓存边界
 
@@ -307,7 +311,8 @@ runtime cache state=cold
 runtime-pind 已支持按目标平台构建：
 
 ```bash
-PLATFORM=linux-arm64 just runtime pind debian
+PLATFORM=linux-arm64 just runtime
+PLATFORM=linux-arm64 just component=dind runtime_variant=distroless runtime
 ```
 
 使用：

@@ -13,10 +13,10 @@ just --justfile project/offline-paketo-bk/justfile <recipe>
 
 | 目的 | 命令 | 详细 |
 |---|---|---|
-| 构建 builder | `just builder [debian\|distroless]` | — |
-| 打包应用 | `just package /path/to/app` | [packaging.md](packaging.md) |
-| 测试 runtime | `just test-runtime <component> <runtime_variant> <builder_variant> <export>` | [tests/README.md](../tests/README.md) |
-| 对外交付 | `just deliver <version> <variant>` | [BK 交付包](../../../docs/guides/bk-build-delivery.md) |
+| 构建 builder | `just builder` / `just variant=distroless builder` | — |
+| 打包应用 | `just src=/path/to/app package` | [packaging.md](packaging.md) |
+| 测试 runtime | `just test-runtime` / `just component=dind runtime_variant=distroless test-runtime` | [tests/README.md](../tests/README.md) |
+| 对外交付 | `just deliver` / `just deliver_version=1.0.0 variant=distroless deliver` | [BK 交付包](../../../docs/guides/bk-build-delivery.md) |
 
 ## 文档
 

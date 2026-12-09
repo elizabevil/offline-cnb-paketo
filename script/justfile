@@ -82,12 +82,14 @@ check: _ensure_tools
     @echo "── lock 结构 ──"
     @{{_cnb_bin}} check --scope materials --assets {{_script}}/../project/assets.toml .
     @echo "── shell 语法 ──"
-    @bash -n {{_script}}/ci.sh {{_script}}/check-updates.sh && echo "  ✓ bash -n 通过"
+    @bash -n {{_script}}/ci.sh {{_script}}/check-updates.sh {{_script}}/check-just-params.sh && echo "  ✓ bash -n 通过"
     @find {{_script}}/../project/*/tests {{_script}}/tools/cnb/tests -type f -name '*.sh' -print0 2>/dev/null | xargs -0 -r bash -n && echo "  ✓ test scripts bash -n 通过"
     @echo "── go 静态检查 ──"
     @cd {{_script}}/tools/cnb && test -z "$(gofmt -l .)" && echo "  ✓ gofmt 无差异"
     @cd {{_script}}/tools/cnb && \
       {{_go}} vet ./... && echo "  ✓ go vet 通过"
+    @echo "── just 参数约定 ──"
+    @bash {{_script}}/check-just-params.sh
     @echo "── 协议边界 ──"
     @cd {{_script}}/tools/cnb && \
       bad=$(grep -rn 'toml.Unmarshal' --include='*.go' internal \
@@ -161,7 +163,7 @@ check: _ensure_tools
       {{_go}} test ./...
     @if command -v shellcheck >/dev/null 2>&1; then \
       echo "── shellcheck ──"; \
-      shellcheck -S warning -s bash {{_script}}/ci.sh {{_script}}/check-updates.sh && \
+      shellcheck -S warning -s bash {{_script}}/ci.sh {{_script}}/check-updates.sh {{_script}}/check-just-params.sh && \
       shellcheck -S warning -s sh {{_script}}/../buildpacks/paketo/*/bin/* {{_script}}/../buildpacks/paketo/common/*.sh && \
       echo "  ✓ shellcheck 通过"; \
     else \

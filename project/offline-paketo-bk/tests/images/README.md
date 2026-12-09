@@ -12,7 +12,7 @@ runtime-dind-distroless.sh
 运行：
 
 ```bash
-just image-test pind distroless
+just component=pind variant=distroless image-test
 just images-test
 ```
 

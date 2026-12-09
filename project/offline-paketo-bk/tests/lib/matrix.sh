@@ -106,7 +106,7 @@ matrix_build_offline() {
   local name="$1" dir="$2" wheels="${3:-}" extra="${4:-}"
   mkdir -p "$LOG" "$OUT/$name" "$CACHE"
   ( cd "$PB" &&
-    BKS_EXTRA_BUILD_ENV="$extra" just build-offline "$dir" "$wheels" "$OUT/$name" ) \
+    BKS_EXTRA_BUILD_ENV="$extra" just src="$dir" wheels="$wheels" out="$OUT/$name" build-offline ) \
     >"$LOG/$name.log" 2>&1
 }
 
@@ -116,7 +116,7 @@ matrix_build_online() {
   local name="$1" dir="$2" extra="${3:-}"
   mkdir -p "$LOG" "$OUT/$name" "$CACHE"
   ( cd "$PB" &&
-    BKS_EXTRA_BUILD_ENV="$extra" just build-online "$dir" "$OUT/$name" ) >"$LOG/$name.log" 2>&1
+    BKS_EXTRA_BUILD_ENV="$extra" just src="$dir" out="$OUT/$name" build-online ) >"$LOG/$name.log" 2>&1
 }
 
 # ── 结果 ────────────────────────────────────────────────────────────────

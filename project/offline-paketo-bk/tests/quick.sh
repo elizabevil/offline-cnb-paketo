@@ -16,6 +16,6 @@ echo "platform=$PLATFORM"
 
 OUT="$ROOT/.cache/tests/offline-paketo-bk/$PLATFORM"
 mkdir -p "$OUT"
-env CNB_PLATFORM="$PLATFORM" just --justfile "$PB/justfile" smart "$APP"
+env CNB_PLATFORM="$PLATFORM" just --justfile "$PB/justfile" src="$APP" package
 cp -f "$PB/dist/$PLATFORM/s-mart.tar.gz" "$OUT/s-mart-host-layout-$ARCH.tar.gz"
 echo "artifact: $OUT/s-mart-host-layout-$ARCH.tar.gz"

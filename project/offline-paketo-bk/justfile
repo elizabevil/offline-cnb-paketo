@@ -3,6 +3,17 @@ import "../common.just"
 # ─── offline-paketo-bk 子项目入口 ─────────────────────────────────────────────────────
 # 流程定义在 project/offline-paketo-bk/pipeline.toml：物料、版本、镜像、顺序、打包。
 # 这里只做入口转发；改流程请改配置，不要改这里。
+#
+# ── 参数约定（务必先读）──────────────────────────────────────────────────────
+# just 没有「recipe 后接具名参数」：具名参数 = 顶层变量覆盖，且必须写在 recipe 名之前。
+#
+#   just variant=distroless builder                  ✅ 具名参数（优先）
+#   BKS_BUILDER_VARIANT=distroless just builder      ✅ 环境变量（兜底）
+#   just builder variant=distroless                  ❌ just 会当成位置参数并静默错绑
+#
+# 所以本文件的 recipe 一律**不声明位置参数**：所有可调项都是
+#   <变量> := env_var_or_default("<环境变量>", <默认值>)
+# 变量名供具名参数使用，环境变量名供脚本/CI 使用，两者共享同一个默认值。
 
 _dir := justfile_directory()
 _root := _dir / ".." / ".."
@@ -17,87 +28,52 @@ _order := _dir / "docker" / "common" / "order.toml"
 _bundle := _root / "bundle"
 _profile := if _profile_env == "" { _root / "project" / "offline-paketo-bk" / "pipeline.toml" } else if _profile_env =~ '^/' { _profile_env } else { _root / _profile_env }
 
-_default:
-    @just --list
-
-# 夹具构建与打包（BK 结构）
-fixtures *args:
-    @just --justfile {{_dir}}/fixtures/justfile {{args}}
-
-# ── Python 矩阵支撑（供 tests/python/ 调用）────────────────────────────────
-# 测试专用目录：与生产缓存/产物隔离，可各自覆盖
-_test_cache  := env_var_or_default("BKS_TEST_CACHE", _root / ".cache/project/offline-paketo-bk/matrix-cache")
-_test_wheels := env_var_or_default("BKS_TEST_WHEELS", _root / ".cache/deps/wheels")
-_test_out    := env_var_or_default("BKS_TEST_OUT", _root / ".cache/runs/offline-paketo-bk/out")
-_test_logs   := env_var_or_default("BKS_TEST_LOGS", _root / ".cache/runs/offline-paketo-bk/logs")
-_test_src    := env_var_or_default("BKS_TEST_SRC", _root / ".cache/deps/upstream")
-_test_timeout := env_var_or_default("BKS_TEST_TIMEOUT", "1800")
-
-# 离线构建：本地 wheels + UV_NO_INDEX + 断网（真离线验证）
-#   just build-offline <应用目录> <wheel 目录> <输出目录>
-# BKS_EXTRA_BUILD_ENV 追加额外的构建期变量（矩阵用来注入 BP_* 开关；默认空，行为不变）
-build-offline src wheels out:
-    @cd {{_dir}} && BKS_WHEELS_DIR="{{wheels}}" BKS_BUILD_ENV="UV_NO_INDEX=1${BKS_EXTRA_BUILD_ENV:+ ${BKS_EXTRA_BUILD_ENV}}" \
-      BKS_CONTAINER_NETWORK=none BKS_CACHE_HOST_DIR="{{_test_cache}}" \
-      S_MART_OUT="{{out}}" S_MART_SRC="{{src}}" \
-      timeout {{_test_timeout}} just package
-
-# 真离线打包：无索引 + 断网（与矩阵的 build-offline 同语义）
-#   just package-offline <应用目录> <wheel 目录> [输出目录]
-# 真实项目用法：
-#   BKS_WHEELS_DIR=<包根>/pkgs just package-offline <包根> <包根>/pkgs
-package-offline src="" wheels="" out="":
-    @cd {{_dir}} && BKS_WHEELS_DIR="{{wheels}}" \
-      BKS_BUILD_ENV="UV_NO_INDEX=1${BKS_EXTRA_BUILD_ENV:+ ${BKS_EXTRA_BUILD_ENV}}" \
-      BKS_CONTAINER_NETWORK=none \
-      S_MART_OUT="{{ if out != "" { out } else { _dir / "dist" / _platform } }}" \
-      S_MART_SRC="{{ if src != "" { src } else { _fx } }}" \
-      timeout {{_test_timeout}} just package
-
-# 在线构建：放开网络，由 uv 从索引下载并写自己的缓存
-#   just build-online <应用目录> <输出目录>
-# 显式清空离线相关变量：调用者 shell 里残留的 BKS_WHEELS_DIR / UV_NO_INDEX
-# 会让"在线"构建实际走离线模式
-# BKS_EXTRA_BUILD_ENV 追加额外的构建期变量（版本切换用例用；默认空，行为不变）
-build-online src out:
-    @cd {{_dir}} && BKS_WHEELS_DIR= BKS_BUILD_ENV="${BKS_EXTRA_BUILD_ENV:-}" BKS_CONTAINER_NETWORK= \
-      BKS_CACHE_HOST_DIR="{{_test_cache}}" \
-      S_MART_OUT="{{out}}" S_MART_SRC="{{src}}" \
-      timeout {{_test_timeout}} just package
-
-# ── bksmartpacker 全链路（一条命令）────────────────────────────────────────
-
-# 宿主工具统一放 script/bin/（与 cnb 同目录，构建产物不入库）
-_bps  := env_var_or_default("BPS_BIN", _root / "script" / "bin" / "bksmartpacker-linux-amd64")
-# 夹具目录：默认 fixtures/single，可用 S_MART_SRC 指向其它夹具（如 fixtures/multi）
-_fx   := env_var_or_default("S_MART_SRC", _dir / "fixtures/single")
-# 目标平台：优先 CNB_PLATFORM（linux/arm64），否则按宿主架构
-_host_platform := "linux-" + (if arch() == "aarch64" { "arm64" } else { "amd64" })
-_bks_platform  := env_var_or_default("CNB_PLATFORM", "")
-_platform      := if _bks_platform != "" { replace(_bks_platform, "/", "-") } else { _host_platform }
-_registry      := env_var_or_default("REGISTRY", "localhost")
-_out  := env_var_or_default("S_MART_OUT", _dir / "dist" / _platform)
-# 下载代理：优先 CNB_DOWNLOAD_PROXY，其次标准 HTTPS_PROXY/HTTP_PROXY
-_target_arch := if _platform == "linux-arm64" { "arm64" } else { "amd64" }
-_runtime_base := if _platform == "linux-arm64" { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64" } else { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim" }
-_platform_flag := " --platform " + _platform
-# builder 变体：默认 debian，可选 distroless；libc 默认 gnu
-# （与 pipeline.toml 的镜像 tag 规则一致：<arch>-<variant>-<libc>）
-_builder_variant := env_var_or_default("BKS_BUILDER_VARIANT", "debian")
-_builder_libc    := env_var_or_default("BKS_BUILDER_LIBC", "gnu")
-smart_builder := env_var_or_default("BUILDER_IMAGE", _registry + "/offline-paketo-bk/builder:" + _target_arch + "-" + _builder_variant + "-" + _builder_libc)
-builder_user := env_var_or_default("BKS_BUILDER_USER", "1000:1000")
-builder_userns := env_var_or_default("BKS_BUILDER_USERNS", "keep-id")
+# ── 具名参数（每个都有对应的环境变量兜底）──────────────────────────────────
+# 目标平台：linux-amd64 / linux-arm64（也接受 linux/arm64 写法）
+platform_env := env_var_or_default("CNB_PLATFORM", env_var_or_default("PLATFORM", ""))
+platform := if platform_env != "" { platform_env } else { "linux-" + (if arch() == "aarch64" { "arm64" } else { "amd64" }) }
+platform_dash := replace(platform, "/", "-")
+# 镜像仓库
+registry := env_var_or_default("REGISTRY", "localhost")
+# builder 变体（debian | distroless）与 libc（gnu | musl）
+variant := env_var_or_default("BKS_BUILDER_VARIANT", "debian")
+libc := env_var_or_default("BKS_BUILDER_LIBC", "gnu")
+# 打包源目录与产物目录（与 bksmartpacker / 测试脚本共用 S_MART_SRC / S_MART_OUT）
+src := env_var_or_default("S_MART_SRC", _dir / "fixtures/single")
+out := env_var_or_default("S_MART_OUT", _dir / "dist" / platform_dash)
+# 离线构建用的本地 wheel 目录
+wheels := env_var_or_default("BKS_WHEELS_DIR", "")
+# 容器网络：host 可直接访问宿主机内网（如 192.168.11.4 镜像源）
+network := env_var_or_default("BKS_CONTAINER_NETWORK", "")
+# 跨构建缓存：宿主目录挂到 /layers/cache，首次下载、后续命中
+cache_dir := env_var_or_default("BKS_CACHE_HOST_DIR", _root / ".cache/project/offline-paketo-bk/cache")
 # 运行时（Go/Node/Python SDK）禁止打进镜像，只能在这里挂载：
 #   BKS_RUNTIME_HOST_DIR=/opt/cnb-runtimes just package
 # 宿主机目录需按 <lang>/<version>/... 组织，容器内挂到 /cnb/share/runtimes
 runtimes := env_var_or_default("BKS_RUNTIME_HOST_DIR", "")
-# 跨构建缓存：宿主目录挂到 /layers/cache，首次下载、后续命中
-cache_dir := env_var_or_default("BKS_CACHE_HOST_DIR", _root / ".cache/project/offline-paketo-bk/cache")
+# 构建容器内的运行用户
+builder_user := env_var_or_default("BKS_BUILDER_USER", "1000:1000")
+builder_userns := env_var_or_default("BKS_BUILDER_USERNS", "keep-id")
+# 包协议版本（v1: <module>.tgz；v2: <group>.tar + artifact.json）
+packaging_version := env_var_or_default("BKS_PACKAGING_VERSION", "v2")
+# 测试与交付用的具名参数
+app := env_var_or_default("BKS_APP", "")
+component := env_var_or_default("BKS_COMPONENT", "pind")
+runtime_variant := env_var_or_default("BKS_RUNTIME_VARIANT", "debian")
+export_mode := env_var_or_default("BKS_TEST_EXPORT", "layout")
+deliver_version := env_var_or_default("BKS_DELIVER_VERSION", "dev")
+allow_missing := env_var_or_default("BKS_DELIVER_ALLOW_MISSING", "false")
+prune_mode := env_var_or_default("BKS_CACHE_PRUNE", "default")
+
+# ── 由具名参数派生（不要在这里另起环境变量）─────────────────────────────────
+_target_arch := if platform_dash == "linux-arm64" { "arm64" } else { "amd64" }
+_runtime_base := if platform_dash == "linux-arm64" { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64" } else { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim" }
+smart_builder := env_var_or_default("BUILDER_IMAGE", registry + "/offline-paketo-bk/builder:" + _target_arch + "-" + variant + "-" + libc)
+
+# 宿主工具统一放 script/bin/（与 cnb 同目录，构建产物不入库）
+_bps := env_var_or_default("BPS_BIN", _root / "script" / "bin" / "bksmartpacker-linux-amd64")
 # 打包日志落盘（控制台输出常被刷掉；用 BKS_PACKAGE_LOG 可覆盖）
 package_log := env_var_or_default("BKS_PACKAGE_LOG", _root / ".cache/runs/offline-paketo-bk/logs/package.log")
-# 容器网络：host 可直接访问宿主机内网（如 192.168.11.4 镜像源）
-network := env_var_or_default("BKS_CONTAINER_NETWORK", "")
 # 容器运行时 socket：podman 用户态 socket（不存在则用默认 docker.sock）
 _uid := shell("id -u")
 podman_sock := env_var_or_default("XDG_RUNTIME_DIR", "/run/user/" + _uid) / "podman/podman.sock"
@@ -107,7 +83,6 @@ runtimes_mount := if runtimes != "" { "--mount type=bind,source=" + runtimes + "
 extra_mounts := env_var_or_default("BKS_CONTAINER_MOUNTS", "")
 mounts := runtimes_mount + if extra_mounts != "" { extra_mounts + " " } else { "" }
 # 注入构建容器的变量（与源码无关；BKS_BUILD_ENV 空格分隔 KEY=VALUE）
-# 默认给 Python 走 gh-proxy 的运行时镜像；需要时用环境变量覆盖
 bp_env := env_var_or_default("BKS_BUILD_ENV", "")
 env_file := _dir / "build.env"
 env_file_flag := " --env-file " + env_file
@@ -118,29 +93,81 @@ bp_env_trimmed := trim(bp_env)
 env_flags := if bp_env_trimmed != "" { " --env " + replace_regex(bp_env_trimmed, "[[:space:]]+", " --env ") } else { "" }
 bp_modules_trimmed := trim(bp_modules)
 module_flags := if bp_modules_trimmed != "" { " --module " + replace_regex(bp_modules_trimmed, "[[:space:]]+", " --module ") } else { "" }
-packaging_version := env_var_or_default("BKS_PACKAGING_VERSION", "v2")
 
-# 构建 builder（不打包应用）；variant: debian | distroless（默认 debian）
-builder variant="debian": generate-order layout
-    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until {{ if variant == "debian" { "builder" } else if variant == "distroless" { "builder-distroless" } else { error("unsupported builder variant: " + variant) } }}
+# ── Python 矩阵支撑（供 tests/python/ 调用）────────────────────────────────
+# 测试专用目录：与生产缓存/产物隔离，可各自覆盖
+_test_cache := env_var_or_default("BKS_TEST_CACHE", _root / ".cache/project/offline-paketo-bk/matrix-cache")
+_test_out := env_var_or_default("BKS_TEST_OUT", _root / ".cache/runs/offline-paketo-bk/out")
+_test_logs := env_var_or_default("BKS_TEST_LOGS", _root / ".cache/runs/offline-paketo-bk/logs")
+_test_timeout := env_var_or_default("BKS_TEST_TIMEOUT", "1800")
+
+_default:
+    @just --list
+
+# 夹具构建与打包（BK 结构）
+fixtures *args:
+    @just --justfile {{_dir}}/fixtures/justfile {{args}}
+
+# 构建 builder（不打包应用）
+#   just builder                            默认变体（BKS_BUILDER_VARIANT，缺省 debian）
+#   CNB_PLATFORM=linux-arm64 just builder   换目标平台（环境变量兜底）
+#   just variant=<debian|distroless> builder
+builder: generate-order layout
+    @{{_cnb}} pipeline run {{_profile}} --platform {{platform_dash}} --registry {{registry}} \
+      --until {{ if variant == "debian" { "builder" } else if variant == "distroless" { "builder-distroless" } else { error("unsupported builder variant: " + variant) } }}
+
+# 离线构建：本地 wheels + UV_NO_INDEX + 断网（真离线验证）
+# BKS_EXTRA_BUILD_ENV 追加额外的构建期变量（矩阵用来注入 BP_* 开关；默认空，行为不变）
+#   just src=<应用目录> wheels=<wheel 目录> out=<输出目录> build-offline
+build-offline:
+    @test -n "{{wheels}}" || { echo "  ✗ 缺少 wheels=<本地 wheel 目录>"; exit 2; }
+    @cd {{_dir}} && BKS_WHEELS_DIR="{{wheels}}" BKS_BUILD_ENV="UV_NO_INDEX=1${BKS_EXTRA_BUILD_ENV:+ ${BKS_EXTRA_BUILD_ENV}}" \
+      BKS_CONTAINER_NETWORK=none BKS_CACHE_HOST_DIR="{{_test_cache}}" \
+      S_MART_OUT="{{out}}" S_MART_SRC="{{src}}" \
+      timeout {{_test_timeout}} just package
+
+# 真离线打包：无索引 + 断网（与矩阵的 build-offline 同语义，但不隔离测试缓存）
+# 真实项目用法：just src=<包根> wheels=<包根>/pkgs package-offline
+#   just src=<应用目录> wheels=<wheel 目录> package-offline
+package-offline:
+    @test -n "{{wheels}}" || { echo "  ✗ 缺少 wheels=<本地 wheel 目录>"; exit 2; }
+    @cd {{_dir}} && BKS_WHEELS_DIR="{{wheels}}" \
+      BKS_BUILD_ENV="UV_NO_INDEX=1${BKS_EXTRA_BUILD_ENV:+ ${BKS_EXTRA_BUILD_ENV}}" \
+      BKS_CONTAINER_NETWORK=none \
+      S_MART_OUT="{{out}}" S_MART_SRC="{{src}}" \
+      timeout {{_test_timeout}} just package
+
+# 在线构建：放开网络，由 uv 从索引下载并写自己的缓存
+# 显式清空离线相关变量：调用者 shell 里残留的 BKS_WHEELS_DIR / UV_NO_INDEX
+# 会让"在线"构建实际走离线模式
+# BKS_EXTRA_BUILD_ENV 追加额外的构建期变量（版本切换用例用；默认空，行为不变）
+#   just src=<应用目录> out=<输出目录> build-online
+build-online:
+    @cd {{_dir}} && BKS_WHEELS_DIR= BKS_BUILD_ENV="${BKS_EXTRA_BUILD_ENV:-}" BKS_CONTAINER_NETWORK= \
+      BKS_CACHE_HOST_DIR="{{_test_cache}}" \
+      S_MART_OUT="{{out}}" S_MART_SRC="{{src}}" \
+      timeout {{_test_timeout}} just package
 
 # 开发期快速打包验证
-test-quick app="" platform="":
-    @BKS_APP="{{app}}" CNB_PLATFORM="{{platform}}" {{_dir}}/tests/quick.sh
+test-quick:
+    @BKS_APP="{{app}}" CNB_PLATFORM="{{platform_dash}}" {{_dir}}/tests/quick.sh
 
 # layout / daemon 导出对比
-test-export-modes app="" platform="":
-    @BKS_APP="{{app}}" CNB_PLATFORM="{{platform}}" {{_dir}}/tests/export-modes.sh
+test-export-modes:
+    @BKS_APP="{{app}}" CNB_PLATFORM="{{platform_dash}}" {{_dir}}/tests/export-modes.sh
 
 # 单个 runtime/builder 组合测试
-#   位置参数：component(runtime 组件: pind|dind)
-#             runtime_variant(运行时变体: debian|distroless)
-#             builder_variant(builder 变体: debian|distroless)
-#             export(导出模式: layout|daemon)
-#             [app] [platform]
-test-runtime component="pind" runtime_variant="debian" builder_variant="debian" export="layout" app="" platform="":
-    @BKS_TEST_MODE="{{component}}" BKS_RUNTIME_VARIANT="{{runtime_variant}}" BKS_BUILDER_VARIANT="{{builder_variant}}" \
-      BKS_TEST_EXPORT="{{export}}" BKS_APP="{{app}}" CNB_PLATFORM="{{platform}}" {{_dir}}/tests/managed.sh
+#   具名参数：component(pind|dind) runtime_variant(debian|distroless)
+#             variant(builder 变体) export_mode(layout|daemon) app
+#   just component=<pind|dind> runtime_variant=<debian|distroless> test-runtime
+test-runtime:
+    @BKS_TEST_MODE="{{component}}" BKS_RUNTIME_VARIANT="{{runtime_variant}}" BKS_BUILDER_VARIANT="{{variant}}" \
+      BKS_BUILDER_LIBC="{{libc}}" BKS_TEST_EXPORT="{{export_mode}}" BKS_APP="{{app}}" \
+      CNB_PLATFORM="{{platform_dash}}" {{_dir}}/tests/managed.sh
+
+# 按 builder/runtime 变体组合跑 managed 测试
+test-runtime-variants:
+    @BKS_APP="{{app}}" CNB_PLATFORM="{{platform_dash}}" {{_dir}}/tests/variants.sh
 
 # 编译 bksmartpacker（转发到工具自己的 justfile，避免重复 go build）
 package-bps:
@@ -149,42 +176,38 @@ package-bps:
       case "$out" in *"unknown flag"*) echo "  ⚠ 该二进制不含 --inspect，请确认源码已加";; esac
 
 # 全链路：构建镜像 → 编译工具 → 打包应用目录 → 校验产物
-#   just package                      使用 S_MART_SRC（默认 fixtures/single）
-#   just package /path/to/app         打包任意应用目录（需含 app_desc.yaml）
-package src=(_fx): package-bps
-    @{{_cnb}} image exists --cli auto --image "{{smart_builder}}" || { echo "  ✗ 缺少 builder: {{smart_builder}}"; echo "    先执行 just builder [debian|distroless]"; exit 1; }
+#   just package                              使用 src（默认 fixtures/single）
+#   just src=/path/to/app package             打包任意应用目录（需含 app_desc.yaml）
+package: package-bps
+    @{{_cnb}} image exists --cli auto --image "{{smart_builder}}" || { echo "  ✗ 缺少 builder: {{smart_builder}}"; echo "    先执行 just variant=<debian|distroless> builder"; exit 1; }
     @umask 022
     @if [ -n "{{runtimes}}" ] && [ ! -d "{{runtimes}}" ]; then \
         echo "  ✗ BKS_RUNTIME_HOST_DIR 指向的目录不存在: {{runtimes}}"; exit 1; fi
-    @mkdir -p {{cache_dir}} {{_out}}
-    @echo "  · 输出: {{_out}}/s-mart.tar.gz"
-    @rm -f {{_out}}/s-mart.tar.gz
+    @mkdir -p {{cache_dir}} {{out}}
+    @echo "  · 输出: {{out}}/s-mart.tar.gz"
+    @rm -f {{out}}/s-mart.tar.gz
     @test -x {{_bps}} || { echo "  ✗ 缺少 bksmartpacker"; exit 1; }
     @mkdir -p {{_test_logs}}
     @echo "  · 打包日志: {{package_log}}"
     @set -o pipefail; BKS_CONTAINER_CLI=podman BKS_CONTAINER_NETWORK="{{network}}" BKS_DOCKER_HOST_SOCK="{{docker_sock}}" BKS_CACHE_HOST_DIR="{{cache_dir}}" BKS_CONTAINER_MOUNTS="{{mounts}}" BKS_BUILDER_USER="{{builder_user}}" BKS_BUILDER_USERNS="{{builder_userns}}" {{_bps}} --src {{src}} \
         {{env_file_flag}} {{env_flags}} {{module_flags}} \
         --builder-image "{{smart_builder}}" \
-        --platform "{{_platform}}" \
+        --platform "{{platform_dash}}" \
         --packaging-version "{{packaging_version}}" \
-        --dest {{_out}}/s-mart.tar.gz 2>&1 | tee -a {{package_log}}
+        --dest {{out}}/s-mart.tar.gz 2>&1 | tee -a {{package_log}}
     @echo
-    @echo "== 产物路径 ==" && ls -lh {{_out}}/s-mart.tar.gz
+    @echo "== 产物路径 ==" && ls -lh {{out}}/s-mart.tar.gz
     @echo "== 缓存目录 ==" && du -sh {{cache_dir}} 2>/dev/null || true
     @echo "== 包结构 =="
-    @{{_bps}} --inspect {{_out}}/s-mart.tar.gz
-    @(cd {{_out}} && sha256sum s-mart.tar.gz > s-mart.tar.gz.sha256)
-    @echo "== 校验和 ==" && cat {{_out}}/s-mart.tar.gz.sha256
+    @{{_bps}} --inspect {{out}}/s-mart.tar.gz
+    @(cd {{out}} && sha256sum s-mart.tar.gz > s-mart.tar.gz.sha256)
+    @echo "== 校验和 ==" && cat {{out}}/s-mart.tar.gz.sha256
 
 
 # 清理打包产物
 package-clean:
-    @rm -rf {{_out}}
-    @echo "  ✓ 已清理 {{_out}}"
-
-# 按 builder/runtime 变体组合跑 managed 测试
-test-runtime-variants app="" platform="":
-    @BKS_APP="{{app}}" CNB_PLATFORM="{{platform}}" {{_dir}}/tests/variants.sh
+    @rm -rf {{out}}
+    @echo "  ✓ 已清理 {{out}}"
 
 # Python 离线/在线构建矩阵
 #   just test-python-matrix              全量
@@ -210,11 +233,14 @@ test-node-matrix *args:
     @set -o pipefail; {{_dir}}/tests/node/node-matrix.sh {{args}} 2>&1 \
       | tee {{_test_logs}}/matrix-node.log
 
-# 生成对外交付包；version=版本号，variant: debian | distroless，allow_missing: true | false
-deliver version="dev" variant="debian" allow_missing="false":
-    @CNB_BIN={{_cnb}} BPS_BIN={{_bps}} CNB_PLATFORM={{_platform}} REGISTRY={{_registry}} \
-      S_MART_OUT={{_out}} BUNDLE_DIR={{_bundle}} CNB_ASSETS={{_manifest}} \
-      {{_dir}}/scripts/deliver.sh "{{version}}" "{{variant}}" {{ if allow_missing == "true" { "--allow-missing-runtime" } else { "" } }}
+# 生成对外交付包
+#   just deliver                                  dev + debian
+#   just allow_missing=true deliver               容忍缺失的 runtime 归档
+#   just deliver_version=<版本> variant=<debian|distroless> deliver
+deliver:
+    @CNB_BIN={{_cnb}} BPS_BIN={{_bps}} CNB_PLATFORM={{platform_dash}} REGISTRY={{registry}} \
+      S_MART_OUT={{out}} BUNDLE_DIR={{_bundle}} CNB_ASSETS={{_manifest}} \
+      {{_dir}}/scripts/deliver.sh "{{deliver_version}}" "{{variant}}" {{ if allow_missing == "true" { "--allow-missing-runtime" } else { "" } }}
 
 # ── 本地缓存（宿主侧 .cache，按作用域/生命周期分层） ────────────────────
 # 详见 docs/design/base/cache-layout.md「宿主侧 .cache」
@@ -223,14 +249,16 @@ deliver version="dev" variant="debian" allow_missing="false":
 cache-size:
     @cd {{_root}} && du -sh .cache/toolchain .cache/deps .cache/project .cache/runs 2>/dev/null
 
-# 只清"单次"类（产物/日志/临时）；--deps 追加依赖；--all 全清
-cache-prune mode="default":
+# 只清"单次"类（产物/日志/临时）；deps 追加依赖；all 全清
+#   just cache-prune             默认
+#   just prune_mode=<default|deps|all> cache-prune
+cache-prune:
     @cd {{_root}} && \
-      case "{{mode}}" in \
+      case "{{prune_mode}}" in \
         default) rm -rf .cache/runs/*/out .cache/runs/*/scratch ;; \
         deps)    rm -rf .cache/runs/*/out .cache/runs/*/scratch .cache/deps ;; \
         all)     rm -rf .cache/toolchain .cache/deps .cache/project .cache/runs ;; \
-        *)       echo "用法: cache-prune [default|deps|all]" >&2; exit 2 ;; \
+        *)       echo "用法: just prune_mode=default|deps|all cache-prune" >&2; exit 2 ;; \
       esac
     @cd {{_root}} && find .cache/runs -name '*.log' -mtime +14 -delete 2>/dev/null || true
     @echo "  · 已清理（保留期 14 天的日志除外）"

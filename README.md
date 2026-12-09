@@ -32,7 +32,7 @@ offline-paketo-bk   → s-mart.tar.gz（应用层）
 
 ```text
 构建方案镜像（一次）      just builder / just runtime
-打包应用（每次）          just package <app>
+打包应用（每次）          just src=<app> package
 ```
 
 ---
@@ -51,15 +51,20 @@ just check            # 门禁：lint + 单测 + 结构自检
 
 ```bash
 cd project/offline-paketo-bk
-just builder              # debian builder
-just builder distroless   # distroless builder
+just builder                        # debian builder（默认）
+just variant=distroless builder     # distroless builder（具名参数）
 ```
+
+> `just` 的具名参数是**顶层变量覆盖**，必须写在 recipe 名之前；
+> 环境变量兜底等效：`BKS_BUILDER_VARIANT=distroless just builder`。
+> `just builder variant=distroless` 是错写法（会被当成位置参数）。
+> 规则见 [subproject-contract.md](docs/design/base/protocol/subproject-contract.md) §一·五。
 
 打包一个应用：
 
 ```bash
-just package /path/to/app   # 只打包，复用已有 builder
-just package                # 使用默认 fixtures/single
+just src=/path/to/app package   # 打包任意应用（复用已有 builder）
+just package                    # 使用默认 fixtures/single
 ```
 
 交付包里直接用 `bksmartpacker`（不依赖 justfile）：
@@ -76,19 +81,19 @@ just package                # 使用默认 fixtures/single
 
 测试 runtime：
 
-```text
-just test-runtime <component> <runtime_variant> <builder_variant> <export>
-```
+具名参数：`component`(pind|dind) `runtime_variant`(debian|distroless)
+`variant`(builder 变体) `export_mode`(layout|daemon) `app`。
 
 ```bash
-just test-runtime pind debian debian layout
-just test-runtime dind distroless debian daemon
+just test-runtime                                            # pind + debian + debian + layout
+just component=dind runtime_variant=distroless export_mode=daemon test-runtime
 ```
 
 对外交付构建方案：
 
 ```bash
-just deliver 1.0.0 debian
+just deliver                                          # dev + debian
+just deliver_version=1.0.0 variant=distroless deliver
 ```
 
 ---
@@ -100,10 +105,10 @@ just deliver 1.0.0 debian
 ```text
 1. 准备物料      just fetch
 2. 静态检查      just check
-3. 构建 builder   just builder [variant]
-4. 打包应用       just package <app>
-5. 测试 runtime   just test-runtime ...
-6. 交付           just deliver <version> <variant>
+3. 构建 builder   just builder | just variant=distroless builder
+4. 打包应用       just src=<app> package
+5. 测试 runtime   just component=dind runtime_variant=distroless test-runtime
+6. 交付           just deliver_version=1.0.0 variant=distroless deliver
 ```
 
 切架构：

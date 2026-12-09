@@ -18,17 +18,26 @@ _default:
     @just --list
 
 
+# ── offline-paketo-bk 转发 ─────────────────────────────────────────────────
+# 参数约定：BK 项目的 recipe 不接位置参数，只用「具名参数 + 环境变量」。
+# 具名参数必须写在 `just` 的 recipe 名之前，因此这里把 {{args}} 放在 recipe 名前面转发：
+#   just test-bk-runtime component=dind runtime_variant=distroless   ✅
+#   BKS_COMPONENT=dind just test-bk-runtime                          ✅
+# 注意：*args 转发不保留引号，值里不要带空格。
+
 # offline-paketo-bk 测试入口
 test-bk-quick *args:
-    @just --justfile project/offline-paketo-bk/justfile test-quick {{args}}
+    @just --justfile project/offline-paketo-bk/justfile {{args}} test-quick
 
 test-bk-export-modes *args:
-    @just --justfile project/offline-paketo-bk/justfile test-export-modes {{args}}
+    @just --justfile project/offline-paketo-bk/justfile {{args}} test-export-modes
 
-# Python 离线/在线构建矩阵
+# Python 离线/在线构建矩阵（args 是矩阵脚本自己的夹具名，转发到 recipe 之后）
 test-bk-python-matrix *args:
     @just --justfile project/offline-paketo-bk/justfile test-python-matrix {{args}}
 
-# 参数顺序：component runtime_variant builder_variant export [app] [platform]
-test-bk-runtime component="pind" runtime_variant="debian" builder_variant="debian" export="layout" app="" platform="":
-    @just --justfile project/offline-paketo-bk/justfile test-runtime {{component}} {{runtime_variant}} {{builder_variant}} {{export}} {{app}} {{platform}}
+# 单个 runtime/builder 组合测试
+#   具名参数：component(pind|dind) runtime_variant(debian|distroless)
+#             variant(builder 变体) export_mode(layout|daemon) app
+test-bk-runtime *args:
+    @just --justfile project/offline-paketo-bk/justfile {{args}} test-runtime

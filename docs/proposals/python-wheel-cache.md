@@ -47,7 +47,7 @@ wheel 目录 BKS_WHEELS_DIR 只读挂载到 /cnb/share/wheels，不进缓存
 输入只要求「目录里有一堆分发文件」，不要求任何结构：
 
 ```bash
-BKS_WHEELS_DIR=/path/to/wheels just package /path/to/app
+BKS_WHEELS_DIR=/path/to/wheels just src=/path/to/app package
 ```
 
 ```text

@@ -107,6 +107,12 @@ just check && bash script/ci.sh
    「错误原文 → 根因（含复现证据）→ 影响面 → 修复方案」，然后**停下来等批准**；
    诊断未确认前不改代码。能本地复现的一定复现（例如用 `just --evaluate`
    展示变量求值、用 `sh -c` 展示展开结果），不要用"可能是……"代替定位。
+11. **just 只用具名参数**：`just` 没有「recipe 后接具名参数」，
+   `just builder platform=linux-arm64` 会被当成位置参数并静默错绑。规则：
+   recipe 不声明位置参数（变参透传 `*args` 除外）；可调项用顶层变量覆盖写在
+   recipe 名**之前**（`just variant=distroless builder`），同名环境变量兜底。
+   见 [subproject-contract.md](../design/base/protocol/subproject-contract.md) §一·五；
+   `just check` 已用 `script/check-just-params.sh` 拦截。
 
 ## 上游取证
 

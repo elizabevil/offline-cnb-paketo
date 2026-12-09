@@ -54,7 +54,7 @@ flowchart TD
 just plan                 # 打印 stage 的最终 argv
 just builder              # 只构建 builder 镜像
 just fetch                # 同步物料
-just package /path/to/app   # 只打包应用（builder 需已存在）
+just src=/path/to/app package   # 只打包应用（builder 需已存在）
 just package                # 使用默认 fixtures/single 打包
 ```
 

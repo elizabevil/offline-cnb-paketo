@@ -3,6 +3,12 @@ import "../common.just"
 # ─── offline-paketo 子项目入口 ─────────────────────────────────────────────
 # 流程定义在 project/offline-paketo/pipeline.toml：物料、版本、镜像、顺序、打包。
 # 这里只做入口转发；改流程请改配置，不要改这里。
+#
+# ── 参数约定（与 offline-paketo-bk 一致）──────────────────────────────────
+# just 没有「recipe 后接具名参数」：具名参数 = 顶层变量覆盖，且必须写在 recipe 名之前。
+#   just variant=distroless builder            ✅ 具名参数（优先）
+#   BKS_BUILDER_VARIANT=distroless just builder ✅ 环境变量（兜底）
+# 所以本文件的 recipe 一律不声明位置参数。
 
 _dir := justfile_directory()
 _root := _dir / ".." / ".."
@@ -12,26 +18,41 @@ _profile_env := env_var_or_default("CNB_PROFILE", "")
 # 物料清单：仓库级 project/assets.toml（脚手架生成的项目会改写为本地 assets.toml）
 _manifest := env_var_or_default("CNB_ASSETS", _dir / ".." / "assets.toml")
 _order := _dir / "docker" / "common" / "order.toml"
-_profile := if _profile_env == "" { _root / "project" / "offline-paketo" / "pipeline.toml" } else if _profile_env =~ '^/' { _profile_env } else { _root / _profile_env }
-_host_platform := "linux-" + (if arch() == "aarch64" { "arm64" } else { "amd64" })
-_platform := env_var_or_default("PLATFORM", _host_platform)
-_registry := env_var_or_default("REGISTRY", "localhost")
-_target_arch := if _platform == "linux-arm64" { "arm64" } else { "amd64" }
-_runtime_base := if _platform == "linux-arm64" { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64" } else { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim" }
 _bundle := _root / "bundle"
+_profile := if _profile_env == "" { _root / "project" / "offline-paketo" / "pipeline.toml" } else if _profile_env =~ '^/' { _profile_env } else { _root / _profile_env }
+
+# ── 具名参数（每个都有对应的环境变量兜底）──────────────────────────────────
+# 目标平台：linux-amd64 / linux-arm64（也接受 linux/arm64 写法）
+platform_env := env_var_or_default("CNB_PLATFORM", env_var_or_default("PLATFORM", ""))
+platform := if platform_env != "" { replace(platform_env, "/", "-") } else { "linux-" + (if arch() == "aarch64" { "arm64" } else { "amd64" }) }
+registry := env_var_or_default("REGISTRY", "localhost")
+# builder 变体（debian | distroless）
+variant := env_var_or_default("BKS_BUILDER_VARIANT", "debian")
+# runtime sidecar 的组件与变体
+component := env_var_or_default("BKS_COMPONENT", "pind")
+runtime_variant := env_var_or_default("BKS_RUNTIME_VARIANT", "debian")
+# e2e 应用目录
+app := env_var_or_default("BKS_APP", _dir / "fixtures" / "go-app")
+
+# ── 由具名参数派生 ─────────────────────────────────────────────────────────
+_target_arch := if platform == "linux-arm64" { "arm64" } else { "amd64" }
+_runtime_base := if platform == "linux-arm64" { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64" } else { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim" }
 _assets := _root / "project" / "assets.toml"
 _podman_static_version := shell(_cnb + " materials version --file " + _assets + " podman-static")
 _docker_version := shell(_cnb + " materials version --file " + _assets + " docker")
 _busybox_version := shell(_cnb + " materials version --file " + _assets + " busybox-static")
 _distroless_version := shell(_cnb + " materials version --file " + _assets + " distroless-static")
-_fx := _dir / "fixtures" / "go-app"
 
 _default:
     @just --list
 
-# 构建 builder（不打包应用）；variant: debian | distroless（默认 debian）
-builder variant="debian": generate-order layout
-    @{{_cnb}} pipeline run {{_profile}} --platform {{_platform}} --registry {{_registry}} --until {{ if variant == "debian" { "builder" } else if variant == "distroless" { "builder-distroless" } else { error("unsupported builder variant: " + variant) } }}
+# 构建 builder（不打包应用）
+#   just builder                            默认变体（BKS_BUILDER_VARIANT，缺省 debian）
+#   just variant=distroless builder         具名参数优先
+#   PLATFORM=linux-arm64 just builder       换目标平台（环境变量兜底）
+builder: generate-order layout
+    @{{_cnb}} pipeline run {{_profile}} --platform {{platform}} --registry {{registry}} \
+      --until {{ if variant == "debian" { "builder" } else if variant == "distroless" { "builder-distroless" } else { error("unsupported builder variant: " + variant) } }}
 
 # 夹具（本目录 fixtures/）：prebuild / build / test / test-all
 fixtures *args:
@@ -42,18 +63,20 @@ test *args:
     @just --justfile {{_dir}}/fixtures/justfile test-all {{args}}
 
 # 开发期快速验证：builder + plan 冒烟
-test-quick app="" platform="": builder
+test-quick: builder
     @TEST_APP="{{app}}" CNB_PLATFORM="{{platform}}" {{_dir}}/tests/quick.sh
 
-# 对任意应用目录跑一次 e2e：just test-case /path/to/app
-test-case dir *args:
-    @E2E_PROFILE={{_profile}} E2E_SKIP_BUILD=1 {{_root}}/test/e2e/lifecycle.sh {{dir}} "$(basename {{dir}})" {{args}}
+# 对任意应用目录跑一次 e2e
+#   just test-case
+#   just app=/path/to/app test-case
+test-case *args:
+    @E2E_PROFILE={{_profile}} E2E_SKIP_BUILD=1 {{_root}}/test/e2e/lifecycle.sh {{app}} "$(basename {{app}})" {{args}}
 
-# ── runtime sidecar 生产者 ────────────────────────────────────────────────
-# 生产 runtime sidecar；component: pind | dind，variant: debian | distroless
-runtime component="pind" variant="debian":
-    @CNB_BIN={{_cnb}} BUNDLE_DIR={{_bundle}} PLATFORM={{_platform}} REGISTRY={{_registry}} \
+# 生产 runtime sidecar
+#   just component=pind runtime_variant=debian runtime
+runtime:
+    @CNB_BIN={{_cnb}} BUNDLE_DIR={{_bundle}} PLATFORM={{platform}} REGISTRY={{registry}} \
       RUNTIME_BASE={{_runtime_base}} \
       PODMAN_STATIC_VERSION={{_podman_static_version}} DOCKER_VERSION={{_docker_version}} \
       BUSYBOX_VERSION={{_busybox_version}} DISTROLESS_VERSION={{_distroless_version}} \
-      {{_dir}}/scripts/runtime-build.sh "{{component}}" "{{variant}}"
+      {{_dir}}/scripts/runtime-build.sh "{{component}}" "{{runtime_variant}}"

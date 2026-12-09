@@ -153,7 +153,7 @@ node-versions/20/installation/bin         ← 按配置主版本猜的
 | 现象 | 构建日志里两条 `warning: Failed to hardlink files; falling back to full copy`；以及日志显示 `index: https://...` 却没有 `UV_NO_INDEX` |
 | 原因 ① | uv 缓存挂在 `/layers/cache`（宿主卷），venv 在 `/layers`（overlay），**跨文件系统无法硬链接**，uv 自动退化为复制后告警 |
 | 原因 ② | `just package` **不强制离线**：即使传了 `BKS_WHEELS_DIR`，索引仍开着，缺包会静默走网络 |
-| 修法 | ① `common/uv.sh` 统一 `UV_LINK_MODE=copy`（行为确定、日志干净）；② 真离线用 `just package-offline <pkg> <pkg>/pkgs`（固定 `UV_NO_INDEX=1` + 网络 none） |
+| 修法 | ① `common/uv.sh` 统一 `UV_LINK_MODE=copy`（行为确定、日志干净）；② 真离线用 `just src=<pkg> wheels=<pkg>/pkgs package-offline`（固定 `UV_NO_INDEX=1` + 网络 none） |
 | 判断 | 只有 `warning:` 前缀且构建成功 → 不影响正确性；要验"离线真的成立"必须看有没有 `no-index`/断网，而不是"构建成功" |
 
 ## 四、pack 与平台兼容

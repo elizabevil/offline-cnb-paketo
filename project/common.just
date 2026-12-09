@@ -1,5 +1,7 @@
 # 两个项目共享的无副作用入口。
-# 依赖调用方定义：_cnb、_dir、_root、_profile、_manifest。
+# 依赖调用方定义：_cnb、_dir、_root、_profile、_manifest、component、variant。
+# 参数约定：不声明位置参数；具名参数写在 recipe 名之前（just 顶层变量覆盖），
+#           例如 `just component=pind variant=distroless image-test`。
 
 # 只打印执行计划
 plan *args:
@@ -37,7 +39,9 @@ layout:
     @{{_cnb}} buildpack layout --dir {{_root}}/buildpacks/paketo --out {{_dir}}/.build/buildpacks
 
 # 单个 runtime 变体的镜像测试
-image-test component variant:
+#   just image-test                                 默认（component/variant 各自兜底）
+#   just component=dind variant=distroless image-test
+image-test:
     @{{_dir}}/tests/images/runtime-{{component}}-{{variant}}.sh
 
 # 跑 tests/images/ 下全部变体
