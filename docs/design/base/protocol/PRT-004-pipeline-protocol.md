@@ -395,7 +395,7 @@ artifact = "runtime-pind-${target.variant}.tar"
 v1 的 `project.Compare` 与 `[[images]].component` 因此一并删除——没有
 "跨项目比对的键"，也就不需要只为它存在的字段。
 
-跨项目的约定靠**协议派生规则**保证，而不是靠检查：tag 与归档名由 `internal/ref`
+跨项目的约定靠**协议派生规则**保证，而不是靠检查：tag 与归档路径由 `internal/spec/protocol`
 统一生成（§六），同一 `id` + target 必然同名。所以只要两侧用同一个 `id`，
 归档名天然对齐；改了 `id` 会由消费侧 `${artifact.<id>}` 展开失败或加载缺文件
 暴露，不需要 `check` 再比一遍。
@@ -857,9 +857,9 @@ offline-paketo-bk/builder:$ARCH-$VARIANT-$LIBC               # 脚本里又是�
 v2 统一为两条规则：
 
 ```text
-镜像引用   <registry>/<project>/<image-id>:<arch>-<variant>-<libc>     ← internal/ref.Image
-归档路径   bundle/<platform>/images/<[[images]].artifact 展开值>        ← internal/ref.ArtifactPath
-归档校验   同上 + .sha256                                              ← internal/ref.ChecksumPath
+镜像引用   <registry>/<project>/<image-id>:<arch>-<variant>-<libc>     ← protocol.Image
+归档路径   bundle/<platform>/images/<[[images]].artifact 展开值>        ← protocol.ArtifactPath
+归档校验   同上 + .sha256                                              ← protocol.ChecksumPath
 ```
 
 - **镜像引用完全由协议派生**：配置里不出现 tag 字面量，`${output.<id>}` 是唯一入口。
@@ -934,7 +934,7 @@ pipeline: apiVersion "cnb/v1" is not supported by this build
 
 ## 八、迁移步骤（破坏性，一次切）
 
-1. 新增 `internal/spec/pipeline`（v2 类型）+ `internal/ref`（引用与归档名规则）
+1. 新增 `internal/spec/pipeline`（v2 类型）+ `internal/spec/protocol`（引用与归档名规则）
 2. 重写 `internal/plan`：target 展开、`needs` 拓扑排序、四类 stage 展开与校验
 3. **接线检查**：`checks.CheckDockerfiles` 并入 `cnb check --scope pipeline`；
    `project.Compare` 判定不做、删除（§4.2）
@@ -949,7 +949,7 @@ pipeline: apiVersion "cnb/v1" is not supported by this build
 
 ```text
 ① internal/spec/pipeline（v2 类型）      ─┐
-② internal/ref（引用与归档名规则）        ├─ 可并行
+② internal/spec/protocol（引用与归档名规则）├─ 可并行
 ③ internal/plan（target 展开 + 拓扑 + 校验）┘
 ④ 接线 checks.CheckDockerfiles；删除 project.Compare   ← 依赖 ③
 ⑤ 两个项目的 pipeline.toml 改写                    ← 依赖 ①②③④
@@ -1127,7 +1127,7 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 
 | 面 | 影响 |
 |---|---|
-| 代码 | `spec/profile` → `spec/pipeline`；`plan`、`cli/pipeline_new.go`、`cli/cmd_check.go`；新增 `internal/ref`；接线 `checks`，删除 `project.Compare` |
+| 代码 | `spec/profile` → `spec/pipeline`；`plan`、`cli/pipeline_new.go`、`cli/cmd_check.go`；新增 `internal/spec/protocol`；接线 `checks`，删除 `project.Compare` |
 | 配置 | 两个 `pipeline.toml` 全量重写；**删除 4 个 `docker/variants/*/images.toml`**；`assets.toml` 不变 |
 | 脚本 | `project/offline-paketo/scripts/runtime-build.sh` 已删除（归档逻辑并入协议 §5.5）；`project/offline-paketo-bk/docker/runtime/load.sh` 改为 `[[stages.script]]` |
 | 门禁 | `cnb check --scope pipeline` 增加 COPY 源校验；`--scope images` 增加项目内归档名唯一 |

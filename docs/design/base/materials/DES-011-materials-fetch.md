@@ -11,7 +11,7 @@
 | 并发 | 默认 **4** 个物料并行；单物料内串行 |
 | 通配符 | 简单两档：`*` 不跨分隔符（`/ : @`），`**` 可跨 |
 | 时间格式 | 统一 **UTC + RFC3339（Z 结尾）**，用 `internal/timefmt` |
-| ref 解析 | 结构化 `internal/ref.Ref{ID,Version}`，只解析一次 |
+| ref 解析 | 结构化 `manifest.AssetRef{ID,Version}`，只解析一次 |
 
 ## 二、源的选择顺序
 

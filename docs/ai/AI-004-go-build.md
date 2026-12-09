@@ -54,15 +54,15 @@ DBQueryTimeout = 5 * time.Second
 
 | 类别 | 唯一来源 | 禁止写法 |
 |---|---|---|
-| 环境变量名 | `internal/env/env.go`（cnb）<br>`pkg/env/keys.go`（bksmartpacker） | `os.Getenv("CNB_XXX")`、`os.Getenv("BKS_XXX")` |
-| 协议 scheme / transport | `internal/env` 或专用常量 | `strings.TrimPrefix(raw, "docker://")` |
+| 环境变量名 | `internal/spec/protocol/env.go`（cnb）<br>`pkg/env/keys.go`（bksmartpacker） | `os.Getenv("CNB_XXX")`、`os.Getenv("BKS_XXX")` |
+| 协议 scheme / transport | `internal/spec/protocol`（如 `FileURLScheme`）或专用常量 | `strings.TrimPrefix(raw, "docker://")` |
 | 外部工具名 | 组件常量（如 `OCIToolSkopeo`） | `case "skopeo"` |
 | 包格式 | `archive.FormatDeb` 等 | `case "deb"` |
 | 归档文件名 | manifest 的 `file` 或 `archivePath` 规则 | `filepath.Base(url)` 直接当文件名 |
 
 规则：
 
-- 新增环境变量先登记 `internal/env` 或 `pkg/env/keys.go`，再在业务代码用常量。
+- 新增环境变量先登记 `internal/spec/protocol` 或 `pkg/env/keys.go`，再在业务代码用常量。
 - 环境变量名类型使用别名 `type Key = string`，禁止在各功能包重复定义。
 - 协议里的**枚举字符串**（`kind`、`apiVersion`、`mode`、`libc`）用**定义类型** +
   常量（`type StageKind string`，`const KindImage StageKind = "image"`）：
@@ -333,7 +333,7 @@ go mod tidy 行为变化：Go 1.27 起，go mod tidy 会自动将 go.mod 中多�
 □ go vet ./... 通过
 □ golangci-lint run 通过
 □ 新增字面量已提取为常量
-□ 环境变量已登记 pkg/env 或 internal/env，并使用 Key 别名
+□ 环境变量已登记 pkg/env 或 internal/spec/protocol，并使用 Key 别名
 □ 结构体校验使用 Validate 方法
 □ 日志器未放入配置结构或函数参数
 □ 未解析 docker/podman 人类输出
@@ -358,7 +358,7 @@ go mod tidy 行为变化：Go 1.27 起，go mod tidy 会自动将 go.mod 中多�
 | 规则 | 工具 / 检查 | 阈值或范围 |
 |---|---|---|
 | 1.1 禁止魔法字面量 | `goconst`（min-occurrences=3，忽略测试） | 重复 3 次以上必须常量化 |
-| 1.3 环境变量字面量 | `just check` grep `os.Getenv("` | 仅允许 `internal/env`、`pkg/env` |
+| 1.3 环境变量字面量 | `just check` grep `os.Getenv("` | 仅允许 `internal/spec/protocol`、`pkg/env` |
 | 1.3 协议/格式字面量 | 人工评审 + `goconst` | scheme/tool/format 必须常量化 |
 | 2.1 重复逻辑 | `dupl`（threshold=150） | 超过 150 token 的重复块 |
 | 2.2 函数边界 | `funlen`（80 行 / 50 语句）、`gocognit`（45）、`cyclop`（22） | 超限需拆分或 `//nolint` 说明 |
@@ -601,7 +601,7 @@ fix(lint): ...
 优先复用：
 
 - `internal/fsutil`：文件/目录权限
-- `internal/env`：环境变量名
+- `internal/spec/protocol`：协议字面量（配置键名、占位符、镜像引用/归档路径、bundle 布局、环境变量名、URL scheme）
 - `internal/plan`：通用超时
 - `internal/materials`：bundle 目录名
 
