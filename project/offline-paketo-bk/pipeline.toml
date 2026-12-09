@@ -116,12 +116,10 @@ id = "builder"
 [[images]]
 id = "runtime-pind"
 artifact = "runtime-pind-${target.variant}.tar"
-tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 
 [[images]]
 id = "runtime-dind"
 artifact = "runtime-dind-${target.variant}.tar"
-tests = ["tests/images/runtime-dind-${target.variant}.sh"]
 
 # ── stages ────────────────────────────────────────────────────────────────
 

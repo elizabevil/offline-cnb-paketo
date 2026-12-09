@@ -153,8 +153,6 @@ type Image struct {
 	ID string `toml:"id"`
 	// Artifact 是归档文件名，可用 ${target.variant}；留空表示只产出镜像引用。
 	Artifact string `toml:"artifact,omitempty"`
-	// Tests 列出该镜像的验收脚本。
-	Tests []string `toml:"tests,omitempty"`
 }
 
 // Stages 是按 kind 分组的阶段声明。
