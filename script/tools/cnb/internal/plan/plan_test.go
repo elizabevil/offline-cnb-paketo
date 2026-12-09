@@ -446,3 +446,29 @@ workdir = "docker"`, 1)
 		}
 	}
 }
+func TestDuplicateExpandedStageNameRejected(t *testing.T) {
+	// 镜像契约有 artifact 时会自动生成 <name>.save 阶段；用户再声明同名阶段
+	// 会与它撞名，--until 只命中其中一条。
+	config := strings.Replace(demoConfig,
+		`[[stages.image]]
+name = "runtime-pind"
+needs = ["base"]
+image_id = "runtime-pind"
+dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
+`,
+		`[[stages.image]]
+name = "runtime-pind"
+needs = ["base"]
+image_id = "runtime-pind"
+dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
+
+[[stages.shell]]
+name = "runtime-pind.save"
+run = ["true"]
+requires = ["pipeline.toml"]
+`, 1)
+	err := buildFrom(t, config, testOptions(t))
+	if err == nil || !strings.Contains(err.Error(), "duplicate expanded stage name") {
+		t.Fatalf("err = %v, want duplicate-name rejection", err)
+	}
+}

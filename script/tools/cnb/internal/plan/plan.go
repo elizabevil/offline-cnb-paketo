@@ -134,7 +134,29 @@ func Build(f *pipeline.File, lock *manifest.File, opts Options) (*Plan, []errs.W
 		}
 		p.Stages = append(p.Stages, stages...)
 	}
+	if err := checkStageNames(p.Stages); err != nil {
+		return nil, nil, err
+	}
 	return p, nil, nil
+}
+
+// checkStageNames 保证展开后的阶段名唯一。
+//
+// 名字是 --from/--until 的定位键；自动生成的 <name>.save 阶段与用户阶段共用
+// 同一个命名空间，撞名会让截断调试命中错误的那条，执行顺序也变得不可预期。
+func checkStageNames(stages []Stage) error {
+	seen := map[string]bool{}
+	for _, st := range stages {
+		if seen[st.Name] {
+			return &errs.Invalid{
+				Field:  "stages.name",
+				Value:  st.Name,
+				Reason: "duplicate expanded stage name (generated <name>.save stages share the same namespace)",
+			}
+		}
+		seen[st.Name] = true
+	}
+	return nil
 }
 
 // expandGlobal expands the stages that run once for the whole pipeline.
