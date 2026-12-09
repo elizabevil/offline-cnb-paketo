@@ -25,19 +25,23 @@ _default:
 #   BKS_COMPONENT=dind just test-bk-runtime                          ✅
 # 注意：*args 转发不保留引号，值里不要带空格。
 
-# offline-paketo-bk 测试入口
+# 开发期快速打包验证（具名参数与 BK 入口同名）
+#   just test-bk-quick app=<应用目录>
 test-bk-quick *args:
     @just --justfile project/offline-paketo-bk/justfile {{args}} test-quick
 
+# layout / daemon 两种导出模式对比
+#   just test-bk-export-modes app=<应用目录> export_mode=<layout|daemon>
 test-bk-export-modes *args:
     @just --justfile project/offline-paketo-bk/justfile {{args}} test-export-modes
 
 # Python 离线/在线构建矩阵（args 是矩阵脚本自己的夹具名，转发到 recipe 之后）
+#   just test-bk-python-matrix [夹具名...]
 test-bk-python-matrix *args:
     @just --justfile project/offline-paketo-bk/justfile test-python-matrix {{args}}
 
 # 单个 runtime/builder 组合测试
-#   具名参数：component(pind|dind) runtime_variant(debian|distroless)
-#             variant(builder 变体) export_mode(layout|daemon) app
+#   具名参数：component runtime_variant variant export_mode app
+#   just test-bk-runtime component=<pind|dind> runtime_variant=<debian|distroless>
 test-bk-runtime *args:
     @just --justfile project/offline-paketo-bk/justfile {{args}} test-runtime
