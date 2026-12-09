@@ -50,7 +50,7 @@
 
 | 场景 | 约定 | 例子 |
 |---|---|---|
-| 有副作用（写文件/写标准输出） | `Write*` | `manifest.WriteList` |
+| 有副作用（写文件/写标准输出） | `Write*` | `(*Manifest).WriteList` |
 | 纯计算返回数据 | 名词或 `Get*` | `plan.Summary` |
 | 判断 | `Is*` / `Has*` | `Platform.IsLinux` |
 | 构造 | `New*` | `log.NewLogger` |

@@ -73,7 +73,7 @@ DBQueryTimeout = 5 * time.Second
 - 协议解析用 `net/url`，不用字符串截断。
 - 外部命令名、包格式、镜像 transport 都必须是常量。
 - 归档名必须稳定：显式 `file` 优先，其次 URL path，最后确定性回退。
-- 类型/格式比较前必须 `NormalizeKind`，扩展名由 `Kind.Extension()` 统一维护；
+- 类型/格式比较前必须 `Kind.Normalize()`，扩展名由 `Kind.Extension()` 统一维护；
   禁止在调用点写 `case "deb"` 或扩展名映射。
 
 ## 二、函数封装与复用

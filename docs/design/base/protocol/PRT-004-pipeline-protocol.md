@@ -855,7 +855,7 @@ offline-paketo-bk/builder:$ARCH-$VARIANT-$LIBC               # 脚本里又是�
 v2 统一为两条规则：
 
 ```text
-镜像引用   <registry>/<project>/<image-id>:<arch>-<variant>-<libc>     ← protocol.Image
+镜像引用   <registry>/<project>/<image-id>:<arch>-<variant>-<libc>     ← protocol.Parts.Image()
 归档路径   bundle/<platform>/images/<[[images]].artifact 展开值>        ← protocol.ArtifactPath
 归档校验   同上 + .sha256                                              ← protocol.ChecksumPath
 ```

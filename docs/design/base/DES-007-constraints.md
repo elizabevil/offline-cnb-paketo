@@ -149,7 +149,7 @@ default = true                    # 省略版本时的选择
 | lifecycle | `linux.x86-64` | `linux.arm64` | 文件名里带点号 |
 
 结论：**映射关系写在 `spec/manifest`，不散落在脚本里**。
-新增平台 = 在 `KnownPlatforms`/`ArchOf` 加一行，不改其他逻辑；
+新增平台 = 在 `KnownPlatforms` 加一行（`Platform.Arch()` 从名字派生，不改逻辑）；
 `project/assets.toml` 只声明平台，不重复定义映射。
 
 ---
