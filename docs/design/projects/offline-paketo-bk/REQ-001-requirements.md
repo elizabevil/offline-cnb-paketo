@@ -122,8 +122,8 @@ project/offline-paketo-bk/
 │   │   └── order.toml
 │   ├── runtime/load.sh
 │   └── variants/
-│       ├── debian/            # base/builder Dockerfile + apt-sources + images.toml
-│       └── distroless/        # distroless builder + images.toml
+│       ├── debian/            # base/builder Dockerfile + apt-sources
+│       └── distroless/        # distroless builder Dockerfile
 ├── dist/<platform>/            # s-mart 产物（不入库）
 └── docs/
 ```

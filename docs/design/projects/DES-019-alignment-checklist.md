@@ -38,10 +38,10 @@ s-mart 打包
 
 | # | 检查项 | 负责方 | 当前 | 目标 |
 |---|---|---|---|---|
-| 1 | 生产者 `docker/variants/*/images.toml` 即 runtime 契约，定义组件、变体、artifact | offline-paketo | 已有 | 复用 |
-| 2 | runtime 产物名与生产者 images.toml 一致 | offline-paketo | 已有 | 校验 |
+| 1 | 生产者 `pipeline.toml` 的 `[[images]]` 即 runtime 契约（id + artifact） | offline-paketo | 已有 | 复用 |
+| 2 | runtime 产物名由 `[[images]].artifact` 派生，两侧同名 | offline-paketo | 已有 | 派生规则保证 |
 | 3 | runtime 产物带 sha256 | offline-paketo | 已有 | 强制 |
-| 4 | BK 按生产者 images.toml 加载 runtime | offline-paketo-bk | 约定 | 校验 |
+| 4 | BK 按 `[[images]].artifact` 加载 runtime（`${artifact.<id>}` 传给 `load.sh`） | offline-paketo-bk | 已有 | 保持 |
 | 5 | BK 不生产 runtime | offline-paketo-bk | 委托 | 保持 |
 | 6 | registry 参数一致 | 双方 | 已有 | 强制 |
 | 7 | prep / distroless base 参数一致 | 双方 | 已有 | 强制 |
@@ -68,7 +68,7 @@ s-mart 打包
 
 | # | 检查 | 命令/证据 |
 |---|---|---|
-| C1 | 读取生产者契约 | `load.sh` / `cnb image load` 使用 images.toml 的 artifact |
+| C1 | 读取生产者契约 | `load.sh` / `cnb image load` 使用 `${artifact.<id>}` 传入的归档路径 |
 | C2 | artifact 存在且 hash 匹配 | load.sh 校验 sha256 |
 | C3 | BK builder debian/distroless | `just variant=distroless builder` |
 | C4 | runtime load | `just test-export-modes`（layout 与 daemon 各跑一次） |
@@ -115,7 +115,7 @@ cnb project runtime check
 校验：
 
 ```text
-生产者 images.toml 的 runtime artifact 存在
+生产者 [[images]].artifact 指向的归档存在
 sha256 匹配
 消费者的 artifact 名与生产者一致（靠协议派生命名保证，不做跨项目比较）
 ```
@@ -123,7 +123,7 @@ sha256 匹配
 ## 7. 对齐完成标准
 
 - [ ] offline-paketo 全部门禁通过
-- [ ] 生产者 images.toml 被作为唯一 runtime 契约
+- [ ] 生产者 `pipeline.toml` 的 `[[images]]` 被作为唯一 runtime 契约
 - [ ] BK 不再硬编码 runtime 版本
 - [ ] BK 加载前校验 artifact hash
 - [ ] `cnb check --scope images` 只检查共享面
