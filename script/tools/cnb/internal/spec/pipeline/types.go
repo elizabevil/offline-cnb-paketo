@@ -41,20 +41,6 @@ const (
 	KindShell StageKind = "shell"
 )
 
-// StageKinds 返回全部合法的 stage 类型。
-func StageKinds() []StageKind {
-	return []StageKind{KindImage, KindScript, KindCNB, KindShell}
-}
-
-// stageKindNames 返回全部 stage 类型的字符串形式（错误信息用）。
-func stageKindNames() []string {
-	names := make([]string, 0, len(StageKinds()))
-	for _, k := range StageKinds() {
-		names = append(names, string(k))
-	}
-	return names
-}
-
 // ImageMode 是镜像契约的产出模式（images[].mode）。
 type ImageMode string
 
@@ -98,7 +84,7 @@ type File struct {
 	// Variants 是变体声明：<名称> → 声明。
 	Variants map[string]Variant `toml:"variants"`
 	Images   []Image            `toml:"images"`
-	Stages   []Stage            `toml:"stages"`
+	Stages   Stages             `toml:"stages"`
 }
 
 // Metadata 是资源元信息。
@@ -186,42 +172,58 @@ type Image struct {
 	Tests []string `toml:"tests,omitempty"`
 }
 
-// Stage 是一个执行步骤。
-type Stage struct {
+// Stages 是按 kind 分组的阶段声明。
+//
+// 每个 kind 一个数组：字段组由类型承载，配置里不会出现「kind 与字段组不一致」
+// 这种非法状态——表名就是 kind，没有多余的 kind 字段。
+type Stages struct {
+	// Image 是 [[stages.image]]：构建镜像。
+	Image []ImageStage `toml:"image,omitempty"`
+	// Script 是 [[stages.script]]：执行仓库内脚本。
+	Script []ScriptStage `toml:"script,omitempty"`
+	// CNB 是 [[stages.cnb]]：调用 cnb 子命令。
+	CNB []CNBStage `toml:"cnb,omitempty"`
+	// Shell 是 [[stages.shell]]：自由 argv。
+	Shell []ShellStage `toml:"shell,omitempty"`
+}
+
+// Stage 是一种阶段（四种 kind 之一）。
+type Stage interface {
+	// Kind 返回阶段类型。
+	Kind() StageKind
+	// Common 返回所有 kind 共有的字段。
+	Common() StageCommon
+	// Validate 校验该 kind 的必填字段；path 是错误信息里的位置前缀。
+	Validate(path string) []error
+	// isStage 封闭接口：只允许本包实现。
+	isStage()
+}
+
+// StageCommon 是所有 kind 共有的字段，在 TOML 里与专属字段平铺在同一张表。
+type StageCommon struct {
 	// Name 是阶段名，全局唯一。
 	Name string `toml:"name"`
 	// Description 只做说明，不影响执行。
 	Description string `toml:"description,omitempty"`
 	// Needs 列出前置阶段；执行按依赖拓扑排序。
 	Needs []string `toml:"needs,omitempty"`
-	// Kind 是阶段类型。
-	Kind StageKind `toml:"kind"`
 	// PerTarget 为假表示该阶段全局只跑一次（默认每个 target 各跑一次）。
 	PerTarget *bool `toml:"per_target,omitempty"`
 	// Workdir 是工作目录，相对项目根。
 	Workdir string `toml:"workdir,omitempty"`
 	// Env 是附加到进程的环境变量。
 	Env map[string]string `toml:"env,omitempty"`
-	// Timeout 是执行超时。
+	// Timeout 是执行超时，如 10m。
 	Timeout string `toml:"timeout,omitempty"`
 	// ContinueOnError 表示失败后继续。
 	ContinueOnError bool `toml:"continueOnError,omitempty"`
-	// ImageID 是 kind=image 时引用的镜像契约条目 id。
-	//
-	// 子表用 [stages.image]，故 id 不能也叫 image。
-	ImageID string `toml:"image_id,omitempty"`
-	// ImageSpec 是 kind=image 的专属字段。
-	ImageSpec ImageSpec `toml:"image,omitempty"`
-	// ScriptSpec 是 kind=script 的专属字段。
-	ScriptSpec ScriptSpec `toml:"script,omitempty"`
-	// CNBSpec 是 kind=cnb 的专属字段。
-	CNBSpec CNBSpec `toml:"cnb,omitempty"`
-	// ShellSpec 是 kind=shell 的专属字段。
-	ShellSpec ShellSpec `toml:"shell,omitempty"`
 }
 
-// ImageSpec 是 kind=image 的字段。
-type ImageSpec struct {
+// ImageStage 是 [[stages.image]]：构建镜像并产出镜像引用。
+type ImageStage struct {
+	StageCommon
+	// ImageID 是引用的镜像契约条目 id。
+	ImageID string `toml:"image_id"`
 	// Dockerfile 是 Dockerfile 路径，相对项目根。
 	Dockerfile string `toml:"dockerfile"`
 	// Context 是构建上下文目录，相对项目根。
@@ -234,33 +236,146 @@ type ImageSpec struct {
 	Variants map[string]VariantArgs `toml:"variants,omitempty"`
 }
 
-// VariantArgs 是按变体的构建参数追加。
-type VariantArgs struct {
-	BuildArgs map[string]string `toml:"build_args,omitempty"`
+// Kind 实现 Stage。
+func (s ImageStage) Kind() StageKind { return KindImage }
+
+// Common 实现 Stage。
+func (s ImageStage) Common() StageCommon { return s.StageCommon }
+
+// Validate 实现 Stage。
+func (s ImageStage) Validate(path string) []error {
+	var out []error
+	if s.ImageID == "" {
+		out = append(out, &errs.Missing{What: path + ".image_id"})
+	}
+	if s.Dockerfile == "" {
+		out = append(out, &errs.Missing{What: path + ".dockerfile"})
+	}
+	return out
 }
 
-// ScriptSpec 是 kind=script 的字段。
-type ScriptSpec struct {
+func (s ImageStage) isStage() {}
+
+// ScriptStage 是 [[stages.script]]：执行仓库内脚本。
+type ScriptStage struct {
+	StageCommon
 	// Script 是脚本路径，相对项目根。
 	Script string `toml:"script"`
 	// Args 是传给脚本的位置参数。
 	Args []string `toml:"args,omitempty"`
 }
 
-// CNBSpec 是 kind=cnb 的字段。
-type CNBSpec struct {
+// Kind 实现 Stage。
+func (s ScriptStage) Kind() StageKind { return KindScript }
+
+// Common 实现 Stage。
+func (s ScriptStage) Common() StageCommon { return s.StageCommon }
+
+// Validate 实现 Stage。
+func (s ScriptStage) Validate(path string) []error {
+	if s.Script == "" {
+		return []error{&errs.Missing{What: path + ".script"}}
+	}
+	return nil
+}
+
+func (s ScriptStage) isStage() {}
+
+// CNBStage 是 [[stages.cnb]]：调用 cnb 自身的子命令。
+type CNBStage struct {
+	StageCommon
 	// Command 是 cnb 的子命令名。
 	Command string `toml:"command"`
 	// Args 是子命令参数。
 	Args []string `toml:"args,omitempty"`
 }
 
-// ShellSpec 是 kind=shell 的字段。
-type ShellSpec struct {
+// Kind 实现 Stage。
+func (s CNBStage) Kind() StageKind { return KindCNB }
+
+// Common 实现 Stage。
+func (s CNBStage) Common() StageCommon { return s.StageCommon }
+
+// Validate 实现 Stage。
+func (s CNBStage) Validate(path string) []error {
+	if s.Command == "" {
+		return []error{&errs.Missing{What: path + ".command"}}
+	}
+	return nil
+}
+
+func (s CNBStage) isStage() {}
+
+// ShellStage 是 [[stages.shell]]：执行自由 argv。
+type ShellStage struct {
+	StageCommon
 	// Run 是自由 argv。
 	Run []string `toml:"run"`
 	// Requires 列出运行前必须存在的文件或目录（相对项目根）。
 	Requires []string `toml:"requires,omitempty"`
+}
+
+// Kind 实现 Stage。
+func (s ShellStage) Kind() StageKind { return KindShell }
+
+// Common 实现 Stage。
+func (s ShellStage) Common() StageCommon { return s.StageCommon }
+
+// Validate 实现 Stage。
+func (s ShellStage) Validate(path string) []error {
+	var out []error
+	if len(s.Run) == 0 {
+		out = append(out, &errs.Missing{What: path + ".run"})
+	}
+	if len(s.Requires) == 0 {
+		out = append(out, &errs.Invalid{
+			Field:  path + ".requires",
+			Value:  "empty",
+			Reason: "shell stages must list the files they need, otherwise nothing can be checked statically",
+		})
+	}
+	return out
+}
+
+func (s ShellStage) isStage() {}
+
+// stageGroup 是一组同 kind 的阶段，名字用于错误路径（stages.image）。
+type stageGroup struct {
+	tag    string
+	stages []Stage
+}
+
+// groups 返回按 kind 分组的阶段。
+func (s Stages) groups() []stageGroup {
+	return []stageGroup{
+		{"image", stagesOf(s.Image)},
+		{"script", stagesOf(s.Script)},
+		{"cnb", stagesOf(s.CNB)},
+		{"shell", stagesOf(s.Shell)},
+	}
+}
+
+// All 返回全部阶段；跨 kind 的声明顺序不可比，执行顺序由 needs 决定。
+func (s Stages) All() []Stage {
+	var out []Stage
+	for _, g := range s.groups() {
+		out = append(out, g.stages...)
+	}
+	return out
+}
+
+// stagesOf 把某一种 kind 的列表收敛成接口列表。
+func stagesOf[T Stage](items []T) []Stage {
+	out := make([]Stage, 0, len(items))
+	for _, item := range items {
+		out = append(out, item)
+	}
+	return out
+}
+
+// VariantArgs 是按变体的构建参数追加。
+type VariantArgs struct {
+	BuildArgs map[string]string `toml:"build_args,omitempty"`
 }
 
 // Validate 校验配置的结构性问题（不涉及文件系统与清单）。
@@ -413,83 +528,47 @@ func (f *File) validateImages() []error {
 
 // validateStages 校验 stage 的结构与依赖图。
 func (f *File) validateStages() []error {
-	var out []error
-	if len(f.Stages) == 0 {
-		return append(out, &errs.Missing{What: FieldStages})
+	all := f.Stages.All()
+	if len(all) == 0 {
+		return []error{&errs.Missing{What: FieldStages}}
 	}
+	var out []error
 	seen := map[string]bool{}
-	for i, st := range f.Stages {
-		path := fmt.Sprintf("%s[%d]", FieldStages, i)
-		switch {
-		case st.Name == "":
-			out = append(out, &errs.Missing{What: path + ".name"})
-		case seen[st.Name]:
-			out = append(out, &errs.Invalid{Field: path + ".name", Value: st.Name, Reason: "duplicate stage name"})
-		default:
-			seen[st.Name] = true
+	for _, g := range f.Stages.groups() {
+		for i, st := range g.stages {
+			path := fmt.Sprintf("%s.%s[%d]", FieldStages, g.tag, i)
+			c := st.Common()
+			switch {
+			case c.Name == "":
+				out = append(out, &errs.Missing{What: path + ".name"})
+			case seen[c.Name]:
+				out = append(out, &errs.Invalid{Field: path + ".name", Value: c.Name, Reason: "duplicate stage name"})
+			default:
+				seen[c.Name] = true
+			}
+			out = append(out, st.Validate(path)...)
 		}
-		if !slices.Contains(StageKinds(), st.Kind) {
-			out = append(out, &errs.Invalid{Field: path + ".kind", Value: string(st.Kind), Reason: "expect one of " + strings.Join(stageKindNames(), ", ")})
-			continue
-		}
-		out = append(out, f.validateStageSpec(st, path)...)
 	}
 	// needs 指向的阶段必须存在
-	for i, st := range f.Stages {
-		for _, n := range st.Needs {
+	names := stageNames(all)
+	for _, st := range all {
+		for _, n := range st.Common().Needs {
 			if !seen[n] {
-				out = append(out, &errs.NotFound{
-					Kind:  "stage",
-					Ref:   n,
-					Known: stageNames(f.Stages),
-				})
+				out = append(out, &errs.NotFound{Kind: "stage", Ref: n, Known: names})
 			}
 		}
-		_ = i
 	}
 	out = append(out, f.validateCycles()...)
 	return out
 }
 
-// validateStageSpec 按 kind 校验各自的字段。
-func (f *File) validateStageSpec(st Stage, path string) []error {
-	var out []error
-	switch st.Kind {
-	case KindImage:
-		if st.ImageID == "" {
-			out = append(out, &errs.Missing{What: path + ".image"})
-		}
-		if st.ImageSpec.Dockerfile == "" {
-			out = append(out, &errs.Missing{What: path + ".image.dockerfile"})
-		}
-	case KindScript:
-		if st.ScriptSpec.Script == "" {
-			out = append(out, &errs.Missing{What: path + ".script.script"})
-		}
-	case KindCNB:
-		if st.CNBSpec.Command == "" {
-			out = append(out, &errs.Missing{What: path + ".cnb.command"})
-		}
-	case KindShell:
-		if len(st.ShellSpec.Run) == 0 {
-			out = append(out, &errs.Missing{What: path + ".shell.run"})
-		}
-		if len(st.ShellSpec.Requires) == 0 {
-			out = append(out, &errs.Invalid{
-				Field:  path + ".shell.requires",
-				Value:  "empty",
-				Reason: "shell stages must list the files they need, otherwise nothing can be checked statically",
-			})
-		}
-	}
-	return out
-}
-
 // validateCycles 检查依赖图是否有环。
 func (f *File) validateCycles() []error {
+	all := f.Stages.All()
 	deps := map[string][]string{}
-	for _, st := range f.Stages {
-		deps[st.Name] = st.Needs
+	for _, st := range all {
+		c := st.Common()
+		deps[c.Name] = c.Needs
 	}
 	state := map[string]int{} // 0 未访问，1 在栈上，2 已完成
 	var walk func(name string, path []string) []error
@@ -516,8 +595,8 @@ func (f *File) validateCycles() []error {
 		return out
 	}
 	var out []error
-	for _, st := range f.Stages {
-		out = append(out, walk(st.Name, nil)...)
+	for _, st := range all {
+		out = append(out, walk(st.Common().Name, nil)...)
 	}
 	return out
 }
@@ -577,8 +656,8 @@ func variantNames(variants map[string]Variant) []string {
 // stageNames 返回全部阶段名（错误信息用）。
 func stageNames(stages []Stage) []string {
 	out := make([]string, 0, len(stages))
-	for _, s := range stages {
-		out = append(out, s.Name)
+	for _, st := range stages {
+		out = append(out, st.Common().Name)
 	}
 	return out
 }

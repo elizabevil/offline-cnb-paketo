@@ -58,33 +58,24 @@ component = "runtime/pind"
 mode = "produce"
 artifact = "runtime-pind-${target.variant}.tar"
 
-[[stages]]
+[[stages.cnb]]
 name = "order"
-kind = "cnb"
 per_target = false
-
-[stages.cnb]
 command = "generate"
 args = ["buildpack-order"]
 
-[[stages]]
+[[stages.image]]
 name = "base"
 needs = ["order"]
-kind = "image"
 image_id = "base"
-
-[stages.image]
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 context = "."
 build_args = { BASE_IMAGE = "${variant.base}", UV_VERSION = "${asset.uv.version}" }
 
-[[stages]]
+[[stages.image]]
 name = "runtime-pind"
 needs = ["base"]
-kind = "image"
 image_id = "runtime-pind"
-
-[stages.image]
 dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 `
 

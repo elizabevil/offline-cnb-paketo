@@ -204,7 +204,7 @@ func (v vars) expand(s string) (string, error) {
 // rawBuildArgs 合并公共与按变体追加的构建参数，保留占位符原文。
 //
 // 协议要求 A/C 类取值只能来自占位符，所以字面量检测必须看原文而不是展开值。
-func (v vars) rawBuildArgs(spec pipeline.ImageSpec) map[string]string {
+func (v vars) rawBuildArgs(spec pipeline.ImageStage) map[string]string {
 	out := map[string]string{}
 	maps.Copy(out, spec.BuildArgs)
 	for variant, va := range spec.Variants {
@@ -217,7 +217,7 @@ func (v vars) rawBuildArgs(spec pipeline.ImageSpec) map[string]string {
 }
 
 // buildArgs 合并公共与按变体追加的构建参数（按 key 合并）。
-func (v vars) buildArgs(spec pipeline.ImageSpec, stage string) (map[string]string, error) {
+func (v vars) buildArgs(spec pipeline.ImageStage, stage string) (map[string]string, error) {
 	out := map[string]string{}
 	for name, value := range spec.BuildArgs {
 		expanded, err := v.expand(value)

@@ -139,7 +139,7 @@ func Build(f *pipeline.File, lock *manifest.File, opts Options) (*Plan, []errs.W
 
 // expandGlobal expands the stages that run once for the whole pipeline.
 func expandGlobal(f *pipeline.File, lock *manifest.File, opts Options) ([]Stage, error) {
-	ordered, err := topoSort(f.Stages)
+	ordered, err := topoSort(f.Stages.All())
 	if err != nil {
 		return nil, err
 	}
@@ -169,7 +169,8 @@ func expandGlobal(f *pipeline.File, lock *manifest.File, opts Options) ([]Stage,
 //
 // per_target defaults to true, so only an explicit false makes a stage global.
 func isGlobal(st pipeline.Stage) bool {
-	return st.PerTarget != nil && !*st.PerTarget
+	c := st.Common()
+	return c.PerTarget != nil && !*c.PerTarget
 }
 
 // selectTargets picks the targets a plan covers. An empty id means all.
@@ -190,7 +191,7 @@ func expandTarget(f *pipeline.File, lock *manifest.File, opts Options, t pipelin
 	if err != nil {
 		return nil, err
 	}
-	ordered, err := topoSort(f.Stages)
+	ordered, err := topoSort(f.Stages.All())
 	if err != nil {
 		return nil, err
 	}
@@ -205,8 +206,8 @@ func expandTarget(f *pipeline.File, lock *manifest.File, opts Options, t pipelin
 			return nil, err
 		}
 		out = append(out, expanded)
-		if st.Kind == pipeline.KindImage {
-			if archive, ok, err := archiveStage(vars, st, t.ID, opts.Project); err != nil {
+		if img, ok := st.(pipeline.ImageStage); ok {
+			if archive, ok, err := archiveStage(vars, img, t.ID, opts.Project); err != nil {
 				return nil, err
 			} else if ok {
 				out = append(out, archive)
@@ -220,26 +221,27 @@ func expandTarget(f *pipeline.File, lock *manifest.File, opts Options, t pipelin
 func topoSort(stages []pipeline.Stage) ([]pipeline.Stage, error) {
 	byName := map[string]pipeline.Stage{}
 	for _, st := range stages {
-		byName[st.Name] = st
+		byName[st.Common().Name] = st
 	}
 	indeg := map[string]int{}
 	dependents := map[string][]string{}
 	for _, st := range stages {
-		indeg[st.Name] = 0
+		indeg[st.Common().Name] = 0
 	}
 	for _, st := range stages {
-		for _, n := range st.Needs {
+		c := st.Common()
+		for _, n := range c.Needs {
 			if _, ok := byName[n]; !ok {
 				continue
 			}
-			indeg[st.Name]++
-			dependents[n] = append(dependents[n], st.Name)
+			indeg[c.Name]++
+			dependents[n] = append(dependents[n], c.Name)
 		}
 	}
 	ready := make([]string, 0, len(stages))
 	for _, st := range stages {
-		if indeg[st.Name] == 0 {
-			ready = append(ready, st.Name)
+		if name := st.Common().Name; indeg[name] == 0 {
+			ready = append(ready, name)
 		}
 	}
 	slices.Sort(ready)
@@ -274,54 +276,56 @@ func insertSorted(list []string, name string) []string {
 
 // expandStage expands one stage into a runnable step.
 func expandStage(st pipeline.Stage, vars vars, project, targetID string) (Stage, error) {
-	argv, err := expandAll(vars, st.Kind, st, project)
+	c := st.Common()
+	argv, err := expandAll(vars, st, project)
 	if err != nil {
 		return Stage{}, err
 	}
-	workdir, err := absPath(project, st.Workdir)
+	workdir, err := absPath(project, c.Workdir)
 	if err != nil {
 		return Stage{}, err
 	}
 	timeout := DefaultTimeout
-	if st.Timeout != "" {
-		if timeout, err = time.ParseDuration(st.Timeout); err != nil {
-			return Stage{}, &errs.Invalid{Field: "stages[" + st.Name + "].timeout", Value: st.Timeout, Reason: "expect duration like 10m"}
+	if c.Timeout != "" {
+		if timeout, err = time.ParseDuration(c.Timeout); err != nil {
+			return Stage{}, &errs.Invalid{Field: "stages[" + c.Name + "].timeout", Value: c.Timeout, Reason: "expect duration like 10m"}
 		}
 	}
-	env := make([]string, 0, len(st.Env))
-	for _, k := range slices.Sorted(maps.Keys(st.Env)) {
-		value, err := vars.expand(st.Env[k])
+	env := make([]string, 0, len(c.Env))
+	for _, k := range slices.Sorted(maps.Keys(c.Env)) {
+		value, err := vars.expand(c.Env[k])
 		if err != nil {
-			return Stage{}, &errs.Invalid{Field: "stages[" + st.Name + "].env." + k, Value: st.Env[k], Reason: err.Error()}
+			return Stage{}, &errs.Invalid{Field: "stages[" + c.Name + "].env." + k, Value: c.Env[k], Reason: err.Error()}
 		}
 		env = append(env, k+"="+value)
 	}
-	name := st.Name
+	name := c.Name
 	if targetID != "" {
 		// 同名 stage 在不同 target 下必须有可区分的名字：
 		// --from / --until 按名字定位，否则无法只跑某个 target 的一段。
-		name = st.Name + "@" + targetID
+		name = c.Name + "@" + targetID
 	}
 	return Stage{
-		Name: name, Target: targetID, Description: st.Description,
+		Name: name, Target: targetID, Description: c.Description,
 		Argv: argv, Workdir: workdir, Env: env,
-		Timeout: timeout, ContinueOnError: st.ContinueOnError,
+		Timeout: timeout, ContinueOnError: c.ContinueOnError,
 	}, nil
 }
 
 // expandAll builds the argv of a stage, by kind.
-func expandAll(v vars, kind pipeline.StageKind, st pipeline.Stage, project string) ([]string, error) {
-	switch kind {
-	case pipeline.KindImage:
-		return expandImage(v, st, project)
-	case pipeline.KindScript:
-		args, err := expandList(v, st.ScriptSpec.Args, "stages["+st.Name+"].script.args")
+func expandAll(v vars, st pipeline.Stage, project string) ([]string, error) {
+	c := st.Common()
+	switch s := st.(type) {
+	case pipeline.ImageStage:
+		return expandImage(v, s, project)
+	case pipeline.ScriptStage:
+		args, err := expandList(v, s.Args, "stages["+c.Name+"].script.args")
 		if err != nil {
 			return nil, err
 		}
-		return append([]string{"sh", st.ScriptSpec.Script}, args...), nil
-	case pipeline.KindCNB:
-		args, err := expandList(v, st.CNBSpec.Args, "stages["+st.Name+"].cnb.args")
+		return append([]string{"sh", s.Script}, args...), nil
+	case pipeline.CNBStage:
+		args, err := expandList(v, s.Args, "stages["+c.Name+"].cnb.args")
 		if err != nil {
 			return nil, err
 		}
@@ -329,11 +333,11 @@ func expandAll(v vars, kind pipeline.StageKind, st pipeline.Stage, project strin
 		if err != nil {
 			return nil, err
 		}
-		return append([]string{tool, st.CNBSpec.Command}, args...), nil
-	case pipeline.KindShell:
-		return expandList(v, st.ShellSpec.Run, "stages["+st.Name+"].shell.run")
+		return append([]string{tool, s.Command}, args...), nil
+	case pipeline.ShellStage:
+		return expandList(v, s.Run, "stages["+c.Name+"].shell.run")
 	}
-	return nil, &errs.Invalid{Field: "stages[" + st.Name + "].kind", Value: string(kind), Reason: "unknown stage kind"}
+	return nil, &errs.Invalid{Field: "stages[" + c.Name + "].kind", Value: string(st.Kind()), Reason: "unknown stage kind"}
 }
 
 // expandList expands each element of a list.
@@ -366,32 +370,32 @@ type resolvedImage struct {
 
 // resolveImage expands the Dockerfile path, contexts and build args of an image
 // stage for the current target.
-func resolveImage(v vars, st pipeline.Stage, project string) (resolvedImage, error) {
-	spec := st.ImageSpec
-	buildArgs, err := v.buildArgs(spec, st.Name)
+func resolveImage(v vars, st pipeline.ImageStage, project string) (resolvedImage, error) {
+	c := st.Common()
+	buildArgs, err := v.buildArgs(st, c.Name)
 	if err != nil {
 		return resolvedImage{}, err
 	}
-	dockerfile, err := v.expand(spec.Dockerfile)
+	dockerfile, err := v.expand(st.Dockerfile)
 	if err != nil {
-		return resolvedImage{}, &errs.Invalid{Field: "stages[" + st.Name + "].image.dockerfile", Value: spec.Dockerfile, Reason: err.Error()}
+		return resolvedImage{}, &errs.Invalid{Field: "stages[" + c.Name + "].dockerfile", Value: st.Dockerfile, Reason: err.Error()}
 	}
 	file, err := absPath(project, dockerfile)
 	if err != nil {
 		return resolvedImage{}, err
 	}
-	contexts := make(map[string]string, len(spec.Contexts))
-	for name, raw := range spec.Contexts {
+	contexts := make(map[string]string, len(st.Contexts))
+	for name, raw := range st.Contexts {
 		value, err := v.expand(raw)
 		if err != nil {
-			return resolvedImage{}, &errs.Invalid{Field: "stages[" + st.Name + "].image.contexts." + name, Value: raw, Reason: err.Error()}
+			return resolvedImage{}, &errs.Invalid{Field: "stages[" + c.Name + "].contexts." + name, Value: raw, Reason: err.Error()}
 		}
 		contexts[name] = value
 	}
-	context := spec.Context
+	context := st.Context
 	if context != "" {
 		if context, err = v.expand(context); err != nil {
-			return resolvedImage{}, &errs.Invalid{Field: "stages[" + st.Name + "].image.context", Value: spec.Context, Reason: err.Error()}
+			return resolvedImage{}, &errs.Invalid{Field: "stages[" + c.Name + "].context", Value: st.Context, Reason: err.Error()}
 		}
 	}
 	return resolvedImage{Dockerfile: dockerfile, File: file, Context: context, Contexts: contexts, BuildArgs: buildArgs}, nil
@@ -399,12 +403,13 @@ func resolveImage(v vars, st pipeline.Stage, project string) (resolvedImage, err
 
 // expandImage builds the argv of an image stage and validates its build args
 // against the Dockerfile (PRT-004 sections 5.1.2 and 5.1.3).
-func expandImage(v vars, st pipeline.Stage, project string) ([]string, error) {
+func expandImage(v vars, st pipeline.ImageStage, project string) ([]string, error) {
+	c := st.Common()
 	ri, err := resolveImage(v, st, project)
 	if err != nil {
 		return nil, err
 	}
-	if err := validateImageArgs(st, v.rawBuildArgs(st.ImageSpec), ri); err != nil {
+	if err := validateImageArgs(c.Name, v.rawBuildArgs(st), ri); err != nil {
 		return nil, err
 	}
 	tool, err := v.hostTool()
@@ -418,7 +423,7 @@ func expandImage(v vars, st pipeline.Stage, project string) ([]string, error) {
 		// 不打 tag 会让下游拉不到镜像。
 		ref, err := v.expand("${output." + st.ImageID + "}")
 		if err != nil {
-			return nil, &errs.Invalid{Field: "stages[" + st.Name + "].image_id", Value: st.ImageID, Reason: err.Error()}
+			return nil, &errs.Invalid{Field: "stages[" + c.Name + "].image_id", Value: st.ImageID, Reason: err.Error()}
 		}
 		argv = append(argv, "--tag", ref)
 	}
@@ -444,10 +449,10 @@ func expandImage(v vars, st pipeline.Stage, project string) ([]string, error) {
 // The Dockerfile is the source of truth for the key set: passing an undeclared
 // key is silently ignored by the container runtime, and omitting an ARG without
 // a default fails the build, so both must be caught before anything runs.
-func validateImageArgs(st pipeline.Stage, rawArgs map[string]string, ri resolvedImage) error {
+func validateImageArgs(stage string, rawArgs map[string]string, ri resolvedImage) error {
 	df, err := checks.ParseDockerfileArgs(ri.File)
 	if err != nil {
-		return errs.Wrapf(err, "read Dockerfile of stage %q", st.Name)
+		return errs.Wrapf(err, "read Dockerfile of stage %q", stage)
 	}
 	findings := slices.Concat(df.ValidateBuildArgs(rawArgs), df.ValidateEnv())
 	if len(findings) == 0 {
@@ -455,7 +460,7 @@ func validateImageArgs(st pipeline.Stage, rawArgs map[string]string, ri resolved
 	}
 	lines := make([]string, 0, len(findings))
 	for _, f := range findings {
-		lines = append(lines, "stage "+st.Name+": "+f.Describe())
+		lines = append(lines, "stage "+stage+": "+f.Describe())
 	}
 	return errors.New(strings.Join(lines, "\n"))
 }
@@ -477,17 +482,18 @@ func DockerfileTargets(f *pipeline.File, lock *manifest.File, opts Options) ([]c
 		if err != nil {
 			return nil, err
 		}
-		for _, st := range f.Stages {
-			if st.Kind != pipeline.KindImage {
+		for _, st := range f.Stages.All() {
+			img, ok := st.(pipeline.ImageStage)
+			if !ok {
 				continue
 			}
-			ri, err := resolveImage(v, st, opts.Project)
+			ri, err := resolveImage(v, img, opts.Project)
 			if err != nil {
 				return nil, err
 			}
-			name := st.Name
-			if !isGlobal(st) {
-				name = st.Name + "@" + t.ID
+			name := img.Common().Name
+			if !isGlobal(img) {
+				name = name + "@" + t.ID
 			}
 			context, contexts, err := absoluteContexts(ri, opts.Project)
 			if err != nil {
@@ -531,14 +537,15 @@ func absoluteContexts(ri resolvedImage, project string) (string, map[string]stri
 // The archive is a first-class product: runtime sidecars ship as tar + sha256,
 // not as a local image, so the export must be part of the plan instead of a
 // hand-written script.
-func archiveStage(v vars, st pipeline.Stage, targetID, project string) (Stage, bool, error) {
+func archiveStage(v vars, st pipeline.ImageStage, targetID, project string) (Stage, bool, error) {
+	c := st.Common()
 	image, ok := v.file.FindImage(st.ImageID)
 	if !ok || image.Artifact == "" {
 		return Stage{}, false, nil
 	}
 	ref, err := v.expand("${output." + st.ImageID + "}")
 	if err != nil {
-		return Stage{}, false, &errs.Invalid{Field: "stages[" + st.Name + "].image_id", Value: st.ImageID, Reason: err.Error()}
+		return Stage{}, false, &errs.Invalid{Field: "stages[" + c.Name + "].image_id", Value: st.ImageID, Reason: err.Error()}
 	}
 	archive, err := v.expand("${artifact." + st.ImageID + "}")
 	if err != nil {
@@ -552,7 +559,7 @@ func archiveStage(v vars, st pipeline.Stage, targetID, project string) (Stage, b
 	if err != nil {
 		return Stage{}, false, err
 	}
-	name := st.Name + ".save"
+	name := c.Name + ".save"
 	if targetID != "" {
 		name += "@" + targetID
 	}

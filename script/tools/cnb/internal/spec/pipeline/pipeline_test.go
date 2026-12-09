@@ -14,7 +14,8 @@ func parse(t *testing.T, data string) *File {
 	return f
 }
 
-const minimalConfig = `
+// head 是最小合法配置里 stages 之前的部分。
+const head = `
 apiVersion = "cnb/v2"
 kind = "Pipeline"
 
@@ -41,15 +42,31 @@ base = "debian"
 id = "base"
 component = "base"
 mode = "produce"
+`
 
-[[stages]]
+const minimalConfig = head + `
+[[stages.image]]
 name = "base"
-kind = "image"
 image_id = "base"
-
-[stages.image]
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 `
+
+// configWith 用给定的 stages 段替换最小配置的 stages 段。
+func configWith(t *testing.T, stages string) *File {
+	t.Helper()
+	return parse(t, head+stages)
+}
+
+// wantErr 断言 Validate 报出包含 substr 的错误。
+func wantErr(t *testing.T, errsOut []error, substr string) {
+	t.Helper()
+	for _, e := range errsOut {
+		if strings.Contains(e.Error(), substr) {
+			return
+		}
+	}
+	t.Errorf("want error containing %q, got %v", substr, errsOut)
+}
 
 func TestValidateMinimal(t *testing.T) {
 	f := parse(t, minimalConfig)
@@ -58,28 +75,18 @@ func TestValidateMinimal(t *testing.T) {
 	}
 }
 
-// wantDefaultError 断言 Validate 报出 default 数量错误。
-func wantDefaultError(t *testing.T, data string) {
-	t.Helper()
-	errsOut := parse(t, data).Validate()
-	for _, e := range errsOut {
-		if strings.Contains(e.Error(), "exactly one target with default") {
-			return
-		}
-	}
-	t.Errorf("want default-contract error, got %v", errsOut)
-}
-
 func TestValidateRequiresOneDefault(t *testing.T) {
-	wantDefaultError(t, strings.Replace(minimalConfig, "default = true\n", "", 1))
-	wantDefaultError(t, minimalConfig+`
+	noDefault := strings.Replace(minimalConfig, "default = true\n", "", 1)
+	wantErr(t, parse(t, noDefault).Validate(), "exactly one target with default")
+	twoDefaults := minimalConfig + `
 [[project.targets]]
 id = "arm64-debian-gnu"
 platform = "linux-arm64"
 variant = "debian"
 libc = "gnu"
 default = true
-`)
+`
+	wantErr(t, parse(t, twoDefaults).Validate(), "exactly one target with default")
 }
 
 func TestValidateRejectsV1(t *testing.T) {
@@ -89,13 +96,7 @@ kind = "Pipeline"
 [metadata]
 name = "demo"
 `)
-	errsOut := f.Validate()
-	if len(errsOut) == 0 {
-		t.Fatal("want error for cnb/v1")
-	}
-	if got := errsOut[0].Error(); got == "" {
-		t.Fatal("empty error message")
-	}
+	wantErr(t, f.Validate(), "cnb/v1 is not supported")
 }
 
 func TestBasePlatformKeys(t *testing.T) {
@@ -123,6 +124,7 @@ id = "t"
 platform = "linux-amd64"
 variant = "distroless"
 libc = "gnu"
+default = true
 [base.distroless]
 multi_arch = true
 image = "gcr.io/distroless/base-debian13"
@@ -154,113 +156,145 @@ id = "same"
 platform = "linux-arm64"
 variant = "debian"
 libc = "gnu"
-[base.debian]
-linux-amd64 = "a"
-linux-arm64 = "b"
-[variants.debian]
-base = "debian"
-[[stages]]
-name = "s"
-kind = "shell"
-[stages.shell]
-run = ["true"]
-requires = ["a"]
 `)
-	errsOut := f.Validate()
-	if len(errsOut) == 0 {
-		t.Fatal("want duplicate target id error")
-	}
+	wantErr(t, f.Validate(), "duplicate target id")
 }
 
 func TestValidateNeedsCycle(t *testing.T) {
-	f := parse(t, `
-apiVersion = "cnb/v2"
-kind = "Pipeline"
-[metadata]
-name = "demo"
-[[project.targets]]
-id = "t"
-platform = "linux-amd64"
-variant = "debian"
-libc = "gnu"
-[base.debian]
-linux-amd64 = "a"
-[variants.debian]
-base = "debian"
-[[stages]]
+	f := configWith(t, `
+[[stages.shell]]
 name = "a"
 needs = ["b"]
-kind = "shell"
-[stages.shell]
 run = ["true"]
 requires = ["a"]
-[[stages]]
+
+[[stages.shell]]
 name = "b"
 needs = ["a"]
-kind = "shell"
-[stages.shell]
 run = ["true"]
 requires = ["a"]
 `)
-	errsOut := f.Validate()
-	if len(errsOut) == 0 {
-		t.Fatal("want cycle error")
-	}
+	wantErr(t, f.Validate(), "dependency cycle")
 }
 
 func TestValidateShellRequiresFiles(t *testing.T) {
-	f := parse(t, `
-apiVersion = "cnb/v2"
-kind = "Pipeline"
-[metadata]
-name = "demo"
-[[project.targets]]
-id = "t"
-platform = "linux-amd64"
-variant = "debian"
-libc = "gnu"
-[base.debian]
-linux-amd64 = "a"
-[variants.debian]
-base = "debian"
-[[stages]]
+	f := configWith(t, `
+[[stages.shell]]
 name = "s"
-kind = "shell"
-[stages.shell]
 run = ["true"]
 `)
-	errsOut := f.Validate()
-	if len(errsOut) == 0 {
-		t.Fatal("want error: shell stage without requires")
-	}
+	wantErr(t, f.Validate(), "shell stages must list the files they need")
 }
 
 func TestValidateUnknownNeeds(t *testing.T) {
-	f := parse(t, `
-apiVersion = "cnb/v2"
-kind = "Pipeline"
-[metadata]
-name = "demo"
-[[project.targets]]
-id = "t"
-platform = "linux-amd64"
-variant = "debian"
-libc = "gnu"
-[base.debian]
-linux-amd64 = "a"
-[variants.debian]
-base = "debian"
-[[stages]]
+	f := configWith(t, `
+[[stages.shell]]
 name = "s"
 needs = ["ghost"]
-kind = "shell"
-[stages.shell]
 run = ["true"]
 requires = ["a"]
 `)
-	errsOut := f.Validate()
-	if len(errsOut) == 0 {
-		t.Fatal("want error: unknown stage in needs")
+	wantErr(t, f.Validate(), `stage "ghost" not found`)
+}
+
+func TestValidateKindFields(t *testing.T) {
+	// 每个 kind 的必填字段都由各自类型校验，路径也带 kind。
+	wantErr(t, configWith(t, `
+[[stages.image]]
+name = "img"
+`).Validate(), "stages.image[0].image_id")
+	wantErr(t, configWith(t, `
+[[stages.image]]
+name = "img"
+image_id = "base"
+`).Validate(), "stages.image[0].dockerfile")
+	wantErr(t, configWith(t, `
+[[stages.cnb]]
+name = "c"
+`).Validate(), "stages.cnb[0].command")
+	wantErr(t, configWith(t, `
+[[stages.script]]
+name = "s"
+`).Validate(), "stages.script[0].script")
+	wantErr(t, configWith(t, `
+[[stages.shell]]
+name = "sh"
+requires = ["a"]
+`).Validate(), "stages.shell[0].run")
+}
+
+func TestValidateDuplicateStageNameAcrossKinds(t *testing.T) {
+	// 名字在四个数组之间也必须唯一。
+	f := configWith(t, `
+[[stages.shell]]
+name = "same"
+run = ["true"]
+requires = ["a"]
+
+[[stages.cnb]]
+name = "same"
+command = "generate"
+`)
+	wantErr(t, f.Validate(), "duplicate stage name")
+}
+
+func TestTypedStages(t *testing.T) {
+	f := configWith(t, `
+[[stages.cnb]]
+name = "order"
+per_target = false
+command = "generate"
+args = ["buildpack-order"]
+
+[[stages.image]]
+name = "base"
+needs = ["order"]
+image_id = "base"
+dockerfile = "docker/variants/${target.variant}/base.dockerfile"
+context = "."
+
+[stages.image.variants.distroless]
+build_args = { PREP_IMAGE = "${variant.prep}" }
+
+[[stages.script]]
+name = "load"
+script = "docker/runtime/load.sh"
+args = ["pind"]
+
+[[stages.shell]]
+name = "check"
+run = ["true"]
+requires = ["pipeline.toml"]
+`)
+	all := f.Stages.All()
+	if len(all) != 4 {
+		t.Fatalf("All() = %d stages, want 4", len(all))
+	}
+	if got := all[0].Kind(); got != KindImage {
+		t.Errorf("first kind = %s, want image", got)
+	}
+
+	img, ok := all[0].(ImageStage)
+	if !ok {
+		t.Fatalf("all[0] = %T, want ImageStage", all[0])
+	}
+	if img.Dockerfile == "" || img.ImageID != "base" {
+		t.Errorf("image stage = %+v", img)
+	}
+	if got := img.Variants["distroless"].BuildArgs["PREP_IMAGE"]; got != "${variant.prep}" {
+		t.Errorf("variant build arg = %q", got)
+	}
+
+	cnb, ok := all[2].(CNBStage)
+	if !ok {
+		t.Fatalf("all[2] = %T, want CNBStage", all[2])
+	}
+	if cnb.Command != "generate" || cnb.PerTarget == nil || *cnb.PerTarget {
+		t.Errorf("cnb stage = %+v", cnb)
+	}
+
+	if errsOut := f.Validate(); len(errsOut) > 0 {
+		t.Fatalf("Validate: %v", errsOut)
 	}
 }
 
