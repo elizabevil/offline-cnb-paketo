@@ -99,10 +99,9 @@ tests = ["tests/images/runtime-pind-debian.sh"]
 另外三处术语/事实纠正：
 
 - **版本来源不是 lock**：v1 的 `spec.assets` 为空时回落到 `manifest.Find(lock, id).Version`，
-  而这里的 `lock` 实际是 `ctx.Lock` = **清单 `assets.toml`**（`workspace.go:70`
-  `manifest.Load(lockPath)`，`lockPath` 解析到 `assets.toml`）。`assets.lock.toml`
-  是 `ctx.LockFile`，只固定 sha256/size。v1 代码里 `"lock default"` 这个来源标注
-  本身是误称。v2 统一叫「清单」（§5.6）。
+  而 v1 那个变量名叫 `lock`，实际指向的是**清单 `assets.toml`**——名字本身就是误称。
+  v2 里清单是 `ctx.Manifest`（`manifest.Load(manifestPath)`）；`assets.lock.toml`
+  是 `ctx.Lock`，只固定 sha256/size。v2 统一叫「清单」（§5.6）。
 - **`cnb pipeline profile validate` / `cnb pipeline checks` 实际不存在**
   （`cnb: unknown command`），v1 的 `pipeline.toml` 头部注释在指引不存在的命令。
 - **v1 声明的命令 `cnb lint` 也不存在**（`cnb` 没有 `lint` 子命令）。
@@ -807,11 +806,10 @@ uv        = {}
 - **声明即引用**：声明了却没有任何 `${asset.<id>.*}` 引用 → `Validate` 报错（死配置）
 
 > **版本来源的准确表述**：v1 的 `spec.assets` 为空时回落到
-> `manifest.Find(lock, id).Version`，而这里的 `lock` 实际是
-> `ctx.Lock` = **清单 `assets.toml`**（`workspace.go:70` `manifest.Load(lockPath)`，
-> `lockPath` 解析到 `assets.toml`）。`assets.lock.toml` 是 `ctx.LockFile`，
-> 只固定 sha256/size。v1 代码里 `"lock default"` 这个来源标注本身是误称。
-> v2 统一叫「清单」。
+> `manifest.Find(lock, id).Version`，而 v1 的变量 `lock` 实际指向**清单
+> `assets.toml`**（`ctx.Manifest`，由 `manifest.Load(manifestPath)` 读入）；
+> `assets.lock.toml` 是 `ctx.Lock`，只固定 sha256/size。v1 代码里
+> `"lock default"` 这个来源标注本身是误称。v2 统一叫「清单」。
 
 ### 5.7 占位符命名空间
 

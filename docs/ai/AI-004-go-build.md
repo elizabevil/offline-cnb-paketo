@@ -215,7 +215,11 @@ API	APIClient	ApiClient
 此规则适用于人工编写的代码，protobuf 生成代码除外。
 
 ### 4.2 包名
-包名应简短、小写、无下划线。禁止使用 util、common、misc、types、api 等无意义名称。包名应能与其导出标识符组合出有意义的表达：chubby.File 优于 chubby.ChubbyFile。
+包名应简短、小写、无下划线。禁止使用 util、common、misc、types、api 等无意义名称。包名应能与其导出标识符组合出有意义的表达：chubby.State 优于 chubby.ChubbyState。
+
+解析结果的类型名必须表达**领域**，不要叫 `File`——`Parse(data []byte) (*File, error)` 里返回的是解析后的配置，不是文件，容易歧义。用领域名：`pipeline.Config`、`manifest.Manifest`、`manifest.Lock`、`buildconfig.Config`、`buildvars.Config`。
+
+`File` 只留给真正的文件句柄（`*os.File`）或明确的文件名词段（如 `Source.ArchiveFile`）；同理避免 `LockFile`/`XxxFile` 这种把"文档类型"和"文件名"混在一起的命名。
 
 ## 五、错误处理规范
 ### 5.1 错误流程缩进
