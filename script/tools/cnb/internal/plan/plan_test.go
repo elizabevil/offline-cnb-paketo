@@ -63,7 +63,7 @@ args = ["buildpack-order"]
 [[stages.image]]
 name = "base"
 needs = ["order"]
-image_id = "base"
+image    = "base"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 context = "."
 build_args = { BASE_IMAGE = "${variant.base}", UV_VERSION = "${asset.uv.version}" }
@@ -71,7 +71,7 @@ build_args = { BASE_IMAGE = "${variant.base}", UV_VERSION = "${asset.uv.version}
 [[stages.image]]
 name = "runtime-pind"
 needs = ["base"]
-image_id = "runtime-pind"
+image    = "runtime-pind"
 dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 `
 
@@ -415,11 +415,11 @@ func TestPathsAreAbsoluteRegardlessOfWorkdir(t *testing.T) {
 		`[[stages.image]]
 name = "runtime-pind"
 needs = ["base"]
-image_id = "runtime-pind"`,
+image    = "runtime-pind"`,
 		`[[stages.image]]
 name = "runtime-pind"
 needs = ["base"]
-image_id = "runtime-pind"
+image    = "runtime-pind"
 workdir = "docker"`, 1)
 	f, _, err := specpipeline.Parse([]byte(config))
 	if err != nil {
@@ -451,13 +451,13 @@ func TestDuplicateExpandedStageNameRejected(t *testing.T) {
 		`[[stages.image]]
 name = "runtime-pind"
 needs = ["base"]
-image_id = "runtime-pind"
+image    = "runtime-pind"
 dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 `,
 		`[[stages.image]]
 name = "runtime-pind"
 needs = ["base"]
-image_id = "runtime-pind"
+image    = "runtime-pind"
 dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 
 [[stages.shell]]

@@ -58,7 +58,7 @@ artifact = "runtime-pind-${target.variant}.tar"
 [[stages.image]]                     # 阶段按 kind 分表：image | cnb | script | shell
 name     = "builder"
 needs    = ["base", "layout"]
-image_id = "builder"
+image    = "builder"
 ```
 
 ## 生命周期

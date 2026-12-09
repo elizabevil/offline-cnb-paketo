@@ -95,7 +95,7 @@ base = "debian"        # 基础镜像名 → ${variant.base}
 
 | 表 | 专属字段 | 展开成 |
 |---|---|---|
-| `[[stages.image]]` | `image_id` + `dockerfile`/`context`/`contexts`/`build_args`/`variants` | `cnb image build`（tag 取 `${output.<id>}`）；若该镜像契约有 `artifact`，再追加 `<name>.save` 阶段 |
+| `[[stages.image]]` | `image` + `dockerfile`/`context`/`contexts`/`build_args`/`variants` | `cnb image build`（tag 取 `${output.<id>}`）；若该镜像契约有 `artifact`，再追加 `<name>.save` 阶段 |
 | `[[stages.cnb]]` | `command`/`args` | `<host_tool> <command> <args>` |
 | `[[stages.script]]` | `script`/`args` | `sh <script> <args>` |
 | `[[stages.shell]]` | `run`/`requires` | `run` 原样执行；`requires` 列出的路径必须存在 |
@@ -104,7 +104,7 @@ base = "debian"        # 基础镜像名 → ${variant.base}
 [[stages.image]]
 name       = "builder"
 needs      = ["base", "layout"]
-image_id   = "builder"
+image      = "builder"
 dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
 context    = "."
 contexts   = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks" }

@@ -205,8 +205,8 @@ type StageCommon struct {
 // ImageStage 是 [[stages.image]]：构建镜像并产出镜像引用。
 type ImageStage struct {
 	StageCommon
-	// ImageID 是引用的镜像契约条目 id。
-	ImageID string `toml:"image_id"`
+	// Image 是引用的镜像契约条目 id。
+	Image string `toml:"image"`
 	// Dockerfile 是 Dockerfile 路径，相对 pipeline 配置文件所在目录。
 	Dockerfile string `toml:"dockerfile"`
 	// Context 是构建上下文目录，相对 pipeline 配置文件所在目录；留空表示配置目录。
@@ -228,8 +228,8 @@ func (s ImageStage) Common() StageCommon { return s.StageCommon }
 // Validate 实现 Stage。
 func (s ImageStage) Validate(path string) []error {
 	var out []error
-	if s.ImageID == "" {
-		out = append(out, &errs.Missing{What: path + ".image_id"})
+	if s.Image == "" {
+		out = append(out, &errs.Missing{What: path + ".image"})
 	}
 	if s.Dockerfile == "" {
 		out = append(out, &errs.Missing{What: path + ".dockerfile"})
@@ -468,7 +468,7 @@ func (f *File) validateBases() []error {
 // validateImageContracts 校验镜像契约与构建阶段的对应关系。
 //
 // 两条规则：
-//  1. [[stages.image]].image_id 必须命中一个 [[images]] 条目（否则 ${output.*} /
+//  1. [[stages.image]].image 必须命中一个 [[images]] 条目（否则 ${output.*} /
 //     ${artifact.*} 会在 plan 阶段以「未知占位符」的形式报错，指不到字段）；
 //  2. [[images]] 条目必须"有用"：要么被某个 image 阶段构建，要么声明了
 //     artifact（消费方要加载的归档）。两者都没有就是死契约。
@@ -488,16 +488,16 @@ func (f *File) validateImageContracts() []error {
 		}
 		for i, st := range g.stages {
 			img, ok := st.(ImageStage)
-			if !ok || img.ImageID == "" {
+			if !ok || img.Image == "" {
 				continue
 			}
-			built[img.ImageID] = true
-			if known[img.ImageID] {
+			built[img.Image] = true
+			if known[img.Image] {
 				continue
 			}
 			out = append(out, &errs.Invalid{
-				Field:  fmt.Sprintf("%s.image[%d].image_id", FieldStages, i),
-				Value:  img.ImageID,
+				Field:  fmt.Sprintf("%s.image[%d].image", FieldStages, i),
+				Value:  img.Image,
 				Reason: "no [[images]] entry with this id (known: " + strings.Join(knownIDs, ", ") + ")",
 			})
 		}

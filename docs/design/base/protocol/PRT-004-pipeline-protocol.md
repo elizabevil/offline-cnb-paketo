@@ -381,7 +381,7 @@ artifact = "runtime-pind-${target.variant}.tar"
 
 | 事实 | 含义 |
 |---|---|
-| 某个 `[[stages.image]]` 的 `image_id` 指向它 | 本项目**生产**该镜像；`artifact` 是**输出**归档（协议自动 `save`） |
+| 某个 `[[stages.image]]` 的 `image` 指向它 | 本项目**生产**该镜像；`artifact` 是**输出**归档（协议自动 `save`） |
 | 没有任何 image 阶段指向它 | 本项目**消费**它；`artifact` 是**输入**归档（script 阶段用 `${artifact.<id>}` 取得路径并加载） |
 
 **跨项目一致性不做校验**（与 [DES-005](../DES-005-check-command.md) 一致）：
@@ -423,7 +423,7 @@ stage 的职责是构建，不是校验收到的物料。
 [[stages.image]]
 name       = "base"
 needs      = ["order"]
-image_id   = "base"
+image      = "base"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 ```
 
@@ -431,7 +431,7 @@ dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 
 | 表 | 专属字段 | 静态校验（plan 阶段即报） |
 |---|---|---|
-| `[[stages.image]]` | `image_id`（§四 的 id）、`dockerfile`、`context`、`contexts`、`build_args`、`variants` | Dockerfile 存在；context 存在；每个 `COPY`/`ADD` 源存在（按 context 解析）；`build_args` ↔ `ARG` 规则（§5.1.2） |
+| `[[stages.image]]` | `image`（§四 的 id）、`dockerfile`、`context`、`contexts`、`build_args`、`variants` | Dockerfile 存在；context 存在；每个 `COPY`/`ADD` 源存在（按 context 解析）；`build_args` ↔ `ARG` 规则（§5.1.2） |
 | `[[stages.script]]` | `script`、`args` | 脚本存在且可执行；args 占位符可展开 |
 | `[[stages.cnb]]` | `command`、`args` | `command` 在白名单内（见下）；args 占位符可展开 |
 | `[[stages.shell]]` | `run`（argv）、`requires`（要检查的文件） | 仅检查 `requires` 里的路径存在 |
@@ -491,7 +491,7 @@ v2 的表达方式：**公共部分 + 按变体覆盖**。
 ```toml
 [[stages.image]]
 name     = "base"
-image_id = "base"
+image    = "base"
 build_args = { BASE_IMAGE = "${variant.base}" }          # 公共部分：所有变体都传
 
 [stages.image.variants.distroless]
@@ -696,7 +696,7 @@ R3 的登记处，随协议维护：
 [[stages.image]]
 name     = "builder"
 needs    = ["base"]
-image_id = "builder"
+image    = "builder"
 ```
 
 - 执行按拓扑排序
@@ -731,7 +731,7 @@ args       = ["buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo", "
 [[stages.image]]
 name       = "builder"
 needs      = ["base"]
-image_id   = "builder"
+image      = "builder"
 dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
 context    = "."
 contexts   = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks" }
@@ -741,7 +741,7 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", LIFECYCLE_VERSION = "${asset.l
 - `${output.<image-id>}` 解析成该镜像在当前 target 下的完整引用
 - `${artifact.<image-id>}` 解析成归档路径 `bundle/<platform>/images/<artifact>`
 - 引用与归档名由协议统一生成（§六），不在配置里拼
-- `[[stages.image]]` **自动**带上 `--tag ${output.<image_id>}`：
+- `[[stages.image]]` **自动**带上 `--tag ${output.<image>}`：
   下游用 `${output.base}` 当 `BASE_IMAGE_TAG`，不打 tag 就拉不到上游镜像
 
 ### 5.5 产物归档（新增概念）
@@ -753,7 +753,7 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", LIFECYCLE_VERSION = "${asset.l
 [[stages.image]]
 name       = "runtime-pind"
 needs      = ["base"]
-image_id   = "runtime-pind"
+image      = "runtime-pind"
 dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 context    = "docker/runtime"
 contexts   = { bundle = "${runtime.bundle}", runtime = "${runtime.project}/docker/runtime" }
@@ -1060,7 +1060,7 @@ args       = ["buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo", "
 [[stages.image]]
 name       = "base"
 needs      = ["order"]
-image_id   = "base"
+image      = "base"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 context    = "."
 build_args = { BASE_IMAGE = "${variant.base}" }
@@ -1071,7 +1071,7 @@ build_args = { PREP_IMAGE = "${variant.prep}" }
 [[stages.image]]
 name       = "builder"
 needs      = ["base"]
-image_id   = "builder"
+image      = "builder"
 dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
 context    = "."
 contexts   = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks", shell = "${runtime.repo}/buildpacks/paketo/common" }
@@ -1095,7 +1095,7 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 [[stages.image]]
 name       = "runtime-pind"
 needs      = ["base"]
-image_id   = "runtime-pind"
+image      = "runtime-pind"
 dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 context    = "docker/runtime"
 contexts   = { bundle = "${runtime.bundle}", runtime = "${runtime.project}/docker/runtime" }

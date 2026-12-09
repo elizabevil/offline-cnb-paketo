@@ -45,7 +45,7 @@ id = "base"
 
 [[stages.image]]
 name = "base"
-image_id = "base"
+image    = "base"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 `
 
@@ -200,11 +200,11 @@ func TestValidateKindFields(t *testing.T) {
 	wantErr(t, configWith(t, `
 [[stages.image]]
 name = "img"
-`).Validate(), "stages.image[0].image_id")
+`).Validate(), "stages.image[0].image")
 	wantErr(t, configWith(t, `
 [[stages.image]]
 name = "img"
-image_id = "base"
+image    = "base"
 `).Validate(), "stages.image[0].dockerfile")
 	wantErr(t, configWith(t, `
 [[stages.cnb]]
@@ -250,7 +250,7 @@ args = ["buildpack-order"]
 [[stages.image]]
 name = "base"
 needs = ["order"]
-image_id = "base"
+image    = "base"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 context = "."
 
@@ -279,7 +279,7 @@ requires = ["pipeline.toml"]
 	if !ok {
 		t.Fatalf("all[0] = %T, want ImageStage", all[0])
 	}
-	if img.Dockerfile == "" || img.ImageID != "base" {
+	if img.Dockerfile == "" || img.Image != "base" {
 		t.Errorf("image stage = %+v", img)
 	}
 	if got := img.Variants["debian"].BuildArgs["PREP_IMAGE"]; got != "${variant.prep}" {
@@ -323,7 +323,7 @@ id = "base"
 
 [[stages.image]]
 name       = "base"
-image_id   = "base"
+image      = "base"
 dockerfile = "base.dockerfile"
 
 [stages.image.variants.ghost]
@@ -337,7 +337,7 @@ id = "base"
 
 [[stages.image]]
 name       = "base"
-image_id   = "base"
+image      = "base"
 dockerfile = "base.dockerfile"
 
 [stages.image.variants.debian]
@@ -410,7 +410,7 @@ id = "base"
 
 [[stages.image]]
 name = "base"
-image_id = "base"
+image    = "base"
 dockerfile = "base.dockerfile"
 build_args = { UV_VERSION = "${asset.uv.version}" }
 `
@@ -462,14 +462,14 @@ requires = ["pipeline.toml"]
 }
 
 func TestValidateImageContracts(t *testing.T) {
-	// image_id 指向不存在的契约条目
+	// image 指向不存在的契约条目
 	ghost := configWith(t, `
 [[stages.image]]
 name       = "base"
-image_id   = "ghost"
+image      = "ghost"
 dockerfile = "base.dockerfile"
 `)
-	wantErr(t, ghost.Validate(), `stages.image[0].image_id`)
+	wantErr(t, ghost.Validate(), `stages.image[0].image`)
 
 	// 孤儿契约：既没有 image 阶段构建它，也没声明 artifact
 	orphan := configWith(t, `

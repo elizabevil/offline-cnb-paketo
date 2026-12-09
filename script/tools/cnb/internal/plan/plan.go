@@ -452,12 +452,12 @@ func expandImage(v vars, st pipeline.ImageStage, configDir string) ([]string, er
 	}
 	argv := []string{tool, "image", "build", "--cli", "auto"}
 	argv = append(argv, "--file", ri.File)
-	if st.ImageID != "" {
+	if st.Image != "" {
 		// 镜像契约的引用就是镜像的 tag；${output.*} 被下游用作 BASE_IMAGE_TAG，
 		// 不打 tag 会让下游拉不到镜像。
-		ref, err := v.expand("${output." + st.ImageID + "}")
+		ref, err := v.expand("${output." + st.Image + "}")
 		if err != nil {
-			return nil, &errs.Invalid{Field: "stages[" + c.Name + "].image_id", Value: st.ImageID, Reason: err.Error()}
+			return nil, &errs.Invalid{Field: "stages[" + c.Name + "].image", Value: st.Image, Reason: err.Error()}
 		}
 		argv = append(argv, "--tag", ref)
 	}
@@ -545,17 +545,17 @@ func DockerfileTargets(f *pipeline.File, lock *manifest.File, opts Options) ([]c
 // hand-written script.
 func archiveStage(v vars, st pipeline.ImageStage, targetID, configDir string) (Stage, bool, error) {
 	c := st.Common()
-	image, ok := v.file.FindImage(st.ImageID)
+	image, ok := v.file.FindImage(st.Image)
 	if !ok || image.Artifact == "" {
 		return Stage{}, false, nil
 	}
-	ref, err := v.expand("${output." + st.ImageID + "}")
+	ref, err := v.expand("${output." + st.Image + "}")
 	if err != nil {
-		return Stage{}, false, &errs.Invalid{Field: "stages[" + c.Name + "].image_id", Value: st.ImageID, Reason: err.Error()}
+		return Stage{}, false, &errs.Invalid{Field: "stages[" + c.Name + "].image", Value: st.Image, Reason: err.Error()}
 	}
-	archive, err := v.expand("${artifact." + st.ImageID + "}")
+	archive, err := v.expand("${artifact." + st.Image + "}")
 	if err != nil {
-		return Stage{}, false, &errs.Invalid{Field: "images[" + st.ImageID + "].artifact", Value: image.Artifact, Reason: err.Error()}
+		return Stage{}, false, &errs.Invalid{Field: "images[" + st.Image + "].artifact", Value: image.Artifact, Reason: err.Error()}
 	}
 	tool, err := v.hostTool()
 	if err != nil {

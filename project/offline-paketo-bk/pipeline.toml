@@ -144,7 +144,7 @@ args = ["layout", "--dir", "${runtime.repo}/buildpacks/paketo", "--out", "${runt
 [[stages.image]]
 name = "base"
 needs = ["order"]
-image_id = "base"
+image    = "base"
 description = "构建 base 镜像（证书、locale、工作目录）"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 context = "."
@@ -157,7 +157,7 @@ build_args = { PREP_IMAGE = "${variant.prep}" }
 [[stages.image]]
 name = "builder"
 needs = ["base", "layout"]
-image_id = "builder"
+image    = "builder"
 description = "构建 builder 镜像（lifecycle + buildpacks）"
 dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
 context = "."
