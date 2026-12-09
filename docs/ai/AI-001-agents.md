@@ -120,8 +120,9 @@ just check && bash script/ci.sh
    `just check` 已用 `script/check-just-params.sh` 拦截。
 12. **文档必须带编号**：内容文档命名 `<类型>-<三位序号>-<名称>.md`
    （`DES-001-architecture.md`），新增取该类型最大序号 +1，跨类移动换类型码。
-   `README.md` / `SKILL.md` / `docs/reference/` 不编号。规则见
-   [AI-002-doc-standard.md](AI-002-doc-standard.md) §七，`just doc-check` 强制校验。
+   `README.md` / `SKILL.md` / `docs/reference/` 不编号。文档里出现的 `just <recipe>`
+   必须真实存在，不存在就删掉，不要留作示例。规则见
+   [AI-002-doc-standard.md](AI-002-doc-standard.md) §七、§八，`just doc-check` 强制校验。
 
 ## 上游取证
 

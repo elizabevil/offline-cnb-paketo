@@ -529,12 +529,8 @@ phase offline  所有目标夹具：断网 + UV_NO_INDEX=1，验证 wheel 挂载
 phase private  py-private：缺私库包的失败路径
 ```
 
-如果 CI 需要“纯离线回归”或“只跑在线”，再拆出两个入口：
-
-```text
-just test-python-online    # 仅 phase online
-just test-python-offline   # 仅 phase offline；要求解释器/缓存已预热
-```
+如果 CI 需要“纯离线回归”或“只跑在线”，再单独提案增加按阶段选择的入口
+（现有入口只有 `just test-python-matrix`，一次跑完全部阶段）。
 
 具体改动建议（未执行）：
 

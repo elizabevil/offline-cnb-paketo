@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # 文档校验：
 #   1) 相对链接存在性
-#   2) 文件命名编号（<类型>-<三位序号>-<名称>.md）
+#   2) 文档里的 just 命令必须是真实存在的 recipe
+#   3) 文件命名编号（<类型>-<三位序号>-<名称>.md）
 # 规则见 docs/ai/AI-002-doc-standard.md「七、命名与编号」。
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -36,7 +37,68 @@ while IFS= read -r f; do
   done
 done < <(list_docs)
 
-# ── 2) 编号 ──────────────────────────────────────────────────────────────
+# ── 2) just 命令必须存在 ─────────────────────────────────────────────────
+# 只检查代码块与行内代码：英文散文里的 "just use a file" 不算命令。
+# docs/archive/ 是历史记录，允许保留已删除的命令。
+python3 - >> "$tmp" <<'PYEOF'
+import json
+import pathlib
+import re
+import subprocess
+
+JUSTFILES = [
+    "justfile", "script/justfile", "test/justfile",
+    "project/offline-paketo/justfile",
+    "project/offline-paketo-bk/justfile",
+    "project/offline-paketo/fixtures/justfile",
+    "project/offline-paketo-bk/fixtures/justfile",
+    "script/tools/justfile",
+    "script/tools/cnb/justfile",
+    "script/tools/bksmartpacker_v3/justfile",
+]
+# 由其它 recipe / import 间接提供，但 --dump 里不出现的名字
+EXTRA = {"test-e2e", "test-e2e-core", "test-e2e-all"}
+
+recipes = set()
+for jf in JUSTFILES:
+    if not pathlib.Path(jf).exists():
+        continue
+    try:
+        dump = subprocess.run(
+            ["just", "--justfile", jf, "--dump", "--dump-format", "json"],
+            capture_output=True, text=True, check=True,
+        ).stdout
+    except subprocess.CalledProcessError:
+        continue
+    data = json.loads(dump)
+    recipes |= set(data.get("recipes", {})) | set(data.get("aliases", {}))
+recipes |= EXTRA
+
+SKIP = ("docs/reference/", "docs/archive/")
+CMD = re.compile(r"\bjust(?: --justfile \S+)? +([a-z][a-z0-9-]*)(?![a-z0-9_=*<(\[-])")
+FENCE = re.compile(r"^\s*```")
+INLINE = re.compile(r"`([^`]+)`")
+
+files = subprocess.run(["git", "ls-files", "*.md"], capture_output=True,
+                       text=True, check=True).stdout.split()
+for name in files:
+    if name.startswith(SKIP) or not pathlib.Path(name).is_file():
+        continue
+    in_fence = False
+    for lineno, line in enumerate(
+        pathlib.Path(name).read_text(errors="replace").splitlines(), 1
+    ):
+        if FENCE.match(line):
+            in_fence = not in_fence
+            continue
+        chunks = [line] if in_fence else [m.group(1) for m in INLINE.finditer(line)]
+        for chunk in chunks:
+            for m in CMD.finditer(chunk):
+                if m.group(1) not in recipes:
+                    print(f"PHANTOM {name}:{lineno} just {m.group(1)}")
+PYEOF
+
+# ── 3) 编号 ──────────────────────────────────────────────────────────────
 # 类型码必须与目录身份一致；README.md 是索引、SKILL.md 是技能清单，不编号。
 expected_code() {
   case "$1" in
@@ -84,4 +146,4 @@ if [ -s "$tmp" ]; then
   echo "doc-check: 校验失败" >&2
   exit 1
 fi
-echo "doc-check: links ok, naming ok"
+echo "doc-check: links ok, commands ok, naming ok"

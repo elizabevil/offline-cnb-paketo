@@ -1,9 +1,6 @@
 # runtime 镜像轻量化：缩小 Debian base 体积
 
 > 状态：**提案**，未实现。
-> 阅读提示：文中 `just <recipe>` 均为**目标入口**，当前仓库不存在；当前等价入口是
-> `just component=<pind|dind> runtime_variant=<debian|distroless> runtime`（构建 runtime 归档）
-> 与 `just images-test`（镜像冒烟）。
 > 目标：`runtime-pind` / `runtime-dind` 镜像主要体积来自 Debian base（100MB+），
 > 用更轻量的 base 替换，缩小出包体积。
 
@@ -29,12 +26,14 @@ COPY --from=bundle .../docker/<ver>/docker/ /usr/local/bin/
 COPY --from=runtime runtime-dind-entrypoint.sh /usr/local/bin/
 ```
 
-构建入口：
+构建入口（当前实现）：
 
-```text
-just runtime-pind-bundle   → bundle/<platform>/images/runtime-pind.tar
-just runtime-dind-bundle   → bundle/<platform>/images/runtime-dind.tar
+```bash
+just component=pind runtime_variant=<debian|distroless> runtime
+just component=dind runtime_variant=<debian|distroless> runtime
 ```
+
+产物：`bundle/<platform>/images/runtime-<component>-<variant>.tar`。
 
 产物（实测约 100MB 量级）：
 
@@ -558,19 +557,11 @@ docker/builder/wolfi/build.dockerfile
 
 ### 13.3 切换入口
 
-统一环境变量：
+统一参数（具名参数写在 recipe 名之前，环境变量兜底）：
 
 ```bash
-RUNTIME_VARIANT=distroless
-BUILDER_VARIANT=debian
-```
-
-使用：
-
-```bash
-RUNTIME_VARIANT=distroless just runtime-pind-bundle
-RUNTIME_VARIANT=distroless just smart-runtime-pind
-BUILDER_VARIANT=debian just build
+just component=pind runtime_variant=distroless runtime
+just variant=debian builder
 ```
 
 规则：
@@ -682,13 +673,7 @@ runtime/
 
 ### 14.5 一致性校验
 
-增加一个轻量检查：
-
-```bash
-just check-layout
-```
-
-检查两个项目：
+增加一个轻量检查，检查两个项目：
 
 - `docker/base/`、`docker/builder/`、`docker/runtime/`、`docker/common/` 存在
 - `tests/images/` 存在
@@ -760,16 +745,11 @@ requires = ["podman-static", "busybox-static"]   # 只引用 asset id
 
 `images.toml` 必须被工具读取，否则会退化成文档。
 
-推荐：
+推荐做法：
 
-```bash
-just image runtime-pind distroless
-just image-check
-```
-
-- `just image` 读取 `images.toml`，解析 Dockerfile、artifact、tests
-- `just image-check` 校验变体是否有 Dockerfile/测试
-- `pipeline.toml` 仍使用固定 stage 名，只通过 `RUNTIME_VARIANT` 选择产物
+- 增加入口读取 `images.toml`，解析 Dockerfile、artifact、tests
+- 增加校验入口，检查每个变体是否有 Dockerfile / 测试
+- `pipeline.toml` 仍使用固定 stage 名，只通过 `runtime_variant` 选择产物
 
 ### 15.4 与现有文件的关系
 
@@ -954,8 +934,8 @@ docker -H unix:///tmp/dindtest/run/docker.sock info
 ### 17.3 切换
 
 ```bash
-RUNTIME_VARIANT=distroless just smart-runtime-pind
-RUNTIME_VARIANT=distroless just smart-runtime-dind
+just component=pind runtime_variant=distroless runtime
+just component=dind runtime_variant=distroless runtime
 ```
 
 `docker/runtime/load.sh` 按变体加载，并兼容旧 tag。
@@ -995,7 +975,7 @@ bundle/<platform>/binaries/distroless-static/debian13/distroless-static-debian13
 ### 17.5 未完成
 - builder 仍为 Debian；distroless 不适用于 builder
 - 测试脚本还未按变体拆分到 `tests/images/`
-- `just image` 还没有读取 `images.toml` 执行构建
+- 还没有按 `images.toml` 驱动构建的入口（当前每个变体一个 `tests/images/runtime-*.sh`）
 
 ## 9. 风险 / 待确认
 
