@@ -33,6 +33,12 @@ flowchart LR
 跨项目的共享资源（`bundle/`、`buildpacks/`）只用 `${runtime.bundle}` /
 `${runtime.repo}` 引用，不写相对路径。
 
+**路径锚点与 `workdir` 的关系**：`dockerfile`、`context`、`contexts`、`script`
+一律锚定项目根，plan 阶段就展开成**绝对路径**写进 argv；`workdir` 只改变进程
+的工作目录（给 shell 脚本用），不会改变上面这些路径的含义。否则
+`workdir = "docker"` 会让 `dockerfile = "docker/x.dockerfile"` 变成
+`<project>/docker/docker/x.dockerfile`，而校验读的却是 `<project>/docker/x.dockerfile`。
+
 ## 2. 执行链路
 
 ```mermaid

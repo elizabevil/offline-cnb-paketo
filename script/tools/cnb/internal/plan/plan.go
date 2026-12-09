@@ -323,7 +323,11 @@ func expandAll(v vars, st pipeline.Stage, project string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		return append([]string{"sh", s.Script}, args...), nil
+		script, err := expandPath(v, s.Script, project, "stages["+c.Name+"].script")
+		if err != nil {
+			return nil, err
+		}
+		return append([]string{"sh", script}, args...), nil
 	case pipeline.CNBStage:
 		args, err := expandList(v, s.Args, "stages["+c.Name+"].cnb.args")
 		if err != nil {
@@ -354,17 +358,17 @@ func expandList(v vars, list []string, field string) ([]string, error) {
 }
 
 // resolvedImage is one image stage with every placeholder expanded.
+//
+// 所有路径都是绝对路径：配置里的路径锚定项目根，而 argv 会在 stage 的
+// workdir 下执行，只有绝对化才能让"校验看的文件"和"构建用的文件"是同一个。
 type resolvedImage struct {
-	// Dockerfile is the path as written: argv uses it because the stage runs
-	// with the project directory as cwd.
-	Dockerfile string
-	// File is the absolute Dockerfile path, used for reading.
+	// File 是 Dockerfile 的绝对路径。
 	File string
-	// Context is the build context as written ("" means ".").
+	// Context 是构建上下文的绝对路径。
 	Context string
-	// Contexts are the named build contexts as written.
+	// Contexts 是命名构建上下文的绝对路径。
 	Contexts map[string]string
-	// BuildArgs are the expanded build args.
+	// BuildArgs 是已展开的构建参数。
 	BuildArgs map[string]string
 }
 
@@ -376,29 +380,34 @@ func resolveImage(v vars, st pipeline.ImageStage, project string) (resolvedImage
 	if err != nil {
 		return resolvedImage{}, err
 	}
-	dockerfile, err := v.expand(st.Dockerfile)
-	if err != nil {
-		return resolvedImage{}, &errs.Invalid{Field: "stages[" + c.Name + "].dockerfile", Value: st.Dockerfile, Reason: err.Error()}
-	}
-	file, err := absPath(project, dockerfile)
+	file, err := expandPath(v, st.Dockerfile, project, "stages["+c.Name+"].dockerfile")
 	if err != nil {
 		return resolvedImage{}, err
 	}
+	context := project // 未声明 context 时默认项目根（"."）
+	if st.Context != "" {
+		if context, err = expandPath(v, st.Context, project, "stages["+c.Name+"].context"); err != nil {
+			return resolvedImage{}, err
+		}
+	}
 	contexts := make(map[string]string, len(st.Contexts))
 	for name, raw := range st.Contexts {
-		value, err := v.expand(raw)
+		value, err := expandPath(v, raw, project, "stages["+c.Name+"].contexts."+name)
 		if err != nil {
-			return resolvedImage{}, &errs.Invalid{Field: "stages[" + c.Name + "].contexts." + name, Value: raw, Reason: err.Error()}
+			return resolvedImage{}, err
 		}
 		contexts[name] = value
 	}
-	context := st.Context
-	if context != "" {
-		if context, err = v.expand(context); err != nil {
-			return resolvedImage{}, &errs.Invalid{Field: "stages[" + c.Name + "].context", Value: st.Context, Reason: err.Error()}
-		}
+	return resolvedImage{File: file, Context: context, Contexts: contexts, BuildArgs: buildArgs}, nil
+}
+
+// expandPath 展开占位符并把路径绝对化（配置里的路径一律锚定项目根）。
+func expandPath(v vars, raw, project, field string) (string, error) {
+	expanded, err := v.expand(raw)
+	if err != nil {
+		return "", &errs.Invalid{Field: field, Value: raw, Reason: err.Error()}
 	}
-	return resolvedImage{Dockerfile: dockerfile, File: file, Context: context, Contexts: contexts, BuildArgs: buildArgs}, nil
+	return absPath(project, expanded)
 }
 
 // expandImage builds the argv of an image stage and validates its build args
@@ -417,7 +426,7 @@ func expandImage(v vars, st pipeline.ImageStage, project string) ([]string, erro
 		return nil, err
 	}
 	argv := []string{tool, "image", "build", "--cli", "auto"}
-	argv = append(argv, "--file", ri.Dockerfile)
+	argv = append(argv, "--file", ri.File)
 	if st.ImageID != "" {
 		// 镜像契约的引用就是镜像的 tag；${output.*} 被下游用作 BASE_IMAGE_TAG，
 		// 不打 tag 会让下游拉不到镜像。
@@ -436,11 +445,7 @@ func expandImage(v vars, st pipeline.ImageStage, project string) ([]string, erro
 	if v.platformFlag != "" {
 		argv = append(argv, "--platform", v.platformFlag)
 	}
-	context := ri.Context
-	if context == "" {
-		context = "."
-	}
-	argv = append(argv, "--context", context)
+	argv = append(argv, "--context", ri.Context)
 	return argv, nil
 }
 
@@ -495,40 +500,16 @@ func DockerfileTargets(f *pipeline.File, lock *manifest.File, opts Options) ([]c
 			if !isGlobal(img) {
 				name = name + "@" + t.ID
 			}
-			context, contexts, err := absoluteContexts(ri, opts.Project)
-			if err != nil {
-				return nil, err
-			}
 			out = append(out, checks.DockerfileTarget{
 				Name:       name,
 				Dockerfile: ri.File,
-				Context:    context,
-				Contexts:   contexts,
+				Context:    ri.Context,
+				Contexts:   ri.Contexts,
 				Args:       ri.BuildArgs,
 			})
 		}
 	}
 	return out, nil
-}
-
-// absoluteContexts resolves the build context and named build contexts against
-// the project directory.
-func absoluteContexts(ri resolvedImage, project string) (string, map[string]string, error) {
-	context := ri.Context
-	if context == "" {
-		context = "."
-	}
-	abs, err := absPath(project, context)
-	if err != nil {
-		return "", nil, err
-	}
-	contexts := make(map[string]string, len(ri.Contexts))
-	for name, value := range ri.Contexts {
-		if contexts[name], err = absPath(project, value); err != nil {
-			return "", nil, err
-		}
-	}
-	return abs, contexts, nil
 }
 
 // archiveStage builds the stage that exports the archive of an image contract

@@ -410,3 +410,39 @@ func TestCustomHostTool(t *testing.T) {
 		t.Errorf("argv[0] = %q", got)
 	}
 }
+
+func TestPathsAreAbsoluteRegardlessOfWorkdir(t *testing.T) {
+	// 配置里的路径锚定项目根：workdir 只改进程 cwd，不能改这些路径的锚点。
+	config := strings.Replace(demoConfig,
+		`[[stages.image]]
+name = "runtime-pind"
+needs = ["base"]
+image_id = "runtime-pind"`,
+		`[[stages.image]]
+name = "runtime-pind"
+needs = ["base"]
+image_id = "runtime-pind"
+workdir = "docker"`, 1)
+	f, _, err := specpipeline.Parse([]byte(config))
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := testOptions(t)
+	p, _, err := Build(f, testManifest(t), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, st := range p.Stages {
+		if !strings.HasPrefix(st.Name, "runtime-pind@") {
+			continue
+		}
+		joined := strings.Join(st.Argv, " ")
+		wantFile := filepath.Join(opts.Project, "docker/variants/debian/runtime-pind.dockerfile")
+		if !strings.Contains(joined, "--file "+wantFile) {
+			t.Errorf("argv = %v, want absolute --file %s", st.Argv, wantFile)
+		}
+		if !strings.Contains(joined, "--context "+opts.Project) {
+			t.Errorf("argv = %v, want absolute --context %s", st.Argv, opts.Project)
+		}
+	}
+}
