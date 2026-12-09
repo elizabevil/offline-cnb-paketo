@@ -1,6 +1,9 @@
 package pipeline
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func parse(t *testing.T, data string) *File {
 	t.Helper()
@@ -23,6 +26,7 @@ id = "amd64-debian-gnu"
 platform = "linux-amd64"
 variant = "debian"
 libc = "gnu"
+default = true
 
 [base.debian]
 multi_arch = false
@@ -50,6 +54,30 @@ func TestValidateMinimal(t *testing.T) {
 	if errsOut := f.Validate(); len(errsOut) > 0 {
 		t.Fatalf("Validate: %v", errsOut)
 	}
+}
+
+// wantDefaultError 断言 Validate 报出 default 数量错误。
+func wantDefaultError(t *testing.T, data string) {
+	t.Helper()
+	errsOut := parse(t, data).Validate()
+	for _, e := range errsOut {
+		if strings.Contains(e.Error(), "exactly one target with default") {
+			return
+		}
+	}
+	t.Errorf("want default-contract error, got %v", errsOut)
+}
+
+func TestValidateRequiresOneDefault(t *testing.T) {
+	wantDefaultError(t, strings.Replace(minimalConfig, "default = true\n", "", 1))
+	wantDefaultError(t, minimalConfig+`
+[[project.targets]]
+id = "arm64-debian-gnu"
+platform = "linux-arm64"
+variant = "debian"
+libc = "gnu"
+default = true
+`)
 }
 
 func TestValidateRejectsV1(t *testing.T) {

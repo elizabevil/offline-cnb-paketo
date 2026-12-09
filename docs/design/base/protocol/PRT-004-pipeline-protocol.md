@@ -344,7 +344,7 @@ tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 | `id` | `[[image]].id` | 逻辑镜像 id，**不含变体**（变体在 target 里） |
 | `component` | `[[image]].component` | 逻辑组件（`base` / `builder` / `runtime/pind` / `runtime/dind`），跨项目比对的键 |
 | `mode` | `[[image]].mode` | `produce` = 本项目产出；`consume` = 从上游 bundle 加载 |
-| `default` | `[[image]].default` | 每个 component 恰好一个默认变体；v2 用 `[[project.targets]].default = true` 表达 |
+| `default` | `[[image]].default` | 每个项目恰好一个默认 target（`[[project.targets]].default = true`）；`Validate` 强制 |
 | `dockerfile` | `[[image]].dockerfile` | **由 stage 声明**（stage 才知道变体目录），images 段不重复 |
 | `artifact` | `[[image]].artifact` | 归档文件名，可用 `${target.variant}` |
 | `requires` | `[[image]].requires` | 额外需要的物料 id（distroless 需要 distroless-static/busybox-static） |

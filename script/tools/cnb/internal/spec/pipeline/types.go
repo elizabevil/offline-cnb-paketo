@@ -264,8 +264,12 @@ func (f *File) validateTargets() []error {
 		return append(out, &errs.Missing{What: FieldTargets})
 	}
 	seen := map[string]bool{}
+	defaults := 0
 	for i, t := range f.Project.Targets {
 		path := fmt.Sprintf("%s[%d]", FieldTargets, i)
+		if t.Default {
+			defaults++
+		}
 		switch {
 		case t.ID == "":
 			out = append(out, &errs.Missing{What: path + ".id"})
@@ -285,6 +289,14 @@ func (f *File) validateTargets() []error {
 		} else if t.Libc != "gnu" && t.Libc != "musl" {
 			out = append(out, &errs.Invalid{Field: path + ".libc", Value: t.Libc, Reason: "expect gnu or musl"})
 		}
+	}
+	// default 标记取代 v1 的 [[image]].default：每个项目恰好一个默认 target。
+	if defaults != 1 {
+		out = append(out, &errs.Invalid{
+			Field:  FieldTargets,
+			Value:  fmt.Sprintf("%d default targets", defaults),
+			Reason: "expect exactly one target with default = true",
+		})
 	}
 	return out
 }
