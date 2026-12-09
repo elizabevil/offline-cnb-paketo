@@ -1,4 +1,4 @@
-package checks
+package dockerfile
 
 import (
 	"os"
@@ -19,12 +19,12 @@ ENV BP_GO_MIRROR=${BP_GO_MIRROR} \
 ENV PATH="/cnb/lifecycle:${PATH}"
 `
 
-func parseSample(t *testing.T) DockerfileArgs {
+func parseSample(t *testing.T) Args {
 	t.Helper()
-	return parseDockerfileArgs(sampleDockerfile)
+	return parseArgs(sampleDockerfile)
 }
 
-func TestParseDockerfileArgs(t *testing.T) {
+func TestParseArgs(t *testing.T) {
 	df := parseSample(t)
 	if df.Args["BASE_IMAGE"].HasDefault {
 		t.Errorf("BASE_IMAGE must have no default")
@@ -45,7 +45,7 @@ func TestParseDockerfileArgs(t *testing.T) {
 }
 
 func TestParseLegacyEnvForm(t *testing.T) {
-	df := parseDockerfileArgs("FROM scratch\nENV GREETING hello world\n")
+	df := parseArgs("FROM scratch\nENV GREETING hello world\n")
 	if df.Envs["GREETING"].Value != "hello world" {
 		t.Errorf("GREETING = %q", df.Envs["GREETING"].Value)
 	}
@@ -100,7 +100,7 @@ func TestValidateEnvAcceptsRegistry(t *testing.T) {
 }
 
 func TestValidateEnvRejectsUnknownReference(t *testing.T) {
-	df := parseDockerfileArgs("FROM scratch\nENV X=${NOPE}\n")
+	df := parseArgs("FROM scratch\nENV X=${NOPE}\n")
 	findings := df.ValidateEnv()
 	if len(findings) != 1 || findings[0].Field != "env.X" {
 		t.Fatalf("findings = %v", findings)
@@ -108,7 +108,7 @@ func TestValidateEnvRejectsUnknownReference(t *testing.T) {
 }
 
 func TestValidateEnvRejectsLiteralShadow(t *testing.T) {
-	df := parseDockerfileArgs("FROM scratch\nARG BP_GO_MIRROR=https://a\nENV BP_GO_MIRROR=https://b\n")
+	df := parseArgs("FROM scratch\nARG BP_GO_MIRROR=https://a\nENV BP_GO_MIRROR=https://b\n")
 	findings := df.ValidateEnv()
 	if len(findings) != 1 || findings[0].Field != "env.BP_GO_MIRROR" {
 		t.Fatalf("findings = %v", findings)
@@ -116,7 +116,7 @@ func TestValidateEnvRejectsLiteralShadow(t *testing.T) {
 }
 
 func TestValidateEnvRejectsUnregisteredRename(t *testing.T) {
-	df := parseDockerfileArgs("FROM scratch\nARG TARGET_LIBC=gnu\nENV CNB_LIBC=${TARGET_LIBC}\n")
+	df := parseArgs("FROM scratch\nARG TARGET_LIBC=gnu\nENV CNB_LIBC=${TARGET_LIBC}\n")
 	findings := df.ValidateEnv()
 	if len(findings) != 1 || findings[0].Field != "env.CNB_LIBC" {
 		t.Fatalf("findings = %v", findings)
@@ -124,7 +124,7 @@ func TestValidateEnvRejectsUnregisteredRename(t *testing.T) {
 }
 
 func TestValidateEnvIgnoresImageCapability(t *testing.T) {
-	df := parseDockerfileArgs("FROM scratch\nENV CNB_USER_ID=1000\nENV PATH=\"/cnb/lifecycle:${PATH}\"\n")
+	df := parseArgs("FROM scratch\nENV CNB_USER_ID=1000\nENV PATH=\"/cnb/lifecycle:${PATH}\"\n")
 	if findings := df.ValidateEnv(); len(findings) != 0 {
 		t.Fatalf("findings = %v", findings)
 	}

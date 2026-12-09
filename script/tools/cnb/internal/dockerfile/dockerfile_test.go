@@ -1,4 +1,4 @@
-package checks
+package dockerfile
 
 import (
 	"os"
@@ -38,7 +38,7 @@ RUN echo hi
 	}
 }
 
-func TestCheckDockerfilesReportsMissing(t *testing.T) {
+func TestCheckSourcesReportsMissing(t *testing.T) {
 	repo := t.TempDir()
 	ctx := filepath.Join(repo, "project")
 	if err := os.MkdirAll(filepath.Join(ctx, "docker", "present"), 0o755); err != nil {
@@ -52,7 +52,7 @@ func TestCheckDockerfilesReportsMissing(t *testing.T) {
 	if err := os.WriteFile(df, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got := CheckDockerfiles([]DockerfileTarget{{Name: "builder", Dockerfile: df, Context: ctx}}, "", "")
+	got := CheckSources([]Target{{Name: "builder", Dockerfile: df, Context: ctx}}, "", "")
 	if len(got) != 1 {
 		t.Fatalf("want 1 finding, got %d: %+v", len(got), got)
 	}
@@ -61,7 +61,7 @@ func TestCheckDockerfilesReportsMissing(t *testing.T) {
 	}
 }
 
-func TestCheckDockerfilesExpandsVariables(t *testing.T) {
+func TestCheckSourcesExpandsVariables(t *testing.T) {
 	dir := t.TempDir()
 	ctx := filepath.Join(dir, "project")
 	if err := os.MkdirAll(filepath.Join(ctx, "binaries", "v1"), 0o755); err != nil {
@@ -72,7 +72,7 @@ func TestCheckDockerfilesExpandsVariables(t *testing.T) {
 	if err := os.WriteFile(df, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got := CheckDockerfiles([]DockerfileTarget{{
+	got := CheckSources([]Target{{
 		Name: "builder", Dockerfile: df, Context: ctx,
 		Args: map[string]string{"VERSION": "v1"},
 	}}, "", "")
@@ -98,7 +98,7 @@ func TestUnknownFromStageReported(t *testing.T) {
 	if err := os.WriteFile(df, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got := CheckDockerfiles([]DockerfileTarget{{Name: "img", Dockerfile: df, Context: dir}}, "", "")
+	got := CheckSources([]Target{{Name: "img", Dockerfile: df, Context: dir}}, "", "")
 	if len(got) != 1 {
 		t.Fatalf("want 1 finding, got %d: %+v", len(got), got)
 	}

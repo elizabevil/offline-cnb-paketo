@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"learn-cnb-paketo/tools/cnb/internal/checks"
+	"learn-cnb-paketo/tools/cnb/internal/dockerfile"
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	"learn-cnb-paketo/tools/cnb/internal/spec/pipeline"
@@ -518,7 +518,7 @@ func expandImage(v vars, st pipeline.ImageStage, configDir string) ([]string, er
 // live under a hidden directory is still checked.
 func (v vars) requirePath(field, raw, abs string, wantDir bool) error {
 	if rel, err := filepath.Rel(v.repo, abs); err == nil && filepath.IsLocal(rel) {
-		if checks.StagingPath(rel) {
+		if dockerfile.StagingPath(rel) {
 			return nil
 		}
 	}
@@ -538,7 +538,7 @@ func (v vars) requirePath(field, raw, abs string, wantDir bool) error {
 // key is silently ignored by the container runtime, and omitting an ARG without
 // a default fails the build, so both must be caught before anything runs.
 func validateImageArgs(stage string, rawArgs map[string]string, ri resolvedImage) error {
-	df, err := checks.ParseDockerfileArgs(ri.File)
+	df, err := dockerfile.ParseArgs(ri.File)
 	if err != nil {
 		return errs.Wrapf(err, "read Dockerfile of stage %q", stage)
 	}
@@ -555,7 +555,7 @@ func validateImageArgs(stage string, rawArgs map[string]string, ri resolvedImage
 
 // DockerfileTargets resolves the image stages of the selected targets into the
 // absolute paths and build args the Dockerfile checks need.
-func DockerfileTargets(f *pipeline.Config, lock *manifest.Manifest, opts Options) ([]checks.DockerfileTarget, error) {
+func DockerfileTargets(f *pipeline.Config, lock *manifest.Manifest, opts Options) ([]dockerfile.Target, error) {
 	opts, err := opts.normalize()
 	if err != nil {
 		return nil, err
@@ -564,7 +564,7 @@ func DockerfileTargets(f *pipeline.Config, lock *manifest.Manifest, opts Options
 	if err != nil {
 		return nil, err
 	}
-	var out []checks.DockerfileTarget
+	var out []dockerfile.Target
 	for _, t := range targets {
 		v, err := newVars(f, lock, opts, t)
 		if err != nil {
@@ -583,7 +583,7 @@ func DockerfileTargets(f *pipeline.Config, lock *manifest.Manifest, opts Options
 			if !isGlobal(img) {
 				name = protocol.StageName(name, t.ID)
 			}
-			out = append(out, checks.DockerfileTarget{
+			out = append(out, dockerfile.Target{
 				Name:       name,
 				Dockerfile: ri.File,
 				Context:    ri.Context,

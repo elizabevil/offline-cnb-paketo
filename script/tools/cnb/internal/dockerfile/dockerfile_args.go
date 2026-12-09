@@ -1,4 +1,4 @@
-package checks
+package dockerfile
 
 import (
 	"fmt"
@@ -23,11 +23,11 @@ type EnvDecl struct {
 	Value string
 }
 
-// DockerfileArgs is the ARG/ENV surface of one Dockerfile.
+// Args is the ARG/ENV surface of one Dockerfile.
 //
 // Multi-stage files are treated as a union: a --build-arg reaches every stage
 // that declares the ARG, so the required key set is the union of declarations.
-type DockerfileArgs struct {
+type Args struct {
 	Args map[string]ArgDecl
 	Envs map[string]EnvDecl
 }
@@ -71,18 +71,22 @@ func (f ArgFinding) Describe() string {
 	return f.Field + ": " + f.Reason
 }
 
-// ParseDockerfileArgs reads the ARG and ENV surface of a Dockerfile.
-func ParseDockerfileArgs(path string) (DockerfileArgs, error) {
+// dockerfileVar renders the Dockerfile syntax for referencing an ARG/ENV
+// value: ${NAME}.
+func dockerfileVar(name string) string { return "${" + name + "}" }
+
+// ParseArgs reads the ARG and ENV surface of a Dockerfile.
+func ParseArgs(path string) (Args, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return DockerfileArgs{}, err
+		return Args{}, err
 	}
-	return parseDockerfileArgs(string(data)), nil
+	return parseArgs(string(data)), nil
 }
 
-// parseDockerfileArgs parses ARG/ENV instructions, joining continuation lines.
-func parseDockerfileArgs(text string) DockerfileArgs {
-	out := DockerfileArgs{Args: map[string]ArgDecl{}, Envs: map[string]EnvDecl{}}
+// parseArgs parses ARG/ENV instructions, joining continuation lines.
+func parseArgs(text string) Args {
+	out := Args{Args: map[string]ArgDecl{}, Envs: map[string]EnvDecl{}}
 	for _, line := range logicalLines(text) {
 		fields := strings.Fields(line)
 		if len(fields) == 0 {
@@ -208,7 +212,7 @@ func logicalLines(text string) []string {
 //     silently ignores the value;
 //  2. every ARG without a default must be passed;
 //  4. every passed value must be derived from a placeholder, never a literal.
-func (df DockerfileArgs) ValidateBuildArgs(buildArgs map[string]string) []ArgFinding {
+func (df Args) ValidateBuildArgs(buildArgs map[string]string) []ArgFinding {
 	var out []ArgFinding
 	for _, name := range slices.Sorted(maps.Keys(buildArgs)) {
 		value := buildArgs[name]
@@ -246,7 +250,7 @@ func (df DockerfileArgs) ValidateBuildArgs(buildArgs map[string]string) []ArgFin
 //	R1  every ${VAR} reference resolves to an ARG, an earlier ENV or a builtin;
 //	R2  an ENV that shadows an ARG name must be written as ${NAME};
 //	R3  an ENV that renames an ARG must be registered in EnvRenames.
-func (df DockerfileArgs) ValidateEnv() []ArgFinding {
+func (df Args) ValidateEnv() []ArgFinding {
 	var out []ArgFinding
 	for _, name := range slices.Sorted(maps.Keys(df.Envs)) {
 		decl := df.Envs[name]

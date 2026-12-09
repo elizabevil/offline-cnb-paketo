@@ -1,4 +1,6 @@
-package checks
+// Package dockerfile parses Dockerfiles and checks their COPY/ADD sources
+// and ARG/ENV surface against the build arguments a pipeline passes.
+package dockerfile
 
 import (
 	"fmt"
@@ -10,8 +12,8 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 )
 
-// DockerfileSourceFinding reports one missing COPY/ADD source.
-type DockerfileSourceFinding struct {
+// SourceFinding reports one missing COPY/ADD source.
+type SourceFinding struct {
 	Stage    string
 	Source   string
 	Resolved string
@@ -20,7 +22,7 @@ type DockerfileSourceFinding struct {
 }
 
 // Describe renders a finding for CLI output.
-func (f DockerfileSourceFinding) Describe() string {
+func (f SourceFinding) Describe() string {
 	if f.Reason != "" {
 		return f.Reason
 	}
@@ -30,14 +32,14 @@ func (f DockerfileSourceFinding) Describe() string {
 	return fmt.Sprintf("COPY source not found: %s (resolved: %s)", f.Source, f.Resolved)
 }
 
-// CheckDockerfiles verifies that every literal COPY/ADD source of the given
+// CheckSources verifies that every literal COPY/ADD source of the given
 // Dockerfiles exists on disk. Targets come from spec.checks, never from argv,
 // so stage command formatting cannot break the check.
 //
 // Sources containing shell variables are skipped: they are expanded at build
 // time and cannot be checked statically.
-func CheckDockerfiles(targets []DockerfileTarget, bundleDir, buildpacksDir string) []DockerfileSourceFinding {
-	var out []DockerfileSourceFinding
+func CheckSources(targets []Target, bundleDir, buildpacksDir string) []SourceFinding {
+	var out []SourceFinding
 	for _, t := range targets {
 		vars := dockerfileVars(t.Dockerfile, t.Args)
 		stages := stageNames(t.Dockerfile)
@@ -49,7 +51,7 @@ func CheckDockerfiles(targets []DockerfileTarget, bundleDir, buildpacksDir strin
 			}
 			if src.from != "" {
 				if reason := unknownFrom(src.from, stages, t.Contexts); reason != "" {
-					out = append(out, DockerfileSourceFinding{Stage: t.Name, Reason: reason})
+					out = append(out, SourceFinding{Stage: t.Name, Reason: reason})
 					continue
 				}
 			}
@@ -58,7 +60,7 @@ func CheckDockerfiles(targets []DockerfileTarget, bundleDir, buildpacksDir strin
 				continue
 			}
 			if !fsutil.Exists(resolved) {
-				out = append(out, DockerfileSourceFinding{Stage: t.Name, Source: src.path, Resolved: resolved})
+				out = append(out, SourceFinding{Stage: t.Name, Source: src.path, Resolved: resolved})
 			}
 		}
 	}
@@ -80,9 +82,9 @@ func StagingPath(dir string) bool {
 	return false
 }
 
-// DockerfileTarget is one Dockerfile plus the contexts and variables its COPY
+// Target is one Dockerfile plus the contexts and variables its COPY
 // sources use.
-type DockerfileTarget struct {
+type Target struct {
 	Name       string
 	Dockerfile string
 	Context    string
@@ -99,7 +101,7 @@ type DockerfileTarget struct {
 // resolved at build time, so substituting it here would be wrong.
 func dockerfileVars(dockerfile string, args map[string]string) map[string]string {
 	vars := map[string]string{}
-	if df, err := ParseDockerfileArgs(dockerfile); err == nil {
+	if df, err := ParseArgs(dockerfile); err == nil {
 		for name, decl := range df.Args {
 			if decl.HasDefault {
 				vars[name] = decl.Default

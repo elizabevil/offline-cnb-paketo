@@ -4,7 +4,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"learn-cnb-paketo/tools/cnb/internal/checks"
+	"learn-cnb-paketo/tools/cnb/internal/dockerfile"
 	"learn-cnb-paketo/tools/cnb/internal/plan"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	specpipeline "learn-cnb-paketo/tools/cnb/internal/spec/pipeline"
@@ -66,7 +66,7 @@ func (r *Report) checkPipelineDockerfiles(projectDir, pipelinePath, repo string)
 	}
 	buildpacksDir := buildpacksDirOf(repo)
 	for _, target := range targets {
-		for _, finding := range checks.CheckDockerfiles([]checks.DockerfileTarget{target}, bundleDir, buildpacksDir) {
+		for _, finding := range dockerfile.CheckSources([]dockerfile.Target{target}, bundleDir, buildpacksDir) {
 			r.add(ScopePipeline, finding.Stage, finding.Describe())
 		}
 	}
