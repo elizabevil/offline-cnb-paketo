@@ -348,7 +348,8 @@ go mod tidy 行为变化：Go 1.27 起，go mod tidy 会自动将 go.mod 中多�
 
 ## 九、约束的自动化验证
 
-规范由 `just check` 强制执行，不依赖人工记忆。
+规范由门禁强制执行，不依赖人工记忆：linter 类规则走 `just lint`
+（golangci-lint，CI 另有 action），grep/结构类规则走 `just check`，两者合起来是 `just ci`。
 
 | 规则 | 工具 / 检查 | 阈值或范围 |
 |---|---|---|
@@ -371,19 +372,12 @@ go mod tidy 行为变化：Go 1.27 起，go mod tidy 会自动将 go.mod 中多�
 | 协议单一解析器 | `just check` grep `toml.Unmarshal` | 仅允许 `internal/spec/` |
 | 平台私有协议不进通用包 | `just check` grep `BKS_` / `app_desc` / `cnb-image-layers` | 硬失败 |
 
-复杂度阈值是当前基线，只降不升。已知待拆分函数用 `//nolint:<linter> // TODO(protocol-layers): 原因` 标注，
+复杂度阈值是当前基线，只降不升。超阈值函数必须用
+`//nolint:<linter> // TODO(protocol-layers): 原因` 标注，
 `nolintlint` 要求必须带原因，避免变成永久豁免。
 
-当前待拆分清单（随重构递减）：
-
-| 函数 | 问题 |
-|---|---|
-| `cmd/cnb.newProfileCmd` | 137 行，按子命令拆分 |
-| `profile.BuildPlan` | 85 行，资产信息与阶段展开拆开 |
-| `profile.render` | 56 语句，按 image/command 分开渲染 |
-| `repack.normalizeWebTar` | 73 语句，manifest/层复制/索引写入拆开 |
-| `manifest.Validate` | 认知复杂度 46，按 storage/asset/引用分节 |
-| `repack.extractTar` | 圈复杂度 26，条目类型分支拆成处理函数 |
+当前待拆分清单：**无**（`just lint` 全绿，没有超阈值的 nolint 豁免）。
+新增豁免时在这里登记，拆分完成后连同 `//nolint` 一起删除。
 
 ## 十、实战反模式（来自本仓库的真实返工）
 
