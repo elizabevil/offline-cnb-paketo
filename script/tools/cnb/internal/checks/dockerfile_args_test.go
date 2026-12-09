@@ -56,7 +56,7 @@ func TestParseLegacyEnvForm(t *testing.T) {
 
 func TestCheckBuildArgsExtraKey(t *testing.T) {
 	df := parseSample(t)
-	findings := CheckBuildArgs(df, map[string]string{"BASE_IMAGE": "${variant.base}", "GHOST": "${target.arch}"})
+	findings := df.ValidateBuildArgs(map[string]string{"BASE_IMAGE": "${variant.base}", "GHOST": "${target.arch}"})
 	if len(findings) != 1 {
 		t.Fatalf("findings = %v", findings)
 	}
@@ -67,7 +67,7 @@ func TestCheckBuildArgsExtraKey(t *testing.T) {
 
 func TestCheckBuildArgsMissingWithoutDefault(t *testing.T) {
 	df := parseSample(t)
-	findings := CheckBuildArgs(df, map[string]string{"BUNDLE_ARCH": "${target.platform}"})
+	findings := df.ValidateBuildArgs(map[string]string{"BUNDLE_ARCH": "${target.platform}"})
 	if len(findings) != 1 {
 		t.Fatalf("findings = %v", findings)
 	}
@@ -78,7 +78,7 @@ func TestCheckBuildArgsMissingWithoutDefault(t *testing.T) {
 
 func TestCheckBuildArgsAllowsUnpassedDefault(t *testing.T) {
 	df := parseSample(t)
-	findings := CheckBuildArgs(df, map[string]string{"BASE_IMAGE": "${variant.base}"})
+	findings := df.ValidateBuildArgs(map[string]string{"BASE_IMAGE": "${variant.base}"})
 	if len(findings) != 0 {
 		t.Fatalf("findings = %v", findings)
 	}
@@ -86,7 +86,7 @@ func TestCheckBuildArgsAllowsUnpassedDefault(t *testing.T) {
 
 func TestCheckBuildArgsRejectsLiteral(t *testing.T) {
 	df := parseSample(t)
-	findings := CheckBuildArgs(df, map[string]string{"BASE_IMAGE": "debian:amd64"})
+	findings := df.ValidateBuildArgs(map[string]string{"BASE_IMAGE": "debian:amd64"})
 	if len(findings) != 1 {
 		t.Fatalf("findings = %v", findings)
 	}
@@ -97,14 +97,14 @@ func TestCheckBuildArgsRejectsLiteral(t *testing.T) {
 
 func TestCheckEnvArgsAcceptsRegistry(t *testing.T) {
 	df := parseSample(t)
-	if findings := CheckEnvArgs(df); len(findings) != 0 {
+	if findings := df.ValidateEnv(); len(findings) != 0 {
 		t.Fatalf("findings = %v", findings)
 	}
 }
 
 func TestCheckEnvArgsRejectsUnknownReference(t *testing.T) {
 	df := parseDockerfileArgs("FROM scratch\nENV X=${NOPE}\n")
-	findings := CheckEnvArgs(df)
+	findings := df.ValidateEnv()
 	if len(findings) != 1 || findings[0].Field != "env.X" {
 		t.Fatalf("findings = %v", findings)
 	}
@@ -112,7 +112,7 @@ func TestCheckEnvArgsRejectsUnknownReference(t *testing.T) {
 
 func TestCheckEnvArgsRejectsLiteralShadow(t *testing.T) {
 	df := parseDockerfileArgs("FROM scratch\nARG BP_GO_MIRROR=https://a\nENV BP_GO_MIRROR=https://b\n")
-	findings := CheckEnvArgs(df)
+	findings := df.ValidateEnv()
 	if len(findings) != 1 || findings[0].Field != "env.BP_GO_MIRROR" {
 		t.Fatalf("findings = %v", findings)
 	}
@@ -120,7 +120,7 @@ func TestCheckEnvArgsRejectsLiteralShadow(t *testing.T) {
 
 func TestCheckEnvArgsRejectsUnregisteredRename(t *testing.T) {
 	df := parseDockerfileArgs("FROM scratch\nARG TARGET_LIBC=gnu\nENV CNB_LIBC=${TARGET_LIBC}\n")
-	findings := CheckEnvArgs(df)
+	findings := df.ValidateEnv()
 	if len(findings) != 1 || findings[0].Field != "env.CNB_LIBC" {
 		t.Fatalf("findings = %v", findings)
 	}
@@ -128,7 +128,7 @@ func TestCheckEnvArgsRejectsUnregisteredRename(t *testing.T) {
 
 func TestCheckEnvArgsIgnoresImageCapability(t *testing.T) {
 	df := parseDockerfileArgs("FROM scratch\nENV CNB_USER_ID=1000\nENV PATH=\"/cnb/lifecycle:${PATH}\"\n")
-	if findings := CheckEnvArgs(df); len(findings) != 0 {
+	if findings := df.ValidateEnv(); len(findings) != 0 {
 		t.Fatalf("findings = %v", findings)
 	}
 }

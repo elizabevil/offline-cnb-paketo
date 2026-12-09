@@ -443,7 +443,7 @@ func validateImageArgs(st pipeline.Stage, rawArgs map[string]string, ri resolved
 	if err != nil {
 		return errs.Wrapf(err, "read Dockerfile of stage %q", st.Name)
 	}
-	findings := slices.Concat(checks.CheckBuildArgs(df, rawArgs), checks.CheckEnvArgs(df))
+	findings := slices.Concat(df.ValidateBuildArgs(rawArgs), df.ValidateEnv())
 	if len(findings) == 0 {
 		return nil
 	}

@@ -195,14 +195,14 @@ func logicalLines(text string) []string {
 	return out
 }
 
-// CheckBuildArgs compares a stage's build args with the ARG declarations of the
-// Dockerfile it builds (PRT-004 section 5.1.2, rules 1, 2 and 4):
+// ValidateBuildArgs compares a stage's build args with the ARG declarations of
+// the Dockerfile it builds (PRT-004 section 5.1.2, rules 1, 2 and 4):
 //
 //  1. every passed key must be declared as ARG, otherwise the container runtime
 //     silently ignores the value;
 //  2. every ARG without a default must be passed;
 //  4. every passed value must be derived from a placeholder, never a literal.
-func CheckBuildArgs(df DockerfileArgs, buildArgs map[string]string) []ArgFinding {
+func (df DockerfileArgs) ValidateBuildArgs(buildArgs map[string]string) []ArgFinding {
 	var out []ArgFinding
 	for _, name := range slices.Sorted(maps.Keys(buildArgs)) {
 		value := buildArgs[name]
@@ -234,13 +234,13 @@ func CheckBuildArgs(df DockerfileArgs, buildArgs map[string]string) []ArgFinding
 	return out
 }
 
-// CheckEnvArgs verifies PRT-004 section 5.1.3 rules R1-R3 for the ENV
+// ValidateEnv verifies PRT-004 section 5.1.3 rules R1-R3 for the ENV
 // instructions of a Dockerfile:
 //
 //	R1  every ${VAR} reference resolves to an ARG, an earlier ENV or a builtin;
 //	R2  an ENV that shadows an ARG name must be written as ${NAME};
 //	R3  an ENV that renames an ARG must be registered in EnvRenames.
-func CheckEnvArgs(df DockerfileArgs) []ArgFinding {
+func (df DockerfileArgs) ValidateEnv() []ArgFinding {
 	var out []ArgFinding
 	for _, name := range slices.Sorted(maps.Keys(df.Envs)) {
 		decl := df.Envs[name]
