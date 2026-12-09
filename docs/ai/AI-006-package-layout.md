@@ -84,8 +84,9 @@ import 关系，不是目录树美观。
 
 ```
 archive buildconfig? buildpack? check/ (check.go, project/, buildvars/)
-cli container dockerfile errs fsutil lifecycle log materials
-plan/ (plan.go, exec/) sbom spec strutil timefmt user version workspace
+cli container dockerfile errs fsutil lifecycle log materials/ (materials.go-level
+files, transport/, unpack/) plan/ (plan.go, exec/) sbom spec strutil timefmt user
+version workspace
 ```
 
 带 `?` 的 `buildconfig`/`buildpack` 是业务侧的校验入口，协议实现在

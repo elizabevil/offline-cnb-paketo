@@ -69,6 +69,29 @@ cnb materials fetch --jobs 4
 
 旧 `fetch.sh` 已删除，just 的 fetch 直接调用 `cnb materials fetch`。
 
+## 五·五、包边界
+
+`materials` 按「领域 / 传输 / 解包」三层拆分，依赖单向：
+
+```text
+internal/materials/            # 领域层
+├── transport/                 # 纯 HTTP：超时/重试/退避/代理/头
+└── unpack/                    # 解包 + marker + 期望产物检查
+```
+
+| 包 | 负责 | 不负责 |
+|---|---|---|
+| `materials` | `Options`/`Sync`/`Generate`/`Check`/`Suggestions`；源选择（http/local/oci）；归档缓存（`ensureArchive`/`reuseArchive`）；同步状态机；锁回填（`writePins`） | HTTP 细节、解包实现 |
+| `materials/transport` | `Config`（超时/重试/退避/代理/头）、`Download`、`SourceErrors` | 物料语义、bundle 路径、哈希校验 |
+| `materials/unpack` | `Extract`、`CleanTarget`、`Marker` 读写、`HasExpectedFiles`/`IsExtracted`/`MarkerMatches` | lock、下载 |
+| `spec/protocol` | bundle 布局常量（`archives`/`binaries`/`.meta`）与路径构造函数 | 具体物料规则 |
+
+硬规则：
+
+- 只有 `transport` 导入 `net/http`；
+- 只有 `unpack` 导入 `internal/archive` 与写 marker JSON；
+- 锁文件只由 `materials` 写（`Sync` 回填 / `Generate` 生成），传输与解包都不读 lock。
+
 ## 六、安全约束
 
 - 拒绝绝对路径、`../` 逃逸、越界软链
