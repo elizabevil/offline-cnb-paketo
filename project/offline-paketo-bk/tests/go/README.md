@@ -72,9 +72,19 @@ just --justfile project/offline-paketo-bk/justfile test-go-matrix go-deps
 | `BKS_TEST_CACHE` / `BKS_TEST_OUT` / `BKS_TEST_LOGS` | 覆盖缓存 / 产物 / 日志目录 |
 | `BKS_MATRIX_FULL=1` | 追加 `versions`（多 Go 版本）与 `private`（私有模块）阶段 |
 
-环境变量优先级验证已并入 Python 矩阵（`phase env-priority`），不在 Go 侧单列，
-避免同一件事两处维护。命令：
+## 5. 环境变量优先级验证
+
+验"运行时平台 env > builder 镜像 ENV > buildpack 内置兜底"这条链。
 
 ```bash
-bash /home/debi/IdeaProjects/Learn-cnb-paketo/project/offline-paketo-bk/tests/python/python-matrix.sh py-pure
+bash /home/debi/IdeaProjects/Learn-cnb-paketo/project/offline-paketo-bk/tests/go/verify-env-priority.sh
 ```
+
+| 用例 | 验证 |
+|---|---|
+| `env-default` | 不注入变量时，构建期读到镜像 ENV 的默认值（`index` 行） |
+| `env-override` | 注入 `UV_INDEX_URL` 后，构建期读到注入值（覆盖镜像 ENV） |
+
+脚本自建探针夹具（`app_desc.yaml` + 空 `requirements.txt`），
+只写 `.cache/runs/offline-paketo-bk/`，不碰生产缓存与产物。
+日志：`/home/debi/IdeaProjects/Learn-cnb-paketo/.cache/runs/offline-paketo-bk/logs/env-priority.log`
