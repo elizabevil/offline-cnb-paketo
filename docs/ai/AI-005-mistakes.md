@@ -79,11 +79,11 @@
 
 | 字段 | 内容 |
 |---|---|
-| **现象** | 用 `just builder platform=linux-arm64` 切平台，报 `error: unsupported builder variant: platform=linux-arm64`；日志里看不出是参数绑错，像流水线不认平台 |
+| **现象** | 用 `just builder platform=linux-arm64` 切平台，报 `error: unsupported builder variant: platform=linux-arm64`；日志里看不出是参数绑错，像流水线不认平台。改成零参 recipe 后错误变成 just 自己的 `justfile does not contain recipe 'platform=linux-arm64'`，同样看不出真实原因 |
 | **根因** | `just` **没有**「recipe 后接具名参数」。`just <recipe> a=b` 里的 `a=b` 是**位置参数**，会被绑到 recipe 的第一个形参上；`platform=linux-arm64` 于是被绑成了 `variant` |
 | **正确判据** | 1. `just` 的具名参数 = **顶层变量覆盖**，必须写在 recipe 名**之前**：`just variant=distroless builder`<br>2. 兜底走环境变量：`BKS_BUILDER_VARIANT=distroless just builder`<br>3. 入口 recipe **不声明位置参数**，从根上消除静默错绑；变参透传 `*args` 除外<br>4. 验证方式：`just --evaluate` / `just --dry-run` 看实际取值，不靠猜 |
 | **代价** | 一次误报定位（以为是流水线不认 `linux-arm64`）+ 一轮全部 recipe 改造 |
-| **教训** | 见 `docs/design/base/protocol/PRT-003-subproject-contract.md` §一·五；`just check` 用 `script/check-just-params.sh` 强制 |
+| **教训** | 见 `docs/design/base/protocol/PRT-003-subproject-contract.md` §一·五；`just check` 用 `script/check-just-params.sh` 强制。零参 recipe 用 `(_noargs "<recipe>" args)` 兜底，把 just 的原始报错换成「具名参数要写在 recipe 名之前」 |
 
 ---
 

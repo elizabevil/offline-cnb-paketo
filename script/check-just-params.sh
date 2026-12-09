@@ -34,6 +34,8 @@ for f in "$ROOT"/project/*/justfile; do
 import json, sys
 dump = json.load(sys.stdin)
 for name, recipe in sorted(dump.get("recipes", {}).items()):
+    if name.startswith("_"):
+        continue
     for param in recipe.get("parameters") or []:
         if param.get("kind") == "singular":
             print(name, param["name"])

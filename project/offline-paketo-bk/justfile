@@ -112,14 +112,14 @@ fixtures *args:
 #   just builder                            默认变体（BKS_BUILDER_VARIANT，缺省 debian）
 #   CNB_PLATFORM=linux-arm64 just builder   换目标平台（环境变量兜底）
 #   just variant=<debian|distroless> builder
-builder: generate-order layout
+builder *args: (_noargs "builder" args) generate-order layout
     @{{_cnb}} pipeline run {{_profile}} --platform {{platform_dash}} --registry {{registry}} \
       --until {{ if variant == "debian" { "builder" } else if variant == "distroless" { "builder-distroless" } else { error("unsupported builder variant: " + variant) } }}
 
 # 离线构建：本地 wheels + UV_NO_INDEX + 断网（真离线验证）
 # BKS_EXTRA_BUILD_ENV 追加额外的构建期变量（矩阵用来注入 BP_* 开关；默认空，行为不变）
 #   just src=<应用目录> wheels=<wheel 目录> out=<输出目录> build-offline
-build-offline:
+build-offline *args: (_noargs "build-offline" args)
     @test -n "{{wheels}}" || { echo "  ✗ 缺少 wheels=<本地 wheel 目录>"; exit 2; }
     @cd {{_dir}} && BKS_WHEELS_DIR="{{wheels}}" BKS_BUILD_ENV="UV_NO_INDEX=1${BKS_EXTRA_BUILD_ENV:+ ${BKS_EXTRA_BUILD_ENV}}" \
       BKS_CONTAINER_NETWORK=none BKS_CACHE_HOST_DIR="{{_test_cache}}" \
@@ -129,7 +129,7 @@ build-offline:
 # 真离线打包：无索引 + 断网（与矩阵的 build-offline 同语义，但不隔离测试缓存）
 # 真实项目用法：just src=<包根> wheels=<包根>/pkgs package-offline
 #   just src=<应用目录> wheels=<wheel 目录> package-offline
-package-offline:
+package-offline *args: (_noargs "package-offline" args)
     @test -n "{{wheels}}" || { echo "  ✗ 缺少 wheels=<本地 wheel 目录>"; exit 2; }
     @cd {{_dir}} && BKS_WHEELS_DIR="{{wheels}}" \
       BKS_BUILD_ENV="UV_NO_INDEX=1${BKS_EXTRA_BUILD_ENV:+ ${BKS_EXTRA_BUILD_ENV}}" \
@@ -142,35 +142,35 @@ package-offline:
 # 会让"在线"构建实际走离线模式
 # BKS_EXTRA_BUILD_ENV 追加额外的构建期变量（版本切换用例用；默认空，行为不变）
 #   just src=<应用目录> out=<输出目录> build-online
-build-online:
+build-online *args: (_noargs "build-online" args)
     @cd {{_dir}} && BKS_WHEELS_DIR= BKS_BUILD_ENV="${BKS_EXTRA_BUILD_ENV:-}" BKS_CONTAINER_NETWORK= \
       BKS_CACHE_HOST_DIR="{{_test_cache}}" \
       S_MART_OUT="{{out}}" S_MART_SRC="{{src}}" \
       timeout {{_test_timeout}} just package
 
 # 开发期快速打包验证
-test-quick:
+test-quick *args: (_noargs "test-quick" args)
     @BKS_APP="{{app}}" CNB_PLATFORM="{{platform_dash}}" {{_dir}}/tests/quick.sh
 
 # layout / daemon 导出对比
-test-export-modes:
+test-export-modes *args: (_noargs "test-export-modes" args)
     @BKS_APP="{{app}}" CNB_PLATFORM="{{platform_dash}}" {{_dir}}/tests/export-modes.sh
 
 # 单个 runtime/builder 组合测试
 #   具名参数：component(pind|dind) runtime_variant(debian|distroless)
 #             variant(builder 变体) export_mode(layout|daemon) app
 #   just component=<pind|dind> runtime_variant=<debian|distroless> test-runtime
-test-runtime:
+test-runtime *args: (_noargs "test-runtime" args)
     @BKS_TEST_MODE="{{component}}" BKS_RUNTIME_VARIANT="{{runtime_variant}}" BKS_BUILDER_VARIANT="{{variant}}" \
       BKS_BUILDER_LIBC="{{libc}}" BKS_TEST_EXPORT="{{export_mode}}" BKS_APP="{{app}}" \
       CNB_PLATFORM="{{platform_dash}}" {{_dir}}/tests/managed.sh
 
 # 按 builder/runtime 变体组合跑 managed 测试
-test-runtime-variants:
+test-runtime-variants *args: (_noargs "test-runtime-variants" args)
     @BKS_APP="{{app}}" CNB_PLATFORM="{{platform_dash}}" {{_dir}}/tests/variants.sh
 
 # 编译 bksmartpacker（转发到工具自己的 justfile，避免重复 go build）
-package-bps:
+package-bps *args: (_noargs "package-bps" args)
     @just --justfile {{_root}}/script/tools/bksmartpacker_v3/justfile build
     @out=$("{{_bps}}" --inspect /dev/null 2>&1 || true); \
       case "$out" in *"unknown flag"*) echo "  ⚠ 该二进制不含 --inspect，请确认源码已加";; esac
@@ -178,7 +178,7 @@ package-bps:
 # 全链路：构建镜像 → 编译工具 → 打包应用目录 → 校验产物
 #   just package                              使用 src（默认 fixtures/single）
 #   just src=/path/to/app package             打包任意应用目录（需含 app_desc.yaml）
-package: package-bps
+package *args: (_noargs "package" args) package-bps
     @{{_cnb}} image exists --cli auto --image "{{smart_builder}}" || { echo "  ✗ 缺少 builder: {{smart_builder}}"; echo "    先执行 just variant=<debian|distroless> builder"; exit 1; }
     @umask 022
     @if [ -n "{{runtimes}}" ] && [ ! -d "{{runtimes}}" ]; then \
@@ -205,7 +205,7 @@ package: package-bps
 
 
 # 清理打包产物
-package-clean:
+package-clean *args: (_noargs "package-clean" args)
     @rm -rf {{out}}
     @echo "  ✓ 已清理 {{out}}"
 
@@ -237,7 +237,7 @@ test-node-matrix *args:
 #   just deliver                                  dev + debian
 #   just allow_missing=true deliver               容忍缺失的 runtime 归档
 #   just deliver_version=<版本> variant=<debian|distroless> deliver
-deliver:
+deliver *args: (_noargs "deliver" args)
     @CNB_BIN={{_cnb}} BPS_BIN={{_bps}} CNB_PLATFORM={{platform_dash}} REGISTRY={{registry}} \
       S_MART_OUT={{out}} BUNDLE_DIR={{_bundle}} CNB_ASSETS={{_manifest}} \
       {{_dir}}/scripts/deliver.sh "{{deliver_version}}" "{{variant}}" {{ if allow_missing == "true" { "--allow-missing-runtime" } else { "" } }}
@@ -246,13 +246,13 @@ deliver:
 # 详见 docs/design/base/DES-004-cache-layout.md「宿主侧 .cache」
 
 # 按生命周期分组显示占用
-cache-size:
+cache-size *args: (_noargs "cache-size" args)
     @cd {{_root}} && du -sh .cache/toolchain .cache/deps .cache/project .cache/runs 2>/dev/null
 
 # 只清"单次"类（产物/日志/临时）；deps 追加依赖；all 全清
 #   just cache-prune             默认
 #   just prune_mode=<default|deps|all> cache-prune
-cache-prune:
+cache-prune *args: (_noargs "cache-prune" args)
     @cd {{_root}} && \
       case "{{prune_mode}}" in \
         default) rm -rf .cache/runs/*/out .cache/runs/*/scratch ;; \

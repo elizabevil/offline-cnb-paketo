@@ -67,9 +67,24 @@ just platform=linux-arm64 builder          # ✅ 具名参数（优先）
 CNB_PLATFORM=linux-arm64 just builder      # ✅ 环境变量（兜底）
 ```
 
+**报错可读性**：既然 recipe 不声明位置参数，`just builder platform=…` 会被 just
+当成「第二个 recipe 名」，报出与真实原因无关的
+`justfile does not contain recipe 'platform=linux-arm64'`。因此零参 recipe 统一声明
+`*args` 并把参数转给私有兜底 `_noargs`，由它给出可读提示：
+
+```text
+✗ 具名参数要写在 recipe 名之前：just <name>=<value> builder
+  写在后面的 platform=linux-arm64 会被 just 当成第二个 recipe 名。
+  可用的 <name> 见 just --list 中 builder 的注释；也可用环境变量兜底。
+```
+
+`_noargs` 定义在 `project/common.just`，零参 recipe 的第一个依赖写成
+`(_noargs "<recipe>" args)`（放第一位，保证在 `generate-order`/`layout`
+等有副作用的依赖之前失败）。
+
 门禁：`just check` 调用 `script/check-just-params.sh`，对每个
 `project/*/justfile` 跑 `just --dump --dump-format json`，出现
-`kind == "singular"` 的参数即失败。
+`kind == "singular"` 的参数即失败；`_` 开头的私有 helper 不受此限。
 
 ## 二、必备 recipe
 
