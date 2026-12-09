@@ -112,7 +112,7 @@ func ParseEnvEntry(arg, mode string) (EnvEntry, error) {
 // ParseLayerTypes 解析 "launch,build,cache"。
 func ParseLayerTypes(arg string) (LayerTypes, error) {
 	var t LayerTypes
-	for _, raw := range strings.Split(arg, ",") {
+	for raw := range strings.SplitSeq(arg, ",") {
 		switch strings.TrimSpace(raw) {
 		case "":
 			continue

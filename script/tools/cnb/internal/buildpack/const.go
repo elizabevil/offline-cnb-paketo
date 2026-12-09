@@ -5,14 +5,14 @@ import "learn-cnb-paketo/tools/cnb/internal/fsutil"
 const (
 	buildpackFile = "buildpack.toml"
 
-	// BinDir / BuildScript 是 layout 注入共享脚本时需要识别的入口。
-	BinDir      = "bin"
+	// BinDir 是 buildpack 的入口目录。
+	BinDir = "bin"
+	// BuildScript 是 buildpack 的构建脚本名（layout 注入共享脚本时识别）。
 	BuildScript = "build"
 
-	// sharedDirName 是共享脚本目录（<src>/common），vendorDirName 是 vendored
-	// 官方二进制目录（<src>/../vendor）。
-	// sharedDirName 是公共 shell 库目录（<src>/common），由镜像铺到 /cnb/share/shell
+	// sharedDirName 是公共 shell 库目录（<src>/common），由镜像铺到 /cnb/share/shell。
 	sharedDirName = "common"
+	// vendorDirName 是 vendored 官方二进制目录（<src>/../vendor）。
 	vendorDirName = "vendor"
 	layoutCopy    = "COPY --from=buildpacks / /cnb/buildpacks/"
 
