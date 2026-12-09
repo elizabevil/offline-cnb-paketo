@@ -57,10 +57,9 @@ component = "runtime/pind"
 mode     = "produce"
 artifact = "runtime-pind-${target.variant}.tar"
 
-[[stages]]                           # 阶段：kind = image | cnb | script | shell
+[[stages.image]]                     # 阶段按 kind 分表：image | cnb | script | shell
 name     = "builder"
 needs    = ["base", "layout"]
-kind     = "image"
 image_id = "builder"
 ```
 

@@ -84,28 +84,27 @@ base = "debian"        # 基础镜像名 → ${variant.base}
 
 ## 4. stage 的类型
 
-`kind` 决定字段与命令，执行器按类型展开，配置里不写 argv：
+每个 kind 一个数组，**表名就是 kind**；字段组由类型承载，配置里不写 argv：
 
-| kind | 专属字段 | 展开成 |
+| 表 | 专属字段 | 展开成 |
 |---|---|---|
-| `image` | `image_id` + `[stages.image]` | `cnb image build`（tag 取 `${output.<id>}`）；若该镜像契约有 `artifact`，再追加 `<name>.save` 阶段 |
-| `cnb` | `[stages.cnb] command/args` | `<host_tool> <command> <args>` |
-| `script` | `[stages.script] script/args` | `sh <script> <args>` |
-| `shell` | `[stages.shell] run/requires` | `run` 原样执行；`requires` 列出的路径必须存在 |
+| `[[stages.image]]` | `image_id` + `dockerfile`/`context`/`contexts`/`build_args`/`variants` | `cnb image build`（tag 取 `${output.<id>}`）；若该镜像契约有 `artifact`，再追加 `<name>.save` 阶段 |
+| `[[stages.cnb]]` | `command`/`args` | `<host_tool> <command> <args>` |
+| `[[stages.script]]` | `script`/`args` | `sh <script> <args>` |
+| `[[stages.shell]]` | `run`/`requires` | `run` 原样执行；`requires` 列出的路径必须存在 |
 
 ```toml
-[[stages]]
-name  = "builder"
-needs = ["base", "layout"]
-kind  = "image"
-image_id = "builder"
-
-[stages.image]
-dockerfile  = "docker/variants/${target.variant}/builder.dockerfile"
-context     = "."
-contexts    = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks" }
-build_args  = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}" }
+[[stages.image]]
+name       = "builder"
+needs      = ["base", "layout"]
+image_id   = "builder"
+dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
+context    = "."
+contexts   = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks" }
+build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}" }
 ```
+
+跨 kind 的声明顺序没有语义：执行顺序只由 `needs` 决定。
 
 | 字段 | 语义 |
 |---|---|

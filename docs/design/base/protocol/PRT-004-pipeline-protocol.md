@@ -415,33 +415,44 @@ v1 的 `requires` 是死字段。v2 里它在两个时机生效：
 
 ### 5.1 stage 类型
 
+**每个 kind 一个数组，表名就是 kind**：字段组由类型承载，配置里不存在
+「kind 与字段组不一致」这种非法状态（也没有多余的 `kind` 字段）。
+
 ```toml
-[[stages]]
-name  = "base"
-needs = ["order"]
-kind  = "image"
+[[stages.image]]
+name       = "base"
+needs      = ["order"]
+image_id   = "base"
+dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 ```
 
 四类 stage：
 
-| kind | 字段 | 静态校验（plan 阶段即报） |
+| 表 | 专属字段 | 静态校验（plan 阶段即报） |
 |---|---|---|
-| `image` | `image`（§四 的 id）、`dockerfile`、`context`、`contexts`、`build_args`、`output` | Dockerfile 存在；context 存在；每个 `COPY`/`ADD` 源存在（按 context 解析）；`build_args` 占位符可展开；`output` 对应的 images 条目存在 |
+| `[[stages.image]]` | `image_id`（§四 的 id）、`dockerfile`、`context`、`contexts`、`build_args`、`variants` | Dockerfile 存在；context 存在；每个 `COPY`/`ADD` 源存在（按 context 解析）；`build_args` ↔ `ARG` 规则（§5.1.2） |
+| `[[stages.script]]` | `script`、`args` | 脚本存在且可执行；args 占位符可展开 |
+| `[[stages.cnb]]` | `command`、`args` | 子命令存在；args 占位符可展开 |
+| `[[stages.shell]]` | `run`（argv）、`requires`（要检查的文件） | 仅检查 `requires` 里的路径存在 |
 
-| `script` | `script`、`args`、`env` | 脚本存在且可执行；args 占位符可展开 |
-| `cnb` | `command`、`args` | 子命令存在；args 占位符可展开 |
-| `shell` | `run`（argv）、`requires`（要检查的文件） | 仅检查 `requires` 里的路径存在 |
+四种表共有的字段：`name`、`description`、`needs`、`per_target`、`workdir`、`env`、
+`timeout`、`continueOnError`（§5.3）。跨 kind 的声明顺序**没有语义**，执行顺序
+只由 `needs` 决定（§5.2）。
+
+> 为什么不是单张 `[[stages]]` + `kind` 字段：那样四种字段组只能塞进同一个 struct
+> 并集里，类型上无法表达「kind=image 时只应有 image 字段」。按 kind 分组后，
+> TOML 到 struct 一一对应，不需要自定义反序列化。
 
 #### kind = "shell"（保留，但有约束）
 
-`kind = "shell"` **保留**：有些步骤本质是自由命令（拉取上游、解压、跑冒烟），
+`[[stages.shell]]` **保留**：有些步骤本质是自由命令（拉取上游、解压、跑冒烟），
 强行类型化只会引入无意义字段。它的约束是：
 
 1. **必须**用 `requires` 显式列出运行前要存在的文件/目录，否则无法静态判定；
 2. `run` 里的 argv **必须**是占位符推导出来的，不允许写字面量路径
    （字面量路径 = 同一事实第二处，见 §5.1.2 规则 4）；
-3. 每个 shell stage 都要有对应的 `kind = "image"` / `"script"` / `"cnb"` 可替代方案，
-   否则说明它其实不该是 shell。
+3. 每个 shell stage 都要有对应的 `[[stages.image]]` / `[[stages.script]]` /
+   `[[stages.cnb]]` 可替代方案，否则说明它其实不该是 shell。
 
 `kind = "just"` **不提供**（层级倒挂，见缺陷 5）。
 
@@ -472,8 +483,10 @@ kind  = "image"
 v2 的表达方式：**公共部分 + 按变体覆盖**。
 
 ```toml
-[stages.image]
-build_args = { BASE_IMAGE = "${variant.base}" }        # 公共部分：所有变体都传
+[[stages.image]]
+name     = "base"
+image_id = "base"
+build_args = { BASE_IMAGE = "${variant.base}" }          # 公共部分：所有变体都传
 
 [stages.image.variants.distroless]
 build_args = { PREP_IMAGE = "${variant.prep}" }          # 仅 distroless 追加
@@ -674,10 +687,10 @@ R3 的登记处，随协议维护：
 `needs` 取代隐式顺序：
 
 ```toml
-[[stages]]
-name  = "builder"
-needs = ["base"]
-kind  = "image"
+[[stages.image]]
+name     = "builder"
+needs    = ["base"]
+image_id = "builder"
 ```
 
 - 执行按拓扑排序
@@ -692,26 +705,20 @@ kind  = "image"
 （如物料校验、order 生成）：
 
 ```toml
-[[stages]]
-name = "order"
-kind = "cnb"
+[[stages.cnb]]
+name       = "order"
 per_target = false
-
-[stages.cnb]
-command = "generate"
-args = ["buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo", "--order", "${runtime.project}/docker/common/order.toml"]
+command    = "generate"
+args       = ["buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo", "--order", "${runtime.project}/docker/common/order.toml"]
 ```
 
 ### 5.4 产出与引用
 
 ```toml
-[[stages]]
-name  = "builder"
-needs = ["base"]
-kind  = "image"
-image = "builder"
-
-[stages.image]
+[[stages.image]]
+name       = "builder"
+needs      = ["base"]
+image_id   = "builder"
 dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
 context    = "."
 contexts   = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks" }
@@ -730,13 +737,10 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", LIFECYCLE_VERSION = "${asset.l
 因为 runtime sidecar 的真实交付物是 tar 而不是镜像：
 
 ```toml
-[[stages]]
-name  = "runtime-pind"
-needs = ["base"]
-kind  = "image"
-image = "runtime-pind"
-
-[stages.image]
+[[stages.image]]
+name       = "runtime-pind"
+needs      = ["base"]
+image_id   = "runtime-pind"
 dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 context    = "docker/runtime"
 contexts   = { bundle = "${runtime.bundle}", runtime = "${runtime.project}/docker/runtime" }
@@ -873,9 +877,9 @@ pipeline: apiVersion "cnb/v1" is not supported by this build
 | `[spec.project].platform`（单值） | `[[project.targets]].platform`（列表，每项一个 target） |
 | stage 名后缀 `-distroless` 表达变体 | `[[project.targets]].variant` + `[variants.<name>]` |
 | `[spec.project].base` / `.prep` / `.base_distroless` | `[base.<name>]`（按平台区分 + `multi_arch`）+ `[variants.<name>]` 引用 |
-| `[[spec.stages]].run`（自由 argv） | `[[stages]].kind` + `kind` 专属字段 |
-| 线性顺序（`--until` 选择） | `[[stages]].needs` 依赖图 |
-| `[[spec.checks.dockerfiles]]` | 内建于 `kind = "image"` 的校验 |
+| `[[spec.stages]].run`（自由 argv） | `[[stages.<kind>]]` + 该 kind 的专属字段 |
+| 线性顺序（`--until` 选择） | `[[stages.<kind>]].needs` 依赖图 |
+| `[[spec.checks.dockerfiles]]` | 内建于 `[[stages.image]]` 的校验 |
 | `[[spec.assets.<id>]].version` | 禁写；版本统一来自清单 `${asset.<id>.version}` |
 | 手拼 tag 字符串 | `${output.<id>}` / `${artifact.<id>}` |
 | Dockerfile 里手写镜像源默认值 | 实体只留 Dockerfile 一处，pipeline 不传（§5.1.2 规则 3） |
@@ -1031,44 +1035,35 @@ artifact = "runtime-dind-${target.variant}.tar"
 tests = ["tests/images/runtime-dind-${target.variant}.sh"]
 
 # ── stages ──
-[[stages]]
-name = "order"
-kind = "cnb"
+[[stages.cnb]]
+name       = "order"
 per_target = false
+command    = "generate"
+args       = ["buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo", "--order", "${runtime.project}/docker/common/order.toml"]
 
-[stages.cnb]
-command = "generate"
-args = ["buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo", "--order", "${runtime.project}/docker/common/order.toml"]
-
-[[stages]]
-name = "base"
-needs = ["order"]
-kind = "image"
-image = "base"
-
-[stages.image]
+[[stages.image]]
+name       = "base"
+needs      = ["order"]
+image_id   = "base"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
-context = "."
+context    = "."
 build_args = { BASE_IMAGE = "${variant.base}" }
 
 [stages.image.variants.distroless]
 build_args = { PREP_IMAGE = "${variant.prep}" }
 
-[[stages]]
-name = "builder"
-needs = ["base"]
-kind = "image"
-image = "builder"
-
-[stages.image]
+[[stages.image]]
+name       = "builder"
+needs      = ["base"]
+image_id   = "builder"
 dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
-context = "."
-contexts = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks", shell = "${runtime.repo}/buildpacks/paketo/common" }
+context    = "."
+contexts   = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks", shell = "${runtime.repo}/buildpacks/paketo/common" }
 build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}", LIFECYCLE_VERSION = "${asset.lifecycle.version}", UV_VERSION = "${asset.uv.version}" }
 ```
 
 要点：4 个镜像 stage 收成 2 个（base / builder）；runtime 由 consume 契约声明，
-加载动作由 `kind = "script"` 表达（见 §9.2）。
+加载动作由 `[[stages.script]]` 表达（见 §9.2）。
 
 > **变体参数差异怎么表达**：debian 与 distroless 的 `base.dockerfile` 参数集不同
 > （debian 只要 `BASE_IMAGE`；distroless 要 `BASE_IMAGE` + `PREP_IMAGE`），
@@ -1081,16 +1076,13 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 ### 9.2 offline-paketo（生产 runtime sidecar）
 
 ```toml
-[[stages]]
-name = "runtime-pind"
-needs = ["base"]
-kind = "image"
-image = "runtime-pind"
-
-[stages.image]
+[[stages.image]]
+name       = "runtime-pind"
+needs      = ["base"]
+image_id   = "runtime-pind"
 dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
-context = "docker/runtime"
-contexts = { bundle = "${runtime.bundle}", runtime = "${runtime.project}/docker/runtime" }
+context    = "docker/runtime"
+contexts   = { bundle = "${runtime.bundle}", runtime = "${runtime.project}/docker/runtime" }
 build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}", PODMAN_STATIC_VERSION = "${asset.podman-static.version}" }
 ```
 
