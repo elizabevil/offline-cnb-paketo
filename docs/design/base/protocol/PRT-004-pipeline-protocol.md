@@ -712,6 +712,13 @@ command    = "generate"
 args       = ["buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo", "--order", "${runtime.project}/docker/common/order.toml"]
 ```
 
+**约束**：全局阶段里**禁止** target 维度的占位符——`${target.*}`、`${base.*}`、
+`${variant.*}`、`${output.*}`、`${artifact.*}`，以及 `${asset.<id>.path}` /
+`${asset.<id>.image}`（这两个按平台取值）。全局阶段只跑一次，这些值没有确定
+答案，`Validate` 直接报错，而不是按第一个 target 静默取值。
+
+`${asset.<id>.version}`、`${project.*}`、`${runtime.*}` 与 target 无关，允许使用。
+
 ### 5.4 产出与引用
 
 ```toml

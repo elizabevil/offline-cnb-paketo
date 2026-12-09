@@ -340,3 +340,42 @@ build_args = { X = "${variant.base}" }
 		t.Fatalf("Validate: %v", errsOut)
 	}
 }
+
+func TestValidateGlobalStagePlaceholders(t *testing.T) {
+	// 全局阶段只跑一次：target 维度的占位符没有确定值，必须报错。
+	bad := configWith(t, `
+[[stages.cnb]]
+name = "order"
+per_target = false
+command = "generate"
+args = ["--arch", "${target.arch}"]
+`)
+	wantErr(t, bad.Validate(), "must not use target-scoped placeholders")
+
+	// 物料里按平台取值的那两个占位符同样属于 target 维度。
+	badAsset := configWith(t, `
+[[stages.cnb]]
+name = "order"
+per_target = false
+command = "generate"
+args = ["--path", "${asset.uv.path}"]
+`)
+	wantErr(t, badAsset.Validate(), "must not use target-scoped placeholders")
+
+	// 与 target 无关的占位符、以及 per-target 阶段用 target 占位符都合法。
+	good := configWith(t, `
+[[stages.cnb]]
+name = "order"
+per_target = false
+command = "generate"
+args = ["--repo", "${runtime.repo}", "--version", "${asset.uv.version}"]
+
+[[stages.cnb]]
+name = "per-target"
+command = "generate"
+args = ["--arch", "${target.arch}"]
+`)
+	if errsOut := good.Validate(); len(errsOut) > 0 {
+		t.Fatalf("Validate: %v", errsOut)
+	}
+}

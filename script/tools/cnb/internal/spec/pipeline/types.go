@@ -552,6 +552,7 @@ func (f *File) validateStages() []error {
 				seen[c.Name] = true
 			}
 			out = append(out, st.Validate(path)...)
+			out = append(out, validateGlobalPlaceholders(st, path)...)
 			// 变体覆盖表的键必须是某个 target 用到的变体，否则这组 build_args
 			// 永远不会生效（拼错变体名会静默丢参数）。
 			if img, ok := st.(ImageStage); ok {
