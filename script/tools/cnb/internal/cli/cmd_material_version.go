@@ -18,10 +18,11 @@ func newMaterialsVersionCmd() *cobra.Command {
 		Short: "print the default version of a material",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			l, _, _, err := open()
+			ctx, err := open()
 			if err != nil {
 				return err
 			}
+			l := ctx.Lock
 			a, err := manifest.Find(l, manifest.Ref(args[0]))
 			if err != nil {
 				return failExecution(err)
@@ -39,10 +40,15 @@ func newMaterialsPathCmd() *cobra.Command {
 		Short: "print the bundle path of a material",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			l, platform, bundle, err := open()
+			ctx, err := open()
 			if err != nil {
 				return err
 			}
+			platform, err := ctx.RequirePlatform()
+			if err != nil {
+				return err
+			}
+			l, bundle := ctx.Lock, ctx.Bundle
 			a, err := manifest.Find(l, manifest.Ref(args[0]))
 			if err != nil {
 				return failExecution(err)

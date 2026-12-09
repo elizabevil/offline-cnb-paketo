@@ -33,6 +33,10 @@ func newMaterialsFetchCmd() *cobra.Command {
 			if err != nil {
 				return failExecution(err)
 			}
+			platform, err := ctx.RequirePlatform()
+			if err != nil {
+				return failExecution(err)
+			}
 			fetch := materials.FetchConfig{
 				Proxy:     proxy,
 				Timeout:   timeout,
@@ -47,7 +51,7 @@ func newMaterialsFetchCmd() *cobra.Command {
 				LockFile:     ctx.LockFile,
 				LockFilePath: ctx.LockFilePath,
 				ManifestHash: ctx.ManifestHash,
-				Platform:     ctx.Platform,
+				Platform:     platform,
 				Fetch:        fetch,
 				Jobs:         jobs,
 				Offline:      offline,

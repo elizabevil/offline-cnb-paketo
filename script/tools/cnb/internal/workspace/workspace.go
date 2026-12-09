@@ -4,7 +4,6 @@ package workspace
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/env"
@@ -71,10 +70,9 @@ func Open(o Options) (Context, error) {
 	if err != nil {
 		return Context{}, err
 	}
+	// 平台必须显式给出（--platform）：不按宿主机默认，避免"在 linux 上跑就是
+	// linux-amd64"这种隐式假设。需要平台的命令用 Context.RequirePlatform 报错。
 	platform := o.Platform
-	if platform == "" {
-		platform = HostPlatform()
-	}
 	bundleDir := o.Bundle
 	if bundleDir == "" {
 		bundleDir = l.BundleDir(filepath.Dir(lockPath))
@@ -93,6 +91,19 @@ func Open(o Options) (Context, error) {
 		LockFilePath: lockFilePath, LockFile: lf, ManifestHash: manifestHash,
 		Bundle: bundleDir, Platform: platform,
 	}, nil
+}
+
+// RequirePlatform 返回调用方显式指定的目标平台。
+//
+// 不提供宿主平台默认值：物料按平台分包，猜错平台会静默校验/暂存错文件，
+// 所以缺省时直接报错，让调用方显式给 --platform。
+func (c Context) RequirePlatform() (manifest.Platform, error) {
+	if c.Platform == "" {
+		return "", &errs.Missing{What: "--platform (linux-amd64 | linux-arm64)"}
+	}
+	// 只接受 <os>-<arch> 写法；linux/amd64、裸架构之类在入口就拒绝，
+	// 不让错误写法流到 bundle 路径或容器运行时。
+	return manifest.ParsePlatform(string(c.Platform))
 }
 
 // Resolve returns the project root: explicit path, CNB_REPO_ROOT, a current
@@ -138,14 +149,6 @@ func resolveRepo(explicit string) (string, error) {
 		return "", errs.Wrap("locate repo root", err)
 	}
 	return root, nil
-}
-
-// HostPlatform 返回当前主机的物料平台名。
-func HostPlatform() manifest.Platform {
-	if runtime.GOARCH == "arm64" {
-		return manifest.Platform(PlatformARM64)
-	}
-	return manifest.Platform(PlatformAMD64)
 }
 
 // ProfilePath returns <root>/project/<name>/pipeline.toml.

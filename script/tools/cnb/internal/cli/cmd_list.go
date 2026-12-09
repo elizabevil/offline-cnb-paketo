@@ -10,10 +10,11 @@ func newListCmd() *cobra.Command {
 	return &cobra.Command{
 		Use: "list", Short: "list materials (TSV: id version kind platforms)", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			l, _, _, err := open()
+			ctx, err := open()
 			if err != nil {
 				return err
 			}
+			l := ctx.Lock
 			manifest.WriteList(cmd.OutOrStdout(), l)
 			return nil
 		},

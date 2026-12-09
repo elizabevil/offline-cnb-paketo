@@ -30,9 +30,9 @@ func newStageCmd() *cobra.Command {
 			if err != nil {
 				return &exitError{code: 1, msg: err.Error()}
 			}
-			platform := opts.platform
-			if platform == "" {
-				platform = string(workspace.HostPlatform())
+			platform, err := ctx.RequirePlatform()
+			if err != nil {
+				return &exitError{code: 1, msg: err.Error()}
 			}
 			if !a.IsLocal(manifest.Platform(platform)) {
 				return &exitError{code: 2, msg: a.Ref() + " is not a local material (missing [asset.local])"}
@@ -41,9 +41,9 @@ func newStageCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			srcTpl := a.Platform[platform].Source
+			srcTpl := a.Platform[string(platform)].Source
 			if srcTpl == "" {
-				return &exitError{code: 2, msg: a.Ref() + " has no source for platform " + platform}
+				return &exitError{code: 2, msg: a.Ref() + " has no source for platform " + string(platform)}
 			}
 			src := filepath.Join(root, srcTpl)
 			if _, err := os.Stat(src); err != nil {
@@ -54,7 +54,7 @@ func newStageCmd() *cobra.Command {
 			if bundleDir == "" {
 				bundleDir = "bundle"
 			}
-			dst := filepath.Join(root, bundleDir, platform, "binaries", a.Dir(), name)
+			dst := filepath.Join(root, bundleDir, string(platform), "binaries", a.Dir(), name)
 			if err := os.MkdirAll(filepath.Dir(dst), fsutil.DirMode); err != nil {
 				return err
 			}
@@ -65,7 +65,7 @@ func newStageCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			ctx.LockFile.Set(a, platform, manifest.LockedSource{SHA256: sum})
+			ctx.LockFile.Set(a, string(platform), manifest.LockedSource{SHA256: sum})
 			ctx.LockFile.Manifest.SHA256 = ctx.ManifestHash
 			if err := manifest.SaveLockFile(ctx.LockFilePath, ctx.LockFile); err != nil {
 				return &exitError{code: 1, msg: err.Error()}

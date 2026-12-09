@@ -14,13 +14,13 @@
 
 set shell := ["bash", "-uc"]
 
-# 目标平台：默认自动检测宿主架构；可用 `just platform=linux-arm64 <recipe>` 覆盖
-platform := env_var_or_default("PLATFORM", "")
+# 目标平台：默认宿主架构；可用 `just platform=linux-arm64 <recipe>` 覆盖。
+# cnb 不再按宿主自动推断平台——所有需要平台的命令都必须显式带 --platform，
+# 这里把宿主值显式传下去，行为与以前一致，但来源只有这一处。
 host_platform := "linux-" + (if arch() == "aarch64" { "arm64" } else { "amd64" })
-# 为空表示不传 --platform，由 cnb 自动检测
-platform_flag := if platform != "" { " --platform " + platform } else { "" }
-# 需要具体路径时用（clean 等）
-target_platform := if platform != "" { platform } else { host_platform }
+platform := env_var_or_default("PLATFORM", host_platform)
+platform_flag := " --platform " + platform
+target_platform := platform
 # 代理；默认读环境变量，也可在仓库根 .env 中设置 PROXY_URL
 proxy := env_var_or_default("PROXY_URL", "")
 

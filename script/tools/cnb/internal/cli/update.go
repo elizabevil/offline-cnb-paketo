@@ -25,6 +25,10 @@ func newUpdateCmd() *cobra.Command {
 			if err != nil {
 				return failExecution(err)
 			}
+			platform, err := ctx.RequirePlatform()
+			if err != nil {
+				return failExecution(err)
+			}
 			req := struct {
 				ID, Version, New string
 				URLs             map[string]string
@@ -39,11 +43,11 @@ func newUpdateCmd() *cobra.Command {
 				req.New = args[1]
 			}
 			for _, item := range urls {
-				platform, url, ok := strings.Cut(item, "=")
-				if !ok || platform == "" || url == "" {
+				name, url, ok := strings.Cut(item, "=")
+				if !ok || name == "" || url == "" {
 					return &exitError{code: ExitUsage, msg: "URL override must be <platform>=<url>"}
 				}
-				req.URLs[platform] = url
+				req.URLs[name] = url
 			}
 			newVersion := req.New
 			if newVersion == "" {
@@ -74,7 +78,7 @@ func newUpdateCmd() *cobra.Command {
 			// LockPath must be set: ensureArchive only downloads an
 			// unpinned archive when the lock file is writable.
 			if err := materials.Generate(m, ctx.LockFile, []string{req.ID}, materials.Options{
-				BundleDir: ctx.Bundle, LockPath: ctx.LockPath, Platform: ctx.Platform,
+				BundleDir: ctx.Bundle, LockPath: ctx.LockPath, Platform: platform,
 				LockFile: ctx.LockFile, LockFilePath: ctx.LockFilePath,
 				Manifest: m, ManifestHash: hash,
 			}); err != nil {

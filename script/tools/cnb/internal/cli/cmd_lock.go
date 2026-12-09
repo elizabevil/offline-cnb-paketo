@@ -29,6 +29,10 @@ func newLockCmd() *cobra.Command {
 			if err != nil {
 				return failExecution(err)
 			}
+			platform, err := ctx.RequirePlatform()
+			if err != nil {
+				return failExecution(err)
+			}
 			fetch := materials.FetchConfig{
 				Proxy:     proxy,
 				Timeout:   timeout,
@@ -38,7 +42,7 @@ func newLockCmd() *cobra.Command {
 			if err := materials.Generate(ctx.Lock, ctx.LockFile, ids, materials.Options{
 				BundleDir:    ctx.Bundle,
 				LockPath:     ctx.LockPath,
-				Platform:     ctx.Platform,
+				Platform:     platform,
 				LockFile:     ctx.LockFile,
 				LockFilePath: ctx.LockFilePath,
 				Manifest:     ctx.Lock,

@@ -42,14 +42,10 @@ func (e *exitError) Error() string {
 	return e.msg
 }
 
-func open() (*manifest.File, manifest.Platform, string, error) {
-	ctx, err := workspace.Open(workspace.Options{
+func open() (workspace.Context, error) {
+	return workspace.Open(workspace.Options{
 		Repo: opts.repo, LockPath: opts.lockPath, Bundle: opts.bundle, Platform: manifest.Platform(opts.platform),
 	})
-	if err != nil {
-		return nil, "", "", err
-	}
-	return ctx.Lock, ctx.Platform, ctx.Bundle, nil
 }
 
 // resolveRepo resolves the project root through the workspace package, so the
