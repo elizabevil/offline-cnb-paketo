@@ -73,9 +73,10 @@ cnb materials version <id>        # 打印默认版本
 ## pipeline
 
 ```bash
-cnb pipeline plan [profile]         # 打印展开后的执行计划
-cnb pipeline run [profile]          # 按 stage 顺序执行
-cnb pipeline variables [profile]    # 列出占位符与来源
+cnb pipeline plan [profile] [--target <id>]     # 打印展开后的执行计划（默认全部 target）
+cnb pipeline run [profile] [--target <id>] \
+  [--from <stage>] [--until <stage>] [--dry-run]  # 按 needs 拓扑顺序执行
+cnb pipeline variables [profile] [--target <id>] # 列出占位符与来源
 cnb pipeline profile show           # 查看 profile
 ```
 
@@ -189,7 +190,7 @@ cnb generate buildpack-order \
 ```bash
 cnb image build --cli auto -f Dockerfile -t <ref> --context .
 cnb image load --cli auto --archive <tar>
-cnb image save --cli auto --archive <tar> --image <ref> --image <ref2>
+cnb image save --cli auto --archive <tar> --image <ref> --image <ref2> [--checksum]
 cnb image exists --cli auto --image <ref>
 cnb image convert <src> <dst>        # oci-layout ↔ docker-archive
 cnb image manifest --cli auto --name <ref> --image <ref> [...]
