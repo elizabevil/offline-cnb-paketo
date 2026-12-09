@@ -1,7 +1,7 @@
 package cli
 
 import (
-	"fmt"
+	"slices"
 
 	"learn-cnb-paketo/tools/cnb/internal/check"
 	"learn-cnb-paketo/tools/cnb/internal/project"
@@ -60,18 +60,5 @@ func compareScopeSelected(scopes []string) bool {
 	if len(scopes) == 0 {
 		return true
 	}
-	for _, s := range scopes {
-		if s == check.ScopeImages {
-			return true
-		}
-	}
-	return false
-}
-
-// compareMessage renders a comparison finding for text output.
-func compareMessage(f check.Finding) string {
-	if f.Path == "" {
-		return fmt.Sprintf("[%s] %s", f.Scope, f.Message)
-	}
-	return fmt.Sprintf("[%s] %s: %s", f.Scope, f.Path, f.Message)
+	return slices.Contains(scopes, check.ScopeImages)
 }
