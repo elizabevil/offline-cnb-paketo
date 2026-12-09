@@ -249,8 +249,14 @@ prep = "debian"                     # prep 阶段仍用平台对应的 debian
 **规则**：
 
 1. 每个基础镜像在 `[base.<name>]` 下声明一次；`multi_arch = true` 用 `image`，
-   否则在 `[base.<name>.platforms]` 里逐平台给值——**标准 TOML 子表**，
-   不靠手工解析空表键。
+   否则在 `[base.<name>.platforms]` 里逐平台给值。
+
+   > **为什么是子表**：在 `[base.debian]` 下直接写 `linux-amd64 = "…"` 在 TOML
+   > 层完全合法（`${}` 也只是字符串内容，与解析无关），但 Go struct 的字段集是
+   > 封闭的，go-toml 对没有对应字段的键只会**忽略**。要让平铺键进 struct，只剩
+   > 三条路：手写收键（原 `collectBases`）、依赖 `unstable.Unmarshaler`
+   > （该包明确不保证 semver）、或把平台集合写死在 struct 字段里。
+   > 子表让 `toml.Unmarshal` 一步到位，代价只是多一行表头。
 2. 变体只引用基础镜像的名字（`base = "debian"`），不自己写上游地址。
 3. 解析顺序：变体名 → `[base.<name>]` → 若 `multi_arch = true` 取 `image`；
    否则取当前平台的值。**平台缺值 → plan 报错**，不静默回退。
