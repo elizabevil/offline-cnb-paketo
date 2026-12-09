@@ -123,14 +123,15 @@ RUN mkdir -p /layers /layers/output ${APP_DIR} && \
 
 # ═══════════════════════════════════════════════════════════
 # OCI Labels（bksmartpacker / CNB 工具识别用）
+# stack.id 不声明：我们的 buildpack 是 composite（声明 order），规范里
+# order 与 stacks 互斥；且实际 base 是 debian 13 trixie，不是 bionic。
+# stack 信息由 io.buildpacks.base.distro.* 表达。
 # ═══════════════════════════════════════════════════════════
-LABEL io.buildpacks.stack.id="io.buildpacks.stacks.bionic"
 
 # ═══════════════════════════════════════════════════════════
 # 环境变量 + 入口
 # ═══════════════════════════════════════════════════════════
-ENV PATH="/cnb/lifecycle:${PATH}" \
-    CNB_STACK_ID="io.buildpacks.stacks.bionic"
+ENV PATH="/cnb/lifecycle:${PATH}"
 
 ENTRYPOINT ["/cnb/lifecycle/entrypoint.sh"]
 CMD []

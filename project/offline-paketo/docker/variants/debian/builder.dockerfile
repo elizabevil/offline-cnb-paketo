@@ -79,15 +79,13 @@ RUN mkdir -p /layers /workspace && \
     chown -R cnb:cnb /cnb /platform /layers /workspace
 USER cnb
 
-# ── OCI Labels（pack 通过 labels 识别 builder） ──────────────────────────
-LABEL io.buildpacks.stack.id="io.buildpacks.stacks.bionic"
-
-
-LABEL io.buildpacks.builder.stack='{"id":"io.buildpacks.stacks.bionic","homepage":"https://github.com/paketo-community/bionic"}'
+# ── OCI Labels ────────────────────────────────────────────────────────────
+# stack.id / builder.stack 不声明：我们的 buildpack 是 composite（声明
+# order），规范里 order 与 stacks 互斥；且实际 base 是 debian 13 trixie，
+# 不是 bionic。stack 信息由 io.buildpacks.base.distro.* 表达。
 
 # ── 环境变量 ──────────────────────────────────────────────────────────────
-ENV PATH="/cnb/lifecycle:${PATH}" \
-    CNB_STACK_ID="io.buildpacks.stacks.bionic"
+ENV PATH="/cnb/lifecycle:${PATH}"
 
 # ── 入口（统一 pipeline，通过环境变量控制各步骤） ─────────────────────
 ENTRYPOINT ["/cnb/lifecycle/entrypoint.sh"]

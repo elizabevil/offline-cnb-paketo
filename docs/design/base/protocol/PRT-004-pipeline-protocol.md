@@ -89,6 +89,7 @@ tests = ["tests/images/runtime-pind-debian.sh"]
 | C | **缺「产物归档」概念** | runtime sidecar 的真实交付物是 tar + sha256，不是镜像。`scripts/runtime-build.sh` 做 5 件事（查料 / load 上游 / build / save tar / 算 sha256），v1 的 `kind=image` 只能覆盖第 3 件 | §5.5：归档是独立产出（`${artifact.<id>}`），由协议在 stage 成功后自动 save + sha256 |
 | D | **arm64 目标下 plan 仍调 amd64 二进制** | `pipeline.toml` 里写死 `${runtime.repo}/script/bin/cnb-linux-amd64`；`pipeline plan --platform linux-arm64` 的输出仍是 amd64 二进制。在真 arm64 宿主上该文件不存在，plan 不可用 | §3.5：引入宿主维度 `${runtime.host.*}`，目标（`${target.*}`）与执行器（`${runtime.host.*}`）分离 |
 | E | **同一份 base 事实存了两处** | v1 的 `[spec.project.base]` 与 `[spec.project.prep]` **两张表内容逐字相同**（都是那两条 `trixie-slim` / `trixie-slim-linuxarm64`），却各写一遍 | §3.4：合并为 `[base.debian]` 一处；`prep` 变成变体对基础镜像的**引用** |
+| H | **Dockerfile ENV 与 ARG 的关系无规则，且存在脏变量** | `ENV` 是 ARG 在运行时作用域的投影，但仓库里没有规则约束它。实测发现两处：① `ARG TARGET_LIBC` → `ENV CNB_TARGET_LIBC` 是**改名**，无处登记；② `CNB_STACK_ID` 已被上游标 deprecated、无消费点、值还是错的（bionic ≠ debian 13） | §5.1.3：ENV 分三类（搬运工 / 镜像固有能力 / 协议契约），四条规则（R1 引用可解析 / R2 只能写 `${ARG}` / R3 改名必须登记 / R4 deprecated 不得写入新镜像）；脏变量与同源脏 LABEL 已删除 |
 | G | **pipeline 的 build_args 与 Dockerfile 的 ARG 无对应关系保障** | 实测现状多传 0、致命漏传 0，但改了 Dockerfile 的 ARG 名 pipeline 照传（容器运行时只 warning）。更严重的是同一个镜像源默认值写 7 处（`BP_GO_MIRROR`：`variables.toml` + 4 个 Dockerfile + 2 处 pipeline） | §5.1.2：参数分三类（物料版本 / 镜像源 / 结构性），并给出四条校验规则（多传报错、无默认值漏传报错、B 类不由 pipeline 传、取值必须是推导出来的） |
 | F | **base 镜像未区分架构，因为上游不保证 multi-arch** | `swr…/debian:trixie-slim` 与 `…-linuxarm64` 是**两个架构专属 tag**（不是同一 manifest）；`gcr.io/distroless/base-debian13` 才是真 multi-arch。写错平台会静默产出错误架构的镜像 | §3.4：沿用仓库既有的 `multi_arch` 约定（`assets.toml` 的 `procfile` 已在用），`multi_arch = true` 才允许一个值通用；平台缺值 plan 报错 |
 
@@ -540,6 +541,98 @@ Dockerfile 改动清单）。
 校验     = 多传报错；无默认值漏传报错；字面量报错
 ```
 
+### 5.1.3 Dockerfile ENV 与 ARG 的关系
+
+ENV 与 ARG **不是同类参数**，但有确定的关系：ENV 是 ARG 在**运行时作用域**的投影。
+
+```text
+ARG  → 只在 docker build 期间存在，构建结束即消失
+ENV  → 写进镜像层，容器运行时有值
+```
+
+pipeline 只能通过 `--build-arg` 影响 ARG，**不能直接设 ENV**。所以链路是单向的：
+
+```text
+pipeline --build-arg X=Y  →  ARG X  →  ENV X=${X}  →  运行时环境变量 X=Y
+```
+
+这条链正是 [DES-009-env-vars.md](../../base/DES-009-env-vars.md) §6.1 三层优先级里的
+第 ② 层（builder 镜像 ENV）。因此 **§5.1.2 的三类分类不需要为 ENV 重做一遍**，
+ENV 只要校验「引用是否成立」。
+
+#### ENV 的三类
+
+| 类别 | 实例 | 与 ARG 的关系 | pipeline 要不要管 |
+|---|---|---|---|
+| **① ARG 的搬运工** | `ENV BP_GO_MIRROR=${BP_GO_MIRROR}`、`ENV GOPROXY=${GOPROXY}` 等 7 个 | **同名搬运**：ENV 的值就是 ARG 的值，只是从构建期变成运行时 | **间接管**（ARG 的规则自动适用） |
+| **② 镜像固有能力** | `ENV CNB_USER_ID=1000`、`ENV CNB_GROUP_ID=1000`、`ENV PATH="/cnb/lifecycle:${PATH}"` | 无关，固定值 | 不管 |
+| **③ 协议契约** | `ENV CNB_STACK_ID=…`（**已废弃**，见下） | 无关 | 不管，但要记 |
+
+#### 四条规则
+
+| # | 规则 | 说明 |
+|---|---|---|
+| **R1** | **ENV 引用必须可解析** | `ENV X=${Y}` 里的 `Y` 必须是同文件声明过的 `ARG`，或 Docker 内置变量（`PATH` 等）；引用不存在的 ARG → plan 报错 |
+| **R2** | **① 类 ENV 只能写 `${ARG}` 形式** | 写字面量 = 同一事实第二处（与 §5.1.2 规则 4 同理） |
+| **R3** | **改名必须显式登记** | ARG 名与 ENV 名不同时（如 `TARGET_LIBC` → `CNB_TARGET_LIBC`）必须在协议的 ENV 映射表里登记，不能靠"看一眼 Dockerfile 知道" |
+| **R4** | **deprecated 变量不得写入新镜像** | 上游已标记 deprecated 的变量不得再进镜像；要保留必须注明理由 |
+
+#### 现状核查
+
+**改名的一处**（R3 需要登记）：
+
+```dockerfile
+ARG TARGET_LIBC=gnu
+ENV ... CNB_TARGET_LIBC=${TARGET_LIBC}
+```
+
+`TARGET_LIBC` → `CNB_TARGET_LIBC` 是**改名**，不是搬运。其余 6 个 B 类变量都是同名搬运
+（`BP_GO_MIRROR` / `GOPROXY` / `UV_INDEX_URL` / `UV_PYTHON_INSTALL_MIRROR` /
+`FNM_NODE_DIST_MIRROR` / `NPM_CONFIG_REGISTRY`）。
+
+`CNB_TARGET_LIBC` 是 C 类（结构性参数，每个 target 不同），不属 buildpack 变量表，
+但改名关系需要一个登记处 —— 即 R3 的 ENV 映射表。
+
+**废弃的一处**（R4 的对象，已处理）：
+
+```console
+$ grep -rn CNB_STACK_ID --include=* . | grep -v docs/
+（无消费点）
+```
+
+上游证据（`docs/reference/upstream/lifecycle/env-build-v0.21.29.go`）：
+
+```go
+var BuildEnvIncludelist = []string{
+	"CNB_STACK_ID", // deprecated as of api 0.12.0
+	"HOSTNAME", "HOME", "HTTPS_PROXY", ...
+```
+
+`CNB_STACK_ID` 已被上游标记 deprecated，且仓库里**没有任何消费点**（buildpack 不读、
+bksmartpacker 不读、cnb 工具不读），值还写错了（`io.buildpacks.stacks.bionic`
+是 Ubuntu 18.04，我们的 base 是 debian 13 trixie）。已从 4 个 builder Dockerfile 删除。
+
+**同源的脏 LABEL 一并删除**：`LABEL io.buildpacks.stack.id="io.buildpacks.stacks.bionic"`
+与 `LABEL io.buildpacks.builder.stack=…`。理由：
+
+1. 我们的 buildpack 是 composite（`buildpack.toml` 里声明 `[[order]]`），
+   规范明确 `order` 与 `stacks` **互斥**（`docs/reference/upstream/README.md`），
+   声明 stack.id 与之矛盾；
+2. 值是错的（bionic ≠ debian 13 trixie）；
+3. 仓库里**没有任何工具读这两个 LABEL**（`grep -rn "stack.id|StackID" script/tools/` 零命中）。
+
+stack 信息改由 base 镜像的 `io.buildpacks.base.distro.*` 表达（已是现状）。
+
+#### ENV 映射表
+
+R3 的登记处，随协议维护：
+
+| ARG 名 | ENV 名 | 类别 | 备注 |
+|---|---|---|---|
+| `TARGET_LIBC` | `CNB_TARGET_LIBC` | C 结构性 | 改名；值来自 `${target.libc}` |
+
+其余 ① 类 ENV 均为同名搬运，无需登记。
+
 ### 5.2 依赖图
 
 `needs` 取代隐式顺序：
@@ -741,6 +834,8 @@ pipeline: apiVersion "cnb/v1" is not supported by this build
 | `[[spec.checks.dockerfiles]]` | 内建于 `kind = "image"` 的校验 |
 | `[[spec.assets.<id>]].version` | 禁写；版本统一来自清单 `${asset.<id>.version}` |
 | 手拼 tag 字符串 | `${output.<id>}` / `${artifact.<id>}` |
+| Dockerfile 里手写镜像源默认值 | 实体只留 Dockerfile 一处，pipeline 不传（§5.1.2 规则 3） |
+| Dockerfile ENV 引用无约束 | §5.1.3 四条规则 + ENV 映射表 |
 | `docker/variants/*/images.toml` | `[[images]]` 契约段（§四） |
 
 ---
@@ -782,6 +877,8 @@ pipeline: apiVersion "cnb/v1" is not supported by this build
 | | `ARG TARGET_LIBC=gnu` → `ARG TARGET_LIBC` | 漏传会静默产出 gnu 镜像 |
 | **默认值只留一处** | B 类 6 个镜像源 ARG 保留默认值，pipeline 不再传 | 默认值从 7 处降到 2 处（§5.1.2 规则 3） |
 | **preimage 统一** | `offline-paketo` 的 `builder.dockerfile` 补齐 B 类 ARG（目前只有 `BP_GO_MIRROR`、`TARGET_LIBC` 两个） | 两个项目的 builder 参数集应对齐 |
+| **删除脏变量** | `ENV CNB_STACK_ID=…`（4 个 Dockerfile） | 上游已 deprecated + 无消费点 + 值错误（§5.1.3） |
+| **删除脏 LABEL** | `LABEL io.buildpacks.stack.id=…`、`LABEL io.buildpacks.builder.stack=…` | composite 与 stacks 互斥 + 无消费点 + 值错误（§5.1.3） |
 
 `APP_DIR=/app` 保持有默认值（合法：两个变体一致，且漏传不影响正确性）。
 
@@ -982,6 +1079,7 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 | 6 | **保留 `kind = "shell"`** | 保留，但强制 `requires` 列文件、argv 不允许字面量路径（§5.1） |
 | 7 | **target 用显式 `[[project.targets]]` 列表** | v2 首版不做矩阵展开；矩阵作为后续可选糖（§3.3、§3.3.1） |
 | 8 | **不兼容 v1，破坏性切换** | `apiVersion = "cnb/v1"` 直接报错并给迁移指引；不做双版本共存（§7.1、§7.2） |
+| 9 | **ENV 与 ARG 的关系写进协议** | §5.1.3：ENV 是 ARG 的运行时投影；四类规则；改名必须登记；deprecated 变量不得写入新镜像 |
 
 ### 11.2 待定
 
