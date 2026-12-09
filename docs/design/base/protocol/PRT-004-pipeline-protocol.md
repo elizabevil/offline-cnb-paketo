@@ -41,12 +41,12 @@ fix(test): 统一 builder 镜像命名
 
 | 长期痛点 | 现状证据 | v2 对策 |
 |---|---|---|
-| 同一事实多处解释 | variant 有 6 处表达：目录名 / stage 名 / images.toml id / justfile 参数 / runtime-build.sh 变量 / `Entry.Variant` 字段 | variant 由**矩阵**唯一派生；`images.toml` 契约并入协议（§四） |
+| 同一事实多处解释 | variant 有 6 处表达：目录名 / stage 名 / images.toml id / justfile 参数 / runtime-build.sh 变量 / `Entry.Variant` 字段 | variant 由 `[[project.targets]].variant` 唯一派生；`images.toml` 契约并入协议（§四） |
 | 命名规则散落 | `runtime-pind` 等命名散在 12 个文件、60 处 | 引用与归档名由协议统一生成（§六） |
 | 声明了但不接线 | `CheckDockerfiles` / `project.Compare` / `Entry.Variant` / `Entry.Requires` / `Entry.Tests` 全是死的 | stage 类型自带校验，**校验即执行**（§五），不再有独立 checks 段 |
 | 版本多处钉 | pipeline / assets.toml / assets.lock.toml 三处 | pipeline 禁写版本；清单（`assets.toml`）是版本的**唯一**来源，lock 只固定哈希 |
 | 层级倒挂 | pipeline 调 just | stage 不再调 just；脚本由 `kind = "script"` 直接执行 |
-| 平台写死 | `--platform` 只能切一个 | 矩阵一次展开全部 target |
+| 平台写死 | `--platform` 只能切一个 | `[[project.targets]]` 显式列出全部 target |
 
 ### 1.3 v1 的第二套协议：`images.toml` 必须并入
 
@@ -89,6 +89,7 @@ tests = ["tests/images/runtime-pind-debian.sh"]
 | C | **缺「产物归档」概念** | runtime sidecar 的真实交付物是 tar + sha256，不是镜像。`scripts/runtime-build.sh` 做 5 件事（查料 / load 上游 / build / save tar / 算 sha256），v1 的 `kind=image` 只能覆盖第 3 件 | §5.5：归档是独立产出（`${artifact.<id>}`），由协议在 stage 成功后自动 save + sha256 |
 | D | **arm64 目标下 plan 仍调 amd64 二进制** | `pipeline.toml` 里写死 `${runtime.repo}/script/bin/cnb-linux-amd64`；`pipeline plan --platform linux-arm64` 的输出仍是 amd64 二进制。在真 arm64 宿主上该文件不存在，plan 不可用 | §3.5：引入宿主维度 `${runtime.host.*}`，目标（`${target.*}`）与执行器（`${runtime.host.*}`）分离 |
 | E | **同一份 base 事实存了两处** | v1 的 `[spec.project.base]` 与 `[spec.project.prep]` **两张表内容逐字相同**（都是那两条 `trixie-slim` / `trixie-slim-linuxarm64`），却各写一遍 | §3.4：合并为 `[base.debian]` 一处；`prep` 变成变体对基础镜像的**引用** |
+| G | **pipeline 的 build_args 与 Dockerfile 的 ARG 无对应关系保障** | 实测现状多传 0、致命漏传 0，但改了 Dockerfile 的 ARG 名 pipeline 照传（容器运行时只 warning）。更严重的是同一个镜像源默认值写 7 处（`BP_GO_MIRROR`：`variables.toml` + 4 个 Dockerfile + 2 处 pipeline） | §5.1.2：参数分三类（物料版本 / 镜像源 / 结构性），并给出四条校验规则（多传报错、无默认值漏传报错、B 类不由 pipeline 传、取值必须是推导出来的） |
 | F | **base 镜像未区分架构，因为上游不保证 multi-arch** | `swr…/debian:trixie-slim` 与 `…-linuxarm64` 是**两个架构专属 tag**（不是同一 manifest）；`gcr.io/distroless/base-debian13` 才是真 multi-arch。写错平台会静默产出错误架构的镜像 | §3.4：沿用仓库既有的 `multi_arch` 约定（`assets.toml` 的 `procfile` 已在用），`multi_arch = true` 才允许一个值通用；平台缺值 plan 报错 |
 
 另外三处术语/事实纠正：
@@ -108,7 +109,7 @@ tests = ["tests/images/runtime-pind-debian.sh"]
 
 **目标**
 
-1. 平台 × 变体 × libc 是**维度**，一次 plan 展开整个矩阵。
+1. 平台 × 变体 × libc 是**维度**，由 `[[project.targets]]` 显式列出，一次 plan 展开全部 target。
 2. stage 之间有**依赖边**，不是线性列表；`--until` 降级为调试糖。
 3. 每个 stage **类型化**，静态校验在 plan 阶段就报错。
 4. **引用**（镜像 tag、归档路径）由协议生成，下游按名引用，不手拼。
@@ -125,7 +126,7 @@ tests = ["tests/images/runtime-pind-debian.sh"]
 
 ---
 
-## 三、协议草案：项目与矩阵
+## 三、协议草案：项目与 target
 
 ### 3.1 顶层
 
@@ -145,7 +146,51 @@ assets   = "../assets.toml"     # 物料清单（版本的唯一来源）
 registry = "localhost"
 ```
 
-### 3.3 矩阵（替换 v1 的单值 platform）
+### 3.3 target 列表（替换 v1 的单值 platform）
+
+**v2 的 target 用显式列表声明，不做矩阵展开。** 理由：矩阵是笛卡尔积，
+一旦出现「某组合不支持」（比如 distroless 变体只支持 gnu libc、
+或某平台缺某个上游），笛卡尔积就必须打补丁，反而更复杂。
+显式列表没有这个问题——**每个 target 是什么就是什么**。
+
+```toml
+[[project.targets]]
+id       = "amd64-debian-gnu"
+platform = "linux-amd64"
+variant  = "debian"
+libc     = "gnu"
+
+[[project.targets]]
+id       = "amd64-distroless-gnu"
+platform = "linux-amd64"
+variant  = "distroless"
+libc     = "gnu"
+
+[[project.targets]]
+id       = "arm64-debian-gnu"
+platform = "linux-arm64"
+variant  = "debian"
+libc     = "gnu"
+
+[[project.targets]]
+id       = "arm64-distroless-gnu"
+platform = "linux-arm64"
+variant  = "distroless"
+libc     = "gnu"
+```
+
+规则：
+
+- `id` 必须显式写，是 target 的稳定标识（tag、归档名、命令参数都用它）。
+  不自动生成——自动生成的 id（如 `arm64-distroless-gnu`）在增删 target 时会移位。
+- `id` 全局唯一；重名 → plan 报错。
+- `platform` 必须在清单 `assets.toml` 的 `meta.platforms` 里，否则 plan 报错。
+- `variant` 必须有对应的 `[variants.<name>]` 段，否则 plan 报错。
+- `libc` 必须是 `gnu` / `musl`。
+
+### 3.3.1 矩阵糖（后续可选，不在 v2 首版范围）
+
+笛卡尔积展开作为**后续可选糖**：
 
 ```toml
 [project.matrix]
@@ -154,17 +199,10 @@ variants  = ["debian", "distroless"]
 libc      = ["gnu"]
 ```
 
-展开规则：平台 × 变体 × libc 的笛卡尔积，每个组合是一个 **target**，
-target id = `<arch>-<variant>-<libc>`（如 `arm64-distroless-gnu`）。
+展开规则：平台 × 变体 × libc 的笛卡尔积，target id = `<arch>-<variant>-<libc>`。
 
-需要不对称的组合时用显式列表，矩阵是糖：
-
-```toml
-[[project.targets]]
-platform = "linux-amd64"
-variant  = "debian"
-libc     = "gnu"
-```
+v2 首版**不做**：显式列表已能表达全部需求，矩阵反而引入「组合不合法」
+的处理成本。若将来 target 数量增长到需要矩阵，再单独提案。
 
 ### 3.4 基础镜像：按 (平台, 变体) 声明，且必须区分架构
 
@@ -274,7 +312,7 @@ host_tool = "script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 ```toml
 # ── 镜像契约 ────────────────────────────────────────────────
 # 每个镜像条目声明：逻辑组件、产出模式、归档名、依赖物料、测试。
-# 变体由矩阵决定，同一条目在每个 variant 下各有一个实例。
+# 变体由 `[[project.targets]].variant` 决定，同一条目在每个 variant 下各有一个实例。
 
 [[images]]
 id = "base"
@@ -304,7 +342,7 @@ tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 | `id` | `[[image]].id` | 逻辑镜像 id，**不含变体**（变体在 target 里） |
 | `component` | `[[image]].component` | 逻辑组件（`base` / `builder` / `runtime/pind` / `runtime/dind`），跨项目比对的键 |
 | `mode` | `[[image]].mode` | `produce` = 本项目产出；`consume` = 从上游 bundle 加载 |
-| `default` | `[[image]].default` | 每个 component 恰好一个默认变体；v2 用 `[project.matrix].default_variant` 表达 |
+| `default` | `[[image]].default` | 每个 component 恰好一个默认变体；v2 用 `[[project.targets]].default = true` 表达 |
 | `dockerfile` | `[[image]].dockerfile` | **由 stage 声明**（stage 才知道变体目录），images 段不重复 |
 | `artifact` | `[[image]].artifact` | 归档文件名，可用 `${target.variant}` |
 | `requires` | `[[image]].requires` | 额外需要的物料 id（distroless 需要 distroless-static/busybox-static） |
@@ -357,8 +395,18 @@ kind  = "image"
 | `cnb` | `command`、`args` | 子命令存在；args 占位符可展开 |
 | `shell` | `run`（argv）、`requires`（要检查的文件） | 仅检查 `requires` 里的路径存在 |
 
-`kind = "shell"` 保留自由 argv，但**必须**用 `requires` 显式列出要校验的文件，
-否则无法静态判定。`kind = "just"` **不提供**（层级倒挂，见缺陷 5）。
+#### kind = "shell"（保留，但有约束）
+
+`kind = "shell"` **保留**：有些步骤本质是自由命令（拉取上游、解压、跑冒烟），
+强行类型化只会引入无意义字段。它的约束是：
+
+1. **必须**用 `requires` 显式列出运行前要存在的文件/目录，否则无法静态判定；
+2. `run` 里的 argv **必须**是占位符推导出来的，不允许写字面量路径
+   （字面量路径 = 同一事实第二处，见 §5.1.2 规则 4）；
+3. 每个 shell stage 都要有对应的 `kind = "image"` / `"script"` / `"cnb"` 可替代方案，
+   否则说明它其实不该是 shell。
+
+`kind = "just"` **不提供**（层级倒挂，见缺陷 5）。
 
 ### 5.1.1 build_args 的粒度：键集合 vs 取值
 
@@ -396,6 +444,101 @@ build_args = { PREP_IMAGE = "${variant.prep}" }          # 仅 distroless 追加
 
 覆盖语义是**按 key 合并**（variant 表里的 key 覆盖同名公共项，其余保留），
 不是整表替换。这样一个 stage 仍能覆盖全部 target，不必为变体拆 stage。
+
+### 5.1.2 build_args 与 Dockerfile ARG 的对应关系
+
+`build_args` 的键集合与取值来源都不是自由的：**键集合由 Dockerfile 的 `ARG`
+声明决定，取值来源按参数种类区分**。v2 把这条关系写进协议，并在 plan 阶段校验。
+
+#### 三类参数
+
+| 类别 | 例子 | 值的唯一真源 | pipeline | Dockerfile ARG |
+|---|---|---|---|---|
+| **A 物料版本** | `LIFECYCLE_VERSION`、`UV_VERSION`、`CNB_VERSION` | 清单 `assets.toml` | **必传**，值只能来自 `${asset.<id>.version}` | **无默认值** |
+| **B 镜像源 / 工具环境变量** | `BP_GO_MIRROR`、`GOPROXY`、`UV_INDEX_URL`、`UV_PYTHON_INSTALL_MIRROR`、`FNM_NODE_DIST_MIRROR`、`NPM_CONFIG_REGISTRY` | Dockerfile 的 `ARG` 默认值（`variables.toml` 登记归属与文档） | **不传** | **有默认值** |
+| **C 结构性参数** | `BASE_IMAGE_TAG`、`BUNDLE_ARCH`、`TARGET_LIBC`、`BUILDPACK_ARCH` | 协议推导（`${output.*}` / `${target.*}` / `${variant.*}`） | **必传**，值只能来自占位符推导 | **无默认值** |
+
+三类在**失败模式**上的区别，正是分类的依据：
+
+```text
+A 类漏传 → Dockerfile 无默认值 → 构建直接失败（可见，安全）
+B 类漏传 → 用 Dockerfile 默认值 → 正是期望行为（镜像自包含，可独立构建）
+C 类漏传 → Dockerfile 无默认值 → 构建直接失败（可见，安全）
+```
+
+#### 现状实测
+
+对现有四个 stage 做 `--build-arg` 与 `ARG` 的双向 diff：
+
+| stage | Dockerfile ARG | pipeline 传 | 多传 | 漏传 |
+|---|---|---|---|---|
+| bk builder (debian) | 22 | 21 | 无 | `APP_DIR`（有默认值 `/app`，合法） |
+| bk builder (distroless) | 22 | 21 | 无 | `APP_DIR` |
+| bk base (debian) | 1 | 1 | 无 | 无 |
+| bk base (distroless) | 2 | 2 | 无 | 无 |
+
+现状**没有多传，也没有致命漏传**。但这份对应关系**没有任何机制保证**——
+改了 Dockerfile 的 ARG 名，pipeline 照传，容器运行时只给一句 warning。
+
+#### 真正的病：同一份默认值写 5 处
+
+以 `BP_GO_MIRROR` 为例，同一个 URL 出现在：
+
+```text
+buildpacks/paketo/variables.toml:93                        default = "https://mirrors.aliyun.com/golang/"
+project/offline-paketo/docker/variants/debian/builder.dockerfile:49     ARG BP_GO_MIRROR=https://…
+project/offline-paketo/docker/variants/distroless/builder.dockerfile:49 ARG BP_GO_MIRROR=https://…
+project/offline-paketo-bk/docker/variants/debian/builder.dockerfile:36 ARG BP_GO_MIRROR=https://…
+project/offline-paketo-bk/docker/variants/distroless/builder.dockerfile:36 ARG BP_GO_MIRROR=https://…
+project/offline-paketo-bk/pipeline.toml:106                --build-arg BP_GO_MIRROR=https://…
+project/offline-paketo-bk/pipeline.toml:130                --build-arg BP_GO_MIRROR=https://…
+```
+
+`UV_INDEX_URL` 等 6 个 B 类变量同样各 7 处。这正是 §1.2 说的「同一份事实多处解释」，
+只不过这次的主角从变量名变成了**镜像源默认值**。
+
+#### v2 的四条规则
+
+1. **多传报错**：pipeline 传的每个 `build_args` 键，Dockerfile 必须声明同名 `ARG`，
+   否则 plan 阶段报错（现状是容器运行时一句 warning，然后静默用错值）。
+2. **无默认值的 ARG 必传**：Dockerfile 声明了但 pipeline 没传的 `ARG`，
+   若**无默认值** → plan 阶段报错（漏传必失败，提前到 plan）；
+   若**有默认值** → 放行（属于 B 类）。
+3. **B 类不由 pipeline 传**：6 个镜像源变量的值只存在于 Dockerfile 的 `ARG` 默认值，
+   pipeline 不再重复传。`variables.toml` 保留登记（归属、文档、一致性检查），
+   但**实体的默认值只留 Dockerfile 一处**。
+4. **取值必须是推导出来的**：A/C 类的 `build_args` 值不允许写字面量
+   （版本号、URL、tag 都算），只能来自占位符推导。字面量属于「同一事实第二处」。
+
+规则 3 落地后，B 类变量的默认值从 7 处降到 2 处（两个项目的 builder Dockerfile
+各一处；`offline-paketo` 侧只有 `BP_GO_MIRROR` 一个）。
+
+规则 4 需要一个「字面量检测」：判定 `build_args` 的值里是否含占位符。
+纯字面量 → 报错并指出应改用哪个占位符。
+
+#### 顺带修正两个「看起来合理的默认值」
+
+`builder.dockerfile` 里这两个 ARG 给了默认值，但它们**必须每个 target 给准**：
+
+```dockerfile
+ARG BUNDLE_ARCH=linux-amd64     # ← 应无默认值：每个 target 不同
+ARG TARGET_LIBC=gnu             # ← 应无默认值：每个 target 不同
+```
+
+给了默认值就意味着「漏传也能构建出 amd64/gnu 的镜像」——在 arm64 上静默产出
+错误架构与错误 libc。v2 把它们归入 C 类并去掉默认值（§8.2 列出实施时的
+Dockerfile 改动清单）。
+
+#### 与 §5.1.1 的关系
+
+§5.1.1 说「键集合受限、取值按 target 求值」；本节说「键集合由 Dockerfile 决定、
+取值来源分三类」。合起来是完整规则：
+
+```text
+键集合   = Dockerfile 的 ARG 声明（变体可覆盖）
+取值来源 = A 物料版本 → 清单；B 镜像源 → 不传；C 结构性 → 协议推导
+校验     = 多传报错；无默认值漏传报错；字面量报错
+```
 
 ### 5.2 依赖图
 
@@ -552,7 +695,7 @@ v2 统一为两条规则，由协议实现（`internal/ref`），配置里不出
 
 | 命令 | v1 | v2 |
 |---|---|---|
-| `pipeline plan` | 单 target | `--target <id>` 单看，`--all-targets` 展开矩阵，`--format json` 保留 |
+| `pipeline plan` | 单 target | `--target <id>` 单看，`--all-targets` 展开全部 target，`--format json` 保留 |
 | `pipeline run` | 线性 + `--from`/`--until` | 拓扑排序执行；`--target` 单选，`--from`/`--until` **保留**为截断调试的糖 |
 | `pipeline variables` | 单 target | 需带 `--target`（或 `--all-targets`） |
 | `check --scope pipeline` | 只校验结构 | 叠加 stage 类型校验（文件/COPY/物料/引用存在性） |
@@ -561,12 +704,51 @@ v2 统一为两条规则，由协议实现（`internal/ref`），配置里不出
 v1 的 `cnb pipeline profile validate` / `cnb pipeline checks` **实际不存在**
 （`cnb: unknown command`），v2 若要提供就真提供。
 
+### 7.1 不兼容 v1（破坏性切换）
+
+**v2 不兼容 v1，不做双版本共存。** 理由：v1 与 v2 的语义差异不是参数级的
+（平台维度、变体维度、stage 模型、镜像契约、命名规则全都变了），
+双版本共存意味着两套解析、两套校验、两套命名规则同时维护——正是本仓库
+最想消灭的病。
+
+切换行为：
+
+| 场景 | 行为 |
+|---|---|
+| `apiVersion = "cnb/v1"` | **直接报错**，不尝试降级解析；错误信息给出迁移指引（指向本文 §八） |
+| `apiVersion = "cnb/v2"` | 走 v2 解析 |
+| 缺 `apiVersion` | 报错，提示必须显式声明版本 |
+| 未知 `apiVersion` | 报错，列出支持的版本 |
+
+错误信息示例：
+
+```text
+pipeline: apiVersion "cnb/v1" is not supported by this build
+  → cnb/v2 protocol required (see docs/design/base/protocol/PRT-004-pipeline-protocol.md)
+  → migration: platform → [[project.targets]], stage name suffixes → [[project.targets]].variant,
+    [[spec.checks.dockerfiles]] → built into stage kinds
+```
+
+### 7.2 v1 → v2 迁移对照
+
+| v1 | v2 |
+|---|---|
+| `[spec.project].platform`（单值） | `[[project.targets]].platform`（列表，每项一个 target） |
+| stage 名后缀 `-distroless` 表达变体 | `[[project.targets]].variant` + `[variants.<name>]` |
+| `[spec.project].base` / `.prep` / `.base_distroless` | `[base.<name>]`（按平台区分 + `multi_arch`）+ `[variants.<name>]` 引用 |
+| `[[spec.stages]].run`（自由 argv） | `[[stages]].kind` + `kind` 专属字段 |
+| 线性顺序（`--until` 选择） | `[[stages]].needs` 依赖图 |
+| `[[spec.checks.dockerfiles]]` | 内建于 `kind = "image"` 的校验 |
+| `[[spec.assets.<id>]].version` | 禁写；版本统一来自清单 `${asset.<id>.version}` |
+| 手拼 tag 字符串 | `${output.<id>}` / `${artifact.<id>}` |
+| `docker/variants/*/images.toml` | `[[images]]` 契约段（§四） |
+
 ---
 
 ## 八、迁移步骤（破坏性，一次切）
 
 1. 新增 `internal/spec/pipeline`（v2 类型）+ `internal/ref`（引用与归档名规则）
-2. 重写 `internal/plan`：矩阵展开、`needs` 拓扑排序、四类 stage 展开与校验
+2. 重写 `internal/plan`：target 展开、`needs` 拓扑排序、四类 stage 展开与校验
 3. **接线检查**：`checks.CheckDockerfiles` 并入 `cnb check --scope pipeline`；
    `project.Compare` 并入 `cnb check --scope images`（v1 已写好，只需接线）
 4. `pipeline run` 按 target 顺序执行
@@ -576,7 +758,34 @@ v1 的 `cnb pipeline profile validate` / `cnb pipeline checks` **实际不存在
    [PRT-003-subproject-contract.md](PRT-003-subproject-contract.md)、
    [GUD-012-just-invocation.md](../../../guides/GUD-012-just-invocation.md)
 
-### 8.1 不等 v2 也能先做的（建议单独提交）
+### 8.1 实施顺序（依赖关系）
+
+```text
+① internal/spec/pipeline（v2 类型）      ─┐
+② internal/ref（引用与归档名规则）        ├─ 可并行
+③ internal/plan（target 展开 + 拓扑 + 校验）┘
+④ 接线 checks.CheckDockerfiles / project.Compare   ← 依赖 ③
+⑤ 两个项目的 pipeline.toml 改写                    ← 依赖 ①②③④
+⑥ 删除 spec/profile 与 v1 解析                    ← 依赖 ⑤
+⑦ Dockerfile 改动（§8.2）                        ← 依赖 ⑤
+```
+
+④ 必须在 ⑤ 之前：否则改写后的配置没有校验兜底，等于把 v1 的问题换个格式重犯。
+
+### 8.2 Dockerfile 改动清单
+
+协议规则落到 Dockerfile 上，共两类改动：
+
+| 改动 | 对象 | 原因 |
+|---|---|---|
+| **去掉默认值** | `ARG BUNDLE_ARCH=linux-amd64` → `ARG BUNDLE_ARCH` | 漏传会静默产出 amd64 镜像（§5.1.2 末） |
+| | `ARG TARGET_LIBC=gnu` → `ARG TARGET_LIBC` | 漏传会静默产出 gnu 镜像 |
+| **默认值只留一处** | B 类 6 个镜像源 ARG 保留默认值，pipeline 不再传 | 默认值从 7 处降到 2 处（§5.1.2 规则 3） |
+| **preimage 统一** | `offline-paketo` 的 `builder.dockerfile` 补齐 B 类 ARG（目前只有 `BP_GO_MIRROR`、`TARGET_LIBC` 两个） | 两个项目的 builder 参数集应对齐 |
+
+`APP_DIR=/app` 保持有默认值（合法：两个变体一致，且漏传不影响正确性）。
+
+### 8.3 不等 v2 也能先做的（建议单独提交）
 
 这四项与协议版本无关，先做能立刻止血：
 
@@ -604,10 +813,30 @@ name = "offline-paketo-bk"
 assets = "../assets.toml"
 registry = "localhost"
 
-[project.matrix]
-platforms = ["linux-amd64", "linux-arm64"]
-variants  = ["debian", "distroless"]
-libc      = ["gnu"]
+# ── targets（显式列出，不做矩阵展开）──
+[[project.targets]]
+id = "amd64-debian-gnu"
+platform = "linux-amd64"
+variant = "debian"
+libc = "gnu"
+
+[[project.targets]]
+id = "amd64-distroless-gnu"
+platform = "linux-amd64"
+variant = "distroless"
+libc = "gnu"
+
+[[project.targets]]
+id = "arm64-debian-gnu"
+platform = "linux-arm64"
+variant = "debian"
+libc = "gnu"
+
+[[project.targets]]
+id = "arm64-distroless-gnu"
+platform = "linux-arm64"
+variant = "distroless"
+libc = "gnu"
 
 # ── 基础镜像（按平台区分；上游不保证 multi-arch）──
 [base.debian]
@@ -749,12 +978,17 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 | 2 | **基础镜像必须区分架构** | 沿用仓库既有的 `multi_arch` 约定（§3.4）；`multi_arch = true` 才允许一个值通用，平台缺值 plan 报错 |
 | 3 | **变体参数差异用「按变体覆盖」** | 公共 build_args + `[stages.image.variants.<name>]` 追加，按 key 合并（§5.1.1） |
 | 4 | **images.toml 契约并入协议** | §四；实施时删除 4 个 `docker/variants/*/images.toml` |
+| 5 | **build_args 与 Dockerfile ARG 必须对应** | §5.1.2：多传报错；无默认值的 ARG 漏传报错；B 类镜像源不再由 pipeline 传（默认值只留 Dockerfile 一处） |
+| 6 | **保留 `kind = "shell"`** | 保留，但强制 `requires` 列文件、argv 不允许字面量路径（§5.1） |
+| 7 | **target 用显式 `[[project.targets]]` 列表** | v2 首版不做矩阵展开；矩阵作为后续可选糖（§3.3、§3.3.1） |
+| 8 | **不兼容 v1，破坏性切换** | `apiVersion = "cnb/v1"` 直接报错并给迁移指引；不做双版本共存（§7.1、§7.2） |
 
 ### 11.2 待定
 
+只剩一条：
+
 | # | 问题 | 倾向 |
 |---|---|---|
-| 1 | **stage 是否保留 `kind = "shell"`（自由 argv）？** | 保留但强制 `requires` 显式列文件；不提供 `kind = "just"` |
-| 2 | **矩阵展开 vs 显式 `[[project.targets]]`？** | 先实现显式列表（简单、无歧义），矩阵作为后续糖 |
-| 3 | **切换方式？** | 一次性破坏性切换（`cnb/v1` 直接报错），不做双版本共存 |
-| 4 | **§八.1 的四项止血是否先单独提交？** | 先做，独立于协议重写 |
+| 1 | **§8.3 的四项止血是否先单独提交？** | 先做，独立于协议重写；做完当天就能拦住今天这类问题 |
+
+其余全部已定（§11.1）。协议层面没有未决问题了。
