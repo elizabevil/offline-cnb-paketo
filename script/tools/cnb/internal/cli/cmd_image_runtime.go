@@ -1,10 +1,7 @@
 package cli
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,8 +11,12 @@ import (
 
 	"learn-cnb-paketo/tools/cnb/internal/container"
 	"learn-cnb-paketo/tools/cnb/internal/errs"
+	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"learn-cnb-paketo/tools/cnb/internal/plan"
 )
+
+// checksumSuffix 是归档校验和文件的后缀（sha256sum 约定）。
+const checksumSuffix = ".sha256"
 
 func imageRuntime(cli string, timeout time.Duration) (*container.Client, error) {
 	return container.New(cli, timeout)
@@ -61,7 +62,7 @@ func newImageSaveCmd() *cobra.Command {
 			if archive == "" {
 				return &exitError{code: ExitUsage, msg: "--archive is required"}
 			}
-			if err := os.MkdirAll(filepath.Dir(archive), 0o755); err != nil {
+			if err := os.MkdirAll(filepath.Dir(archive), fsutil.DirMode); err != nil {
 				return failExecution(err)
 			}
 			if err := r.Save(cmd.Context(), images, archive, format); err != nil {
@@ -90,18 +91,12 @@ func newImageSaveCmd() *cobra.Command {
 // writeChecksum writes "<sha256>  <basename>" to <archive>.sha256, the format
 // sha256sum -c expects (and the one archives are shipped with).
 func writeChecksum(archive string) (string, error) {
-	f, err := os.Open(archive)
+	sum, err := fsutil.SHA256(archive)
 	if err != nil {
-		return "", errs.Wrap("open archive", err)
-	}
-	defer f.Close()
-	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
 		return "", errs.Wrap("hash archive", err)
 	}
-	sum := hex.EncodeToString(h.Sum(nil))
 	line := sum + "  " + filepath.Base(archive) + "\n"
-	if err := os.WriteFile(archive+".sha256", []byte(line), 0o644); err != nil {
+	if err := os.WriteFile(archive+checksumSuffix, []byte(line), fsutil.FileMode); err != nil {
 		return "", errs.Wrap("write checksum", err)
 	}
 	return sum, nil
