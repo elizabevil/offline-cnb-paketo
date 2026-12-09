@@ -16,8 +16,8 @@ sh docker/runtime/load.sh dind linux-amd64
 RUNTIME_VARIANT=distroless sh docker/runtime/load.sh pind linux-amd64
 ```
 
-默认 `debian`；如果 `<component>-<variant>.tar` 不存在，回退到旧的无变体
-`<component>.tar`。
+默认 `debian`。归档由 producer 的流水线产出（`<stage>.save@<target>`），
+附同名 `.sha256`，`load.sh` 在加载前会校验。
 
 ## 约定了什么
 
@@ -26,6 +26,8 @@ RUNTIME_VARIANT=distroless sh docker/runtime/load.sh pind linux-amd64
 - 镜像入口：由 producer 的 Dockerfile 保证
 - BK 不构建 runtime，只加载
 
-## images.toml
+## 镜像契约
 
-BK 的 `docker/images.toml` 中 runtime 条目为 `mode = "consume"`。
+BK 的 `project/offline-paketo-bk/pipeline.toml` 中 runtime 条目为 `mode = "consume"`，
+对应的加载动作是 `kind = "script"` 阶段（`docker/runtime/load.sh`）。
+契约规范见 [PRT-004-pipeline-protocol.md](../../../../docs/design/base/protocol/PRT-004-pipeline-protocol.md)。
