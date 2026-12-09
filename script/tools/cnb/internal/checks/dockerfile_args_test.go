@@ -26,9 +26,6 @@ func parseSample(t *testing.T) DockerfileArgs {
 
 func TestParseDockerfileArgs(t *testing.T) {
 	df := parseSample(t)
-	if !df.Args["BASE_IMAGE"].HasDefault || df.Args["BASE_IMAGE"].Default != "" {
-		// BASE_IMAGE has no default at all
-	}
 	if df.Args["BASE_IMAGE"].HasDefault {
 		t.Errorf("BASE_IMAGE must have no default")
 	}

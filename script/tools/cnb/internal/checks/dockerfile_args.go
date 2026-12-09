@@ -178,8 +178,8 @@ func logicalLines(text string) []string {
 		if strings.HasPrefix(trimmed, "#") {
 			continue
 		}
-		if strings.HasSuffix(trimmed, "\\") {
-			cur.WriteString(strings.TrimSuffix(trimmed, "\\"))
+		if rest, ok := strings.CutSuffix(trimmed, "\\"); ok {
+			cur.WriteString(rest)
 			cur.WriteString(" ")
 			continue
 		}

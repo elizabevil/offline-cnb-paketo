@@ -72,7 +72,7 @@ func CheckDockerfiles(targets []DockerfileTarget, bundleDir, buildpacksDir strin
 // Staging areas are dot-directories; a typo in a repository context has no dot
 // component and is still reported.
 func stagingContext(dir string) bool {
-	for _, part := range strings.Split(filepath.ToSlash(filepath.Clean(dir)), "/") {
+	for part := range strings.SplitSeq(filepath.ToSlash(filepath.Clean(dir)), "/") {
 		if part != "." && part != ".." && strings.HasPrefix(part, ".") {
 			return true
 		}
