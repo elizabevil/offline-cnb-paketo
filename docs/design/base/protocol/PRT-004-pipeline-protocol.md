@@ -75,8 +75,8 @@ tests = ["tests/images/runtime-pind-debian.sh"]
 
 **v2 的做法**：images.toml 的**契约语义**并入协议，成为 §四 的「镜像契约」段；
 `docker/variants/<variant>/` 目录保留（Dockerfile 仍按变体分目录），但
-**不再有 images.toml 文件**。变体、组件、produce/consume、artifact、tests
-全部在 pipeline.toml 里声明一次。
+**不再有 images.toml 文件**。变体、组件、artifact、tests 全部在 pipeline.toml
+里声明一次。
 
 ### 1.4 评审补充：六项必须一并修掉的具体问题
 
@@ -348,25 +348,22 @@ host_tool = "script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 
 ```toml
 # ── 镜像契约 ────────────────────────────────────────────────
-# 每个镜像条目声明：逻辑组件、产出模式、归档名、依赖物料、测试。
+# 每个镜像条目声明：逻辑组件、归档名、测试。
 # 变体由 `[[project.targets]].variant` 决定，同一条目在每个 variant 下各有一个实例。
 
 [[images]]
 id = "base"
 component = "base"
-mode = "produce"                  # produce | consume
 # 归档名：空表示只产出镜像引用，不产出归档文件
 artifact = ""
 
 [[images]]
 id = "builder"
 component = "builder"
-mode = "produce"
 
 [[images]]
 id = "runtime-pind"
 component = "runtime/pind"
-mode = "produce"
 artifact = "runtime-pind-${target.variant}.tar"
 tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 ```
@@ -377,27 +374,32 @@ tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 |---|---|---|
 | `id` | `[[image]].id` | 逻辑镜像 id，**不含变体**（变体在 target 里） |
 | `component` | `[[image]].component` | 逻辑组件（`base` / `builder` / `runtime/pind` / `runtime/dind`），跨项目比对的键 |
-| `mode` | `[[image]].mode` | `produce` = 本项目产出；`consume` = 从上游 bundle 加载 |
 | `default` | `[[image]].default` | 每个项目恰好一个默认 target（`[[project.targets]].default = true`）；`Validate` 强制 |
 | `dockerfile` | `[[image]].dockerfile` | **由 stage 声明**（stage 才知道变体目录），images 段不重复 |
 | `artifact` | `[[image]].artifact` | 归档文件名，可用 `${target.variant}` |
 | `tests` | `[[image]].tests` | 该镜像的验收脚本 |
 
-### 4.2 跨项目契约
+### 4.2 生产方与消费方
 
-`offline-paketo` produce `runtime/pind`，`offline-paketo-bk` consume 它。
-v2 里这层关系由 `mode` 表达，并由 `cnb check` 强制：
+**不声明 `mode`**：一个镜像条目是"本项目生产"还是"从上游加载"，由 stage 结构
+决定，写出来就是第二份事实：
+
+| 事实 | 含义 |
+|---|---|
+| 某个 `[[stages.image]]` 的 `image_id` 指向它 | 本项目**生产**该镜像；`artifact` 是**输出**归档（协议自动 `save`） |
+| 没有任何 image 阶段指向它 | 本项目**消费**它；`artifact` 是**输入**归档（script 阶段负责加载） |
+
+跨项目一致性由 `cnb check --scope images` 的 `project.Compare` 负责，当前只校验
+结构事实：
 
 ```text
 同一 component：
-  生产方 mode=produce，消费方 mode=consume
-  两侧 artifact 名一致
+  两侧都必须出现（否则报 "component X missing in …"）
   两侧 variant 集合一致
-  消费方 component 不在本项目 produce
 ```
 
-v1 的 `project.Compare` 已经实现了这套比较逻辑，但**没有调用点**；
-v2 把它接进 `cnb check --scope images`。
+`offline-paketo` 生产 `runtime/pind` / `runtime/dind`，`offline-paketo-bk` 只声明
+契约并用 `[[stages.script]]` 加载上游产出的归档。
 
 ### 4.3 物料依赖只有一处
 
@@ -869,7 +871,7 @@ v2 统一为两条规则，由协议实现（`internal/ref`），配置里不出
 | `pipeline run` | 线性 + `--from`/`--until` | 拓扑排序执行；`--target` 单选，`--from`/`--until` **保留**为截断调试的糖 |
 | `pipeline variables` | 单 target | 默认取第一个 target；`--target <id>` 指定 |
 | `check --scope pipeline` | 只校验结构 | 叠加 stage 类型校验（文件/COPY/物料/引用存在性） |
-| `check --scope images` | 校验 images.toml | 校验 §四 镜像契约 + **跨项目 produce/consume 一致性** |
+| `check --scope images` | 校验 images.toml | 校验 §四 镜像契约 + **跨项目 component/variant 一致性** |
 
 v1 的 `cnb pipeline profile validate` / `cnb pipeline checks` **实际不存在**
 （`cnb: unknown command`），v2 若要提供就真提供。
@@ -1042,24 +1044,20 @@ procfile = {}
 [[images]]
 id = "base"
 component = "base"
-mode = "produce"
 
 [[images]]
 id = "builder"
 component = "builder"
-mode = "produce"
 
 [[images]]
 id = "runtime-pind"
 component = "runtime/pind"
-mode = "consume"
 artifact = "runtime-pind-${target.variant}.tar"
 tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 
 [[images]]
 id = "runtime-dind"
 component = "runtime/dind"
-mode = "consume"
 artifact = "runtime-dind-${target.variant}.tar"
 tests = ["tests/images/runtime-dind-${target.variant}.sh"]
 

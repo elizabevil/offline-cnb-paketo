@@ -28,6 +28,6 @@ RUNTIME_VARIANT=distroless sh docker/runtime/load.sh pind linux-amd64
 
 ## 镜像契约
 
-BK 的 `project/offline-paketo-bk/pipeline.toml` 中 runtime 条目为 `mode = "consume"`，
-对应的加载动作是 `kind = "script"` 阶段（`docker/runtime/load.sh`）。
+BK 的 `project/offline-paketo-bk/pipeline.toml` 中 runtime 条目**没有 image 阶段**
+（即"本项目消费"），对应的加载动作是 `[[stages.script]]` 阶段（`docker/runtime/load.sh`）。
 契约规范见 [PRT-004-pipeline-protocol.md](../../../../docs/design/base/protocol/PRT-004-pipeline-protocol.md)。
