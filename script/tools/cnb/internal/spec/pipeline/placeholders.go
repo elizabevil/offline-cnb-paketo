@@ -124,7 +124,7 @@ func validateGlobalPlaceholders(st Stage, path string) []error {
 		}
 		out = append(out, &errs.Invalid{
 			Field:  joinPath(path, ref.Path),
-			Value:  "${" + ref.Name + "}",
+			Value:  Placeholder(ref.Name),
 			Reason: "global stage (per_target = false) must not use target-scoped placeholders",
 		})
 	}

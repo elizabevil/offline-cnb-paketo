@@ -247,10 +247,10 @@ func (s ImageStage) Common() StageCommon { return s.StageCommon }
 func (s ImageStage) Validate(path string) []error {
 	var out []error
 	if s.Image == "" {
-		out = append(out, &errs.Missing{What: path + ".image"})
+		out = append(out, &errs.Missing{What: FieldPath(path, "image")})
 	}
 	if s.Dockerfile == "" {
-		out = append(out, &errs.Missing{What: path + ".dockerfile"})
+		out = append(out, &errs.Missing{What: FieldPath(path, "dockerfile")})
 	}
 	return out
 }
@@ -275,7 +275,7 @@ func (s ScriptStage) Common() StageCommon { return s.StageCommon }
 // Validate 实现 Stage。
 func (s ScriptStage) Validate(path string) []error {
 	if s.Script == "" {
-		return []error{&errs.Missing{What: path + ".script"}}
+		return []error{&errs.Missing{What: FieldPath(path, "script")}}
 	}
 	return nil
 }
@@ -308,11 +308,11 @@ func (s CNBStage) Common() StageCommon { return s.StageCommon }
 // Validate 实现 Stage。
 func (s CNBStage) Validate(path string) []error {
 	if s.Command == "" {
-		return []error{&errs.Missing{What: path + ".command"}}
+		return []error{&errs.Missing{What: FieldPath(path, "command")}}
 	}
 	if !slices.Contains(StageCommands(), s.Command) {
 		return []error{&errs.Invalid{
-			Field:  path + ".command",
+			Field:  FieldPath(path, "command"),
 			Value:  s.Command,
 			Reason: "expect one of " + strings.Join(StageCommands(), ", "),
 		}}
@@ -341,11 +341,11 @@ func (s ShellStage) Common() StageCommon { return s.StageCommon }
 func (s ShellStage) Validate(path string) []error {
 	var out []error
 	if len(s.Run) == 0 {
-		out = append(out, &errs.Missing{What: path + ".run"})
+		out = append(out, &errs.Missing{What: FieldPath(path, "run")})
 	}
 	if len(s.Requires) == 0 {
 		out = append(out, &errs.Invalid{
-			Field:  path + ".requires",
+			Field:  FieldPath(path, "requires"),
 			Value:  "empty",
 			Reason: "shell stages must list the files they need, otherwise nothing can be checked statically",
 		})
@@ -438,33 +438,33 @@ func (f *File) validateTargets() []error {
 	}
 	seen := map[string]bool{}
 	for i, t := range f.Project.Targets {
-		path := fmt.Sprintf("%s[%d]", FieldTargets, i)
+		path := ElementPath(FieldTargets, i)
 		switch {
 		case t.ID == "":
-			out = append(out, &errs.Missing{What: path + ".id"})
+			out = append(out, &errs.Missing{What: FieldPath(path, "id")})
 		case seen[t.ID]:
-			out = append(out, &errs.Invalid{Field: path + ".id", Value: t.ID, Reason: "duplicate target id"})
+			out = append(out, &errs.Invalid{Field: FieldPath(path, "id"), Value: t.ID, Reason: "duplicate target id"})
 		default:
 			seen[t.ID] = true
 		}
 		switch t.Platform {
 		case "":
-			out = append(out, &errs.Missing{What: path + ".platform"})
+			out = append(out, &errs.Missing{What: FieldPath(path, "platform")})
 		default:
 			p, err := manifest.ParsePlatform(t.Platform)
 			if err != nil {
-				out = append(out, &errs.Invalid{Field: path + ".platform", Value: t.Platform, Reason: "expect <os>-<arch>, e.g. linux-amd64"})
+				out = append(out, &errs.Invalid{Field: FieldPath(path, "platform"), Value: t.Platform, Reason: "expect <os>-<arch>, e.g. linux-amd64"})
 			} else if !p.IsLinux() {
-				out = append(out, &errs.Invalid{Field: path + ".platform", Value: t.Platform, Reason: "pipeline targets must be linux platforms"})
+				out = append(out, &errs.Invalid{Field: FieldPath(path, "platform"), Value: t.Platform, Reason: "pipeline targets must be linux platforms"})
 			}
 		}
 		if t.Variant == "" {
-			out = append(out, &errs.Missing{What: path + ".variant"})
+			out = append(out, &errs.Missing{What: FieldPath(path, "variant")})
 		}
 		if t.Libc == "" {
-			out = append(out, &errs.Missing{What: path + ".libc"})
+			out = append(out, &errs.Missing{What: FieldPath(path, "libc")})
 		} else if t.Libc != LibcGNU && t.Libc != LibcMusl {
-			out = append(out, &errs.Invalid{Field: path + ".libc", Value: t.Libc, Reason: "expect gnu or musl"})
+			out = append(out, &errs.Invalid{Field: FieldPath(path, "libc"), Value: t.Libc, Reason: "expect gnu or musl"})
 		}
 	}
 	return out
@@ -474,16 +474,16 @@ func (f *File) validateTargets() []error {
 func (f *File) validateBases() []error {
 	var out []error
 	for name, b := range f.Base {
-		path := fmt.Sprintf("%s.%s", FieldBase, name)
+		path := TablePath(FieldBase, name)
 		switch {
 		case b.MultiArch && b.Image == "":
-			out = append(out, &errs.Missing{What: path + ".image"})
+			out = append(out, &errs.Missing{What: FieldPath(path, "image")})
 		case b.MultiArch && len(b.Platforms) > 0:
-			out = append(out, &errs.Invalid{Field: path + ".platforms", Value: "set", Reason: "multi_arch base must not declare per-platform values"})
+			out = append(out, &errs.Invalid{Field: FieldPath(path, "platforms"), Value: "set", Reason: "multi_arch base must not declare per-platform values"})
 		case !b.MultiArch && b.Image != "":
-			out = append(out, &errs.Invalid{Field: path + ".image", Value: b.Image, Reason: "non-multi_arch base must declare per-platform values"})
+			out = append(out, &errs.Invalid{Field: FieldPath(path, "image"), Value: b.Image, Reason: "non-multi_arch base must declare per-platform values"})
 		case !b.MultiArch && len(b.Platforms) == 0:
-			out = append(out, &errs.Missing{What: path + ".platforms"})
+			out = append(out, &errs.Missing{What: FieldPath(path, "platforms")})
 		}
 	}
 	return out
@@ -520,7 +520,7 @@ func (f *File) validateImageContracts() []error {
 				continue
 			}
 			out = append(out, &errs.Invalid{
-				Field:  fmt.Sprintf("%s.image[%d].image", FieldStages, i),
+				Field:  StageKindField(string(KindImage), i, "image"),
 				Value:  img.Image,
 				Reason: "no [[images]] entry with this id (known: " + strings.Join(knownIDs, ", ") + ")",
 			})
@@ -531,7 +531,7 @@ func (f *File) validateImageContracts() []error {
 			continue
 		}
 		out = append(out, &errs.Invalid{
-			Field:  fmt.Sprintf("%s[%d]", FieldImages, i),
+			Field:  ElementPath(FieldImages, i),
 			Value:  im.ID,
 			Reason: "dead contract: no [[stages.image]] builds it and it declares no artifact",
 		})
@@ -551,13 +551,13 @@ func (f *File) validateArtifacts() []error {
 		if im.Artifact == "" {
 			continue
 		}
-		path := fmt.Sprintf("%s[%d].artifact", FieldImages, i)
+		path := FieldPath(ElementPath(FieldImages, i), "artifact")
 		for _, ref := range placeholderNames(im.Artifact) {
 			if ref != "target.variant" {
 				out = append(out, &errs.Invalid{
 					Field:  path,
 					Value:  im.Artifact,
-					Reason: "artifact names may only use ${target.variant} (found ${" + ref + "})",
+					Reason: "artifact names may only use ${target.variant} (found " + Placeholder(ref) + ")",
 				})
 			}
 		}
@@ -604,7 +604,7 @@ func (f *File) validateMaterials() []error {
 		out = append(out, &errs.Invalid{
 			Field:  "project.materials." + id,
 			Value:  id,
-			Reason: "declared but never referenced as ${asset." + id + ".*}",
+			Reason: "declared but never referenced as " + Placeholder(AssetName(id, "*")),
 		})
 	}
 	return out
@@ -619,10 +619,10 @@ func (f *File) validateVariants() []error {
 	}
 	seen := map[string]bool{}
 	for name, v := range f.Variants {
-		path := fmt.Sprintf("%s.%s", FieldVariants, name)
+		path := TablePath(FieldVariants, name)
 		seen[name] = true
 		if v.Base == "" {
-			out = append(out, &errs.Missing{What: path + ".base"})
+			out = append(out, &errs.Missing{What: FieldPath(path, "base")})
 		} else if !bases[v.Base] {
 			out = append(out, &errs.NotFound{Kind: FieldBase, Ref: v.Base, Known: baseNames(f.Base)})
 		}
@@ -659,7 +659,7 @@ func (f *File) validateVariants() []error {
 				continue
 			}
 			out = append(out, &errs.Invalid{
-				Field:  fmt.Sprintf("%s.%s.platforms", FieldBase, ref.name),
+				Field:  FieldPath(TablePath(FieldBase, ref.name), "platforms"),
 				Value:  t.Platform,
 				Reason: "missing platform for target " + t.ID + " (variant " + t.Variant + " uses it as " + ref.field + ")",
 			})
@@ -673,13 +673,13 @@ func (f *File) validateImages() []error {
 	var out []error
 	seen := map[string]bool{}
 	for i, im := range f.Images {
-		path := fmt.Sprintf("%s[%d]", FieldImages, i)
+		path := ElementPath(FieldImages, i)
 		if im.ID == "" {
-			out = append(out, &errs.Missing{What: path + ".id"})
+			out = append(out, &errs.Missing{What: FieldPath(path, "id")})
 			continue
 		}
 		if seen[im.ID] {
-			out = append(out, &errs.Invalid{Field: path + ".id", Value: im.ID, Reason: "duplicate image id"})
+			out = append(out, &errs.Invalid{Field: FieldPath(path, "id"), Value: im.ID, Reason: "duplicate image id"})
 		}
 		seen[im.ID] = true
 	}
@@ -700,13 +700,13 @@ func (f *File) validateStages() []error {
 	}
 	for _, g := range f.Stages.groups() {
 		for i, st := range g.stages {
-			path := fmt.Sprintf("%s.%s[%d]", FieldStages, g.tag, i)
+			path := StageKindField(g.tag, i, "")
 			c := st.Common()
 			switch {
 			case c.Name == "":
-				out = append(out, &errs.Missing{What: path + ".name"})
+				out = append(out, &errs.Missing{What: FieldPath(path, "name")})
 			case seen[c.Name]:
-				out = append(out, &errs.Invalid{Field: path + ".name", Value: c.Name, Reason: "duplicate stage name"})
+				out = append(out, &errs.Invalid{Field: FieldPath(path, "name"), Value: c.Name, Reason: "duplicate stage name"})
 			default:
 				seen[c.Name] = true
 			}
@@ -720,7 +720,7 @@ func (f *File) validateStages() []error {
 						continue
 					}
 					out = append(out, &errs.Invalid{
-						Field:  path + ".variants." + name,
+						Field:  FieldPath(path, "variants."+name),
 						Value:  name,
 						Reason: "no [[project.targets]] uses this variant (targets: " + strings.Join(targetVariantNames(f), ", ") + ")",
 					})
@@ -755,7 +755,7 @@ func (f *File) validateCycles() []error {
 		switch state[name] {
 		case 1:
 			return []error{&errs.Invalid{
-				Field:  FieldStages + ".needs",
+				Field:  FieldPath(FieldStages, "needs"),
 				Value:  name,
 				Reason: "dependency cycle: " + strings.Join(append(path, name), " -> "),
 			}}

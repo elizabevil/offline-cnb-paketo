@@ -13,10 +13,8 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"learn-cnb-paketo/tools/cnb/internal/plan"
+	"learn-cnb-paketo/tools/cnb/internal/ref"
 )
-
-// checksumSuffix is the archive checksum suffix (sha256sum convention).
-const checksumSuffix = ".sha256"
 
 func imageRuntime(cli string, timeout time.Duration) (*container.Client, error) {
 	return container.New(cli, timeout)
@@ -96,7 +94,7 @@ func writeChecksum(archive string) (string, error) {
 		return "", errs.Wrap("hash archive", err)
 	}
 	line := sum + "  " + filepath.Base(archive) + "\n"
-	if err := os.WriteFile(archive+checksumSuffix, []byte(line), fsutil.FileMode); err != nil {
+	if err := os.WriteFile(ref.ChecksumPath(archive), []byte(line), fsutil.FileMode); err != nil {
 		return "", errs.Wrap("write checksum", err)
 	}
 	return sum, nil

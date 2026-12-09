@@ -27,6 +27,13 @@ func binariesDir(bundleDir string, platform manifest.Platform) string {
 	return filepath.Join(bundleDir, string(platform), DirBinaries)
 }
 
+// ExtractedDir 返回一个物料解包后的目录：<platform>/binaries/<extract_to>。
+//
+// 调用方（plan 的 ${asset.<id>.path}、materials stage）不自己拼这段路径。
+func ExtractedDir(bundleDir string, platform manifest.Platform, a *manifest.Asset) string {
+	return filepath.Join(binariesDir(bundleDir, platform), a.Dir())
+}
+
 func markerPath(bundleDir string, platform manifest.Platform, ref manifest.AssetRef) string {
 	return filepath.Join(binariesDir(bundleDir, platform), DirMeta, ref.String()+MarkerSuffix)
 }

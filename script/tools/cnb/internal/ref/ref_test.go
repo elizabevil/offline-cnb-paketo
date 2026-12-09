@@ -25,16 +25,16 @@ func TestImageRefWithoutRegistry(t *testing.T) {
 	}
 }
 
-func TestArtifactName(t *testing.T) {
-	if got := ArtifactName("runtime-pind", "debian"); got != "runtime-pind-debian.tar" {
-		t.Fatalf("ArtifactName = %q", got)
-	}
-}
-
 func TestArtifactPath(t *testing.T) {
-	got := ArtifactPath("/repo/bundle", "linux-arm64", "runtime-pind", "distroless")
+	got := ArtifactPath("/repo/bundle", "linux-arm64", "runtime-pind-distroless.tar")
 	want := "/repo/bundle/linux-arm64/images/runtime-pind-distroless.tar"
 	if got != want {
 		t.Fatalf("ArtifactPath = %q, want %q", got, want)
+	}
+}
+
+func TestChecksumPath(t *testing.T) {
+	if got := ChecksumPath("/b/x.tar"); got != "/b/x.tar.sha256" {
+		t.Fatalf("ChecksumPath = %q", got)
 	}
 }

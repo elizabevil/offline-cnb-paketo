@@ -3,8 +3,8 @@
 // 规则见 docs/design/base/protocol/PRT-004-pipeline-protocol.md §六：
 //
 //	镜像引用   <registry>/<project>/<image-id>:<arch>-<variant>-<libc>
-//	归档文件   bundle/<platform>/images/<image-id>-<variant>.tar
-//	归档校验   bundle/<platform>/images/<image-id>-<variant>.tar.sha256
+//	归档路径   bundle/<platform>/images/<[[images]].artifact 展开值>
+//	归档校验   同上 + .sha256
 //
 // 配置里不出现这些字面量；下游按名引用。
 package ref
@@ -49,24 +49,16 @@ func Image(r Parts) string {
 	return b.String()
 }
 
-// Tag 是镜像引用的 tag 部分：<arch>-<variant>-<libc>。
-func Tag(arch, variant, libc string) string {
-	return arch + "-" + variant + "-" + libc
-}
+// ChecksumSuffix 是归档校验和文件的后缀（sha256sum 约定）。
+const ChecksumSuffix = ".sha256"
 
-// ArtifactName 是归档文件名：<image-id>-<variant>.tar。
+// ArtifactPath 返回归档在 bundle 内的完整路径。
 //
-// 变体必须进名字：同一 image id 在不同变体下产出不同的归档。
-func ArtifactName(id, variant string) string {
-	return id + "-" + variant + ".tar"
+// 归档名来自契约的 [[images]].artifact（展开变体占位符后），这里只负责
+// bundle/<platform>/images/ 这一段目录，不再从 id 重新推导名字。
+func ArtifactPath(bundleDir, platform, fileName string) string {
+	return filepath.Join(bundleDir, platform, "images", fileName)
 }
 
-// ArtifactPath 是归档在 bundle 内的完整路径。
-func ArtifactPath(bundleDir, platform, id, variant string) string {
-	return filepath.Join(bundleDir, platform, "images", ArtifactName(id, variant))
-}
-
-// ArtifactChecksumPath 是归档校验和文件的路径。
-func ArtifactChecksumPath(bundleDir, platform, id, variant string) string {
-	return ArtifactPath(bundleDir, platform, id, variant) + ".sha256"
-}
+// ChecksumPath 返回归档校验和文件的路径。
+func ChecksumPath(archive string) string { return archive + ChecksumSuffix }

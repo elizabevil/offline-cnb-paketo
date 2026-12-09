@@ -1,0 +1,67 @@
+package pipeline
+
+import "fmt"
+
+// 本文件是协议字符串的唯一构造函数：占位符、阶段字段路径、阶段名、镜像/归档
+// 占位符都在这里拼。其它包只调用这些函数，不自己写 "stages[" + name + "]" 之类
+// 的拼接——格式一旦变化（比如加引号、改分隔符）只需要改这里。
+
+// PlaceholderPrefix / PlaceholderSuffix 界定占位符边界。
+const (
+	PlaceholderPrefix = "${"
+	PlaceholderSuffix = "}"
+)
+
+// Placeholder 渲染占位符：${name}。
+func Placeholder(name string) string { return PlaceholderPrefix + name + PlaceholderSuffix }
+
+// OutputName 是镜像引用占位符名：output.<id>。
+func OutputName(imageID string) string { return "output." + imageID }
+
+// OutputRef 渲染镜像引用占位符：${output.<id>}。
+func OutputRef(imageID string) string { return Placeholder(OutputName(imageID)) }
+
+// ArtifactName 是归档占位符名：artifact.<id>。
+func ArtifactName(imageID string) string { return "artifact." + imageID }
+
+// ArtifactRef 渲染归档占位符：${artifact.<id>}。
+func ArtifactRef(imageID string) string { return Placeholder(ArtifactName(imageID)) }
+
+// AssetName 是物料占位符名：asset.<id>.<field>。
+func AssetName(assetID, field string) string { return "asset." + assetID + "." + field }
+
+// AssetRef 渲染物料占位符：${asset.<id>.<field>}。
+func AssetRef(assetID, field string) string { return Placeholder(AssetName(assetID, field)) }
+
+// StageField 渲染阶段字段的配置路径：stages[<name>].<field>。
+func StageField(stage, field string) string { return "stages[" + stage + "]." + field }
+
+// ElementPath 渲染数组元素的配置路径：<table>[<index>]。
+func ElementPath(table string, index int) string { return fmt.Sprintf("%s[%d]", table, index) }
+
+// TablePath 渲染具名表的配置路径：<table>.<name>。
+func TablePath(table, name string) string { return table + "." + name }
+
+// FieldPath 在元素路径后追加字段：<base>.<field>。
+func FieldPath(base, field string) string { return base + "." + field }
+
+// ImageField 渲染镜像契约字段的配置路径：images[<id>].<field>。
+func ImageField(imageID, field string) string { return "images[" + imageID + "]." + field }
+
+// StageKindField 渲染按 kind 分表的阶段字段路径：stages.<kind>[<index>].<field>。
+// field 为空时只返回元素路径（stages.<kind>[<index>]）。
+func StageKindField(kind string, index int, field string) string {
+	base := fmt.Sprintf("%s.%s[%d]", FieldStages, kind, index)
+	if field == "" {
+		return base
+	}
+	return base + "." + field
+}
+
+// StageName 渲染展开后的阶段名：全局阶段是 <name>，按 target 展开是 <name>@<target>。
+func StageName(name, target string) string {
+	if target == "" {
+		return name
+	}
+	return name + "@" + target
+}

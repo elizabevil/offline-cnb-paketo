@@ -611,3 +611,39 @@ requires = ["${runtime.repo}/.build/buildpacks"]`
 		t.Fatalf("Build: staged path should be skipped: %v", err)
 	}
 }
+
+func TestValidatePathsHiddenRepoRoot(t *testing.T) {
+	// 仓库本身位于隐藏目录（~/.work/repo）时不能被当成暂存区整棵跳过：
+	// 暂存判定只看仓库根以下的路径分量。
+	repo := filepath.Join(t.TempDir(), ".work")
+	for name, body := range map[string]string{
+		"docker/variants/debian/base.dockerfile":         "FROM debian\nARG BASE_IMAGE\nARG UV_VERSION\n",
+		"docker/variants/debian/runtime-pind.dockerfile": "FROM scratch\n",
+	} {
+		path := filepath.Join(repo, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f, _, err := specpipeline.Parse([]byte(demoConfig + `
+[[stages.script]]
+name = "load"
+script = "docker/runtime/load.sh"`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := Options{
+		ConfigDir:     repo,
+		Materials:     repo,
+		Repo:          repo,
+		Bundle:        filepath.Join(repo, "bundle"),
+		ValidatePaths: true,
+	}
+	_, _, err = Build(f, testManifest(t), opts)
+	if err == nil || !strings.Contains(err.Error(), "stages[load].script") {
+		t.Fatalf("Build: err = %v, want missing script error", err)
+	}
+}

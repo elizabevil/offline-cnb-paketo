@@ -854,20 +854,25 @@ offline-paketo-bk/builder:${derived.architecture}-debian-gnu  # 有 libc
 offline-paketo-bk/builder:$ARCH-$VARIANT-$LIBC               # 脚本里又是另一套
 ```
 
-v2 统一为两条规则，由协议实现（`internal/ref`），配置里不出现字面量：
+v2 统一为两条规则：
 
 ```text
-镜像引用   <registry>/<project>/<image-id>:<arch>-<variant>-<libc>
-归档文件   bundle/<platform>/images/<image-id>-<variant>.tar
-归档校验   bundle/<platform>/images/<image-id>-<variant>.tar.sha256
+镜像引用   <registry>/<project>/<image-id>:<arch>-<variant>-<libc>     ← internal/ref.Image
+归档路径   bundle/<platform>/images/<[[images]].artifact 展开值>        ← internal/ref.ArtifactPath
+归档校验   同上 + .sha256                                              ← internal/ref.ChecksumPath
 ```
+
+- **镜像引用完全由协议派生**：配置里不出现 tag 字面量，`${output.<id>}` 是唯一入口。
+- **归档名由契约声明**（`[[images]].artifact`，只允许 `${target.variant}`），
+  协议只负责放它的目录（`bundle/<platform>/images/`）与校验和后缀；
+  不再从 image id 反推文件名——同一 id 换前缀、换变体写法都不该改协议代码。
 
 规则带来的后果（都是刻意统一，不是兼容层）：
 
 - base 的 tag 从 `amd64-debian` 变成 `amd64-debian-gnu`（补 libc）
 - `runtime-pind` 的 tag 从 `offline-paketo/runtime-pind:amd64-debian`
   变成 `offline-paketo/runtime-pind:amd64-debian-gnu`
-- 归档名与现状**一致**（`runtime-pind-debian.tar`），只是改为派生
+- 归档名保持不变（`runtime-pind-debian.tar`），但现在是契约声明 + 协议拼目录
 
 ---
 
