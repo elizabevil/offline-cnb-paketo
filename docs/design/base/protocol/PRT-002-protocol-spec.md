@@ -35,15 +35,14 @@ func (t *Thing) Validate() []error
 规则：
 
 - 解析函数统一命名 `Parse`，前缀区分协议：`ParseOrder`、`ParseBuildpack`
-- **未知字段是错误，不是告警**：用严格解码（`DisallowUnknownFields`）直接报错，
-  错误里带键路径与行号。告警通道没有消费者（历史实现里所有 `[]Warning`
-  都被调用方丢弃），而拼错的键会静默产生少参数的产物，必须立刻失败
+- **没有告警通道**：解析结果只有结构体与错误。未知字段怎么处理取决于
+  struct 是否完整建模文件（§三）：完整建模的严格解码报错，部分建模的忽略
 - 校验返回切片，一次报告所有问题；不要 `return errors.New(...)` 单条
 
-## 三、未知字段必须报错
+## 三、未知字段怎么处理
 
-协议升级最常见的发现方式是“配置里写了新字段，代码没认出来”。因此解析必须
-**严格解码**，未知字段（顶层或嵌套）直接失败，并指出键路径与行号：
+**能完整建模的协议一律严格解码**（`pipeline.toml` 是范例）：未知字段（顶层或
+嵌套）直接报错，错误里带键路径与行号：
 
 ```go
 func Parse(data []byte) (*Thing, error) {
@@ -57,9 +56,16 @@ func Parse(data []byte) (*Thing, error) {
 }
 ```
 
-- 不再维护 `known` 集合：字段集由 struct 唯一决定，不会和代码漂移
-- 报错格式统一为 `<key>: <reason> (line N)`，`cnb check` 与 `pipeline plan` 都直接展示
-- 测试必须覆盖：顶层未知键、嵌套未知键（如 `stages.image.dockerfilex`）
+**只建模消费子集的协议保持宽松解码**（`assets.toml`、`assets.lock.toml`、
+`build-vars.toml`、`variables.toml`、`buildpack.toml`、`order.toml`、lint 规则）：
+struct 只包含 cnb 用到的字段，其余字段属于上游/扩展，忽略即可——上游新增合法
+字段不应该让我们解析失败。
+
+判断标准：**struct 是否完整描述文件**。完整 → 严格；部分 → 宽松。
+
+**没有告警通道。** 历史上解析器返回 `[]Warning`，但所有调用方都丢弃它；
+与其留一条没人消费的通道，不如让"配置键写错"在完整建模的协议上直接失败、
+在部分建模的协议上明确不检查。
 
 ## 四、单一解析器
 
@@ -91,7 +97,7 @@ grep -rn 'BKS_\|app_desc\|cnb-image-layers' --include='*.go' script/tools/cnb/in
 | 可选字段 | 零值即缺省，`omitempty` | `Version string` |
 
 - 字段名与协议键名对应，**只导出需要消费的字段**
-- 新增字段时同步更新注释与测试（未知字段由严格解码兜底）
+- 新增字段时同步更新注释与测试；若 struct 因此变为完整建模，把解析改成严格解码
 - 不在 spec 里做“业务解释”（如“这个版本号是否支持当前平台”属于业务校验）
 
 ## 六、测试要求
@@ -101,7 +107,7 @@ grep -rn 'BKS_\|app_desc\|cnb-image-layers' --include='*.go' script/tools/cnb/in
 | 用例 | 内容 |
 |---|---|
 | 正常解析 | 代表性的真实文件（可来自 `test/contract/spec/`） |
-| 未知字段 | 断言 `error` 非空且包含键路径（顶层 + 嵌套各一条） |
+| 未知字段 | 完整建模的协议断言 `error` 含键路径（顶层 + 嵌套）；部分建模的协议不断言 |
 | 结构非法 | 断言 `error` 非空 |
 | 编码往返 | `Parse → Encode → Parse` 结构一致（仅对有 Encode 的协议） |
 | 过滤/选择 | 若协议提供 `Filter` / `Select` 类方法，需覆盖命中与不命中 |
@@ -116,7 +122,7 @@ grep -rn 'BKS_\|app_desc\|cnb-image-layers' --include='*.go' script/tools/cnb/in
 
 1. 在 `docs/design/base/DES-013-protocol-layers.md` 登记：协议、来源规范、读方、写方
 2. 新建 `internal/spec/<name>/`，写 `Parse` / `Encode` / `Validate`
-3. 严格解码 + 未知字段报错测试
+3. 按 §三 决定严格/宽松解码，并补对应测试
 4. 把业务包里的解析代码改为消费该包，删除旧实现
 5. 跑 `just check`（含单一解析器静态检查）
 

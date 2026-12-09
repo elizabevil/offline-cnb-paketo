@@ -33,7 +33,7 @@ internal/spec/checksrules lint 规则覆盖（TOML）
 1. **单一解析器**：每类文件只有一处 `Parse`，其他包只消费结构体，不再解析文本。
    `just check` 用 grep 强制：`toml.Unmarshal` 只允许出现在 `internal/spec/`。
 2. **读写同包**：`Parse` 与写回逻辑同包；写回保留注释（`manifest.EditVersion`）。
-3. **未知键报错**：严格解码直接失败（键路径 + 行号），不静默忽略、也不走告警通道。
+3. **未知键按建模程度处理**：struct 完整描述文件的协议严格解码直接失败（键路径 + 行号，`pipeline.toml` 是范例）；只建模消费子集的协议（`assets.toml`、`buildpack.toml` 等）宽松解码、忽略上游扩展字段。没有告警通道。
 4. **平台私有协议不进通用包**：`BKS_*`、`app_desc`、`cnb-image-layers`
    不得出现在 `internal/`；`just check` 有对应 grep。
 
