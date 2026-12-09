@@ -56,6 +56,7 @@ fix(test): 统一 builder 镜像命名
 ```toml
 [[image]]
 id = "runtime-pind-debian"
+component = "runtime/pind"
 default = true
 mode = "produce"                  # 或 "consume"
 dockerfile = "runtime-pind.dockerfile"
@@ -348,7 +349,7 @@ host_tool = "script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 
 ```toml
 # ── 镜像契约 ────────────────────────────────────────────────
-# 每个镜像条目声明：逻辑组件、归档名、测试。
+# 每个镜像条目声明：id 与归档名。
 # 变体由 `[[project.targets]].variant` 决定，同一条目在每个 variant 下各有一个实例。
 
 [[images]]
@@ -362,7 +363,6 @@ id = "builder"
 [[images]]
 id = "runtime-pind"
 artifact = "runtime-pind-${target.variant}.tar"
-tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 ```
 
 ### 4.1 字段语义
@@ -373,7 +373,6 @@ tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 | `default` | `[[image]].default` | 每个项目恰好一个默认 target（`[[project.targets]].default = true`）；`Validate` 强制 |
 | `dockerfile` | `[[image]].dockerfile` | **由 stage 声明**（stage 才知道变体目录），images 段不重复 |
 | `artifact` | `[[image]].artifact` | 归档文件名，可用 `${target.variant}` |
-| `tests` | `[[image]].tests` | 该镜像的验收脚本 |
 
 ### 4.2 生产方与消费方，且**不做跨项目比较**
 
@@ -1045,14 +1044,11 @@ id = "builder"
 
 [[images]]
 id = "runtime-pind"
-component = "runtime/pind"
 artifact = "runtime-pind-${target.variant}.tar"
-tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 
 [[images]]
 id = "runtime-dind"
 artifact = "runtime-dind-${target.variant}.tar"
-tests = ["tests/images/runtime-dind-${target.variant}.sh"]
 
 # ── stages ──
 [[stages.cnb]]
