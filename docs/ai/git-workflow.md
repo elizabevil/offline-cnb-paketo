@@ -169,7 +169,73 @@ git fsck --no-progress
 | 重写已共享分支但不通知 | 他人历史分叉 |
 | 不带 lease 的 force push | 覆盖他人提交 |
 
-### 8. 本仓库落地（示例）
+### 8. 多分支 + 树快照重建（历史很乱时）
+
+适用于**跨距大、分组不连续、fixup 无法适用**的场景（本次从 `5852f67` 起 50 条提交整理为 37 条）。
+
+### 8.1 步骤
+
+```bash
+# 1) 备份并记录旧 tip
+git branch backup/pre-rewrite-$(date +%H%M) refactor/wheel-dir-mount
+OLD=$(git rev-parse refactor/wheel-dir-mount)
+
+# 2) 从整理起点新建分支
+git switch -C rewrite/clean3 5852f67~1
+
+# 3) 逐组重建：组内最后一个提交的树 = 该组的树，消息重写
+mk() {   # mk <组内最后一个旧 sha> "<新提交说明>"
+  last="$1" msg="$2"
+  tree=$(git rev-parse "$last^{tree}") || return 1
+  meta=$(git log -1 --format='%an%n%ae%n%at' "$last")
+  an=$(echo "$meta"|sed -n 1p); ae=$(echo "$meta"|sed -n 2p); at=$(echo "$meta"|sed -n 3p)
+  new=$(printf '%s' "$msg" | \
+    GIT_AUTHOR_NAME="$an" GIT_AUTHOR_EMAIL="$ae" GIT_AUTHOR_DATE="@$at" \
+    GIT_COMMITTER_DATE="@$at" git commit-tree "$tree" -p HEAD)
+  git reset --hard "$new"
+}
+mk 14c8030 "feat(python): 构建期 uv 统一单一真源 ..."
+
+# 4) 后半段已干净：逐个重放（保留原树与原消息）
+for sha in $(git rev-list --reverse 1f50f41..$OLD); do
+  tree=$(git rev-parse "$sha^{tree}")
+  msg=$(git log -1 --format=%B "$sha")
+  meta=$(git log -1 --format='%an%n%ae%n%at' "$sha")
+  an=$(echo "$meta"|sed -n 1p); ae=$(echo "$meta"|sed -n 2p); at=$(echo "$meta"|sed -n 3p)
+  new=$(printf '%s' "$msg" | GIT_AUTHOR_NAME="$an" GIT_AUTHOR_EMAIL="$ae" \
+    GIT_AUTHOR_DATE="@$at" GIT_COMMITTER_DATE="@$at" git commit-tree "$tree" -p HEAD)
+  git reset --hard "$new"
+done
+
+# 5) 校验后切换分支
+git diff --stat $OLD HEAD     # 必须为空（或只含预期修正）
+git switch refactor/wheel-dir-mount && git reset --hard rewrite/clean3
+```
+
+### 8.2 为什么用快照而不是 cherry-pick
+
+`cherry-pick` 需要按顺序重放补丁，**分组跨距大、中间提交相互覆盖时会反复冲突**（本次连续冲突两次）。
+快照重建直接取"组内最后一个提交的树"，与顺序无关，天然无冲突；代价是组内中间态不再保留（这正是整理目的）。
+
+`cherry-pick` 仍适用：**后半段已干净、只需接在新基上**时，逐条 `git rev-list | cherry-pick` 即可。
+
+### 8.3 两个必查项（本次踩到）
+
+| 检查 | 说明 |
+|---|---|
+| 二进制类生成物 | `go build` 默认内嵌 VCS 信息 → 同一源码在不同提交构建出的二进制 sha 不同，`assets.lock.toml` 会随提交漂移。工具构建必须 `-buildvcs=false -trimpath` |
+| 文件权限 | git 只记录可执行位；`0600` 与 `0644` 在 diff 里完全相同，但镜像 `COPY` 会原样保留，导致构建用户读不到脚本。靠 `cnb check` 的文件权限校验兜底 |
+
+### 8.4 验收
+
+```bash
+git diff --stat <旧 tip> HEAD     # 空，或仅含预期修正（权限位/注释/lock）
+just check                        # 连跑两次
+git status --short                # 干净，且第二次 check 后 lock 无变化
+git ls-files | grep '/\.cache/'   # 空
+```
+
+## 8. 本仓库落地（示例）
 
 - 生成物 `project/assets.lock.toml` 跟随 cnb 二进制变更
 - 组件首次入库（bksmartpacker）保留并附 `NOTICE`
