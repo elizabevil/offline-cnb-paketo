@@ -131,36 +131,28 @@ tests = ["tests/images/runtime-dind-${target.variant}.sh"]
 
 # ── stages ────────────────────────────────────────────────────────────────
 
-[[stages]]
+[[stages.cnb]]
 name = "order"
-kind = "cnb"
 per_target = false
 description = "同步 order.toml 里的 buildpack 版本"
-
-[stages.cnb]
 command = "generate"
 args = ["buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo", "--order", "${runtime.project}/docker/common/order.toml"]
 
 # 生成 builder 的 buildpacks 构建上下文（.build/buildpacks）
-[[stages]]
+[[stages.cnb]]
 name = "layout"
-kind = "cnb"
 needs = ["order"]
 per_target = false
 description = "生成 buildpacks 布局（builder 的 buildpacks 构建上下文）"
-
-[stages.cnb]
 command = "buildpack"
 args = ["layout", "--dir", "${runtime.repo}/buildpacks/paketo", "--out", "${runtime.project}/.build/buildpacks"]
 
-[[stages]]
+# 基础镜像
+[[stages.image]]
 name = "base"
 needs = ["order"]
-kind = "image"
 image_id = "base"
 description = "构建 base 镜像（证书、locale、工作目录）"
-
-[stages.image]
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 context = "."
 build_args = { BASE_IMAGE = "${variant.base}" }
@@ -168,28 +160,22 @@ build_args = { BASE_IMAGE = "${variant.base}" }
 [stages.image.variants.distroless]
 build_args = { PREP_IMAGE = "${variant.prep}" }
 
-[[stages]]
+[[stages.image]]
 name = "builder"
 needs = ["base", "layout"]
-kind = "image"
 image_id = "builder"
 description = "构建 builder 镜像（lifecycle + buildpacks）"
-
-[stages.image]
 dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
 context = "."
 contexts = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks" }
 build_args = { BASE_IMAGE_TAG = "${output.base}", TARGET_LIBC = "${target.libc}", BUNDLE_ARCH = "${target.platform}", BUILDPACK_ARCH = "${target.arch}", LIFECYCLE_VERSION = "${asset.lifecycle.version}", FNM_VERSION = "${asset.fnm.version}", UV_VERSION = "${asset.uv.version}", CNB_VERSION = "${asset.cnb.version}", PROCFILE_VERSION = "${asset.procfile.version}" }
 
 # runtime sidecar：pind / dind 各一段
-[[stages]]
+[[stages.image]]
 name = "runtime-pind"
 needs = ["base"]
-kind = "image"
 image_id = "runtime-pind"
 description = "生产 runtime-pind sidecar 镜像"
-
-[stages.image]
 dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 context = "docker/runtime"
 contexts = { bundle = "${runtime.bundle}", runtime = "${runtime.project}/docker/runtime" }
@@ -198,14 +184,11 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 [stages.image.variants.distroless]
 build_args = { BUSYBOX_VERSION = "${asset.busybox-static.version}" }
 
-[[stages]]
+[[stages.image]]
 name = "runtime-dind"
 needs = ["base"]
-kind = "image"
 image_id = "runtime-dind"
 description = "生产 runtime-dind sidecar 镜像"
-
-[stages.image]
 dockerfile = "docker/variants/${target.variant}/runtime-dind.dockerfile"
 context = "docker/runtime"
 contexts = { bundle = "${runtime.bundle}", runtime = "${runtime.project}/docker/runtime" }
