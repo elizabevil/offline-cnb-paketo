@@ -435,12 +435,17 @@ dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 |---|---|---|
 | `[[stages.image]]` | `image_id`（§四 的 id）、`dockerfile`、`context`、`contexts`、`build_args`、`variants` | Dockerfile 存在；context 存在；每个 `COPY`/`ADD` 源存在（按 context 解析）；`build_args` ↔ `ARG` 规则（§5.1.2） |
 | `[[stages.script]]` | `script`、`args` | 脚本存在且可执行；args 占位符可展开 |
-| `[[stages.cnb]]` | `command`、`args` | 子命令存在；args 占位符可展开 |
+| `[[stages.cnb]]` | `command`、`args` | `command` 在白名单内（见下）；args 占位符可展开 |
 | `[[stages.shell]]` | `run`（argv）、`requires`（要检查的文件） | 仅检查 `requires` 里的路径存在 |
 
 四种表共有的字段：`name`、`description`、`needs`、`per_target`、`workdir`、`env`、
 `timeout`、`continueOnError`（§5.3）。跨 kind 的声明顺序**没有语义**，执行顺序
 只由 `needs` 决定（§5.2）。
+
+`[[stages.cnb]]` 的 `command` 是**协议白名单**，不是「命令树里存在就算」：
+stage 里再调 `cnb pipeline run` 就是自己调自己。当前允许
+`generate` / `buildpack` / `materials` / `image` / `check`；
+`internal/cli` 有一条测试遍历命令树，保证白名单里的命令真实存在（不会抄出第二份清单）。
 
 > 为什么不是单张 `[[stages]]` + `kind` 字段：那样四种字段组只能塞进同一个 struct
 > 并集里，类型上无法表达「kind=image 时只应有 image 字段」。按 kind 分组后，

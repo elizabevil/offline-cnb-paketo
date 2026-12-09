@@ -280,6 +280,14 @@ func (s ScriptStage) Validate(path string) []error {
 
 func (s ScriptStage) isStage() {}
 
+// StageCommands 返回 [[stages.cnb]] 允许调用的 cnb 子命令。
+//
+// 白名单而不是「命令树里存在就算」：stage 里再调 pipeline 就是自己调自己，
+// 合法集合必须由协议定义。`internal/cli` 有测试遍历命令树，保证白名单不漂。
+func StageCommands() []string {
+	return []string{"generate", "buildpack", "materials", "image", "check"}
+}
+
 // CNBStage 是 [[stages.cnb]]：调用 cnb 自身的子命令。
 type CNBStage struct {
 	StageCommon
@@ -299,6 +307,13 @@ func (s CNBStage) Common() StageCommon { return s.StageCommon }
 func (s CNBStage) Validate(path string) []error {
 	if s.Command == "" {
 		return []error{&errs.Missing{What: path + ".command"}}
+	}
+	if !slices.Contains(StageCommands(), s.Command) {
+		return []error{&errs.Invalid{
+			Field:  path + ".command",
+			Value:  s.Command,
+			Reason: "expect one of " + strings.Join(StageCommands(), ", "),
+		}}
 	}
 	return nil
 }

@@ -408,3 +408,31 @@ build_args = { UV_VERSION = "${asset.uv.version}" }
 		t.Fatalf("Validate: %v", errsOut)
 	}
 }
+
+func TestValidateCNBStageCommand(t *testing.T) {
+	// 拼错的子命令必须在 Validate 阶段失败，而不是运行时 unknown command。
+	bad := configWith(t, `
+[[stages.cnb]]
+name = "order"
+command = "genrate"
+`)
+	wantErr(t, bad.Validate(), "stages.cnb[0].command")
+
+	// 递归入口不在白名单里。
+	recursive := configWith(t, `
+[[stages.cnb]]
+name = "loop"
+command = "pipeline"
+`)
+	wantErr(t, recursive.Validate(), "stages.cnb[0].command")
+
+	// 白名单内的命令合法。
+	good := configWith(t, `
+[[stages.cnb]]
+name = "order"
+command = "generate"
+`)
+	if errsOut := good.Validate(); len(errsOut) > 0 {
+		t.Fatalf("Validate: %v", errsOut)
+	}
+}
