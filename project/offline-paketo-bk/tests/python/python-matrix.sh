@@ -320,6 +320,40 @@ case_multi_version() {
   done
 }
 
+# 环境变量优先级：运行时注入（platform env）> builder 镜像 ENV > buildpack 内置兜底
+case_env_priority() {
+  local name="py-env-priority" custom="https://env-priority.invalid/simple"
+  local dir wheels default_index override_index
+  dir=$(fixture_of "py-pure") || { sk "env-priority 夹具缺失"; return; }
+  wheels=$(wheels_of "py-pure")
+
+  # 第一次：不注入变量，应读到 builder 镜像 ENV 的默认值
+  if ! build_with_env "$name-default" "$dir" "$wheels" ""; then
+    no "$name 默认值构建失败"; log_tail "$name-default" 30; return
+  fi
+  default_index="$(grep_line "$name-default" 'index: .*')"
+  default_index="${default_index#index: }"
+  if [ -n "$default_index" ]; then
+    ok "$name 读到镜像默认值 index=${default_index}"
+  else
+    sk "$name 日志未出现 index 行，无法判定默认值"
+  fi
+
+  # 第二次：注入 UV_INDEX_URL，应覆盖镜像 ENV
+  if ! build_with_env "$name-override" "$dir" "$wheels" "UV_INDEX_URL=${custom}"; then
+    no "$name 覆盖构建失败"; log_tail "$name-override" 30; return
+  fi
+  override_index="$(grep_line "$name-override" 'index: .*')"
+  override_index="${override_index#index: }"
+  if [ "$override_index" = "$custom" ]; then
+    ok "$name 运行时注入覆盖镜像 ENV：index=${override_index}"
+  elif [ -z "$override_index" ]; then
+    sk "$name 日志未出现 index 行，无法判定覆盖"
+  else
+    no "$name 运行时注入未覆盖镜像 ENV：期望 ${custom}，实际 ${override_index}"
+  fi
+}
+
 # ── 主流程 ──────────────────────────────────────────────────────────────
 echo "== 环境 =="
 command -v podman >/dev/null 2>&1 || { echo "  ✗ 缺少 podman"; exit 1; }
@@ -333,13 +367,16 @@ targets=("$@")
 # 多版本共存用例：默认全量跑；只指定个别夹具时，仅当目标含 py-poetry 才跑
 run_versions=0
 run_strip=0
+run_env_priority=0
 if [ "$explicit_targets" -eq 0 ]; then
   run_versions=1
   run_strip=1
+  run_env_priority=1
 else
   for f in "${targets[@]}"; do
     [ "$f" = "py-poetry" ] && run_versions=1
     [ "$f" = "py-sdist" ] && run_strip=1
+    [ "$f" = "py-pure" ] && run_env_priority=1
   done
 fi
 
@@ -390,7 +427,14 @@ if [ "$run_versions" = "1" ]; then
 fi
 
 
-# 阶段五：移除解释器捆绑 setuptools（BP_CPYTHON_RM_SETUPTOOLS）
+# 阶段五：环境变量优先级（运行时注入 > 镜像 ENV > 内置兜底）
+if [ "$run_env_priority" = "1" ]; then
+  echo
+  echo "== phase env-priority =="
+  case_env_priority
+fi
+
+# 阶段六：移除解释器捆绑 setuptools（BP_CPYTHON_RM_SETUPTOOLS）
 if [ "$run_strip" = "1" ]; then
   echo
   echo "== phase strip =="
