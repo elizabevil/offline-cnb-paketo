@@ -32,7 +32,7 @@ cp "$CNB" "$DEST/bin/cnb-linux-$ARCH"
 
 image_args=(--image "$BUILDER")
 for component in pind dind; do
-  runtime="$REGISTRY/offline-paketo/runtime-$component:$ARCH-$VARIANT"
+  runtime="$REGISTRY/offline-paketo/runtime-$component:$ARCH-$VARIANT-$LIBC"
   src="$BUNDLE/$PLATFORM/images/runtime-$component-$VARIANT.tar"
   if ! "$CNB" image exists --cli auto --image "$runtime" >/dev/null 2>&1; then
     if [ -f "$src" ]; then

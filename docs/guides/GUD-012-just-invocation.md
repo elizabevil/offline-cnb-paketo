@@ -46,7 +46,7 @@ $ just builder platform=linux-arm64
 ```bash
 just fetch lifecycle            # 物料 id
 just lock uv                    # 物料 id
-just plan --full                # cnb pipeline plan 的参数
+just plan --target arm64-debian-gnu   # cnb pipeline plan 的参数（默认展开全部 target）
 just fixtures pack single       # 转子项目 fixtures/justfile
 just test-python-matrix py-sdist  # 转子项目矩阵脚本
 ```
@@ -97,6 +97,9 @@ just variant=distroless builder                      # distroless
 just platform=linux-arm64 builder                    # 换目标平台
 ```
 
+`builder` 内部把具名参数折算成 target id（`<arch>-<variant>-<libc>`）再
+`pipeline run --target … --until builder@…`，所以换平台/变体不用改 justfile。
+
 ### 打包应用（每次）
 
 ```bash
@@ -105,6 +108,17 @@ just package                                         # 默认夹具 fixtures/sin
 just src=/path/to/app package                        # 指定应用目录
 just src=/path/to/app out=/tmp/out package           # 指定产物目录
 ```
+
+### 生产 runtime sidecar（只有 offline-paketo 有）
+
+```bash
+cd project/offline-paketo
+just runtime                                        # pind + debian
+just component=dind runtime_variant=distroless runtime
+```
+
+产物是镜像、`bundle/<platform>/images/runtime-<component>-<variant>.tar`
+与同名 `.sha256`，全部由流水线产出（不再有单独的构建脚本）。
 
 ### 真离线打包
 

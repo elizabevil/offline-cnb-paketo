@@ -139,6 +139,18 @@ description = "同步 order.toml 里的 buildpack 版本"
 command = "generate"
 args = ["buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo", "--order", "${runtime.project}/docker/common/order.toml"]
 
+# 生成 builder 的 buildpacks 构建上下文（.build/buildpacks）
+[[stages]]
+name = "layout"
+kind = "cnb"
+needs = ["order"]
+per_target = false
+description = "生成 buildpacks 布局（builder 的 buildpacks 构建上下文）"
+
+[stages.cnb]
+command = "buildpack"
+args = ["layout", "--dir", "${runtime.repo}/buildpacks/paketo", "--out", "${runtime.project}/.build/buildpacks"]
+
 [[stages]]
 name = "base"
 needs = ["order"]
@@ -156,7 +168,7 @@ build_args = { PREP_IMAGE = "${variant.prep}" }
 
 [[stages]]
 name = "builder"
-needs = ["base"]
+needs = ["base", "layout"]
 kind = "image"
 image_id = "builder"
 description = "构建 builder 镜像（lifecycle + buildpacks）"

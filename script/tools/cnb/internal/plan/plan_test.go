@@ -1,0 +1,418 @@
+package plan
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
+	specpipeline "learn-cnb-paketo/tools/cnb/internal/spec/pipeline"
+)
+
+const demoConfig = `
+apiVersion = "cnb/v2"
+kind = "Pipeline"
+
+[metadata]
+name = "demo"
+
+[project]
+assets = "assets.toml"
+registry = "localhost"
+
+[[project.targets]]
+id = "amd64-debian-gnu"
+platform = "linux-amd64"
+variant = "debian"
+libc = "gnu"
+
+[[project.targets]]
+id = "arm64-debian-gnu"
+platform = "linux-arm64"
+variant = "debian"
+libc = "gnu"
+
+[base.debian]
+multi_arch = false
+linux-amd64 = "debian:amd64"
+linux-arm64 = "debian:arm64"
+
+[variants.debian]
+base = "debian"
+
+[project.materials]
+uv = {}
+
+[[images]]
+id = "base"
+component = "base"
+mode = "produce"
+
+[[images]]
+id = "runtime-pind"
+component = "runtime/pind"
+mode = "produce"
+artifact = "runtime-pind-${target.variant}.tar"
+
+[[stages]]
+name = "order"
+kind = "cnb"
+per_target = false
+
+[stages.cnb]
+command = "generate"
+args = ["buildpack-order"]
+
+[[stages]]
+name = "base"
+needs = ["order"]
+kind = "image"
+image_id = "base"
+
+[stages.image]
+dockerfile = "docker/variants/${target.variant}/base.dockerfile"
+context = "."
+build_args = { BASE_IMAGE = "${variant.base}", UV_VERSION = "${asset.uv.version}" }
+
+[[stages]]
+name = "runtime-pind"
+needs = ["base"]
+kind = "image"
+image_id = "runtime-pind"
+
+[stages.image]
+dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
+`
+
+func testManifest(t *testing.T) *manifest.File {
+	t.Helper()
+	return &manifest.File{
+		Assets: []manifest.Asset{{
+			ID:      "uv",
+			Version: "0.13.10",
+			Unpack:  manifest.Unpack{Kind: manifest.KindBin, Dir: "uv/{version}"},
+		}},
+	}
+}
+
+func buildDemo(t *testing.T, opts Options) *Plan {
+	t.Helper()
+	f, _, err := specpipeline.Parse([]byte(demoConfig))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	p, _, err := Build(f, testManifest(t), opts)
+	if err != nil {
+		t.Fatalf("build: %v", err)
+	}
+	return p
+}
+
+// testOptions builds a fake project tree. The image stages read their
+// Dockerfiles during validation, so the ARG surface must exist on disk.
+func testOptions(t *testing.T) Options {
+	t.Helper()
+	dir := t.TempDir()
+	files := map[string]string{
+		"docker/variants/debian/base.dockerfile":         "FROM debian\nARG BASE_IMAGE\nARG UV_VERSION\n",
+		"docker/variants/debian/runtime-pind.dockerfile": "FROM scratch\n",
+	}
+	for name, body := range files {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return Options{Project: dir, Materials: "/repo/project", Repo: "/repo", Bundle: "/repo/bundle"}
+}
+
+func TestBuildExpandsAllTargets(t *testing.T) {
+	p := buildDemo(t, testOptions(t))
+	if len(p.Targets) != 2 {
+		t.Fatalf("targets = %v", p.Targets)
+	}
+	// 1 global + 2 targets x (2 image stages + 1 archive stage)
+	if len(p.Stages) != 7 {
+		t.Fatalf("stages = %d, want 7", len(p.Stages))
+	}
+}
+
+func TestStageNamesAreTargetScoped(t *testing.T) {
+	p := buildDemo(t, testOptions(t))
+	seen := map[string]bool{}
+	for _, st := range p.Stages {
+		if seen[st.Name] {
+			t.Fatalf("duplicate stage name %q", st.Name)
+		}
+		seen[st.Name] = true
+	}
+	if !seen["base@amd64-debian-gnu"] {
+		t.Errorf("missing target-scoped stage name, got %v", seen)
+	}
+}
+
+func TestGlobalStageRunsOnce(t *testing.T) {
+	p := buildDemo(t, testOptions(t))
+	count := 0
+	for _, st := range p.Stages {
+		if st.Name == "order" {
+			count++
+		}
+	}
+	if count != 1 {
+		t.Fatalf("global stage count = %d, want 1", count)
+	}
+}
+
+func TestBuildArgsResolvedPerTarget(t *testing.T) {
+	p := buildDemo(t, testOptions(t))
+	got := map[string]string{}
+	for _, st := range p.Stages {
+		if st.Target == "" {
+			continue
+		}
+		for i := 0; i+1 < len(st.Argv); i++ {
+			if st.Argv[i] == "--build-arg" {
+				k, v, ok := strings.Cut(st.Argv[i+1], "=")
+				if ok {
+					got[st.Target+"/"+k] = v
+				}
+			}
+		}
+	}
+	if got["amd64-debian-gnu/BASE_IMAGE"] != "debian:amd64" {
+		t.Errorf("amd64 BASE_IMAGE = %q", got["amd64-debian-gnu/BASE_IMAGE"])
+	}
+	if got["arm64-debian-gnu/BASE_IMAGE"] != "debian:arm64" {
+		t.Errorf("arm64 BASE_IMAGE = %q", got["arm64-debian-gnu/BASE_IMAGE"])
+	}
+	if got["amd64-debian-gnu/UV_VERSION"] != "0.13.10" {
+		t.Errorf("UV_VERSION = %q", got["amd64-debian-gnu/UV_VERSION"])
+	}
+}
+
+func TestDockerfilePathExpanded(t *testing.T) {
+	p := buildDemo(t, testOptions(t))
+	for _, st := range p.Stages {
+		for _, a := range st.Argv {
+			if strings.Contains(a, "${") {
+				t.Errorf("unexpanded placeholder in argv: %q", a)
+			}
+		}
+	}
+}
+
+func TestSelectSingleTarget(t *testing.T) {
+	opts := testOptions(t)
+	opts.Target = "arm64-debian-gnu"
+	p := buildDemo(t, opts)
+	if len(p.Targets) != 1 || p.Targets[0] != "arm64-debian-gnu" {
+		t.Fatalf("targets = %v", p.Targets)
+	}
+}
+
+func TestUnknownTargetFails(t *testing.T) {
+	opts := testOptions(t)
+	opts.Target = "ghost"
+	f, _, err := specpipeline.Parse([]byte(demoConfig))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := Build(f, testManifest(t), opts); err == nil {
+		t.Fatal("want error for unknown target")
+	}
+}
+
+func TestOutputReferenceRule(t *testing.T) {
+	f, _, err := specpipeline.Parse([]byte(demoConfig))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lock := testManifest(t)
+	vars, err := newVars(f, lock, testOptions(t), f.Project.Targets[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := vars.expand("${output.base}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "localhost/demo/base:amd64-debian-gnu"
+	if got != want {
+		t.Errorf("output.base = %q, want %q", got, want)
+	}
+}
+
+func TestArtifactPathRule(t *testing.T) {
+	f, _, err := specpipeline.Parse([]byte(demoConfig))
+	if err != nil {
+		t.Fatal(err)
+	}
+	vars, err := newVars(f, testManifest(t), testOptions(t), f.Project.Targets[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := vars.expand("${artifact.runtime-pind}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "/repo/bundle/linux-amd64/images/runtime-pind-debian.tar"
+	if got != want {
+		t.Errorf("artifact = %q, want %q", got, want)
+	}
+}
+
+func TestUnknownPlaceholderFails(t *testing.T) {
+	f, _, err := specpipeline.Parse([]byte(demoConfig))
+	if err != nil {
+		t.Fatal(err)
+	}
+	vars, err := newVars(f, testManifest(t), testOptions(t), f.Project.Targets[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := vars.expand("${ghost}"); err == nil {
+		t.Fatal("want error for unknown placeholder")
+	}
+}
+
+func buildFrom(t *testing.T, config string, opts Options) error {
+	t.Helper()
+	f, _, err := specpipeline.Parse([]byte(config))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	_, _, err = Build(f, testManifest(t), opts)
+	return err
+}
+
+func TestLiteralBuildArgRejected(t *testing.T) {
+	config := strings.Replace(demoConfig,
+		`build_args = { BASE_IMAGE = "${variant.base}", UV_VERSION = "${asset.uv.version}" }`,
+		`build_args = { BASE_IMAGE = "debian:amd64", UV_VERSION = "${asset.uv.version}" }`, 1)
+	err := buildFrom(t, config, testOptions(t))
+	if err == nil || !strings.Contains(err.Error(), "is a literal") {
+		t.Fatalf("err = %v, want literal rejection", err)
+	}
+}
+
+func TestUndeclaredBuildArgRejected(t *testing.T) {
+	config := strings.Replace(demoConfig,
+		`build_args = { BASE_IMAGE = "${variant.base}", UV_VERSION = "${asset.uv.version}" }`,
+		`build_args = { BASE_IMAGE = "${variant.base}", UV_VERSION = "${asset.uv.version}", GHOST = "${target.arch}" }`, 1)
+	err := buildFrom(t, config, testOptions(t))
+	if err == nil || !strings.Contains(err.Error(), "declares no ARG") {
+		t.Fatalf("err = %v, want undeclared ARG rejection", err)
+	}
+}
+
+func TestMissingArgWithoutDefaultRejected(t *testing.T) {
+	opts := testOptions(t)
+	// The Dockerfile requires BASE_IMAGE and UV_VERSION, but this stage passes
+	// neither, so both are fatal at plan time.
+	config := strings.Replace(demoConfig,
+		`build_args = { BASE_IMAGE = "${variant.base}", UV_VERSION = "${asset.uv.version}" }`, ``, 1)
+	err := buildFrom(t, config, opts)
+	if err == nil || !strings.Contains(err.Error(), "does not pass it") {
+		t.Fatalf("err = %v, want missing ARG rejection", err)
+	}
+}
+
+func TestDockerfileTargetsAreAbsolute(t *testing.T) {
+	f, _, err := specpipeline.Parse([]byte(demoConfig))
+	if err != nil {
+		t.Fatal(err)
+	}
+	targets, err := DockerfileTargets(f, testManifest(t), testOptions(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(targets) != 4 {
+		t.Fatalf("targets = %d, want 4 (2 targets x 2 image stages)", len(targets))
+	}
+	for _, tgt := range targets {
+		if !filepath.IsAbs(tgt.Dockerfile) {
+			t.Errorf("Dockerfile not absolute: %q", tgt.Dockerfile)
+		}
+		if !filepath.IsAbs(tgt.Context) {
+			t.Errorf("Context not absolute: %q", tgt.Context)
+		}
+	}
+}
+
+func TestImageStagesAreTagged(t *testing.T) {
+	p := buildDemo(t, testOptions(t))
+	got := map[string]string{}
+	for _, st := range p.Stages {
+		for i := 0; i+1 < len(st.Argv); i++ {
+			if st.Argv[i] == "--tag" {
+				got[st.Name] = st.Argv[i+1]
+			}
+		}
+	}
+	if got["base@amd64-debian-gnu"] != "localhost/demo/base:amd64-debian-gnu" {
+		t.Errorf("base tag = %q", got["base@amd64-debian-gnu"])
+	}
+	if got["runtime-pind@arm64-debian-gnu"] != "localhost/demo/runtime-pind:arm64-debian-gnu" {
+		t.Errorf("runtime-pind tag = %q", got["runtime-pind@arm64-debian-gnu"])
+	}
+}
+
+func TestArchiveStageExportsArtifact(t *testing.T) {
+	p := buildDemo(t, testOptions(t))
+	var found bool
+	for _, st := range p.Stages {
+		if st.Name != "runtime-pind.save@amd64-debian-gnu" {
+			continue
+		}
+		found = true
+		joined := strings.Join(st.Argv, " ")
+		if !strings.Contains(joined, "--archive /repo/bundle/linux-amd64/images/runtime-pind-debian.tar") {
+			t.Errorf("argv = %v", st.Argv)
+		}
+		if !strings.Contains(joined, "--checksum") {
+			t.Errorf("argv = %v", st.Argv)
+		}
+	}
+	if !found {
+		t.Fatal("missing archive stage")
+	}
+}
+
+func TestBaseHasNoArchiveStage(t *testing.T) {
+	p := buildDemo(t, testOptions(t))
+	for _, st := range p.Stages {
+		if strings.Contains(st.Name, "base.save") {
+			t.Fatalf("base declares no artifact, got stage %q", st.Name)
+		}
+	}
+}
+
+func TestStagesUseHostTool(t *testing.T) {
+	p := buildDemo(t, testOptions(t))
+	want := filepath.Join("/repo", "script", "bin", "cnb-linux-"+hostArch)
+	for _, st := range p.Stages {
+		if len(st.Argv) == 0 || st.Argv[0] != want {
+			t.Errorf("stage %q argv[0] = %q, want %q", st.Name, st.Argv[0], want)
+		}
+	}
+}
+
+func TestCustomHostTool(t *testing.T) {
+	config := strings.Replace(demoConfig, `registry = "localhost"`, `registry = "localhost"`+"\n"+`host_tool = "script/bin/other-cnb"`, 1)
+	f, _, err := specpipeline.Parse([]byte(config))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, _, err := Build(f, testManifest(t), testOptions(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := p.Stages[0].Argv[0]; got != "/repo/script/bin/other-cnb" {
+		t.Errorf("argv[0] = %q", got)
+	}
+}

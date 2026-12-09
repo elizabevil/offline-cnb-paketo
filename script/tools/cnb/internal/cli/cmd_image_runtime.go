@@ -1,13 +1,19 @@
 package cli
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
+	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
 
 	"learn-cnb-paketo/tools/cnb/internal/container"
+	"learn-cnb-paketo/tools/cnb/internal/errs"
 	"learn-cnb-paketo/tools/cnb/internal/plan"
 )
 
@@ -43,6 +49,7 @@ func newImageSaveCmd() *cobra.Command {
 	var cli, archive, format string
 	var images []string
 	var timeout time.Duration
+	var checksum bool
 	cmd := &cobra.Command{
 		Use:   "save",
 		Short: "save one or more images to an archive",
@@ -51,9 +58,23 @@ func newImageSaveCmd() *cobra.Command {
 			if err != nil {
 				return failExecution(err)
 			}
+			if archive == "" {
+				return &exitError{code: ExitUsage, msg: "--archive is required"}
+			}
+			if err := os.MkdirAll(filepath.Dir(archive), 0o755); err != nil {
+				return failExecution(err)
+			}
 			if err := r.Save(cmd.Context(), images, archive, format); err != nil {
 				return failExecution(err)
 			}
+			if !checksum {
+				return nil
+			}
+			sum, err := writeChecksum(archive)
+			if err != nil {
+				return failExecution(err)
+			}
+			fmt.Fprintf(cmd.OutOrStdout(), "%s  %s\n", sum, filepath.Base(archive))
 			return nil
 		},
 	}
@@ -61,8 +82,29 @@ func newImageSaveCmd() *cobra.Command {
 	cmd.Flags().StringArrayVar(&images, "image", nil, "image reference (repeatable)")
 	cmd.Flags().StringVar(&archive, "archive", "", "output archive")
 	cmd.Flags().StringVar(&format, "format", "", container.FormatOCIArchive+" | "+container.FormatDockerArchive+" (default: runtime native)")
+	cmd.Flags().BoolVar(&checksum, "checksum", false, "write <archive>.sha256 in sha256sum format")
 	cmd.Flags().DurationVar(&timeout, "timeout", plan.DefaultTimeout, "command timeout")
 	return cmd
+}
+
+// writeChecksum writes "<sha256>  <basename>" to <archive>.sha256, the format
+// sha256sum -c expects (and the one archives are shipped with).
+func writeChecksum(archive string) (string, error) {
+	f, err := os.Open(archive)
+	if err != nil {
+		return "", errs.Wrap("open archive", err)
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", errs.Wrap("hash archive", err)
+	}
+	sum := hex.EncodeToString(h.Sum(nil))
+	line := sum + "  " + filepath.Base(archive) + "\n"
+	if err := os.WriteFile(archive+".sha256", []byte(line), 0o644); err != nil {
+		return "", errs.Wrap("write checksum", err)
+	}
+	return sum, nil
 }
 
 func newImageExistsCmd() *cobra.Command {

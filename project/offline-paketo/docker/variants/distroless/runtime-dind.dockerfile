@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # runtime-dind：distroless/static（无 glibc）+ busybox + docker-static（静态二进制）
 ARG BASE_IMAGE_TAG
-ARG BUNDLE_ARCH=linux-amd64
+ARG BUNDLE_ARCH
 ARG DOCKER_VERSION
 ARG BUSYBOX_VERSION
 

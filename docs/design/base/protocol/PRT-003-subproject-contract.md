@@ -44,6 +44,10 @@ variant: platform=linux-arm64`，根因是 `variant` 被绑成了那个字符串
    `<变量> := env_var_or_default("<环境变量>", <默认值>)`：
    人用具名参数，脚本/CI 用环境变量，两者共享同一个默认值。
 
+阶段名带 target 后缀（`builder@amd64-debian-gnu`），所以入口 recipe 必须先把
+具名参数折算成 target id 再传给 `--target`；target id 的形状是 `<arch>-<variant>-<libc>`，
+与 `pipeline.toml` 的 `[[project.targets]].id` 一一对应。
+
 常用具名参数（`offline-paketo-bk` 与 `offline-paketo` 同名同义）：
 
 | 具名参数 | 环境变量 | 默认 | 作用 |
@@ -96,8 +100,8 @@ CNB_PLATFORM=linux-arm64 just builder      # ✅ 环境变量（兜底）
 
 | recipe | 行为 |
 |---|---|
-| `builder` | `cnb pipeline run <profile> --until builder`（变体由 `variant` 决定） |
-| `plan *args` | `cnb pipeline plan <profile> <args>`（yaml，`--full` 展开） |
+| `builder` | `cnb pipeline run <profile> --target <id> --until builder@<id>`（`<id>` = `<arch>-<variant>-<libc>`，由 `platform`/`variant`/`libc` 派生） |
+| `plan *args` | `cnb pipeline plan <profile> <args>`（默认展开全部 target，`--target <id>` 单看） |
 | `fetch *ids` | `cnb materials fetch <ids>` |
 | `verify` | `cnb materials verify` + `cnb check --scope pipeline` |
 | `check` | `cnb check --scope pipeline --scope materials` |
@@ -111,7 +115,7 @@ CNB_PLATFORM=linux-arm64 just builder      # ✅ 环境变量（兜底）
 
 | 项目 | 特有 recipe |
 |---|---|
-| offline-paketo | `runtime`（生产 runtime sidecar）、`test-quick`、`test-case *args`、`test` |
+| offline-paketo | `runtime`（`pipeline run --target <id> --until runtime-<component>.save@<id>`，产出镜像 + 归档）、`test-quick`、`test-case *args`、`test` |
 | offline-paketo-bk | `package`（bksmartpacker 打包）、`build-offline`、`build-online`、`package-offline`、`test-quick`、`test-export-modes`、`test-runtime`、`test-runtime-variants`、`test-{python,go,node}-matrix *args`、`deliver` |
 
 ## 三、禁止事项

@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 # runtime-pind：distroless/static（无 glibc）+ busybox + podman-static（静态二进制）
 ARG BASE_IMAGE_TAG
-ARG BUNDLE_ARCH=linux-amd64
+ARG BUNDLE_ARCH
 ARG PODMAN_STATIC_VERSION
-ARG PODMAN_STATIC_ARCH=amd64
+ARG PODMAN_STATIC_ARCH
 ARG BUSYBOX_VERSION
 
 FROM scratch AS prep

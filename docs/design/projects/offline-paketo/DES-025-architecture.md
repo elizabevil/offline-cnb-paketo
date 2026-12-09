@@ -24,7 +24,6 @@ project/offline-paketo/
 │   └── variants/
 │       ├── debian/             # base/builder/runtime Dockerfile + apt-sources
 │       └── distroless/         # distroless 变体
-├── scripts/runtime-build.sh    # 生产单个 runtime sidecar
 └── fixtures/                   # 测试应用（go-app/node-app/procfile-app/python-app）
 ```
 

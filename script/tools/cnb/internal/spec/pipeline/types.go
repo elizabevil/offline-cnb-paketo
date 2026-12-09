@@ -76,6 +76,12 @@ type Project struct {
 	Assets string `toml:"assets,omitempty"`
 	// Registry 是推送镜像的仓库前缀（默认 localhost）。
 	Registry string `toml:"registry,omitempty"`
+	// HostTool 是执行各阶段的 cnb 二进制路径，相对仓库根。
+	//
+	// 它是**执行器**，与 target 描述的目标不是一回事：arm64 目标可以由
+	// amd64 宿主上的 amd64 二进制驱动。默认取
+	// script/bin/cnb-${runtime.host.os}-${runtime.host.arch}。
+	HostTool string `toml:"host_tool,omitempty"`
 	// Targets 是显式列出的构建目标；不做矩阵展开。
 	Targets []Target `toml:"targets"`
 	// Materials 声明本项目用到的物料 id；版本统一取清单，不在此声明。
@@ -115,7 +121,7 @@ type Base struct {
 	Platforms map[string]string `toml:"-"`
 }
 
-// Variant 是变体维度// Variant 是变体维度：base 镜像是 (platform, variant) 的函数。
+// Variant 是变体维度：base 镜像是 (platform, variant) 的函数。
 type Variant struct {
 	// Base 是该变体的基础镜像名（对应 [base] 的一段）。
 	Base string `toml:"base,omitempty"`
@@ -190,7 +196,7 @@ type ImageSpec struct {
 	Dockerfile string `toml:"dockerfile"`
 	// Context 是构建上下文目录，相对项目根。
 	Context string `toml:"context,omitempty"`
-	// Contexts 是命名构建上下文，相对仓库根。
+	// Contexts 是命名构建上下文，相对项目根。
 	Contexts map[string]string `toml:"contexts,omitempty"`
 	// BuildArgs 是公共构建参数。
 	BuildArgs map[string]string `toml:"build_args,omitempty"`

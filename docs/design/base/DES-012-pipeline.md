@@ -1,9 +1,9 @@
 # 流水线执行细节
 
-> 状态：**当前实现（cnb/v1）**。v2 规范见
-> [PRT-004-pipeline-protocol.md](protocol/PRT-004-pipeline-protocol.md)（已定稿，待实施）。
+> 状态：**当前实现（cnb/v2）**。协议规范见
+> [PRT-004-pipeline-protocol.md](protocol/PRT-004-pipeline-protocol.md)。
 
-本文讲**一条配置如何被执行**。架构与两条案例见 [DES-001-architecture.md](DES-001-architecture.md)。
+本文讲**一条配置如何被执行**。架构与流程见 [DES-001-architecture.md](DES-001-architecture.md)。
 
 ## 1. 路径链条（project → assets → bundle）
 
@@ -17,146 +17,188 @@ flowchart LR
 
 | 跳 | 声明 | 锚点 | 解析结果（本项目） |
 |---|---|---|---|
-| project → assets | `[spec.project] assets` | `pipeline.toml` 所在目录 | `project/offline-paketo/../assets.toml` → `project/assets.toml` |
+| project → assets | `[project] assets` | `pipeline.toml` 所在目录 | `project/offline-paketo/../assets.toml` → `project/assets.toml` |
 | assets → bundle | `[bundle] path` | `assets.toml` 所在目录 | `project/../bundle` → `bundle/` |
 
-只有落地后才变绝对路径。因此：
-
-- 项目目录可整体搬移（`../assets.toml` 相对位置不变即可）
-- 物料清单可单独搬移（`../bundle` 相对位置不变即可）
-
-| 输入 | 位置 | 归属 |
-|---|---|---|
-| 流水线配置 | `project/<name>/pipeline.toml` | 项目根 |
-| 物料声明 | `project/assets.toml` | 物料根 |
-| 物料锁 | `project/assets.lock.toml` | 物料根 |
-| 物料目录 | `bundle/<platform>/` | 由物料根的 `[bundle].path` 决定 |
+只有落地后才变绝对路径。因此项目目录可整体搬移，物料清单也可单独搬移。
 
 **两个根，界线明确**：
 
 | 根 | 定义 | 谁相对它解析 |
 |---|---|---|
-| 项目根 | `pipeline.toml` 所在目录 | `workdir`、`spec.checks.path`、项目内路径 |
-| 物料根 | `assets.toml` 所在目录 | `[bundle].path`、本地 `source` |
+| 项目根 | `pipeline.toml` 所在目录 | `dockerfile`、`context`、`workdir`、`script` |
+| 物料根 | `assets.toml` 所在目录 | `[bundle].path` |
+| 仓库根 | `--repo` / `CNB_REPO_ROOT` / 可执行文件位置发现 | `host_tool`、项目外的 `contexts` |
 
 跨项目的共享资源（`bundle/`、`buildpacks/`）只用 `${runtime.bundle}` /
-`${runtime.repo}` 这类绝对路径占位符引用，不用相对路径。
-
-覆盖顺序（配置 → 命令行）：
-
-| 目标 | 配置 | 命令行/环境 |
-|---|---|---|
-| 用哪份清单 | `[spec.project] assets` | `--file` > `LOCK_FILE` |
-| 物料落哪 | `[bundle].path` | `--bundle` |
-| 共享资源根 | —（只能显式） | `--repo` > `CNB_REPO_ROOT` > 标记文件发现 |
+`${runtime.repo}` 引用，不写相对路径。
 
 ## 2. 执行链路
 
 ```mermaid
 flowchart LR
-    A["pipeline.toml"] -->|"cnb pipeline plan"| B["计划：stages<br/>占位符已展开、路径已绝对化"]
-    B -->|"cnb pipeline run"| C["逐条执行 run 数组"]
-    C --> D["产物：镜像 / 目录 / 打包文件"]
+    A["pipeline.toml"] -->|"cnb pipeline plan"| B["计划：每个 target 的阶段<br/>占位符已展开、路径已绝对化"]
+    B -->|"cnb pipeline run"| C["按 needs 拓扑顺序执行"]
+    C --> D["产物：镜像 / 归档 tar + sha256"]
     E["project/assets.lock.toml"] -->|"cnb materials fetch"| F["bundle/&lt;platform&gt;/"]
     F --> C
 ```
 
 `plan` 与 `run` 是同一套展开逻辑：`run` 等于 `plan` 之后逐条执行。
 
-## 3. stage 的结构
+## 3. target：平台 × 变体 × libc
+
+`[[project.targets]]` 显式列出每个组合，**不做矩阵展开**：
 
 ```toml
-[[spec.stages]]
-name        = "builder"
-description = "构建 builder 镜像（lifecycle + buildpacks）"
-workdir     = "project/offline-paketo"
-run = [
-  "podman", "build", "-f", "docker/variants/debian/builder.dockerfile",
-  "-t", "localhost/offline-paketo/builder:${derived.architecture}-debian",
-  "--build-context", "bundle=${runtime.bundle}",
-  ".",
-]
+[[project.targets]]
+id       = "arm64-distroless-gnu"   # 稳定标识：进 tag、归档名、--target
+platform = "linux-arm64"
+variant  = "distroless"
+libc     = "gnu"
+```
+
+| 字段 | 作用 |
+|---|---|
+| `id` | 阶段名后缀（`builder@arm64-distroless-gnu`）、`--target` 取值、镜像 tag 与归档名的派生输入 |
+| `platform` | `linux-amd64` / `linux-arm64`；决定 `--platform`、`BUNDLE_ARCH`、`${asset.<id>.path}` |
+| `variant` | 选 `[variants.<name>]`，进而选 `docker/variants/<variant>/` 下的 Dockerfile |
+| `libc` | `gnu` / `musl`，进 tag 与 `CNB_TARGET_LIBC` |
+| `default` | 该 component 的默认变体（每个 component 恰好一个） |
+
+基础镜像按 `(platform, variant)` 解析：`[base.<name>]` 用 `multi_arch` 区分
+「上游是 manifest list」还是「每平台各自的 tag」——上游不保证多架构，
+写错会静默拉错架构。
+
+```toml
+[base.debian]
+multi_arch  = false
+linux-amd64 = "…debian:trixie-slim"
+linux-arm64 = "…debian:trixie-slim-linuxarm64"
+
+[variants.debian]
+base = "debian"        # → ${variant.base}
+```
+
+## 4. stage 的类型
+
+`kind` 决定字段与命令，执行器按类型展开，配置里不写 argv：
+
+| kind | 专属字段 | 展开成 |
+|---|---|---|
+| `image` | `image_id` + `[stages.image]` | `cnb image build`（tag 取 `${output.<id>}`）；若该镜像契约有 `artifact`，再追加 `<name>.save` 阶段 |
+| `cnb` | `[stages.cnb] command/args` | `<host_tool> <command> <args>` |
+| `script` | `[stages.script] script/args` | `sh <script> <args>` |
+| `shell` | `[stages.shell] run/requires` | `run` 原样执行；`requires` 列出的路径必须存在 |
+
+```toml
+[[stages]]
+name  = "builder"
+needs = ["base", "layout"]
+kind  = "image"
+image_id = "builder"
+
+[stages.image]
+dockerfile  = "docker/variants/${target.variant}/builder.dockerfile"
+context     = "."
+contexts    = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks" }
+build_args  = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}" }
 ```
 
 | 字段 | 语义 |
 |---|---|
-| `name` | 阶段名，`--from/--until` 用它定位 |
-| `description` | 仅展示，不参与执行 |
-| `workdir` | 命令执行目录（相对**配置文件所在目录**，执行前绝对化） |
-| `run` | argv，`run[0]` 是命令，其余是参数 |
-| `env` | 追加环境变量（可选） |
-| `timeout` | 单阶段超时（可选，默认 10m）；超时后进程被 kill |
-| `continueOnError` | 失败后是否继续后续 stage（可选）；**整体仍以 exit 1 结束** |
+| `name` | 阶段名；实际执行名是 `<name>@<target>` |
+| `needs` | 前置阶段；执行按拓扑排序，跨 target 也生效 |
+| `per_target` | 默认 `true`（每个 target 各跑一次）；`false` 表示全局只跑一次 |
+| `workdir` | 命令执行目录（相对项目根，执行前绝对化） |
+| `env` / `timeout` / `continueOnError` | 追加环境变量 / 单阶段超时（默认 10m）/ 失败继续（整体仍 exit 1） |
 
-**没有类型分派**：每个 stage 只有一条命令，执行器不解释命令内容。
+执行器二进制由 `[project] host_tool` 决定（默认
+`script/bin/cnb-${runtime.host.os}-${runtime.host.arch}`）：它是**执行器**，
+与 target 描述的目标分离，arm64 目标可以由 amd64 宿主驱动。
 
-失败语义（已实测）：
+## 5. build_args 与 Dockerfile 的对应
 
-- 默认：任一 stage 失败 → 立即停止，exit 1，后续 stage 不执行
-- `continueOnError = true`：失败后继续执行后续 stage，结束时汇总为 `N stage(s) failed`，exit 1
-- `timeout` 到点：进程被 kill，日志 `stage failed … signal: killed`
+`build_args` 的键集合由 Dockerfile 的 `ARG` 声明决定，plan 阶段校验
+（[PRT-004 §5.1.2](protocol/PRT-004-pipeline-protocol.md)）：
 
-## 4. 占位符
-
-`run` 与 `spec.checks` 共用一套变量，命名就是配置路径：
-
-| 占位符 | 含义 |
+| 规则 | 后果 |
 |---|---|
-| `${spec.project.platform}` | 目标平台 |
-| `${runtime.project}` | 项目目录（`pipeline.toml` 所在目录） |
-| `${runtime.materials}` | 物料清单目录（`assets.toml` 所在目录） |
-| `${spec.project.base}` | 当前平台的基础镜像 |
-| `${spec.assets.<id>.version}` | 物料版本（缺省取 lock） |
-| `${derived.architecture}` | `amd64` / `arm64` |
-| `${derived.container_platform}` | `linux/amd64` |
-| `${runtime.repo}` | 工作区根（`--repo`/发现，绝对路径） |
-| `${runtime.bundle}` | 物料目录（绝对路径） |
+| 多传（Dockerfile 无同名 `ARG`） | plan 报错（否则运行时只给 warning 然后静默忽略） |
+| 漏传无默认值的 `ARG` | plan 报错（否则构建到一半才失败） |
+| 取值为字面量 | plan 报错（A/C 类只能来自占位符） |
+| 有默认值的 `ARG` 未传 | 放行（镜像源类参数，默认值只留 Dockerfile 一处） |
 
-未知占位符在 plan 阶段直接报错；`cnb pipeline variables <profile>` 可查看解析值。
+按变体追加键用 `[stages.image.variants.<name>]`，语义是按 key 合并：
 
-## 5. 常用命令
+```toml
+[stages.image.variants.distroless]
+build_args = { PREP_IMAGE = "${variant.prep}" }
+```
+
+ENV 侧只校验「引用成立」：`ENV X=${Y}` 的 `Y` 必须是同文件的 `ARG`、先前声明的
+`ENV` 或 Docker 内置变量；ARG→ENV 改名必须在协议的 ENV 映射表里登记。
+
+## 6. 占位符
+
+| 命名空间 | 例子 | 来源 |
+|---|---|---|
+| `${target.*}` | `${target.arch}` `${target.libc}` `${target.container_platform}` | 当前 target |
+| `${base.<name>}` | `${base.debian}` | `[base.<name>]`（按 target 平台解析） |
+| `${variant.*}` | `${variant.base}` `${variant.prep}` | `[variants.<name>]` |
+| `${project.*}` | `${project.registry}` `${project.name}` | `[project]` / `[metadata]` |
+| `${runtime.*}` | `${runtime.repo}` `${runtime.bundle}` `${runtime.host.arch}` | 解析出的根与宿主 |
+| `${asset.<id>.*}` | `${asset.uv.version}` `${asset.uv.path}` | 物料清单 |
+| `${output.<id>}` | `${output.base}` | 镜像契约，协议派生（§六） |
+| `${artifact.<id>}` | `${artifact.runtime-pind}` | 归档路径，协议派生（§5.5） |
+
+未知占位符在 plan 阶段直接报错；`cnb pipeline variables <profile> --target <id>`
+可查看解析值。
+
+## 7. 常用命令
 
 ```bash
-# 只看计划（不执行）
-just --justfile project/offline-paketo/justfile plan
+# 只看计划（默认展开全部 target）
+cnb pipeline plan project/offline-paketo/pipeline.toml
+cnb pipeline plan project/offline-paketo/pipeline.toml --target arm64-debian-gnu
 
-# 执行全部 stage
-just --justfile project/offline-paketo/justfile build
+# 执行
+cnb pipeline run project/offline-paketo/pipeline.toml --target arm64-debian-gnu
 
-# 只跑某一段（调试用）
-cnb pipeline run project/offline-paketo/pipeline.toml --until builder
-cnb pipeline run project/offline-paketo/pipeline.toml --from builder
+# 只跑某一段（调试用；阶段名带 target 后缀）
+cnb pipeline run project/offline-paketo/pipeline.toml \
+  --target arm64-debian-gnu --until builder@arm64-debian-gnu
 cnb pipeline run project/offline-paketo/pipeline.toml --dry-run
 
 # 静态检查
-cnb check --scope pipeline project/offline-paketo/pipeline.toml
-cnb check --scope pipeline project/offline-paketo/pipeline.toml
+cnb check --scope pipeline project/offline-paketo
 ```
 
-## 6. 校验分三层
+## 8. 校验分三层
 
 | 层 | 命令 | 查什么 |
 |---|---|---|
-| 结构 | `cnb check --scope pipeline` | 字段必填、stage 非空、平台合法 |
-| 静态 | `cnb check --scope pipeline` | 构建参数、脚本存在、Dockerfile COPY 源 |
+| 结构 | `cnb check --scope pipeline` | 字段必填、target/base/variant 引用、stage 类型字段 |
+| 静态 | `cnb check --scope pipeline` | 同上 + 走一遍 plan（build_args/ARG/ENV）+ Dockerfile COPY 源 |
 | 物料 | `cnb materials verify` | 归档哈希、解压产物 |
 
 `just check` 覆盖前两层与 lock 结构；`just verify` 校验物料落盘。
+COPY 源检查会跳过流水线自己生成的暂存目录（`.build/…`），
+因为它们在 plan 时还不存在。
 
-## 7. 改东西去哪
+## 9. 改东西去哪
 
 | 想改 | 改哪里 |
 |---|---|
 | 升物料版本 | `project/assets.toml` 的 `version` |
-| 某项目锁版本 | `pipeline.toml` 的 `[spec.assets.<id>] version` |
-| 换基础镜像 | `[spec.project.base]` |
-| 加一个构建步骤 | 加一条 `[[spec.stages]]` |
-| 调顺序 | 移动 stage 位置 |
-| 换平台 | `--platform` 或 `[spec.project] platform` |
-| 换容器命令 | `run[0]`（默认 podman） |
+| 换基础镜像 | `[base.<name>]`（按平台）或 `[variants.<name>]` |
+| 加一个构建步骤 | 加一条 `[[stages]]`，用 `needs` 接进依赖图 |
+| 调顺序 | 改 `needs`，不要靠移动位置 |
+| 加一个平台/变体组合 | 加一条 `[[project.targets]]` |
+| 换执行器 | `[project] host_tool` |
 
-## 8. 约定
+## 10. 约定
 
-1. **物料版本只写在 `project/assets.toml`**，配置里用 `${spec.assets.<id>.version}` 引用。
-2. **stage 的 argv 原样执行**，工具不做 shell 解析、不注入额外参数。
-3. **静态检查信息写在 `spec.checks`**，不要为检查给 stage 加类型。
+1. **物料版本只写在 `project/assets.toml`**，配置里用 `${asset.<id>.version}` 引用。
+2. **配置不写 argv**：镜像命令由 `kind = "image"` 展开，不手拼 `podman build`。
+3. **不兼容 v1**：`apiVersion` 必须是 `cnb/v2`，v1 解析已删除。

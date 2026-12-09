@@ -1,7 +1,8 @@
 # pipeline 协议 v2（cnb/v2）
 
-> 状态：**已定稿，待实施**。本文是 cnb/v2 的**唯一规范来源**；
-> v1 的现状见 [CFG-007-pipeline.md](../../config/CFG-007-pipeline.md)，
+> 状态：**已实施**（`cnb/v2` 是唯一支持版本，v1 解析已删除）。
+> 本文是 cnb/v2 的**唯一规范来源**；
+> 配置用法见 [CFG-007-pipeline.md](../../config/CFG-007-pipeline.md)，
 > 实施步骤见 §八。
 > 原 `docker/variants/*/images.toml` 的契约语义并入本文 §四（镜像契约），
 > 不再单独维护——避免变体/组件有两套真源。
@@ -685,6 +686,8 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", LIFECYCLE_VERSION = "${asset.l
 - `${output.<image-id>}` 解析成该镜像在当前 target 下的完整引用
 - `${artifact.<image-id>}` 解析成归档路径 `bundle/<platform>/images/<artifact>`
 - 引用与归档名由协议统一生成（§六），不在配置里拼
+- `kind = "image"` 的 stage **自动**带上 `--tag ${output.<image_id>}`：
+  下游用 `${output.base}` 当 `BASE_IMAGE_TAG`，不打 tag 就拉不到上游镜像
 
 ### 5.5 产物归档（新增概念）
 
@@ -712,8 +715,14 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 归档+校验  ${artifact.runtime-pind} → bundle/<platform>/images/runtime-pind-<variant>.tar (+ .sha256)
 ```
 
-归档由协议在 stage 成功后自动执行 `image save` + `sha256sum`，
-不再靠 `scripts/runtime-build.sh` 手工拼。
+归档由协议生成一个独立的 `<stage>.save@<target>` 阶段，在该镜像 stage 之后执行：
+
+```text
+cnb image save --cli auto --image ${output.<id>} --archive ${artifact.<id>} --checksum
+```
+
+`--checksum` 写 `<archive>.sha256`（sha256sum 格式，`sha256sum -c` 可直接校验）。
+v1 的 `scripts/runtime-build.sh` 已删除。
 
 > v1 的 `runtime-build.sh` 做 5 件事，其中只有第 3 件（image build）能被
 > `kind = "image"` 覆盖：① 检查 bundle 有料 ② distroless 变体先 load 上游
@@ -788,9 +797,9 @@ v2 统一为两条规则，由协议实现（`internal/ref`），配置里不出
 
 | 命令 | v1 | v2 |
 |---|---|---|
-| `pipeline plan` | 单 target | `--target <id>` 单看，`--all-targets` 展开全部 target，`--format json` 保留 |
+| `pipeline plan` | 单 target | 默认展开全部 target；`--target <id>` 单看；`--format json` 保留 |
 | `pipeline run` | 线性 + `--from`/`--until` | 拓扑排序执行；`--target` 单选，`--from`/`--until` **保留**为截断调试的糖 |
-| `pipeline variables` | 单 target | 需带 `--target`（或 `--all-targets`） |
+| `pipeline variables` | 单 target | 默认取第一个 target；`--target <id>` 指定 |
 | `check --scope pipeline` | 只校验结构 | 叠加 stage 类型校验（文件/COPY/物料/引用存在性） |
 | `check --scope images` | 校验 images.toml | 校验 §四 镜像契约 + **跨项目 produce/consume 一致性** |
 
@@ -1058,7 +1067,7 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 |---|---|
 | 代码 | `spec/profile` → `spec/pipeline`；`plan`、`cli/pipeline_new.go`、`cli/cmd_check.go`；新增 `internal/ref`；接线 `checks` 与 `project.Compare` |
 | 配置 | 两个 `pipeline.toml` 全量重写；**删除 4 个 `docker/variants/*/images.toml`**；`assets.toml` 不变 |
-| 脚本 | `project/offline-paketo/scripts/runtime-build.sh` 的归档逻辑并入协议；`project/offline-paketo-bk/docker/runtime/load.sh` 改为 `kind = "script"` |
+| 脚本 | `project/offline-paketo/scripts/runtime-build.sh` 已删除（归档逻辑并入协议 §5.5）；`project/offline-paketo-bk/docker/runtime/load.sh` 改为 `kind = "script"` |
 | 门禁 | `cnb check --scope images` 增加跨项目一致性；`--scope pipeline` 增加 COPY 源校验 |
 | 文档 | CFG-007 重写、DES-012 重写、PRT-003 §二 recipe 表、GUD-012 命令表 |
 | 兼容 | **不兼容 v1**；`apiVersion = "cnb/v1"` 直接报错并给出迁移提示 |

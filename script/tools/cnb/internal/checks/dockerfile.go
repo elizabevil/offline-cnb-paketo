@@ -43,6 +43,10 @@ func CheckDockerfiles(targets []DockerfileTarget, bundleDir, buildpacksDir strin
 		stages := stageNames(t.Dockerfile)
 		for _, src := range copySources(t.Dockerfile) {
 			src.path = expandVars(src.path, vars)
+			if ctx, ok := t.Contexts[src.from]; ok && stagingContext(ctx) {
+				// The pipeline generates this context, so nothing is on disk yet.
+				continue
+			}
 			if src.from != "" {
 				if reason := unknownFrom(src.from, stages, t.Contexts); reason != "" {
 					out = append(out, DockerfileSourceFinding{Stage: t.Name, Reason: reason})
@@ -61,6 +65,21 @@ func CheckDockerfiles(targets []DockerfileTarget, bundleDir, buildpacksDir strin
 	return out
 }
 
+// stagingContext reports a build context the pipeline produces itself (for
+// example <project>/.build/buildpacks). Its contents cannot be checked before
+// the pipeline runs, so COPY sources from it are skipped.
+//
+// Staging areas are dot-directories; a typo in a repository context has no dot
+// component and is still reported.
+func stagingContext(dir string) bool {
+	for _, part := range strings.Split(filepath.ToSlash(filepath.Clean(dir)), "/") {
+		if part != "." && part != ".." && strings.HasPrefix(part, ".") {
+			return true
+		}
+	}
+	return false
+}
+
 // DockerfileTarget is one Dockerfile plus the contexts and variables its COPY
 // sources use.
 type DockerfileTarget struct {
@@ -75,22 +94,20 @@ type DockerfileTarget struct {
 
 // dockerfileVars collects ARG/ENV defaults from the Dockerfile, then overlays
 // explicitly configured build args. Later values win, mirroring Docker.
+//
+// Only static values are collected: a value that references another variable is
+// resolved at build time, so substituting it here would be wrong.
 func dockerfileVars(dockerfile string, args map[string]string) map[string]string {
 	vars := map[string]string{}
-	data, err := os.ReadFile(dockerfile)
-	if err == nil {
-		for line := range strings.SplitSeq(string(data), "\n") {
-			fields := strings.Fields(strings.TrimSpace(line))
-			if len(fields) < 2 {
-				continue
+	if df, err := ParseDockerfileArgs(dockerfile); err == nil {
+		for name, decl := range df.Args {
+			if decl.HasDefault {
+				vars[name] = decl.Default
 			}
-			switch strings.ToUpper(fields[0]) {
-			case "ARG", "ENV":
-				name, value, ok := strings.Cut(fields[1], "=")
-				if !ok || value == "" {
-					continue // ARG without default: resolved by --build-arg or skipped
-				}
-				vars[name] = value
+		}
+		for name, env := range df.Envs {
+			if !strings.Contains(env.Value, "$") {
+				vars[name] = env.Value
 			}
 		}
 	}

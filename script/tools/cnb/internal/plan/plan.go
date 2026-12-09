@@ -2,6 +2,7 @@
 package plan
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"learn-cnb-paketo/tools/cnb/internal/checks"
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 	"learn-cnb-paketo/tools/cnb/internal/ref"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
@@ -69,6 +71,10 @@ type Options struct {
 // Placeholders returns the supported variables and their resolved values for
 // one target. With no target selected the first target is used.
 func Placeholders(f *pipeline.File, lock *manifest.File, opts Options) ([]Placeholder, error) {
+	opts, err := opts.normalize()
+	if err != nil {
+		return nil, err
+	}
 	targets, err := selectTargets(f, opts.Target)
 	if err != nil {
 		return nil, err
@@ -83,10 +89,29 @@ func Placeholders(f *pipeline.File, lock *manifest.File, opts Options) ([]Placeh
 	return v.Table(), nil
 }
 
+// normalize 把相对根解析成绝对路径，保证同一份配置在任何工作目录下等价。
+func (o Options) normalize() (Options, error) {
+	for _, p := range []*string{&o.Project, &o.Materials, &o.Repo, &o.Bundle} {
+		if *p == "" {
+			continue
+		}
+		abs, err := filepath.Abs(*p)
+		if err != nil {
+			return Options{}, errs.Wrap("resolve "+*p, err)
+		}
+		*p = abs
+	}
+	return o, nil
+}
+
 // Build 展开占位符、绝对化路径，按依赖拓扑排序生成执行计划。
 func Build(f *pipeline.File, lock *manifest.File, opts Options) (*Plan, []errs.Warning, error) {
 	if errsOut := f.Validate(); len(errsOut) > 0 {
 		return nil, nil, errsOut[0]
+	}
+	opts, err := opts.normalize()
+	if err != nil {
+		return nil, nil, err
 	}
 	targets, err := selectTargets(f, opts.Target)
 	if err != nil {
@@ -114,9 +139,14 @@ func Build(f *pipeline.File, lock *manifest.File, opts Options) (*Plan, []errs.W
 
 // expandGlobal expands the stages that run once for the whole pipeline.
 func expandGlobal(f *pipeline.File, lock *manifest.File, opts Options) ([]Stage, error) {
+	ordered, err := topoSort(f.Stages)
+	if err != nil {
+		return nil, err
+	}
 	var out []Stage
-	for _, st := range f.Stages {
-		if st.PerTarget != nil && *st.PerTarget {
+	for _, st := range ordered {
+		// 默认 per_target = true，只有显式声明 false 的阶段才是全局阶段。
+		if st.PerTarget == nil || *st.PerTarget {
 			continue
 		}
 		// 全局阶段不绑定 target；用第一个 target 展开占位符（平台相关值取它）。
@@ -169,6 +199,13 @@ func expandTarget(f *pipeline.File, lock *manifest.File, opts Options, t pipelin
 			return nil, err
 		}
 		out = append(out, expanded)
+		if st.Kind == pipeline.KindImage {
+			if archive, ok, err := archiveStage(vars, st, t.ID, opts.Project); err != nil {
+				return nil, err
+			} else if ok {
+				out = append(out, archive)
+			}
+		}
 	}
 	return out, nil
 }
@@ -231,7 +268,7 @@ func insertSorted(list []string, name string) []string {
 
 // expandStage expands one stage into a runnable step.
 func expandStage(f *pipeline.File, st pipeline.Stage, vars vars, project, targetID string) (Stage, error) {
-	argv, err := expandAll(vars, st.Kind, st)
+	argv, err := expandAll(vars, st.Kind, st, project)
 	if err != nil {
 		return Stage{}, err
 	}
@@ -267,10 +304,10 @@ func expandStage(f *pipeline.File, st pipeline.Stage, vars vars, project, target
 }
 
 // expandAll builds the argv of a stage, by kind.
-func expandAll(v vars, kind string, st pipeline.Stage) ([]string, error) {
+func expandAll(v vars, kind string, st pipeline.Stage, project string) ([]string, error) {
 	switch kind {
 	case pipeline.KindImage:
-		return expandImage(v, st)
+		return expandImage(v, st, project)
 	case pipeline.KindScript:
 		args, err := expandList(v, st.ScriptSpec.Args, "stages["+st.Name+"].script.args")
 		if err != nil {
@@ -282,7 +319,11 @@ func expandAll(v vars, kind string, st pipeline.Stage) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		return append([]string{"cnb", st.CNBSpec.Command}, args...), nil
+		tool, err := v.hostTool()
+		if err != nil {
+			return nil, err
+		}
+		return append([]string{tool, st.CNBSpec.Command}, args...), nil
 	case pipeline.KindShell:
 		return expandList(v, st.ShellSpec.Run, "stages["+st.Name+"].shell.run")
 	}
@@ -302,51 +343,221 @@ func expandList(v vars, list []string, field string) ([]string, error) {
 	return out, nil
 }
 
-// expandImage builds the argv of an image stage.
-func expandImage(v vars, st pipeline.Stage) ([]string, error) {
+// resolvedImage is one image stage with every placeholder expanded.
+type resolvedImage struct {
+	// Dockerfile is the path as written: argv uses it because the stage runs
+	// with the project directory as cwd.
+	Dockerfile string
+	// File is the absolute Dockerfile path, used for reading.
+	File string
+	// Context is the build context as written ("" means ".").
+	Context string
+	// Contexts are the named build contexts as written.
+	Contexts map[string]string
+	// BuildArgs are the expanded build args.
+	BuildArgs map[string]string
+}
+
+// resolveImage expands the Dockerfile path, contexts and build args of an image
+// stage for the current target.
+func resolveImage(v vars, st pipeline.Stage, project string) (resolvedImage, error) {
 	spec := st.ImageSpec
 	buildArgs, err := v.buildArgs(spec, st.Name)
 	if err != nil {
-		return nil, err
+		return resolvedImage{}, err
 	}
 	dockerfile, err := v.expand(spec.Dockerfile)
 	if err != nil {
-		return nil, &errs.Invalid{Field: "stages[" + st.Name + "].image.dockerfile", Value: spec.Dockerfile, Reason: err.Error()}
+		return resolvedImage{}, &errs.Invalid{Field: "stages[" + st.Name + "].image.dockerfile", Value: spec.Dockerfile, Reason: err.Error()}
 	}
-	argv := []string{"cnb", "image", "build", "--cli", "auto"}
-	argv = append(argv, "--file", dockerfile)
-	for _, name := range slices.Sorted(maps.Keys(spec.Contexts)) {
-		value, err := v.expand(spec.Contexts[name])
+	file, err := absPath(project, dockerfile)
+	if err != nil {
+		return resolvedImage{}, err
+	}
+	contexts := make(map[string]string, len(spec.Contexts))
+	for name, raw := range spec.Contexts {
+		value, err := v.expand(raw)
 		if err != nil {
-			return nil, &errs.Invalid{Field: "stages[" + st.Name + "].image.contexts." + name, Value: spec.Contexts[name], Reason: err.Error()}
+			return resolvedImage{}, &errs.Invalid{Field: "stages[" + st.Name + "].image.contexts." + name, Value: raw, Reason: err.Error()}
 		}
-		argv = append(argv, "--build-context", name+"="+value)
+		contexts[name] = value
 	}
-	for _, name := range slices.Sorted(maps.Keys(buildArgs)) {
-		argv = append(argv, "--build-arg", name+"="+buildArgs[name])
+	context := spec.Context
+	if context != "" {
+		if context, err = v.expand(context); err != nil {
+			return resolvedImage{}, &errs.Invalid{Field: "stages[" + st.Name + "].image.context", Value: spec.Context, Reason: err.Error()}
+		}
+	}
+	return resolvedImage{Dockerfile: dockerfile, File: file, Context: context, Contexts: contexts, BuildArgs: buildArgs}, nil
+}
+
+// expandImage builds the argv of an image stage and validates its build args
+// against the Dockerfile (PRT-004 sections 5.1.2 and 5.1.3).
+func expandImage(v vars, st pipeline.Stage, project string) ([]string, error) {
+	ri, err := resolveImage(v, st, project)
+	if err != nil {
+		return nil, err
+	}
+	if err := validateImageArgs(st, v.rawBuildArgs(st.ImageSpec), ri); err != nil {
+		return nil, err
+	}
+	tool, err := v.hostTool()
+	if err != nil {
+		return nil, err
+	}
+	argv := []string{tool, "image", "build", "--cli", "auto"}
+	argv = append(argv, "--file", ri.Dockerfile)
+	if st.ImageID != "" {
+		// 镜像契约的引用就是镜像的 tag；${output.*} 被下游用作 BASE_IMAGE_TAG，
+		// 不打 tag 会让下游拉不到镜像。
+		ref, err := v.expand("${output." + st.ImageID + "}")
+		if err != nil {
+			return nil, &errs.Invalid{Field: "stages[" + st.Name + "].image_id", Value: st.ImageID, Reason: err.Error()}
+		}
+		argv = append(argv, "--tag", ref)
+	}
+	for _, name := range slices.Sorted(maps.Keys(ri.Contexts)) {
+		argv = append(argv, "--build-context", name+"="+ri.Contexts[name])
+	}
+	for _, name := range slices.Sorted(maps.Keys(ri.BuildArgs)) {
+		argv = append(argv, "--build-arg", name+"="+ri.BuildArgs[name])
 	}
 	if v.platformFlag != "" {
 		argv = append(argv, "--platform", v.platformFlag)
 	}
-	context := spec.Context
+	context := ri.Context
 	if context == "" {
 		context = "."
-	} else {
-		context, err = v.expand(context)
-		if err != nil {
-			return nil, &errs.Invalid{Field: "stages[" + st.Name + "].image.context", Value: spec.Context, Reason: err.Error()}
-		}
 	}
 	argv = append(argv, "--context", context)
 	return argv, nil
 }
 
-// joinAbs resolves p against base unless p is already absolute.
-func joinAbs(base, p string) string {
-	if filepath.IsAbs(p) {
-		return filepath.Clean(p)
+// validateImageArgs enforces the build_args/ARG/ENV rules of the protocol.
+//
+// The Dockerfile is the source of truth for the key set: passing an undeclared
+// key is silently ignored by the container runtime, and omitting an ARG without
+// a default fails the build, so both must be caught before anything runs.
+func validateImageArgs(st pipeline.Stage, rawArgs map[string]string, ri resolvedImage) error {
+	df, err := checks.ParseDockerfileArgs(ri.File)
+	if err != nil {
+		return errs.Wrapf(err, "read Dockerfile of stage %q", st.Name)
 	}
-	return filepath.Join(base, p)
+	findings := slices.Concat(checks.CheckBuildArgs(df, rawArgs), checks.CheckEnvArgs(df))
+	if len(findings) == 0 {
+		return nil
+	}
+	lines := make([]string, 0, len(findings))
+	for _, f := range findings {
+		lines = append(lines, "stage "+st.Name+": "+f.Describe())
+	}
+	return errors.New(strings.Join(lines, "\n"))
+}
+
+// DockerfileTargets resolves the image stages of the selected targets into the
+// absolute paths and build args the Dockerfile checks need.
+func DockerfileTargets(f *pipeline.File, lock *manifest.File, opts Options) ([]checks.DockerfileTarget, error) {
+	opts, err := opts.normalize()
+	if err != nil {
+		return nil, err
+	}
+	targets, err := selectTargets(f, opts.Target)
+	if err != nil {
+		return nil, err
+	}
+	var out []checks.DockerfileTarget
+	for _, t := range targets {
+		v, err := newVars(f, lock, opts, t)
+		if err != nil {
+			return nil, err
+		}
+		for _, st := range f.Stages {
+			if st.Kind != pipeline.KindImage {
+				continue
+			}
+			ri, err := resolveImage(v, st, opts.Project)
+			if err != nil {
+				return nil, err
+			}
+			name := st.Name
+			if st.PerTarget == nil || *st.PerTarget {
+				name = st.Name + "@" + t.ID
+			}
+			context, contexts, err := absoluteContexts(ri, opts.Project)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, checks.DockerfileTarget{
+				Name:       name,
+				Dockerfile: ri.File,
+				Context:    context,
+				Contexts:   contexts,
+				Args:       ri.BuildArgs,
+			})
+		}
+	}
+	return out, nil
+}
+
+// absoluteContexts resolves the build context and named build contexts against
+// the project directory.
+func absoluteContexts(ri resolvedImage, project string) (string, map[string]string, error) {
+	context := ri.Context
+	if context == "" {
+		context = "."
+	}
+	abs, err := absPath(project, context)
+	if err != nil {
+		return "", nil, err
+	}
+	contexts := make(map[string]string, len(ri.Contexts))
+	for name, value := range ri.Contexts {
+		if contexts[name], err = absPath(project, value); err != nil {
+			return "", nil, err
+		}
+	}
+	return abs, contexts, nil
+}
+
+// archiveStage builds the stage that exports the archive of an image contract
+// entry that declares an artifact (PRT-004 section 5.5).
+//
+// The archive is a first-class product: runtime sidecars ship as tar + sha256,
+// not as a local image, so the export must be part of the plan instead of a
+// hand-written script.
+func archiveStage(v vars, st pipeline.Stage, targetID, project string) (Stage, bool, error) {
+	image, ok := v.file.FindImage(st.ImageID)
+	if !ok || image.Artifact == "" {
+		return Stage{}, false, nil
+	}
+	ref, err := v.expand("${output." + st.ImageID + "}")
+	if err != nil {
+		return Stage{}, false, &errs.Invalid{Field: "stages[" + st.Name + "].image_id", Value: st.ImageID, Reason: err.Error()}
+	}
+	archive, err := v.expand("${artifact." + st.ImageID + "}")
+	if err != nil {
+		return Stage{}, false, &errs.Invalid{Field: "images[" + st.ImageID + "].artifact", Value: image.Artifact, Reason: err.Error()}
+	}
+	tool, err := v.hostTool()
+	if err != nil {
+		return Stage{}, false, err
+	}
+	workdir, err := absPath(project, ".")
+	if err != nil {
+		return Stage{}, false, err
+	}
+	name := st.Name + ".save"
+	if targetID != "" {
+		name += "@" + targetID
+	}
+	return Stage{
+		Name:        name,
+		Target:      targetID,
+		Description: "导出镜像归档（tar + sha256）",
+		Argv:        []string{tool, "image", "save", "--cli", "auto", "--image", ref, "--archive", archive, "--checksum"},
+		Workdir:     workdir,
+		Timeout:     DefaultTimeout,
+	}, true, nil
 }
 
 // absPath 把相对路径按仓库根绝对化。

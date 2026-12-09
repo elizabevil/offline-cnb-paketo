@@ -67,6 +67,8 @@ prune_mode := env_var_or_default("BKS_CACHE_PRUNE", "default")
 
 # ── 由具名参数派生（不要在这里另起环境变量）─────────────────────────────────
 _target_arch := if platform_dash == "linux-arm64" { "arm64" } else { "amd64" }
+# target id = <arch>-<variant>-<libc>，与 pipeline.toml 的 [[project.targets]] 一一对应
+_builder_target := _target_arch + "-" + variant + "-" + libc
 _runtime_base := if platform_dash == "linux-arm64" { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64" } else { "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim" }
 smart_builder := env_var_or_default("BUILDER_IMAGE", registry + "/offline-paketo-bk/builder:" + _target_arch + "-" + variant + "-" + libc)
 
@@ -112,9 +114,9 @@ fixtures *args:
 #   just builder                            默认变体（BKS_BUILDER_VARIANT，缺省 debian）
 #   CNB_PLATFORM=linux-arm64 just builder   换目标平台（环境变量兜底）
 #   just variant=<debian|distroless> builder
-builder *args: (_noargs "builder" args) generate-order layout
+builder *args: (_noargs "builder" args)
     @{{_cnb}} pipeline run {{_profile}} --platform {{platform_dash}} --registry {{registry}} \
-      --until {{ if variant == "debian" { "builder" } else if variant == "distroless" { "builder-distroless" } else { error("unsupported builder variant: " + variant) } }}
+      --target {{_builder_target}} --until builder@{{_builder_target}}
 
 # 离线构建：本地 wheels + UV_NO_INDEX + 断网（真离线验证）
 # BKS_EXTRA_BUILD_ENV 追加额外的构建期变量（矩阵用来注入 BP_* 开关；默认空，行为不变）

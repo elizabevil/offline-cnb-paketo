@@ -158,8 +158,7 @@ Learn-cnb-paketo/
 │   │   ├── docker/
 │   │   │   ├── common/                  # order.toml / lifecycle-entrypoint.sh
 │   │   │   ├── runtime/                 # managed runtime 脚本
-│   │   │   └── variants/{debian,distroless}/  # base/builder/runtime Dockerfile + images.toml
-│   │   ├── scripts/runtime-build.sh     # 生产单个 runtime sidecar
+│   │   │   └── variants/{debian,distroless}/  # base/builder/runtime Dockerfile
 │   │   ├── tests/                       # runtime 镜像测试
 │   │   └── fixtures/                    # 测试应用
 │   └── offline-paketo-bk/               # 蓝鲸 SmartPackage
@@ -168,7 +167,7 @@ Learn-cnb-paketo/
 │       ├── docker/
 │       │   ├── common/                  # order.toml / lifecycle-entrypoint.sh
 │       │   ├── runtime/load.sh          # 消费生产者 runtime
-│       │   └── variants/{debian,distroless}/  # base/builder Dockerfile + images.toml
+│       │   └── variants/{debian,distroless}/  # base/builder Dockerfile
 │       ├── scripts/deliver.sh           # 生成 BK 构建方案交付包
 │       ├── fixtures/                    # BK 结构测试项目
 │       ├── tests/                       # managed runtime 测试

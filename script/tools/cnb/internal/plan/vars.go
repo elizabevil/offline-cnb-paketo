@@ -3,6 +3,7 @@ package plan
 import (
 	"maps"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -141,11 +142,28 @@ func newVars(f *pipeline.File, lock *manifest.File, opts Options, t pipeline.Tar
 	return v, nil
 }
 
-// hostArch 是宿主架构；由 runtime 决定。
-var hostArch = "amd64"
+// DefaultHostTool 是未声明 project.host_tool 时的执行器路径。
+const DefaultHostTool = "script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+
+// hostArch 是宿主架构。它是**执行器**的架构，不是 target 的架构：
+// 在 amd64 宿主上驱动 arm64 目标时，这里仍是 amd64。
+var hostArch = runtime.GOARCH
 
 // hostPlatform 返回宿主平台标识。
 func hostPlatform() string { return "linux-" + hostArch }
+
+// hostTool 返回执行各阶段的 cnb 二进制绝对路径（PRT-004 §3.5）。
+func (v vars) hostTool() (string, error) {
+	ref := v.file.Project.HostTool
+	if ref == "" {
+		ref = DefaultHostTool
+	}
+	expanded, err := v.expand(ref)
+	if err != nil {
+		return "", &errs.Invalid{Field: "project.host_tool", Value: ref, Reason: err.Error()}
+	}
+	return filepath.Join(v.repo, expanded), nil
+}
 
 // resolveBaseRef 解析变体引用的基础镜像（按平台）。
 func resolveBaseRef(f *pipeline.File, name string, t pipeline.Target) string {
@@ -181,6 +199,21 @@ func (v vars) expand(s string) (string, error) {
 		return "", &errs.Invalid{Field: "placeholder", Value: placeholderAt(out, i), Reason: "unknown placeholder (see `cnb pipeline variables <profile>`)"}
 	}
 	return out, nil
+}
+
+// rawBuildArgs 合并公共与按变体追加的构建参数，保留占位符原文。
+//
+// 协议要求 A/C 类取值只能来自占位符，所以字面量检测必须看原文而不是展开值。
+func (v vars) rawBuildArgs(spec pipeline.ImageSpec) map[string]string {
+	out := map[string]string{}
+	maps.Copy(out, spec.BuildArgs)
+	for variant, va := range spec.Variants {
+		if variant != v.target.Variant {
+			continue
+		}
+		maps.Copy(out, va.BuildArgs)
+	}
+	return out
 }
 
 // buildArgs 合并公共与按变体追加的构建参数（按 key 合并）。

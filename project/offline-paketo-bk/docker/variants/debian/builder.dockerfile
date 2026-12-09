@@ -23,7 +23,7 @@ ARG UV_VERSION
 ARG YQ_VERSION
 ARG XH_VERSION
 
-ARG BUNDLE_ARCH=linux-amd64
+ARG BUNDLE_ARCH
 ARG APP_DIR=/app
 
 # ═══════════════════════════════════════════════════════════
@@ -39,7 +39,7 @@ ARG UV_PYTHON_INSTALL_MIRROR=https://gh-proxy.com/https://github.com/astral-sh/p
 ARG UV_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
 ARG FNM_NODE_DIST_MIRROR=https://npmmirror.com/mirrors/node/
 ARG NPM_CONFIG_REGISTRY=https://registry.npmmirror.com
-ARG TARGET_LIBC=gnu
+ARG TARGET_LIBC
 ENV BP_GO_MIRROR=${BP_GO_MIRROR} \
     GOPROXY=${GOPROXY} \
     UV_PYTHON_INSTALL_MIRROR=${UV_PYTHON_INSTALL_MIRROR} \

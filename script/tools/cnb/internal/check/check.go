@@ -57,6 +57,10 @@ func Scopes() []string { return append([]string{}, allScopes...) }
 
 // Run 执行一个项目的检查。
 func Run(o Options) Report {
+	// 项目根与仓库根先绝对化：占位符（${runtime.project} / ${runtime.repo}）
+	// 与相对路径解析都依赖它们，相对路径会让同一份配置随工作目录变化。
+	o.Project = absOrSelf(o.Project)
+	o.Repo = absOrSelf(o.Repo)
 	r := Report{Project: o.Project, Findings: []Finding{}, Scopes: []string{}}
 	selected := map[string]bool{}
 	if len(o.Scopes) == 0 {
@@ -214,6 +218,17 @@ func (r *Report) checkMaterials(repo, assets string) {
 	for _, e := range f.Validate() {
 		r.add(ScopeMaterials, path, e.Error())
 	}
+}
+
+// absOrSelf resolves p to an absolute path, returning it unchanged on error.
+func absOrSelf(p string) string {
+	if p == "" || filepath.IsAbs(p) {
+		return p
+	}
+	if abs, err := filepath.Abs(p); err == nil {
+		return abs
+	}
+	return p
 }
 
 func (r *Report) add(scope, path, msg string) { r.addLevel(scope, path, "error", msg) }
