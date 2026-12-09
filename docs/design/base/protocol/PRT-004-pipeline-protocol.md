@@ -961,10 +961,10 @@ image = "gcr.io/distroless/base-debian13"
 
 # ── 变体只引用基础镜像的名字 ──
 [variants.debian]
-base = "${base.debian}"
+base = "debian"
 [variants.distroless]
-base = "${base.distroless}"
-prep = "${base.debian}"
+base = "distroless"
+prep = "debian"
 
 [project.assets]
 lifecycle = {}
