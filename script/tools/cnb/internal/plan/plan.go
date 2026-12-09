@@ -145,8 +145,7 @@ func expandGlobal(f *pipeline.File, lock *manifest.File, opts Options) ([]Stage,
 	}
 	var out []Stage
 	for _, st := range ordered {
-		// 默认 per_target = true，只有显式声明 false 的阶段才是全局阶段。
-		if st.PerTarget == nil || *st.PerTarget {
+		if !isGlobal(st) {
 			continue
 		}
 		// 全局阶段不绑定 target；用第一个 target 展开占位符（平台相关值取它）。
@@ -164,6 +163,13 @@ func expandGlobal(f *pipeline.File, lock *manifest.File, opts Options) ([]Stage,
 		out = append(out, expanded)
 	}
 	return out, nil
+}
+
+// isGlobal reports whether the stage runs once for the whole pipeline.
+//
+// per_target defaults to true, so only an explicit false makes a stage global.
+func isGlobal(st pipeline.Stage) bool {
+	return st.PerTarget != nil && !*st.PerTarget
 }
 
 // selectTargets picks the targets a plan covers. An empty id means all.
@@ -190,7 +196,7 @@ func expandTarget(f *pipeline.File, lock *manifest.File, opts Options, t pipelin
 	}
 	out := make([]Stage, 0, len(ordered))
 	for _, st := range ordered {
-		if st.PerTarget != nil && !*st.PerTarget {
+		if isGlobal(st) {
 			// Global stage: expanded once by expandGlobal.
 			continue
 		}
@@ -480,7 +486,7 @@ func DockerfileTargets(f *pipeline.File, lock *manifest.File, opts Options) ([]c
 				return nil, err
 			}
 			name := st.Name
-			if st.PerTarget == nil || *st.PerTarget {
+			if !isGlobal(st) {
 				name = st.Name + "@" + t.ID
 			}
 			context, contexts, err := absoluteContexts(ri, opts.Project)
