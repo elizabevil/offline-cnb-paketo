@@ -28,6 +28,7 @@ func loadPipeline(path string) (*specpipeline.File, *plan.Plan, error) {
 	for _, w := range warns {
 		fmt.Fprintf(os.Stderr, "  ! %s\n", w.String())
 	}
+	applyPipelineOverrides(f)
 	if errsOut := f.Validate(); len(errsOut) > 0 {
 		for _, e := range errsOut {
 			fmt.Fprintf(os.Stderr, "  ✗ %v\n", e)

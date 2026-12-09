@@ -8,6 +8,7 @@ import (
 
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
+	specpipeline "learn-cnb-paketo/tools/cnb/internal/spec/pipeline"
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
 )
 
@@ -59,6 +60,19 @@ func resolveRepo() (string, error) {
 		return "", errs.Wrap("locate repo root", err)
 	}
 	return root, nil
+}
+
+// applyPipelineOverrides 把 CLI 上显式给出的值覆盖到流水线配置上。
+//
+// 只覆盖"显式传了"的 flag：没传时保留配置里的值，配置也没有时由协议默认值补全
+// （registry 的默认值在 pipeline.Validate 里补）。
+func applyPipelineOverrides(f *specpipeline.File) {
+	if f == nil {
+		return
+	}
+	if opts.registry != "" {
+		f.Project.Registry = opts.registry
+	}
 }
 
 // workspaceLockPath is a thin wrapper for callers that only need the path.

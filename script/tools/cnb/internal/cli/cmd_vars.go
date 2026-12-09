@@ -42,6 +42,7 @@ func newVariablesCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			applyPipelineOverrides(f)
 			if errsOut := f.Validate(); len(errsOut) > 0 {
 				for _, e := range errsOut {
 					fmt.Fprintf(cmd.ErrOrStderr(), "  ✗ %v\n", e)
