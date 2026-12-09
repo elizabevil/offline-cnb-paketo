@@ -70,6 +70,8 @@ type Project struct {
 	Prep map[string]string `toml:"prep,omitempty"`
 	// BaseDistroless 是定制 distroless base 的上游镜像。
 	BaseDistroless string `toml:"base_distroless,omitempty"`
+	// RuntimeBase 是 runtime sidecar 各平台的基础镜像。
+	RuntimeBase map[string]string `toml:"runtime_base,omitempty"`
 }
 
 // Asset 是本项目锁定的物料版本。

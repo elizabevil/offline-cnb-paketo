@@ -81,6 +81,7 @@ func Run(o Options) Report {
 	}
 	if selected[ScopePipeline] {
 		r.checkPipeline(o.Pipeline)
+		r.checkPipelineDockerfiles(o.Project, o.Pipeline, o.Repo)
 	}
 	if selected[ScopeBuildpack] {
 		r.checkBuildpack(o.Repo, o.Project)
