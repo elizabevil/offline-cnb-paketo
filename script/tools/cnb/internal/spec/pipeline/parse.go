@@ -8,9 +8,9 @@ import (
 
 // knownKeys 是当前支持的顶层键。
 var knownKeys = map[string]bool{
-	"apiVersion": true, "kind": true, "metadata": true,
-	"project": true, "base": true, "variants": true,
-	"images": true, "stages": true,
+	FieldAPIVersion: true, FieldKind: true, FieldMetadata: true,
+	FieldProject: true, FieldBase: true, FieldVariants: true,
+	FieldImages: true, FieldStages: true,
 }
 
 // Parse 解析流水线配置；未知顶层键以 Warn 返回。

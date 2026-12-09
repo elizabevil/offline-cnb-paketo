@@ -334,21 +334,20 @@ func (f *File) validateVariants() []error {
 		if v.Base == "" {
 			out = append(out, &errs.Missing{What: path + ".base"})
 		} else if !bases[v.Base] {
-			out = append(out, &errs.NotFound{Kind: "base", Ref: v.Base, Known: baseNames(f.Base)})
+			out = append(out, &errs.NotFound{Kind: FieldBase, Ref: v.Base, Known: baseNames(f.Base)})
 		}
 		if v.Prep != "" && !bases[v.Prep] {
-			out = append(out, &errs.NotFound{Kind: "base", Ref: v.Prep, Known: baseNames(f.Base)})
+			out = append(out, &errs.NotFound{Kind: FieldBase, Ref: v.Prep, Known: baseNames(f.Base)})
 		}
 	}
 	// target 引用的变体必须已声明
-	for i, t := range f.Project.Targets {
+	for _, t := range f.Project.Targets {
 		if t.Variant != "" && !seen[t.Variant] {
 			out = append(out, &errs.NotFound{
 				Kind:  "variant",
 				Ref:   t.Variant,
 				Known: variantNames(f.Variants),
 			})
-			_ = i
 		}
 	}
 	return out
@@ -391,11 +390,12 @@ func (f *File) validateStages() []error {
 	seen := map[string]bool{}
 	for i, st := range f.Stages {
 		path := fmt.Sprintf("%s[%d]", FieldStages, i)
-		if st.Name == "" {
+		switch {
+		case st.Name == "":
 			out = append(out, &errs.Missing{What: path + ".name"})
-		} else if seen[st.Name] {
+		case seen[st.Name]:
 			out = append(out, &errs.Invalid{Field: path + ".name", Value: st.Name, Reason: "duplicate stage name"})
-		} else {
+		default:
 			seen[st.Name] = true
 		}
 		if !slices.Contains(StageKind(), st.Kind) {
