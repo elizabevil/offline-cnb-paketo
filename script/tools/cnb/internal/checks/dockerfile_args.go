@@ -47,6 +47,12 @@ var EnvRenames = map[string]string{
 	"CNB_TARGET_LIBC": "TARGET_LIBC",
 }
 
+// ArgFinding.Field 的前缀：与 pipeline.toml 的字段名保持一致。
+const (
+	fieldBuildArgs = "build_args."
+	fieldEnv       = "env."
+)
+
 // ArgFinding reports one build-arg or ENV-to-ARG inconsistency.
 type ArgFinding struct {
 	// Stage labels the finding (the pipeline stage name).
@@ -208,13 +214,13 @@ func (df DockerfileArgs) ValidateBuildArgs(buildArgs map[string]string) []ArgFin
 		value := buildArgs[name]
 		if _, ok := df.Args[name]; !ok {
 			out = append(out, ArgFinding{
-				Field:  "build_args." + name,
+				Field:  fieldBuildArgs + name,
 				Reason: "the Dockerfile declares no ARG with this name, so the container runtime would ignore the value",
 			})
 		}
 		if !strings.Contains(value, "${") {
 			out = append(out, ArgFinding{
-				Field:  "build_args." + name,
+				Field:  fieldBuildArgs + name,
 				Reason: fmt.Sprintf("value %q is a literal; derive it from a placeholder (${asset.*} / ${target.*} / ${variant.*} / ${output.*})", value),
 			})
 		}
@@ -227,7 +233,7 @@ func (df DockerfileArgs) ValidateBuildArgs(buildArgs map[string]string) []ArgFin
 			continue
 		}
 		out = append(out, ArgFinding{
-			Field:  "build_args." + name,
+			Field:  fieldBuildArgs + name,
 			Reason: "the Dockerfile declares this ARG without a default, but the stage does not pass it",
 		})
 	}
@@ -256,7 +262,7 @@ func (df DockerfileArgs) ValidateEnv() []ArgFinding {
 				continue
 			}
 			out = append(out, ArgFinding{
-				Field:  "env." + name,
+				Field:  fieldEnv + name,
 				Reason: fmt.Sprintf("references ${%s}, which is neither an ARG in this Dockerfile nor a Docker builtin", ref),
 			})
 		}
@@ -269,7 +275,7 @@ func (df DockerfileArgs) ValidateEnv() []ArgFinding {
 				continue
 			}
 			out = append(out, ArgFinding{
-				Field:  "env." + name,
+				Field:  fieldEnv + name,
 				Reason: "renames ARG " + refs[0] + "; register the mapping in the ENV mapping table (PRT-004 section 5.1.3, rule R3)",
 			})
 			continue
@@ -282,7 +288,7 @@ func (df DockerfileArgs) ValidateEnv() []ArgFinding {
 			continue
 		}
 		out = append(out, ArgFinding{
-			Field:  "env." + name,
+			Field:  fieldEnv + name,
 			Reason: "shadows ARG " + name + " but is not written as ${" + name + "}; a literal duplicates the ARG default",
 		})
 	}
