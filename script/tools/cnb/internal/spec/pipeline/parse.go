@@ -16,8 +16,8 @@ import (
 var knownKeys = func() map[string]bool {
 	out := map[string]bool{}
 	t := reflect.TypeFor[File]()
-	for i := range t.NumField() {
-		name, _, _ := strings.Cut(t.Field(i).Tag.Get("toml"), ",")
+	for field := range t.Fields() {
+		name, _, _ := strings.Cut(field.Tag.Get("toml"), ",")
 		if name == "" || name == "-" {
 			continue
 		}
