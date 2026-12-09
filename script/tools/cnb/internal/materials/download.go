@@ -12,12 +12,18 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
+// archivePath 返回该物料在当前 target 平台下的归档路径。
+func (o Options) archivePath(a *manifest.Asset) string {
+	return archivePath(o.BundleDir, o.Platform, a)
+}
+
 // ensureArchive 确保归档存在且通过 sha256 + size 校验。
 // 返回需要回填的 sha256/size（空表示已固定）；写回 lock 由 Sync 统一完成。
-func ensureArchive(ctx context.Context, a *manifest.Asset, dest string, opts Options) (string, int64, error) {
-	locked := opts.Lock.Source(a, opts.Platform)
+func (o Options) ensureArchive(ctx context.Context, a *manifest.Asset) (string, int64, error) {
+	dest := o.archivePath(a)
+	locked := o.Lock.Source(a, o.Platform)
 	want, wantSize := locked.SHA256, locked.Size
-	writable := !opts.Check && !opts.Offline && opts.ManifestPath != ""
+	writable := !o.Check && !o.Offline && o.ManifestPath != ""
 
 	if want == "" {
 		if !writable {
@@ -35,8 +41,8 @@ func ensureArchive(ctx context.Context, a *manifest.Asset, dest string, opts Opt
 			return "", 0, err
 		}
 		srcErrs := transport.SourceErrors{}
-		for _, url := range a.Sources(opts.Platform) {
-			if err := opts.Fetch.Download(ctx, url, dest); err != nil {
+		for _, url := range a.Sources(o.Platform) {
+			if err := o.Fetch.Download(ctx, url, dest); err != nil {
 				srcErrs.Add(url, err)
 				continue
 			}
@@ -53,15 +59,15 @@ func ensureArchive(ctx context.Context, a *manifest.Asset, dest string, opts Opt
 		return "", 0, nil
 	}
 	// 多架构共用同一归档：优先从其它平台的归档复制，避免重复下载
-	if a.MultiArch && reuseArchive(dest, a, want, wantSize, opts) {
+	if a.MultiArch && o.reuseArchive(a, want, wantSize) {
 		return "", 0, nil
 	}
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return "", 0, err
 	}
 	srcErrs := transport.SourceErrors{}
-	for _, url := range a.Sources(opts.Platform) {
-		if err := opts.Fetch.Download(ctx, url, dest); err != nil {
+	for _, url := range a.Sources(o.Platform) {
+		if err := o.Fetch.Download(ctx, url, dest); err != nil {
 			srcErrs.Add(url, err)
 			continue
 		}
@@ -93,12 +99,13 @@ func archiveMatches(path, want string, wantSize int64) (bool, error) {
 }
 
 // reuseArchive 从其它平台目录复制同一归档（multi_arch 物料）。
-func reuseArchive(dest string, a *manifest.Asset, want string, wantSize int64, opts Options) bool {
-	urls := a.Sources(opts.Platform)
+func (o Options) reuseArchive(a *manifest.Asset, want string, wantSize int64) bool {
+	urls := a.Sources(o.Platform)
 	if len(urls) == 0 {
 		return false
 	}
-	pattern := filepath.Join(opts.BundleDir, "*", protocol.DirArchives, a.ID, a.Version, filepath.Base(urls[0]))
+	dest := o.archivePath(a)
+	pattern := filepath.Join(o.BundleDir, "*", protocol.DirArchives, a.ID, a.Version, filepath.Base(urls[0]))
 	matches, _ := filepath.Glob(pattern)
 	for _, src := range matches {
 		if src == dest {

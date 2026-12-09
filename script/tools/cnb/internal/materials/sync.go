@@ -128,7 +128,7 @@ func syncOne(a *manifest.Asset, opts Options) Result {
 		return res
 	}
 
-	archive := archivePath(opts.BundleDir, opts.Platform, a)
+	archive := opts.archivePath(a)
 	binDir := binariesDir(opts.BundleDir, opts.Platform)
 	unpackID := a.UnpackID()
 	locked := opts.Lock.Source(a, opts.Platform)

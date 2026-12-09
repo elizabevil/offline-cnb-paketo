@@ -22,7 +22,7 @@ func (ociResolver) Resolve(ctx context.Context, a *manifest.Asset, opts Options)
 	if err != nil {
 		return artifact{}, fmt.Errorf("%s: %w", a.Ref(), err)
 	}
-	dest := archivePath(opts.BundleDir, opts.Platform, a)
+	dest := opts.archivePath(a)
 	if opts.Offline {
 		if _, err := os.Stat(dest); err != nil {
 			return artifact{}, fmt.Errorf("%s: offline and archive missing", a.Ref())

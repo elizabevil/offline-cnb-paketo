@@ -44,8 +44,7 @@ func resolverFor(a *manifest.Asset, platform manifest.Platform) (resolver, error
 type httpResolver struct{}
 
 func (httpResolver) Resolve(ctx context.Context, a *manifest.Asset, opts Options) (artifact, error) {
-	archive := archivePath(opts.BundleDir, opts.Platform, a)
-	sha, size, err := ensureArchive(ctx, a, archive, opts)
+	sha, size, err := opts.ensureArchive(ctx, a)
 	if err != nil {
 		return artifact{}, err
 	}
