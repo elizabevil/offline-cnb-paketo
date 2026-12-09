@@ -648,3 +648,37 @@ func TestTargetPlatformDerivations(t *testing.T) {
 		t.Errorf("ContainerPlatform() = %q", got)
 	}
 }
+
+func TestValidateDefaultsRegistry(t *testing.T) {
+	// head 没有声明 registry：Validate 补 localhost，plan/variables 读到的就是它。
+	f := configWith(t, `
+[[stages.shell]]
+name = "s"
+run = ["true"]
+requires = ["pipeline.toml"]
+`)
+	if f.Project.Registry != "" {
+		t.Fatalf("precondition: registry = %q, want empty", f.Project.Registry)
+	}
+	if errsOut := f.Validate(); len(errsOut) > 0 {
+		t.Fatalf("Validate: %v", errsOut)
+	}
+	if f.Project.Registry != DefaultRegistry {
+		t.Errorf("registry = %q, want %q", f.Project.Registry, DefaultRegistry)
+	}
+
+	// 显式声明时不覆盖
+	explicit := configWith(t, `
+[[stages.shell]]
+name = "s"
+run = ["true"]
+requires = ["pipeline.toml"]
+`)
+	explicit.Project.Registry = "registry.example.com"
+	if errsOut := explicit.Validate(); len(errsOut) > 0 {
+		t.Fatalf("Validate: %v", errsOut)
+	}
+	if explicit.Project.Registry != "registry.example.com" {
+		t.Errorf("registry = %q, want explicit value", explicit.Project.Registry)
+	}
+}

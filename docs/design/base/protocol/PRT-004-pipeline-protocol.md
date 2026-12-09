@@ -146,7 +146,8 @@ name = "offline-paketo-bk"
 ```toml
 [project]
 assets   = "../assets.toml"     # 物料清单（版本的唯一来源）
-registry = "localhost"
+registry = "localhost"          # 留空时 Validate 补 localhost
+host_tool = "…"                 # 可选，执行器二进制（§3.5）
 ```
 
 ### 3.3 target 列表（替换 v1 的单值 platform）

@@ -396,8 +396,17 @@ type VariantArgs struct {
 	BuildArgs map[string]string `toml:"build_args,omitempty"`
 }
 
+// DefaultRegistry 是 [project] 未声明 registry 时的默认前缀。
+const DefaultRegistry = "localhost"
+
 // Validate 校验配置的结构性问题（不涉及文件系统与清单）。
+//
+// 校验同时补全可推导的默认值（目前只有 registry）：下游 plan / variables
+// 读到的永远是补全后的值，不会出现空前缀的镜像引用。
 func (f *File) Validate() []error {
+	if f.Project.Registry == "" {
+		f.Project.Registry = DefaultRegistry
+	}
 	var out []error
 	if f.APIVersion != APIVersionV2 {
 		out = append(out, &errs.Invalid{
