@@ -24,8 +24,6 @@ type Entry struct {
 	Component string
 	// Variant 是该条目所属的变体。
 	Variant string
-	// Mode 是产出模式。
-	Mode pipeline.ImageMode
 	// Artifact 是归档文件名。
 	Artifact string
 	// Tests 是验收脚本。
@@ -55,7 +53,6 @@ func Check(dir string) Result {
 				ID:        im.ID,
 				Component: im.Component,
 				Variant:   variant,
-				Mode:      im.Mode,
 				Artifact:  expandVariant(im.Artifact, variant),
 				Tests:     expandVariants(im.Tests, variant),
 			}
@@ -134,13 +131,6 @@ func (r *Result) checkEntry(e Entry, ids map[string]bool, artifacts map[string][
 		r.Errors = append(r.Errors, "duplicate id: "+key)
 	}
 	ids[key] = true
-	mode := e.Mode
-	if mode == "" {
-		mode = pipeline.ModeProduce
-	}
-	if mode != pipeline.ModeProduce && mode != pipeline.ModeConsume {
-		r.Errors = append(r.Errors, e.ID+": invalid mode "+string(mode))
-	}
 	if e.Artifact != "" {
 		artifacts[e.Component] = append(artifacts[e.Component], e.Artifact)
 	}

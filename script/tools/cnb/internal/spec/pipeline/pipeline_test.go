@@ -41,7 +41,6 @@ base = "debian"
 [[images]]
 id = "base"
 component = "base"
-mode = "produce"
 `
 
 const minimalConfig = head + `

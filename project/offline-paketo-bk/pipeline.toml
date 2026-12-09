@@ -110,24 +110,20 @@ setuptools = {}
 [[images]]
 id = "base"
 component = "base"
-mode = "produce"
 
 [[images]]
 id = "builder"
 component = "builder"
-mode = "produce"
 
 [[images]]
 id = "runtime-pind"
 component = "runtime/pind"
-mode = "consume"
 artifact = "runtime-pind-${target.variant}.tar"
 tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 
 [[images]]
 id = "runtime-dind"
 component = "runtime/dind"
-mode = "consume"
 artifact = "runtime-dind-${target.variant}.tar"
 tests = ["tests/images/runtime-dind-${target.variant}.sh"]
 

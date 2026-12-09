@@ -50,12 +50,10 @@ uv = {}
 [[images]]
 id = "base"
 component = "base"
-mode = "produce"
 
 [[images]]
 id = "runtime-pind"
 component = "runtime/pind"
-mode = "produce"
 artifact = "runtime-pind-${target.variant}.tar"
 
 [[stages.cnb]]

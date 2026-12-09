@@ -42,16 +42,6 @@ const (
 	KindShell StageKind = "shell"
 )
 
-// ImageMode 是镜像契约的产出模式（images[].mode）。
-type ImageMode string
-
-const (
-	// ModeProduce 表示本项目产出该镜像。
-	ModeProduce ImageMode = "produce"
-	// ModeConsume 表示本项目从上游 bundle 加载该镜像。
-	ModeConsume ImageMode = "consume"
-)
-
 // C 运行库取值（project.targets[].libc）。
 const (
 	// LibcGNU 是 glibc。
@@ -163,8 +153,6 @@ type Image struct {
 	ID string `toml:"id"`
 	// Component 是逻辑组件，如 base / builder / runtime/pind。
 	Component string `toml:"component"`
-	// Mode 是产出模式：produce（本项目产出）或 consume（从上游加载）。
-	Mode ImageMode `toml:"mode"`
 	// Artifact 是归档文件名，可用 ${target.variant}；留空表示只产出镜像引用。
 	Artifact string `toml:"artifact,omitempty"`
 	// Tests 列出该镜像的验收脚本。
@@ -562,13 +550,6 @@ func (f *File) validateImages() []error {
 		seen[im.ID] = true
 		if im.Component == "" {
 			out = append(out, &errs.Missing{What: path + ".component"})
-		}
-		switch im.Mode {
-		case ModeProduce, ModeConsume:
-		case "":
-			out = append(out, &errs.Missing{What: path + ".mode"})
-		default:
-			out = append(out, &errs.Invalid{Field: path + ".mode", Value: string(im.Mode), Reason: "expect produce or consume"})
 		}
 	}
 	return out
