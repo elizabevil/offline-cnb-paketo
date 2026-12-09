@@ -77,17 +77,19 @@ tests = ["tests/images/runtime-pind-debian.sh"]
 **不再有 images.toml 文件**。变体、组件、produce/consume、artifact、requires、tests
 全部在 pipeline.toml 里声明一次。
 
-### 1.4 评审补充：四项必须一并修掉的具体问题
+### 1.4 评审补充：六项必须一并修掉的具体问题
 
-上面六条是「结构性缺陷」。评审又核出四处**会在实现时立刻产生新错误**的地方，
+上面六条是「结构性缺陷」。评审又核出六处**会在实现时立刻产生新错误**的地方，
 它们不是设计偏好，是必须写进协议才能落地的正确性要求：
 
 | # | 问题 | 证据 | 本文的解法 |
 |---|---|---|---|
-| A | **base 镜像是 (platform, variant) 的函数，不能只挂在 platform 下** | debian 的 `base.dockerfile` 只有 `ARG BASE_IMAGE`；distroless 的是 `ARG BASE_IMAGE` + `ARG PREP_IMAGE`，且 `BASE_IMAGE` 必须指向 `gcr.io/distroless/base-debian13`（不是平台里的 debian slim）。v1 靠 `base` / `base_distroless` / `prep` 三个平级字段分别绕过 | §3.4：base 写在 `[variants.<name>]` 下，值可引用 `${platform.*}`，(platform, variant) → base 成为纯函数 |
+| A | **base 镜像是 (platform, variant) 的函数，不能只挂在 platform 下** | debian 的 `base.dockerfile` 只有 `ARG BASE_IMAGE`；distroless 的是 `ARG BASE_IMAGE` + `ARG PREP_IMAGE`，且 `BASE_IMAGE` 必须指向 `gcr.io/distroless/base-debian13`（不是平台里的 debian slim）。v1 靠 `base` / `base_distroless` / `prep` 三个平级字段分别绕过 | §3.4：上游地址收敛到 `[base.<name>]`，变体只引用名字，`(platform, variant) → base` 成为纯函数 |
 | B | **同名产出在不同变体下会撞车** | 现状两套命名并存：镜像 `runtime-pind:amd64-debian`、归档 `runtime-pind-debian.tar`；tag 规则还有三套（`base:amd64-debian` 无 libc / `builder:amd64-debian-gnu` 有 libc / 脚本里 `$ARCH-$VARIANT-$LIBC`） | §六：镜像引用与归档名各一条规则，由协议生成；配置里不出现字面量 |
 | C | **缺「产物归档」概念** | runtime sidecar 的真实交付物是 tar + sha256，不是镜像。`scripts/runtime-build.sh` 做 5 件事（查料 / load 上游 / build / save tar / 算 sha256），v1 的 `kind=image` 只能覆盖第 3 件 | §5.5：归档是独立产出（`${artifact.<id>}`），由协议在 stage 成功后自动 save + sha256 |
 | D | **arm64 目标下 plan 仍调 amd64 二进制** | `pipeline.toml` 里写死 `${runtime.repo}/script/bin/cnb-linux-amd64`；`pipeline plan --platform linux-arm64` 的输出仍是 amd64 二进制。在真 arm64 宿主上该文件不存在，plan 不可用 | §3.5：引入宿主维度 `${runtime.host.*}`，目标（`${target.*}`）与执行器（`${runtime.host.*}`）分离 |
+| E | **同一份 base 事实存了两处** | v1 的 `[spec.project.base]` 与 `[spec.project.prep]` **两张表内容逐字相同**（都是那两条 `trixie-slim` / `trixie-slim-linuxarm64`），却各写一遍 | §3.4：合并为 `[base.debian]` 一处；`prep` 变成变体对基础镜像的**引用** |
+| F | **base 镜像未区分架构，因为上游不保证 multi-arch** | `swr…/debian:trixie-slim` 与 `…-linuxarm64` 是**两个架构专属 tag**（不是同一 manifest）；`gcr.io/distroless/base-debian13` 才是真 multi-arch。写错平台会静默产出错误架构的镜像 | §3.4：沿用仓库既有的 `multi_arch` 约定（`assets.toml` 的 `procfile` 已在用），`multi_arch = true` 才允许一个值通用；平台缺值 plan 报错 |
 
 另外三处术语/事实纠正：
 
@@ -164,38 +166,78 @@ variant  = "debian"
 libc     = "gnu"
 ```
 
-### 3.4 平台相关的基础镜像
+### 3.4 基础镜像：按 (平台, 变体) 声明，且必须区分架构
 
 平台差异（arch 专用 tag）与变体差异（distroless 上游）是**两个正交维度**，
 必须分开声明，否则会出现「用 debian slim 当 distroless base」这类错误。
 
-```toml
-# 平台维度：只有随 arch 变化的东西
-[platforms."linux-amd64"]
-debian = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim"
+**关键前提：镜像不保证是 multi-arch。** 仓库里同时存在两类上游：
 
-[platforms."linux-arm64"]
-debian = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64"
-
-# 变体维度：base 镜像是 (platform, variant) 的函数
-[variants.debian]
-base = "${platform.debian}"            # debian 变体的 base 随平台走
-
-[variants.distroless]
-base = "gcr.io/distroless/base-debian13" # distroless 上游与 arch 无关
-prep = "${platform.debian}"              # prep 阶段仍用平台对应的 debian
+```text
+debian slim   swr…/debian:trixie-slim             ← 架构专属 tag（amd64）
+               swr…/debian:trixie-slim-linuxarm64   ← 另一个 tag，不是同一 manifest
+distroless    gcr.io/distroless/base-debian13      ← 真 multi-arch manifest
 ```
 
-**规则**：base 镜像写在 `[variants.<name>]` 下，值可引用 `${platform.*}`；
-这样 `(platform, variant) → base` 是纯函数，消除了 v1 里
-`spec.project.base` / `spec.project.base_distroless` / `spec.project.prep`
-三个平级字段互相覆盖的问题。
+所以「一个值适用于所有平台」**不能靠假设**，必须显式声明。
+v2 沿用仓库既有的 `multi_arch` 约定（`assets.toml` 的 `procfile` 已在用）：
 
-> v1 的三处来源对照（这是缺陷清单第 8 项）：
+```toml
+# ── 基础镜像：按平台声明 ────────────────────────────
+# multi_arch = true  → 同一份上游在各平台通用（manifest list）
+# multi_arch = false → 各平台用各自的 tag，必须逐平台列出
+[base.debian]
+multi_arch = false
+linux-amd64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim"
+linux-arm64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64"
+
+[base.distroless]
+multi_arch = true
+image = "gcr.io/distroless/base-debian13"
+
+# ── 变体维度：base 镜像是 (platform, variant) 的函数 ──
+[variants.debian]
+base = "${base.debian}"            # debian 变体的 base 随平台走
+
+[variants.distroless]
+base = "${base.distroless}"         # distroless 上游与 arch 无关
+prep = "${base.debian}"             # prep 阶段仍用平台对应的 debian
+```
+
+**规则**：
+
+1. 每个基础镜像在 `[base.<name>]` 下声明一次；`multi_arch = true` 用 `image`，
+   否则逐平台给值。
+2. 变体只引用基础镜像的名字（`${base.<name>}`），不自己写上游地址。
+3. 解析顺序：`${base.X}` → 若 `multi_arch = true` 取 `image`；
+   否则取当前平台的值。**平台缺值 → plan 报错**，不静默回退。
+4. 同一份事实只存一处。v1 的 `spec.project.base` 与 `spec.project.prep`
+   **两张表内容逐字相同**（都是那两条 trixie-slim），却各写一遍——
+   这正是本仓库最顽固的病（§1.2）。v2 合并为 `[base.debian]` 一处。
+
+> v1 的 base 来源对照（v2 全部收敛进 `[base.*]`）：
 > `base`（debian 变体用）、`base_distroless`（distroless 变体用）、
-> `prep`（distroless 的 prep 阶段用）。而 runtime sidecar 的 distroless 变体
-> 用的是**第四个**值 `gcr.io/distroless/static-<version>:latest`
-> （见 `scripts/runtime-build.sh:54`），v1 完全没有声明它。
+> `prep`（distroless 的 prep 阶段用，与 `base` 内容完全相同）、
+> 以及 runtime sidecar 的 distroless 变体用的**第四个**值
+> `gcr.io/distroless/static-<version>:latest`
+> （硬编码在 `scripts/runtime-build.sh:54`）。
+>
+> 第四个值其实是**物料**：`assets.toml` 的 `distroless-static` 已声明
+> `image = 'gcr.io/distroless/static-debian13'`（两个平台同值，即 multi-arch）。
+> v2 里它走 `${asset.distroless-static.image}`，不再硬编码
+> —— **上游镜像引用也收敛到物料清单**。
+
+### 3.4.1 基础镜像与物料的关系
+
+基础镜像分两类，v2 统一处理：
+
+| 类别 | 例子 | 声明位置 | 是否进 bundle |
+|---|---|---|---|
+| **上游构建用** | `debian:trixie-slim`、`distroless/base-debian13` | `[base.*]` | 否（构建时拉取） |
+| **物料形态的上游** | `distroless-static`（OCI） | `assets.toml` + `${asset.<id>.image}` | 是（已解包到 bundle） |
+
+`${asset.<id>.image}` 取 `assets.toml` 里该物料在当前平台的 OCI image 引用；
+`${asset.<id>.version}` 取版本。两者都来自**清单**，pipeline 里不重复写。
 
 ### 3.5 宿主工具（新增维度）
 
@@ -311,27 +353,49 @@ kind  = "image"
 |---|---|---|
 | `image` | `image`（§四 的 id）、`dockerfile`、`context`、`contexts`、`build_args`、`output` | Dockerfile 存在；context 存在；每个 `COPY`/`ADD` 源存在（按 context 解析）；`build_args` 占位符可展开；`output` 对应的 images 条目存在 |
 
-**变体差异的参数**：同一个镜像在不同变体下可能需要不同的构建参数
-——现状 `base.dockerfile` 就是如此：debian 只要 `BASE_IMAGE`，distroless 要
-`BASE_IMAGE` + `PREP_IMAGE`，且两者的 `BASE_IMAGE` 取值不同。
-`build_args` 因此支持**按变体覆盖**：
-
-```toml
-[stages.image]
-build_args = { BASE_IMAGE = "${variant.base}" }      # 所有变体的公共部分
-
-[stages.image.variants.distroless]
-build_args = { PREP_IMAGE = "${variant.prep}" }        # 仅 distroless 追加
-```
-
-覆盖语义是**按 key 合并**（variant 表里的 key 覆盖同名公共项，其余保留），
-不是整表替换。这样一个 stage 仍能覆盖全部 target，不必为变体拆 stage。
 | `script` | `script`、`args`、`env` | 脚本存在且可执行；args 占位符可展开 |
 | `cnb` | `command`、`args` | 子命令存在；args 占位符可展开 |
 | `shell` | `run`（argv）、`requires`（要检查的文件） | 仅检查 `requires` 里的路径存在 |
 
 `kind = "shell"` 保留自由 argv，但**必须**用 `requires` 显式列出要校验的文件，
 否则无法静态判定。`kind = "just"` **不提供**（层级倒挂，见缺陷 5）。
+
+### 5.1.1 build_args 的粒度：键集合 vs 取值
+
+一个 stage 会展开成 N 个 target（平台 × 变体 × libc）。`build_args` 分两层：
+
+| 层 | 作用域 | 举例 |
+|---|---|---|
+| **键集合** | stage 级（写一份） | 这个镜像要传哪些 `--build-arg`：`BASE_IMAGE`、`PREP_IMAGE`… |
+| **取值** | target 级（每个 target 一份） | `BASE_IMAGE` 在 arm64/debian 下具体是什么 |
+
+取值天然按 target 求值——占位符里的 `${target.*}` / `${variant.*}` / `${base.*}`
+每个 target 都解一次。所以**取值不需要额外机制**。
+
+真正受限的是**键集合**：不同变体的 Dockerfile 要的参数名可能不同。
+现状就是这样：
+
+| 变体 | `base.dockerfile` 的 ARG | 需要的键 |
+|---|---|---|
+| debian | `ARG BASE_IMAGE` | `BASE_IMAGE` |
+| distroless | `ARG BASE_IMAGE` + `ARG PREP_IMAGE` | `BASE_IMAGE`、`PREP_IMAGE` |
+
+多传一个 Dockerfile 没声明的 `--build-arg` 会被容器运行时忽略（只是 warning），
+但少传就会用 Dockerfile 里的默认值——distroless 的 `PREP_IMAGE` 没有默认值，
+漏传直接构建失败。所以键集合必须能按变体区分。
+
+v2 的表达方式：**公共部分 + 按变体覆盖**。
+
+```toml
+[stages.image]
+build_args = { BASE_IMAGE = "${variant.base}" }        # 公共部分：所有变体都传
+
+[stages.image.variants.distroless]
+build_args = { PREP_IMAGE = "${variant.prep}" }          # 仅 distroless 追加
+```
+
+覆盖语义是**按 key 合并**（variant 表里的 key 覆盖同名公共项，其余保留），
+不是整表替换。这样一个 stage 仍能覆盖全部 target，不必为变体拆 stage。
 
 ### 5.2 依赖图
 
@@ -444,12 +508,12 @@ uv        = {}
 | 命名空间 | 例 | 来源 |
 |---|---|---|
 | `${target.*}` | `${target.platform}`、`${target.arch}`、`${target.variant}`、`${target.libc}`、`${target.container_platform}` | 当前 target |
-| `${platform.*}` | `${platform.debian}` | `[platforms.<p>]` |
+| `${base.*}` | `${base.debian}`、`${base.distroless}` | `[base.<name>]`（§3.4，按平台解析） |
 | `${variant.*}` | `${variant.base}`、`${variant.prep}` | `[variants.<v>]` |
 | `${project.*}` | `${project.registry}`、`${project.name}` | `[project]` |
 | `${runtime.*}` | `${runtime.repo}`、`${runtime.bundle}`、`${runtime.project}` | 解析出的根 |
 | `${runtime.host.*}` | `${runtime.host.arch}` | 宿主（执行器） |
-| `${asset.<id>.*}` | `${asset.uv.version}` | 清单 |
+| `${asset.<id>.*}` | `${asset.uv.version}`、`${asset.distroless-static.image}` | 清单 |
 | `${output.<id>}` | `${output.builder}` | 已声明镜像 |
 | `${artifact.<id>}` | `${artifact.runtime-pind}` | 已声明镜像的归档 |
 
@@ -489,7 +553,7 @@ v2 统一为两条规则，由协议实现（`internal/ref`），配置里不出
 | 命令 | v1 | v2 |
 |---|---|---|
 | `pipeline plan` | 单 target | `--target <id>` 单看，`--all-targets` 展开矩阵，`--format json` 保留 |
-| `pipeline run` | 线性 + `--from`/`--until` | 拓扑排序执行；`--target` 单选，`--from`/`--until` 保留为糖 |
+| `pipeline run` | 线性 + `--from`/`--until` | 拓扑排序执行；`--target` 单选，`--from`/`--until` **保留**为截断调试的糖 |
 | `pipeline variables` | 单 target | 需带 `--target`（或 `--all-targets`） |
 | `check --scope pipeline` | 只校验结构 | 叠加 stage 类型校验（文件/COPY/物料/引用存在性） |
 | `check --scope images` | 校验 images.toml | 校验 §四 镜像契约 + **跨项目 produce/consume 一致性** |
@@ -545,16 +609,22 @@ platforms = ["linux-amd64", "linux-arm64"]
 variants  = ["debian", "distroless"]
 libc      = ["gnu"]
 
-[platforms."linux-amd64"]
-debian = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim"
-[platforms."linux-arm64"]
-debian = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64"
+# ── 基础镜像（按平台区分；上游不保证 multi-arch）──
+[base.debian]
+multi_arch = false
+linux-amd64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim"
+linux-arm64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64"
 
+[base.distroless]
+multi_arch = true
+image = "gcr.io/distroless/base-debian13"
+
+# ── 变体只引用基础镜像的名字 ──
 [variants.debian]
-base = "${platform.debian}"
+base = "${base.debian}"
 [variants.distroless]
-base = "gcr.io/distroless/base-debian13"
-prep = "${platform.debian}"
+base = "${base.distroless}"
+prep = "${base.debian}"
 
 [project.assets]
 lifecycle = {}
@@ -631,7 +701,7 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 > **变体参数差异怎么表达**：debian 与 distroless 的 `base.dockerfile` 参数集不同
 > （debian 只要 `BASE_IMAGE`；distroless 要 `BASE_IMAGE` + `PREP_IMAGE`），
 > 且两者的 `BASE_IMAGE` 取值不同（平台 debian slim vs distroless 上游）。
-> v2 用「按变体覆盖」表达（见 §5.1 末）：一个 stage 覆盖全部 target，
+> v2 用「按变体覆盖」表达（见 §5.1.1）：一个 stage 覆盖全部 target，
 > 变体差异写在 `[stages.image.variants.<name>]` 子表里。
 > 不采用「每个变体一个 stage」——那会让依赖图多出无意义的边，
 > 且 `output.base` 会在两个 stage 间产生歧义。
@@ -671,12 +741,20 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 
 ## 十一、待拍板
 
-1. **stage 是否保留 `kind = "shell"`（自由 argv）？**
-   推荐保留但强制 `requires` 显式列文件；不提供 `kind = "just"`。
-2. **矩阵展开 vs 显式 `[[project.targets]]`？**
-   推荐先实现显式列表（简单、无歧义），矩阵作为后续糖。
-3. **`--until` 保留还是删除？**
-   推荐保留（调试用），正常语义按 `needs` 拓扑排序。
-5. **切换方式？**
-   推荐一次性破坏性切换（`cnb/v1` 直接报错），不做双版本共存。
-6. **§八.1 的四项止血是否先单独提交？** 推荐先做，独立于协议重写。
+### 11.1 已定
+
+| # | 决策 | 说明 |
+|---|---|---|
+| 1 | **`--until` 保留** | 降级为调试糖（截断拓扑序）；正常执行语义按 `needs` 拓扑排序 |
+| 2 | **基础镜像必须区分架构** | 沿用仓库既有的 `multi_arch` 约定（§3.4）；`multi_arch = true` 才允许一个值通用，平台缺值 plan 报错 |
+| 3 | **变体参数差异用「按变体覆盖」** | 公共 build_args + `[stages.image.variants.<name>]` 追加，按 key 合并（§5.1.1） |
+| 4 | **images.toml 契约并入协议** | §四；实施时删除 4 个 `docker/variants/*/images.toml` |
+
+### 11.2 待定
+
+| # | 问题 | 倾向 |
+|---|---|---|
+| 1 | **stage 是否保留 `kind = "shell"`（自由 argv）？** | 保留但强制 `requires` 显式列文件；不提供 `kind = "just"` |
+| 2 | **矩阵展开 vs 显式 `[[project.targets]]`？** | 先实现显式列表（简单、无歧义），矩阵作为后续糖 |
+| 3 | **切换方式？** | 一次性破坏性切换（`cnb/v1` 直接报错），不做双版本共存 |
+| 4 | **§八.1 的四项止血是否先单独提交？** | 先做，独立于协议重写 |
