@@ -53,7 +53,6 @@ base = "debian"
 
 [[images]]                           # 镜像契约（取代旧的 images.toml）
 id       = "runtime-pind"
-component = "runtime/pind"
 artifact = "runtime-pind-${target.variant}.tar"
 
 [[stages.image]]                     # 阶段按 kind 分表：image | cnb | script | shell

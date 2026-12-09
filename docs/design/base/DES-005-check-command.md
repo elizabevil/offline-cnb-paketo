@@ -84,7 +84,7 @@ cnb check --all --format json
 | scope | 检查内容 |
 |---|---|
 | `layout` | 项目目录结构、必需目录 |
-| `images` | 每个变体的 `docker/variants/*/images.toml` |
+| `images` | `pipeline.toml` 的 `[[images]]` 契约（项目内归档名唯一） |
 | `pipeline` | `pipeline.toml` schema、占位符、stage 引用 |
 | `buildpack` | `buildpack.toml`、layout、order 一致性 |
 | `config` | `project/build-vars.toml` 字段与规则 |
@@ -104,6 +104,9 @@ layout → images → pipeline → buildpack → config → materials
 - stage 数量比较
 - asset 子集比较
 - 跨项目 artifact 比较
+
+> v2 的 `[[images]]` 因此**没有** `component` 字段：没有跨项目比对的键，就不需要
+> 只为它存在的字段。生产/消费由 stage 结构表达（PRT-004 §4.2）。
 
 ## 5. 输出
 

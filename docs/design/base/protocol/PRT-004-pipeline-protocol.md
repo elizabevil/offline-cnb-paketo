@@ -44,7 +44,7 @@ fix(test): 统一 builder 镜像命名
 |---|---|---|
 | 同一事实多处解释 | variant 有 6 处表达：目录名 / stage 名 / images.toml id / justfile 参数 / runtime-build.sh 变量 / `Entry.Variant` 字段 | variant 由 `[[project.targets]].variant` 唯一派生；`images.toml` 契约并入协议（§四） |
 | 命名规则散落 | `runtime-pind` 等命名散在 12 个文件、60 处 | 引用与归档名由协议统一生成（§六） |
-| 声明了但不接线 | `CheckDockerfiles` / `project.Compare` / `Entry.Variant` / `Entry.Requires` / `Entry.Tests` 全是死的 | stage 类型自带校验，**校验即执行**（§五），不再有独立 checks 段 |
+| 声明了但不接线 | `CheckDockerfiles` / `project.Compare` / `Entry.Variant` / `Entry.Requires` / `Entry.Tests` 全是死的 | `CheckDockerfiles` 接线到 pipeline scope；`project.Compare` 判定不做、直接删除；其余死字段随 v2 删除 |
 | 版本多处钉 | pipeline / assets.toml / assets.lock.toml 三处 | pipeline 禁写版本；清单（`assets.toml`）是版本的**唯一**来源，lock 只固定哈希 |
 | 层级倒挂 | pipeline 调 just | stage 不再调 just；脚本由 `[[stages.script]]` 直接执行 |
 | 平台写死 | `--platform` 只能切一个 | `[[project.targets]]` 显式列出全部 target |
@@ -56,7 +56,6 @@ fix(test): 统一 builder 镜像命名
 ```toml
 [[image]]
 id = "runtime-pind-debian"
-component = "runtime/pind"
 default = true
 mode = "produce"                  # 或 "consume"
 dockerfile = "runtime-pind.dockerfile"
@@ -69,7 +68,8 @@ tests = ["tests/images/runtime-pind-debian.sh"]
 于是：
 
 - 变体在两处各有一份（images.toml 的目录名 vs pipeline 的 stage 名）
-- `project.Compare`（跨项目组件一致性）**无调用点**
+- `project.Compare`（跨项目组件一致性）**无调用点**；v2 的裁决是**不做跨项目比较**
+  （两个项目不需要完全一致，见 §4.2），该函数与 `component` 字段一并删除
 - `Entry.Variant`（写入不读）、`Entry.Requires`（不校验）、`Entry.Tests`（不消费）、
   `Entry.Artifact`（只用于查重）全是死字段
 
@@ -353,17 +353,14 @@ host_tool = "script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 
 [[images]]
 id = "base"
-component = "base"
 # 归档名：空表示只产出镜像引用，不产出归档文件
 artifact = ""
 
 [[images]]
 id = "builder"
-component = "builder"
 
 [[images]]
 id = "runtime-pind"
-component = "runtime/pind"
 artifact = "runtime-pind-${target.variant}.tar"
 tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 ```
@@ -373,13 +370,12 @@ tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 | 字段 | v1 来源 | v2 规则 |
 |---|---|---|
 | `id` | `[[image]].id` | 逻辑镜像 id，**不含变体**（变体在 target 里） |
-| `component` | `[[image]].component` | 逻辑组件（`base` / `builder` / `runtime/pind` / `runtime/dind`），跨项目比对的键 |
 | `default` | `[[image]].default` | 每个项目恰好一个默认 target（`[[project.targets]].default = true`）；`Validate` 强制 |
 | `dockerfile` | `[[image]].dockerfile` | **由 stage 声明**（stage 才知道变体目录），images 段不重复 |
 | `artifact` | `[[image]].artifact` | 归档文件名，可用 `${target.variant}` |
 | `tests` | `[[image]].tests` | 该镜像的验收脚本 |
 
-### 4.2 生产方与消费方
+### 4.2 生产方与消费方，且**不做跨项目比较**
 
 **不声明 `mode`**：一个镜像条目是"本项目生产"还是"从上游加载"，由 stage 结构
 决定，写出来就是第二份事实：
@@ -389,17 +385,18 @@ tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 | 某个 `[[stages.image]]` 的 `image_id` 指向它 | 本项目**生产**该镜像；`artifact` 是**输出**归档（协议自动 `save`） |
 | 没有任何 image 阶段指向它 | 本项目**消费**它；`artifact` 是**输入**归档（script 阶段负责加载） |
 
-跨项目一致性由 `cnb check --scope images` 的 `project.Compare` 负责，当前只校验
-结构事实：
+**跨项目一致性不做校验**（与 [DES-005](../DES-005-check-command.md) 一致）：
+两个项目不需要完全一致，`cnb check` 也不承担组件/变体/归档名的跨项目比对。
+v1 的 `project.Compare` 与 `[[images]].component` 因此一并删除——没有
+"跨项目比对的键"，也就不需要只为它存在的字段。
 
-```text
-同一 component：
-  两侧都必须出现（否则报 "component X missing in …"）
-  两侧 variant 集合一致
-```
+跨项目的约定靠**协议派生规则**保证，而不是靠检查：tag 与归档名由 `internal/ref`
+统一生成（§六），同一 `id` + target 必然同名。所以只要两侧用同一个 `id`，
+归档名天然对齐；改了 `id` 会由消费侧 `${artifact.<id>}` 展开失败或加载缺文件
+暴露，不需要 `check` 再比一遍。
 
-`offline-paketo` 生产 `runtime/pind` / `runtime/dind`，`offline-paketo-bk` 只声明
-契约并用 `[[stages.script]]` 加载上游产出的归档。
+v2 要解决的是**镜像变体模型**（同一镜像在多平台/多变体下各一个实例）；
+"两个项目的声明是否重复"是评估 v2 时顺带发现的问题，不属于本协议的范围。
 
 ### 4.3 物料依赖只有一处
 
@@ -871,7 +868,7 @@ v2 统一为两条规则，由协议实现（`internal/ref`），配置里不出
 | `pipeline run` | 线性 + `--from`/`--until` | 拓扑排序执行；`--target` 单选，`--from`/`--until` **保留**为截断调试的糖 |
 | `pipeline variables` | 单 target | 默认取第一个 target；`--target <id>` 指定 |
 | `check --scope pipeline` | 只校验结构 | 叠加 stage 类型校验（文件/COPY/物料/引用存在性） |
-| `check --scope images` | 校验 images.toml | 校验 §四 镜像契约 + **跨项目 component/variant 一致性** |
+| `check --scope images` | 校验 images.toml | 校验 §四 镜像契约（项目内归档名唯一）；**不做跨项目比较** |
 
 v1 的 `cnb pipeline profile validate` / `cnb pipeline checks` **实际不存在**
 （`cnb: unknown command`），v2 若要提供就真提供。
@@ -924,7 +921,7 @@ pipeline: apiVersion "cnb/v1" is not supported by this build
 1. 新增 `internal/spec/pipeline`（v2 类型）+ `internal/ref`（引用与归档名规则）
 2. 重写 `internal/plan`：target 展开、`needs` 拓扑排序、四类 stage 展开与校验
 3. **接线检查**：`checks.CheckDockerfiles` 并入 `cnb check --scope pipeline`；
-   `project.Compare` 并入 `cnb check --scope images`（v1 已写好，只需接线）
+   `project.Compare` 判定不做、删除（§4.2）
 4. `pipeline run` 按 target 顺序执行
 5. 两个项目的 `pipeline.toml` 改写（按 §九）；删除 `docker/variants/*/images.toml`
 6. 删除 `internal/spec/profile` 与 v1 解析；同步 [CFG-007-pipeline.md](../../config/CFG-007-pipeline.md)、
@@ -938,7 +935,7 @@ pipeline: apiVersion "cnb/v1" is not supported by this build
 ① internal/spec/pipeline（v2 类型）      ─┐
 ② internal/ref（引用与归档名规则）        ├─ 可并行
 ③ internal/plan（target 展开 + 拓扑 + 校验）┘
-④ 接线 checks.CheckDockerfiles / project.Compare   ← 依赖 ③
+④ 接线 checks.CheckDockerfiles；删除 project.Compare   ← 依赖 ③
 ⑤ 两个项目的 pipeline.toml 改写                    ← 依赖 ①②③④
 ⑥ 删除 spec/profile 与 v1 解析                    ← 依赖 ⑤
 ⑦ Dockerfile 改动（§8.2）                        ← 依赖 ⑤
@@ -968,7 +965,6 @@ pipeline: apiVersion "cnb/v1" is not supported by this build
 | # | 动作 | 立刻拦住的问题 |
 |---|---|---|
 | 1 | 接 `CheckDockerfiles` 到 `cnb check --scope pipeline` | uv `0.13.8` 这类「Dockerfile COPY 源不存在」 |
-| 2 | 接 `project.Compare` 到 `cnb check --scope images` | 两个项目组件/变体漂移 |
 | 3 | 修 `offline-paketo` 的 4 个坏 runtime stage | pipeline 跑到第 4 段必挂 |
 | 4 | `offline-paketo` 的 `[spec.assets.*]` 版本改为继承（与 bk 一致） | builder COPY 找不到 uv |
 
@@ -1043,11 +1039,9 @@ procfile = {}
 # ── 镜像契约（并入原 images.toml）──
 [[images]]
 id = "base"
-component = "base"
 
 [[images]]
 id = "builder"
-component = "builder"
 
 [[images]]
 id = "runtime-pind"
@@ -1057,7 +1051,6 @@ tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 
 [[images]]
 id = "runtime-dind"
-component = "runtime/dind"
 artifact = "runtime-dind-${target.variant}.tar"
 tests = ["tests/images/runtime-dind-${target.variant}.sh"]
 
@@ -1121,10 +1114,10 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 
 | 面 | 影响 |
 |---|---|
-| 代码 | `spec/profile` → `spec/pipeline`；`plan`、`cli/pipeline_new.go`、`cli/cmd_check.go`；新增 `internal/ref`；接线 `checks` 与 `project.Compare` |
+| 代码 | `spec/profile` → `spec/pipeline`；`plan`、`cli/pipeline_new.go`、`cli/cmd_check.go`；新增 `internal/ref`；接线 `checks`，删除 `project.Compare` |
 | 配置 | 两个 `pipeline.toml` 全量重写；**删除 4 个 `docker/variants/*/images.toml`**；`assets.toml` 不变 |
 | 脚本 | `project/offline-paketo/scripts/runtime-build.sh` 已删除（归档逻辑并入协议 §5.5）；`project/offline-paketo-bk/docker/runtime/load.sh` 改为 `[[stages.script]]` |
-| 门禁 | `cnb check --scope images` 增加跨项目一致性；`--scope pipeline` 增加 COPY 源校验 |
+| 门禁 | `cnb check --scope pipeline` 增加 COPY 源校验；`--scope images` 增加项目内归档名唯一 |
 | 文档 | CFG-007 重写、DES-012 重写、PRT-003 §二 recipe 表、GUD-012 命令表 |
 | 兼容 | **不兼容 v1**；`apiVersion = "cnb/v1"` 直接报错并给出迁移提示 |
 

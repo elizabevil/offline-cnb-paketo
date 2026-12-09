@@ -45,7 +45,7 @@ s-mart 打包
 | 5 | BK 不生产 runtime | offline-paketo-bk | 委托 | 保持 |
 | 6 | registry 参数一致 | 双方 | 已有 | 强制 |
 | 7 | prep / distroless base 参数一致 | 双方 | 已有 | 强制 |
-| 8 | images 组件/变体共享面一致 | 双方 | `cnb check` | 保持 |
+| 8 | images 组件/变体共享面一致 | 双方 | 不做（DES-005 裁决） | 移除检查 |
 | 9 | stage/asset 不要求完全对称 | 双方 | 未明确 | 写入检查规则 |
 | 10 | BK 版本参数来自 assets | offline-paketo-bk | 已用 assets | 保持 |
 
@@ -117,7 +117,7 @@ cnb project runtime check
 ```text
 生产者 images.toml 的 runtime artifact 存在
 sha256 匹配
-消费者的 component/variant/artifact 与生产者一致
+消费者的 artifact 名与生产者一致（靠协议派生命名保证，不做跨项目比较）
 ```
 
 ## 7. 对齐完成标准
@@ -134,7 +134,7 @@ sha256 匹配
 
 | 差距 | 影响 | 优先级 |
 |---|---|---|
-| images.toml 未做跨项目 artifact 校验 | BK 可能加载旧产物 | 高 |
+| 跨项目 artifact 不做校验（协议裁决） | 靠 `${artifact.<id>}` 派生命名 + 缺文件暴露 | 低 |
 | offline runtime 未进 pipeline | 生产顺序不可保证 | 高 |
 | BK 写死 docker/podman 版本 | 与 assets 漂移 | 高 |
 | cnb check 过度对称 | 误报/阻碍 BK 差异 | 中 |
