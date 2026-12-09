@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -132,28 +133,10 @@ func printPlan(out io.Writer, p *plan.Plan) {
 }
 
 // joinArgs renders an argv for display.
-func joinArgs(argv []string) string {
-	out := ""
-	for i, a := range argv {
-		if i > 0 {
-			out += " "
-		}
-		out += a
-	}
-	return out
-}
+func joinArgs(argv []string) string { return strings.Join(argv, " ") }
 
 // joinComma renders a list for display.
-func joinComma(list []string) string {
-	out := ""
-	for i, s := range list {
-		if i > 0 {
-			out += ", "
-		}
-		out += s
-	}
-	return out
-}
+func joinComma(list []string) string { return strings.Join(list, ", ") }
 
 // writePlanJSON renders the plan as JSON.
 func writePlanJSON(out io.Writer, p *plan.Plan) error {
@@ -194,7 +177,7 @@ func newRunCmd() *cobra.Command {
 		Use:   "run <profile>",
 		Short: "run the pipeline in dependency order",
 		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(_ *cobra.Command, args []string) error {
 			_, p, err := loadPipeline(args[0])
 			if err != nil {
 				return err
