@@ -379,3 +379,32 @@ args = ["--arch", "${target.arch}"]
 		t.Fatalf("Validate: %v", errsOut)
 	}
 }
+
+func TestValidateMaterialsMustBeReferenced(t *testing.T) {
+	// 声明了物料却没有任何 ${asset.<id>.*} 引用 = 死配置。
+	unused := strings.Replace(head, "[[images]]", `[project.materials]
+distroless-static = {}
+
+[[images]]`, 1) + `
+[[stages.shell]]
+name = "s"
+run = ["true"]
+requires = ["pipeline.toml"]
+`
+	wantErr(t, parse(t, unused).Validate(), "project.materials.distroless-static")
+
+	// 引用到了就合法。
+	usedConfig := strings.Replace(head, "[variants.debian]", `[project.materials]
+uv = {}
+
+[variants.debian]`, 1) + `
+[[stages.image]]
+name = "base"
+image_id = "base"
+dockerfile = "base.dockerfile"
+build_args = { UV_VERSION = "${asset.uv.version}" }
+`
+	if errsOut := parse(t, usedConfig).Validate(); len(errsOut) > 0 {
+		t.Fatalf("Validate: %v", errsOut)
+	}
+}

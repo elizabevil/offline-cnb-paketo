@@ -310,6 +310,8 @@ func TestMissingArgWithoutDefaultRejected(t *testing.T) {
 	// neither, so both are fatal at plan time.
 	config := strings.Replace(demoConfig,
 		`build_args = { BASE_IMAGE = "${variant.base}", UV_VERSION = "${asset.uv.version}" }`, ``, 1)
+	// 去掉这组参数后 uv 物料也没人引用了，一并删掉，避免先撞上「声明即引用」校验。
+	config = strings.Replace(config, "[project.materials]\nuv = {}\n", "", 1)
 	err := buildFrom(t, config, opts)
 	if err == nil || !strings.Contains(err.Error(), "does not pass it") {
 		t.Fatalf("err = %v, want missing ARG rejection", err)

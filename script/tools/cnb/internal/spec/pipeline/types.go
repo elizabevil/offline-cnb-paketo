@@ -167,8 +167,6 @@ type Image struct {
 	Mode ImageMode `toml:"mode"`
 	// Artifact 是归档文件名，可用 ${target.variant}；留空表示只产出镜像引用。
 	Artifact string `toml:"artifact,omitempty"`
-	// Requires 列出额外需要的物料 id。
-	Requires []string `toml:"requires,omitempty"`
 	// Tests 列出该镜像的验收脚本。
 	Tests []string `toml:"tests,omitempty"`
 }
@@ -400,6 +398,7 @@ func (f *File) Validate() []error {
 	out = append(out, f.validateVariants()...)
 	out = append(out, f.validateImages()...)
 	out = append(out, f.validateStages()...)
+	out = append(out, f.validateMaterials()...)
 	return out
 }
 
@@ -462,6 +461,39 @@ func (f *File) validateBases() []error {
 		case !b.MultiArch && len(b.Platforms) == 0:
 			out = append(out, &errs.Missing{What: path + ".platforms"})
 		}
+	}
+	return out
+}
+
+// validateMaterials 校验 [project.materials] 声明的物料都被真正引用。
+//
+// 声明一个物料 id 只是为了让 ${asset.<id>.*} 可用；如果配置里没有任何引用，
+// 这条声明就是死配置（例如 runtime-build.sh 删除后遗留的 distroless-static）。
+func (f *File) validateMaterials() []error {
+	if len(f.Project.Materials) == 0 {
+		return nil
+	}
+	used := map[string]bool{}
+	for _, st := range f.Stages.All() {
+		for _, ref := range stagePlaceholders(st) {
+			rest, ok := strings.CutPrefix(ref.Name, "asset.")
+			if !ok {
+				continue
+			}
+			id, _, _ := strings.Cut(rest, ".")
+			used[id] = true
+		}
+	}
+	var out []error
+	for _, id := range slices.Sorted(maps.Keys(f.Project.Materials)) {
+		if used[id] {
+			continue
+		}
+		out = append(out, &errs.Invalid{
+			Field:  "project.materials." + id,
+			Value:  id,
+			Reason: "declared but never referenced as ${asset." + id + ".*}",
+		})
 	}
 	return out
 }

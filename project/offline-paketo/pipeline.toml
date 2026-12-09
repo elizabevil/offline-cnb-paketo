@@ -102,7 +102,6 @@ procfile = {}
 podman-static = {}
 docker = {}
 busybox-static = {}
-distroless-static = {}
 
 # ── 镜像契约 ──────────────────────────────────────────────────────────────
 [[images]]

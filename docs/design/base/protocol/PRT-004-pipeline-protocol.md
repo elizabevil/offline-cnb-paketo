@@ -75,7 +75,7 @@ tests = ["tests/images/runtime-pind-debian.sh"]
 
 **v2 的做法**：images.toml 的**契约语义**并入协议，成为 §四 的「镜像契约」段；
 `docker/variants/<variant>/` 目录保留（Dockerfile 仍按变体分目录），但
-**不再有 images.toml 文件**。变体、组件、produce/consume、artifact、requires、tests
+**不再有 images.toml 文件**。变体、组件、produce/consume、artifact、tests
 全部在 pipeline.toml 里声明一次。
 
 ### 1.4 评审补充：六项必须一并修掉的具体问题
@@ -368,7 +368,6 @@ id = "runtime-pind"
 component = "runtime/pind"
 mode = "produce"
 artifact = "runtime-pind-${target.variant}.tar"
-requires = ["distroless-static", "busybox-static"]   # 仅 distroless 需要
 tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 ```
 
@@ -382,7 +381,6 @@ tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 | `default` | `[[image]].default` | 每个项目恰好一个默认 target（`[[project.targets]].default = true`）；`Validate` 强制 |
 | `dockerfile` | `[[image]].dockerfile` | **由 stage 声明**（stage 才知道变体目录），images 段不重复 |
 | `artifact` | `[[image]].artifact` | 归档文件名，可用 `${target.variant}` |
-| `requires` | `[[image]].requires` | 额外需要的物料 id（distroless 需要 distroless-static/busybox-static） |
 | `tests` | `[[image]].tests` | 该镜像的验收脚本 |
 
 ### 4.2 跨项目契约
@@ -401,13 +399,18 @@ v2 里这层关系由 `mode` 表达，并由 `cnb check` 强制：
 v1 的 `project.Compare` 已经实现了这套比较逻辑，但**没有调用点**；
 v2 把它接进 `cnb check --scope images`。
 
-### 4.3 requires 的执行
+### 4.3 物料依赖只有一处
 
-v1 的 `requires` 是死字段。v2 里它在两个时机生效：
+v1 的 `[[image]].requires` 是死字段（无消费者）。v2 **不提供**镜像级的 `requires`：
+物料依赖由 `[project.materials]` 声明 + `${asset.<id>.*}` 引用表达，两条规则：
 
-1. **plan 阶段**：检查 `requires` 列出的物料 id 在清单（`assets.toml`）中存在，
-   且有当前 target 平台的来源。
-2. **执行阶段**：作为 `image` stage 的前置条件，缺料直接失败并说明缺哪个。
+1. **引用即声明**：`${asset.<id>.*}` 用到的 id 必须在 `[project.materials]` 里声明，
+   否则 plan 阶段报 unknown placeholder。
+2. **声明即引用**：`[project.materials]` 里声明的 id 必须至少被一个
+   `${asset.<id>.*}` 引用，否则 `Validate` 报错（死配置）。
+
+物料缺料由 `cnb materials verify` 负责，不放进 stage 的前置条件里——
+stage 的职责是构建，不是校验收到的物料。
 
 ---
 
@@ -772,20 +775,21 @@ v1 的 `scripts/runtime-build.sh` 已删除。
 
 > v1 的 `runtime-build.sh` 做 5 件事，其中只有第 3 件（image build）能被
 > `[[stages.image]]` 覆盖：① 检查 bundle 有料 ② distroless 变体先 load 上游
-> ③ build ④ save 成 tar ⑤ 算 sha256。①⑤ 由 §四 `requires` + §5.5 接管，
+> ③ build ④ save 成 tar ⑤ 算 sha256。①⑤ 由 `[project.materials]` + §5.5 接管，
 > ② 是 distroless 变体的 base 装载，归入 `[[stages.image]]` 的前置动作。
 
 ### 5.6 物料
 
 ```toml
-[project.assets]
+[project.materials]
 lifecycle = {}                      # 版本取清单（assets.toml）
 uv        = {}
 ```
 
 - 只声明 id；**禁止**写 `version`（写了直接报错）
-- `${asset.<id>.version}` 与 `${asset.<id>.path}` 两个占位符
-- 声明了但清单里没有 → plan 报错
+- 可用占位符：`${asset.<id>.version}`、`${asset.<id>.path}`、`${asset.<id>.image}`
+- **引用即声明**：用了 `${asset.<id>.*}` 却没声明 → plan 报 unknown placeholder
+- **声明即引用**：声明了却没有任何 `${asset.<id>.*}` 引用 → `Validate` 报错（死配置）
 
 > **版本来源的准确表述**：v1 的 `spec.assets` 为空时回落到
 > `manifest.Find(lock, id).Version`，而这里的 `lock` 实际是

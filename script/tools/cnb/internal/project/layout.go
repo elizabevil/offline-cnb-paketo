@@ -28,8 +28,6 @@ type Entry struct {
 	Mode pipeline.ImageMode
 	// Artifact 是归档文件名。
 	Artifact string
-	// Requires 是额外需要的物料 id。
-	Requires []string
 	// Tests 是验收脚本。
 	Tests []string
 }
@@ -59,7 +57,6 @@ func Check(dir string) Result {
 				Variant:   variant,
 				Mode:      im.Mode,
 				Artifact:  expandVariant(im.Artifact, variant),
-				Requires:  im.Requires,
 				Tests:     expandVariants(im.Tests, variant),
 			}
 			r.checkEntry(e, ids, artifacts)
