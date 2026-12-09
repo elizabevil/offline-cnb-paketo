@@ -43,10 +43,16 @@ validate_flags() {
 say "lifecycle: ${case_name}  (${app_dir})"
 validate_flags || { done_; exit 1; }
 
+_e2e_arch="$(uname -m)"
+case "${_e2e_arch}" in aarch64) _e2e_arch=arm64 ;; x86_64) _e2e_arch=amd64 ;; esac
+# cnb/v2 的阶段名带 target 后缀；默认取宿主架构的 debian/gnu 组合
+E2E_TARGET="${E2E_TARGET:-${_e2e_arch}-debian-gnu}"
+
 if [ "${E2E_SKIP_BUILD:-0}" != "1" ]; then
-  say "rebuild builder ($(basename "${PROFILE}"))"
+  say "rebuild builder ($(basename "${PROFILE}")) target=${E2E_TARGET}"
   run_step "rebuild builder" "rebuild-${case_name}" \
-    "${CNB}" pipeline run "${PROFILE}" --no-commands || { done_; exit 1; }
+    "${CNB}" pipeline run "${PROFILE}" --target "${E2E_TARGET}" --until "builder@${E2E_TARGET}" \
+    || { done_; exit 1; }
 fi
 
 # ── 挂载约定（与 lifecycle 的语义对齐）────────────────────────
@@ -57,13 +63,25 @@ fi
 #   /platform       平台元数据（env 等），每次全新
 #   /cnb/runtimes   本地 Node/Python 运行时（只读，可选，用于完全离线）
 # 从配置推导镜像名（不再写死 offline-builder / offline-run）
-plan_shell="$("${CNB}" pipeline plan "${PROFILE}" --format shell 2>/dev/null || true)"
-pick_tag() { printf '%s\n' "${plan_shell}" | awk -v n="$1" '$1=="image_build" && $2=="\047"n"\047" {print $4}' | tr -d "\047"; }
+# cnb/v2 的计划是 JSON：镜像 tag 就是 --tag 的取值，按 <image-id> 前缀匹配
+plan_json="$("${CNB}" pipeline plan "${PROFILE}" --format json 2>/dev/null || true)"
+pick_tag() {
+  printf '%s' "${plan_json}" | python3 -c '
+import json, sys
+want = "/" + sys.argv[1] + ":"
+doc = json.load(sys.stdin)
+for stage in doc.get("stages", []):
+    argv = stage.get("argv", [])
+    for i, arg in enumerate(argv[:-1]):
+        if arg == "--tag" and want in argv[i + 1]:
+            print(argv[i + 1])
+            raise SystemExit
+' "$1" 2>/dev/null || true
+}
 BUILDER_IMAGE="$(pick_tag builder)"
-RUN_IMAGE="$(pick_tag run)"
+# cnb/v2 没有独立的 run 镜像：base 镜像就是 exporter 的 run image
+RUN_IMAGE="$(pick_tag base)"
 
-_e2e_arch="$(uname -m)"
-case "${_e2e_arch}" in aarch64) _e2e_arch=arm64 ;; x86_64) _e2e_arch=amd64 ;; esac
 BUILDER_IMAGE="${BUILDER_IMAGE:-offline-builder:${_e2e_arch}}"
 RUN_IMAGE="${RUN_IMAGE:-offline-run:latest}"
 

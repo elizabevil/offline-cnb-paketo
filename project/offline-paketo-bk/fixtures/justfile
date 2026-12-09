@@ -6,19 +6,18 @@ set shell := ["bash", "-uc"]
 _root := source_directory()
 _repo := _root / "../../.."
 _bps  := env_var_or_default("BPS_BIN", _repo / "script" / "bin" / "bksmartpacker-linux-amd64")
-_cnb  := env_var_or_default("CNB_BIN", _repo / "script" / "bin" / "cnb-linux-amd64")
 _out  := "/tmp/bk-fixtures"
 
-# builder 镜像与缓存等由项目 justfile 统一决定（此处转发 package）
-_profile := env_var_or_default("CNB_PROFILE", _repo / "project" / "offline-paketo-bk" / "pipeline.toml")
+# builder 镜像与缓存等由项目 justfile 统一决定（此处转发 builder / package）
 
 # 默认列出用法
 default:
     @just --justfile {{_root}}/justfile --list
 
-# 构建三个镜像（base/run/builder），跳过打包阶段
+# 构建镜像（base → runtime → builder）：入口统一在项目 justfile，
+# 目标平台/变体/具名参数只在那里派生一次
 build:
-    @{{_cnb}} pipeline run {{_profile}} --until builder
+    @just --justfile {{_repo}}/project/offline-paketo-bk/justfile builder
 
 # 编译 bksmartpacker（转发到工具自己的 justfile）
 bps:

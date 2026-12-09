@@ -5,16 +5,16 @@ set shell := ["bash", "-uc"]
 
 _root := source_directory()
 _repo := _root / "../../.."
-_cnb  := env_var_or_default("CNB_BIN", _repo / "script" / "bin" / "cnb-linux-amd64")
 _profile := _repo / "project/offline-paketo/pipeline.toml"
 
 # 默认列出用法
 default:
     @just --justfile {{_root}}/justfile --list
 
-# 构建三个镜像（base/run/builder）
+# 构建镜像（base → runtime → builder）：入口统一在项目 justfile，
+# 目标平台/变体/具名参数只在那里派生一次
 build:
-    @{{_cnb}} pipeline run {{_profile}} --until builder
+    @just --justfile {{_repo}}/project/offline-paketo/justfile builder
 
 # 构建需要预编译二进制的夹具（procfile-app：源码与产物同目录）
 prebuild:

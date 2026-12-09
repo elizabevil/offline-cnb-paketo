@@ -31,11 +31,7 @@ test-unit:
       "$({{_test}}/../script/lib/go.sh)" test ./...
 
 # 全部契约测试
-test-contract: test-contract-get test-contract-validate test-contract-plan
-
-# 契约：cnb materials get 输出字段
-test-contract-get:
-    @{{_test}}/contract/get-contract.sh
+test-contract: test-contract-validate test-contract-plan
 
 # 契约：坏配置必须被拒绝
 test-contract-validate:
