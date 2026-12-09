@@ -11,6 +11,7 @@
 | [git-workflow.md](git-workflow.md) | 提交规范：一提交一事、禁止修补堆积、改历史后验证树未变 |
 | [go-build.md](go-build.md) | Go 规范与实战反模式、提交前自查 |
 | [test-standard.md](test-standard.md) | **测试规范**：给用户命令的规则、测试目录边界、验收分层 |
+| [mistakes.md](mistakes.md) | **协作事故记录**：真实犯过的错与判据，提交前自查 |
 | [package-layout.md](package-layout.md) | 包与目录分层 |
 | [pitfalls.md](../guides/troubleshooting/pitfalls.md) | 19 条真实故障：现象 → 原因 → 修法 |
 | [subproject-contract.md](../design/base/protocol/subproject-contract.md) | 子项目 justfile 契约 |
@@ -97,10 +98,12 @@ just check && bash script/ci.sh
 6. **说完整的话**：不用电报体、不拿表格代替说明；术语写全，结论要有依据。
 7. **交付可复核的证据**：改动后贴出命令与输出（测试结果、缓存目录、日志行），
    不要只说"已验证"。
-8. **给命令要给到能直接跑**：见 [test-standard.md](test-standard.md) §1——
+8. **先查事故记录**：动测试、加用例、给命令、改生成物之前，先看
+   [mistakes.md](mistakes.md) 的自查表（五条判据）。
+9. **给命令要给到能直接跑**：见 [test-standard.md](test-standard.md) §1——
    不写"待验证"了事；简单验证给完整命令，复杂验证落盘成脚本再给一行
    `bash <绝对路径>`；路径用绝对路径或写明执行目录，不用相对路径让用户猜。
-9. **报错先诊断，后动手**：用户贴日志或报失败时，先给
+10. **报错先诊断，后动手**：用户贴日志或报失败时，先给
    「错误原文 → 根因（含复现证据）→ 影响面 → 修复方案」，然后**停下来等批准**；
    诊断未确认前不改代码。能本地复现的一定复现（例如用 `just --evaluate`
    展示变量求值、用 `sh -c` 展示展开结果），不要用"可能是……"代替定位。

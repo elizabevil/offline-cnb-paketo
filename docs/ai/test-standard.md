@@ -105,7 +105,13 @@ bash /home/debi/IdeaProjects/Learn-cnb-paketo/project/offline-paketo-bk/tests/go
 bash /home/debi/IdeaProjects/Learn-cnb-paketo/project/offline-paketo-bk/tests/node/node-matrix.sh
 ```
 
-## 四、自查清单
+## 四、事故记录
+
+动测试、加用例、给命令、改生成物之前，先看 [mistakes.md](mistakes.md)——
+里面有真实犯过的错与对应判据（含"Go 验证误放进 Python 矩阵""手改 lock 文件"
+"沙箱里绕工具限制""只写待验证不给命令"）。
+
+## 五、自查清单
 
 提交前：
 
@@ -121,6 +127,7 @@ bash /home/debi/IdeaProjects/Learn-cnb-paketo/project/offline-paketo-bk/tests/no
 | 文档 | 用途 |
 |---|---|
 | [agents.md](agents.md) | 通用协作规则（先读这篇） |
+| [mistakes.md](mistakes.md) | 协作事故记录与判据 |
 | [git-workflow.md](git-workflow.md) | 提交规范 |
 | [shell-build.md](shell-build.md) | shell 脚本规范 |
 | [package-layout.md](package-layout.md) | 包与目录分层 |
