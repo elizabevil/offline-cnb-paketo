@@ -8,10 +8,9 @@ import (
 	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/errs"
-	"learn-cnb-paketo/tools/cnb/internal/materials"
-	"learn-cnb-paketo/tools/cnb/internal/ref"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	"learn-cnb-paketo/tools/cnb/internal/spec/pipeline"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
 // PlaceholderEscape 是转义前缀：$${...} 输出字面量 ${...}，$$ 输出 $。
@@ -116,22 +115,22 @@ func newVars(f *pipeline.File, lock *manifest.File, opts Options, t pipeline.Tar
 			return vars{}, err
 		}
 		entries = append(entries,
-			Placeholder{pipeline.AssetName(id, "version"), a.Version, "assets.toml"},
-			Placeholder{pipeline.AssetName(id, "path"), materials.ExtractedDir(v.bundle, manifest.Platform(t.Platform), a), "bundle path"},
+			Placeholder{protocol.AssetName(id, "version"), a.Version, "assets.toml"},
+			Placeholder{protocol.AssetName(id, "path"), protocol.ExtractedDir(v.bundle, t.Platform, a.Dir()), "bundle path"},
 		)
 		if src, ok := a.Platform[t.Platform]; ok && src.Image != "" {
-			entries = append(entries, Placeholder{pipeline.AssetName(id, "image"), src.Image, "assets.toml"})
+			entries = append(entries, Placeholder{protocol.AssetName(id, "image"), src.Image, "assets.toml"})
 		}
 	}
 	// 产出与归档。
 	for _, im := range f.Images {
 		entries = append(entries,
-			Placeholder{pipeline.OutputName(im.ID), imageRefFor(f, t, im.ID), "derived image reference"},
+			Placeholder{protocol.OutputName(im.ID), imageRefFor(f, t, im.ID), "derived image reference"},
 		)
 		if im.Artifact != "" {
 			name := expandPlain(im.Artifact, t)
 			entries = append(entries,
-				Placeholder{pipeline.ArtifactName(im.ID), ref.ArtifactPath(v.bundle, t.Platform, name), "derived artifact path"},
+				Placeholder{protocol.ArtifactName(im.ID), protocol.ArtifactPath(v.bundle, t.Platform, name), "derived artifact path"},
 			)
 		}
 	}
@@ -195,7 +194,7 @@ func expandPlain(s string, t pipeline.Target) string {
 		value, ok := values[name]
 		if !ok {
 			// 其它命名空间不归这里管，原样保留。
-			return pipeline.Placeholder(name), true
+			return protocol.Placeholder(name), true
 		}
 		return value, true
 	})
@@ -242,7 +241,7 @@ func expandPlaceholders(s string, lookup func(name string) (value string, known 
 			if !ok {
 				return "", &errs.Invalid{
 					Field:  "placeholder",
-					Value:  pipeline.Placeholder(name),
+					Value:  protocol.Placeholder(name),
 					Reason: "unknown placeholder (see `cnb pipeline variables <profile>`; write $" + PlaceholderEscape[1:] + "{...} for a literal)",
 				}
 			}
@@ -276,7 +275,7 @@ func (v vars) buildArgs(spec pipeline.ImageStage, stage string) (map[string]stri
 	for name, value := range spec.BuildArgs {
 		expanded, err := v.expand(value)
 		if err != nil {
-			return nil, &errs.Invalid{Field: pipeline.StageField(stage, "image.build_args."+name), Value: value, Reason: err.Error()}
+			return nil, &errs.Invalid{Field: protocol.StageField(stage, "image.build_args."+name), Value: value, Reason: err.Error()}
 		}
 		out[name] = expanded
 	}
@@ -287,7 +286,7 @@ func (v vars) buildArgs(spec pipeline.ImageStage, stage string) (map[string]stri
 		for name, value := range va.BuildArgs {
 			expanded, err := v.expand(value)
 			if err != nil {
-				return nil, &errs.Invalid{Field: pipeline.StageField(stage, "image.variants."+variant+".build_args."+name), Value: value, Reason: err.Error()}
+				return nil, &errs.Invalid{Field: protocol.StageField(stage, "image.variants."+variant+".build_args."+name), Value: value, Reason: err.Error()}
 			}
 			out[name] = expanded
 		}

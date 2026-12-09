@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/spec/buildconfig"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
 var (
@@ -115,7 +116,7 @@ func validateValue(v buildconfig.Var, val string) []string {
 	var errs []string
 	switch v.Type {
 	case typeURL:
-		if !strings.HasPrefix(val, "http://") && !strings.HasPrefix(val, "https://") && !strings.HasPrefix(val, "file://") {
+		if !strings.HasPrefix(val, "http://") && !strings.HasPrefix(val, "https://") && !strings.HasPrefix(val, protocol.FileURLScheme) {
 			errs = append(errs, v.Name+": invalid url")
 		}
 	case typeInt:

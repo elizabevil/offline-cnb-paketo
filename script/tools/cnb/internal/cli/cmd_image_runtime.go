@@ -13,7 +13,7 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"learn-cnb-paketo/tools/cnb/internal/plan"
-	"learn-cnb-paketo/tools/cnb/internal/ref"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
 func imageRuntime(cli string, timeout time.Duration) (*container.Client, error) {
@@ -94,7 +94,7 @@ func writeChecksum(archive string) (string, error) {
 		return "", errs.Wrap("hash archive", err)
 	}
 	line := sum + "  " + filepath.Base(archive) + "\n"
-	if err := os.WriteFile(ref.ChecksumPath(archive), []byte(line), fsutil.FileMode); err != nil {
+	if err := os.WriteFile(protocol.ChecksumPath(archive), []byte(line), fsutil.FileMode); err != nil {
 		return "", errs.Wrap("write checksum", err)
 	}
 	return sum, nil

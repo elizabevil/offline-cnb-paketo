@@ -6,7 +6,7 @@ import (
 	"os"
 	"os/exec"
 
-	"learn-cnb-paketo/tools/cnb/internal/env"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
 // OCI 工具名。
@@ -29,14 +29,14 @@ type OCITool struct {
 // NewOCITool 按优先级选择 OCI 工具：显式指定 > 环境变量 > 探测（skopeo 优先）。
 func NewOCITool(requested string) (OCITool, error) {
 	if requested == "" {
-		requested = os.Getenv(env.OCITool)
+		requested = os.Getenv(protocol.OCITool)
 	}
 	if requested != "" {
 		if !isKnownOCITool(requested) {
 			return OCITool{}, fmt.Errorf("unsupported OCI tool %q", requested)
 		}
 		if _, err := exec.LookPath(requested); err != nil {
-			return OCITool{}, fmt.Errorf("%s=%q not found in PATH", env.OCITool, requested)
+			return OCITool{}, fmt.Errorf("%s=%q not found in PATH", protocol.OCITool, requested)
 		}
 		return OCITool{Name: requested, Cmd: Cmd{Bin: requested}}, nil
 	}
@@ -45,7 +45,7 @@ func NewOCITool(requested string) (OCITool, error) {
 			return OCITool{Name: name, Cmd: Cmd{Bin: name}}, nil
 		}
 	}
-	return OCITool{}, fmt.Errorf("no OCI tool found: install skopeo or podman, or set %s", env.OCITool)
+	return OCITool{}, fmt.Errorf("no OCI tool found: install skopeo or podman, or set %s", protocol.OCITool)
 }
 
 // isKnownOCITool 判断工具名是否受支持。

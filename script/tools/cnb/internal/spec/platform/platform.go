@@ -4,28 +4,28 @@ package platform
 import (
 	"strings"
 
-	"learn-cnb-paketo/tools/cnb/internal/env"
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
-// 环境变量名（语义见 internal/env）。
+// 环境变量名（定义在 protocol 包）。
 const (
-	EnvSourceURL        = env.SourceURL
-	EnvRequired         = env.Required
-	EnvOutputImage      = env.OutputImage
-	EnvRunImage         = env.RunImage
-	EnvCacheImage       = env.CacheImage
-	EnvCacheDir         = env.CacheDir
-	EnvAppDir           = env.AppDir
-	EnvLayersDir        = env.LayersDir
-	EnvPlatformDir      = env.PlatformDir
-	EnvPlatformAPI      = env.PlatformAPI
-	EnvExportMode       = env.ExportMode
-	EnvRunArchive       = env.RunArchive
-	EnvLayoutDir        = env.LayoutDir
-	EnvBuildpackAliases = env.BuildpackAliases
-	EnvLayerArchive     = env.LayerArchive
+	EnvSourceURL        = protocol.SourceURL
+	EnvRequired         = protocol.Required
+	EnvOutputImage      = protocol.OutputImage
+	EnvRunImage         = protocol.RunImage
+	EnvCacheImage       = protocol.CacheImage
+	EnvCacheDir         = protocol.CacheDir
+	EnvAppDir           = protocol.AppDir
+	EnvLayersDir        = protocol.LayersDir
+	EnvPlatformDir      = protocol.PlatformDir
+	EnvPlatformAPI      = protocol.PlatformAPI
+	EnvExportMode       = protocol.ExportMode
+	EnvRunArchive       = protocol.RunArchive
+	EnvLayoutDir        = protocol.LayoutDir
+	EnvBuildpackAliases = protocol.BuildpackAliases
+	EnvLayerArchive     = protocol.LayerArchive
 )
 
 // 默认值。
@@ -90,7 +90,7 @@ func Parse(getenv func(string) string) (Env, []errs.Warning, error) {
 		ExportMode:       ExportMode(valueOr(getenv(EnvExportMode), string(ExportLayout))),
 		RunImageArchive:  getenv(EnvRunArchive),
 		LayoutDir:        valueOr(getenv(EnvLayoutDir), DefaultLayoutDir),
-		BuildpackAliases: parseAliases(getenv(EnvBuildpackAliases)),
+		BuildpackAliases: protocol.ParseAliases(getenv(EnvBuildpackAliases)),
 		LayerArchive:     getenv(EnvLayerArchive),
 	}
 	if err := env.Validate(); err != nil {
@@ -119,26 +119,10 @@ func (e Env) Validate() error {
 
 // SourcePath 返回 SOURCE_GET_URL 中的本地路径；非 file:// 时返回空。
 func (e Env) SourcePath() string {
-	if after, ok := strings.CutPrefix(e.SourceURL, "file://"); ok {
+	if after, ok := strings.CutPrefix(e.SourceURL, protocol.FileURLScheme); ok {
 		return after
 	}
 	return ""
-}
-
-// parseAliases 解析 "a=b,c=d" 形式的别名表。
-func parseAliases(s string) map[string]string {
-	if strings.TrimSpace(s) == "" {
-		return nil
-	}
-	out := map[string]string{}
-	for pair := range strings.SplitSeq(s, ",") {
-		k, v, ok := strings.Cut(pair, "=")
-		if !ok || strings.TrimSpace(k) == "" || strings.TrimSpace(v) == "" {
-			continue
-		}
-		out[strings.TrimSpace(k)] = strings.TrimSpace(v)
-	}
-	return out
 }
 
 // splitList 按空白切分（REQUIRED_BUILDPACKS 是以 ; 分隔的条目，条目内是空格分列）。

@@ -144,7 +144,7 @@ check: _ensure_tools
     @echo "── 环境变量常量 ──"
     @cd {{_script}}/tools/cnb && \
       bad=$(grep -rn 'os.Getenv("' --include='*.go' . | grep -v _test.go || true); \
-      if [ -n "$bad" ]; then echo "  ✗ 环境变量名必须定义在 internal/env:"; echo "$bad"; exit 1; fi; \
+      if [ -n "$bad" ]; then echo "  ✗ 环境变量名必须定义在 internal/spec/protocol:"; echo "$bad"; exit 1; fi; \
       echo "  ✓ 环境变量均使用常量"
 
     @echo "── 项目静态检查 ──"

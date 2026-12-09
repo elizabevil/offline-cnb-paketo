@@ -5,9 +5,9 @@ import (
 	"os"
 	"strings"
 
-	"learn-cnb-paketo/tools/cnb/internal/env"
 	"learn-cnb-paketo/tools/cnb/internal/lifecycle"
 	"learn-cnb-paketo/tools/cnb/internal/spec/platform"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
 // Adapter: maps the platform env contract (platform.Env) to lifecycle.Config.
@@ -73,7 +73,7 @@ func joinRequired(items []string) string {
 
 // envUser returns the user running detect/build (default cnb).
 func envUser() string {
-	if u := os.Getenv(env.RunUser); u != "" {
+	if u := os.Getenv(protocol.RunUser); u != "" {
 		return u
 	}
 	return "cnb"

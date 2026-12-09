@@ -6,8 +6,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"learn-cnb-paketo/tools/cnb/internal/materials"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
 // newMaterialsVersionCmd prints the default material version for build args.
@@ -53,7 +53,7 @@ func newMaterialsPathCmd() *cobra.Command {
 			if err != nil {
 				return failExecution(err)
 			}
-			_, err = fmt.Fprintln(cmd.OutOrStdout(), filepath.Join(bundle, string(platform), materials.BinariesDir, a.Dir()))
+			_, err = fmt.Fprintln(cmd.OutOrStdout(), filepath.Join(bundle, string(platform), protocol.DirBinaries, a.Dir()))
 			return err
 		},
 	}

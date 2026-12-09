@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"learn-cnb-paketo/tools/cnb/internal/env"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
 // KnownPlatforms is the set of platforms the manifest accepts. It is derived
@@ -105,7 +105,7 @@ func (a Asset) Sources(platform Platform) []string {
 		return nil
 	}
 	out := []string{}
-	if m := os.Getenv(env.MaterialsMirror); m != "" {
+	if m := os.Getenv(protocol.MaterialsMirror); m != "" {
 		out = append(out, m+base)
 	}
 	out = append(out, base)

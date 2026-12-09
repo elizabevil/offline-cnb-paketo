@@ -7,39 +7,21 @@ import (
 
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
-// Layout 是 bundle 的目录规范（与 script/lib/common.sh 产出一致）：
-//
-//	<platform>/archives/<id>/<version>/<basename(url)>   原始归档
-//	<platform>/binaries/<extract_to>/                   解包产物
-//	<platform>/binaries/.meta/<id>@<version>.sha256     解包标记
-//
-// 路径计算只在本文件；marker 的读写在 marker.go。
-func archivesDir(bundleDir string, platform manifest.Platform) string {
-	return filepath.Join(bundleDir, string(platform), DirArchives)
-}
-
-// BinariesDir 是 bundle 下的二进制物料目录名。
-const BinariesDir = "binaries"
-
+// bundle 目录规范定义在 protocol 包（与 script/lib/common.sh 一致）；
+// 本文件只做类型适配，marker 的读写在 marker.go。
 func binariesDir(bundleDir string, platform manifest.Platform) string {
-	return filepath.Join(bundleDir, string(platform), DirBinaries)
-}
-
-// ExtractedDir 返回一个物料解包后的目录：<platform>/binaries/<extract_to>。
-//
-// 调用方（plan 的 ${asset.<id>.path}、materials stage）不自己拼这段路径。
-func ExtractedDir(bundleDir string, platform manifest.Platform, a *manifest.Asset) string {
-	return filepath.Join(binariesDir(bundleDir, platform), a.Dir())
+	return protocol.BinariesDir(bundleDir, string(platform))
 }
 
 func markerPath(bundleDir string, platform manifest.Platform, ref manifest.AssetRef) string {
-	return filepath.Join(binariesDir(bundleDir, platform), DirMeta, ref.String()+MarkerSuffix)
+	return protocol.MarkerPath(bundleDir, string(platform), ref.String())
 }
 
 func archivePath(bundleDir string, platform manifest.Platform, a *manifest.Asset) string {
-	return filepath.Join(archivesDir(bundleDir, platform), a.ID, a.Version, a.ArchiveFileName(platform))
+	return protocol.ArchivePath(bundleDir, string(platform), a.ID, a.Version, a.ArchiveFileName(platform))
 }
 
 // markerMatches reports whether the unpack marker matches the locked hash.

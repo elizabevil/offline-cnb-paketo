@@ -8,8 +8,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
-	"learn-cnb-paketo/tools/cnb/internal/materials"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
 )
 
@@ -55,7 +55,7 @@ func newStageCmd() *cobra.Command {
 			if bundleDir == "" {
 				bundleDir = "bundle"
 			}
-			dst := filepath.Join(materials.ExtractedDir(filepath.Join(root, bundleDir), platform, a), name)
+			dst := filepath.Join(protocol.ExtractedDir(filepath.Join(root, bundleDir), string(platform), a.Dir()), name)
 			if err := os.MkdirAll(filepath.Dir(dst), fsutil.DirMode); err != nil {
 				return err
 			}

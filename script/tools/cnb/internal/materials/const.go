@@ -1,19 +1,21 @@
 package materials
 
-// Bundle layout and marker conventions.
+import "learn-cnb-paketo/tools/cnb/internal/spec/protocol"
+
+// Bundle 布局与标记约定由 protocol 包定义；这里是包内别名。
 const (
 	// DirArchives holds downloaded archives.
-	DirArchives = "archives"
+	DirArchives = protocol.DirArchives
 	// DirBinaries holds unpacked artifacts.
-	DirBinaries = "binaries"
+	DirBinaries = protocol.DirBinaries
 	// DirMeta holds unpack markers.
-	DirMeta = ".meta"
+	DirMeta = protocol.DirMeta
 
 	// MarkerSuffix is the legacy unpack marker suffix.
-	MarkerSuffix = ".sha256"
+	MarkerSuffix = protocol.MarkerSuffix
 
 	// SyncSuffix is the sync marker (JSON) suffix, distinct from MarkerSuffix.
-	SyncSuffix = ".sync.json"
+	SyncSuffix = protocol.SyncSuffix
 
 	// MarkerUnpinned marks an unpacked material without a pinned sha256.
 	MarkerUnpinned = "unpinned"

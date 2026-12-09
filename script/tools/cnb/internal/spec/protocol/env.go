@@ -1,10 +1,12 @@
-// Package env 集中定义 cnb 读取的环境变量名。
-// 任何新环境变量必须先在这里登记，禁止在业务代码里写字符串字面量。
-package env
+package protocol
 
-// Key 是环境变量名的类型别名。
+import "strings"
+
+// Key 是环境变量名的类型。
 type Key = string
 
+// cnb 读取的环境变量名。任何新环境变量必须先在这里登记，禁止在业务代码里
+// 写字符串字面量。
 const (
 	// RepoRoot 覆盖仓库根目录。
 	RepoRoot Key = "CNB_REPO_ROOT"
@@ -46,6 +48,8 @@ const (
 	LayerArchive Key = "CNB_LAYER_ARCHIVE"
 	// RunUser 是 lifecycle 运行用户。
 	RunUser Key = "CNB_RUN_USER"
+	// ExperimentalMode 控制 lifecycle 的实验特性（warn/error/quiet）。
+	ExperimentalMode Key = "CNB_EXPERIMENTAL_MODE"
 
 	// OCITool 指定拉取 OCI 镜像的外部工具。
 	OCITool Key = "CNB_OCI_TOOL"
@@ -54,3 +58,22 @@ const (
 	// MaterialsMirror 是物料下载镜像前缀。
 	MaterialsMirror Key = "CNB_MATERIALS_MIRROR"
 )
+
+// FileURLScheme 是本地源码的 URL 前缀。
+const FileURLScheme = "file://"
+
+// ParseAliases 解析 "a=b,c=d" 形式的别名表。
+func ParseAliases(s string) map[string]string {
+	if strings.TrimSpace(s) == "" {
+		return nil
+	}
+	out := map[string]string{}
+	for pair := range strings.SplitSeq(s, ",") {
+		k, v, ok := strings.Cut(pair, "=")
+		if !ok || strings.TrimSpace(k) == "" || strings.TrimSpace(v) == "" {
+			continue
+		}
+		out[strings.TrimSpace(k)] = strings.TrimSpace(v)
+	}
+	return out
+}

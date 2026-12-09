@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/errs"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
 // targetScopedPrefixes 是只有在具体 target 下才有确定值的占位符命名空间。
@@ -124,7 +125,7 @@ func validateGlobalPlaceholders(st Stage, path string) []error {
 		}
 		out = append(out, &errs.Invalid{
 			Field:  joinPath(path, ref.Path),
-			Value:  Placeholder(ref.Name),
+			Value:  protocol.Placeholder(ref.Name),
 			Reason: "global stage (per_target = false) must not use target-scoped placeholders",
 		})
 	}

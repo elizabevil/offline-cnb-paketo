@@ -5,6 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 	"learn-cnb-paketo/tools/cnb/internal/version"
 )
 
@@ -23,7 +24,7 @@ func newRootCmd() *cobra.Command {
 			// Subcommands that need the repo root report their own errors.
 			setupLogger(logLevel)
 			if root, err := resolveRepo(); err == nil {
-				_ = os.Setenv("CNB_REPO_ROOT", root)
+				_ = os.Setenv(protocol.RepoRoot, root)
 			}
 			return nil
 		},

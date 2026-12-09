@@ -6,17 +6,17 @@ import (
 	"path/filepath"
 	"strings"
 
-	"learn-cnb-paketo/tools/cnb/internal/env"
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
 // 环境变量与默认值。
 const (
-	EnvRepoRoot    = env.RepoRoot
-	EnvLockFile    = env.LockFile
-	EnvRootMarkers = env.RootMarkers
+	EnvRepoRoot    = protocol.RepoRoot
+	EnvLockFile    = protocol.LockFile
+	EnvRootMarkers = protocol.RootMarkers
 
 	DefaultManifestName = manifest.DefaultManifestName
 	DefaultLockName     = manifest.DefaultLockName

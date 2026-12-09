@@ -1,6 +1,6 @@
-package pipeline
+package protocol
 
-import "fmt"
+import "strconv"
 
 // 本文件是协议字符串的唯一构造函数：占位符、阶段字段路径、阶段名、镜像/归档
 // 占位符都在这里拼。其它包只调用这些函数，不自己写 "stages[" + name + "]" 之类
@@ -36,32 +36,23 @@ func AssetRef(assetID, field string) string { return Placeholder(AssetName(asset
 // StageField 渲染阶段字段的配置路径：stages[<name>].<field>。
 func StageField(stage, field string) string { return "stages[" + stage + "]." + field }
 
-// ElementPath 渲染数组元素的配置路径：<table>[<index>]。
-func ElementPath(table string, index int) string { return fmt.Sprintf("%s[%d]", table, index) }
-
-// TablePath 渲染具名表的配置路径：<table>.<name>。
-func TablePath(table, name string) string { return table + "." + name }
-
-// FieldPath 在元素路径后追加字段：<base>.<field>。
-func FieldPath(base, field string) string { return base + "." + field }
-
-// ImageField 渲染镜像契约字段的配置路径：images[<id>].<field>。
-func ImageField(imageID, field string) string { return "images[" + imageID + "]." + field }
+// StageListField 渲染阶段列表字段的单项路径：stages[<name>].<field>[<index>]。
+func StageListField(stage, field string, index int) string {
+	return StageField(stage, field) + "[" + strconv.Itoa(index) + "]"
+}
 
 // StageKindField 渲染按 kind 分表的阶段字段路径：stages.<kind>[<index>].<field>。
 // field 为空时只返回元素路径（stages.<kind>[<index>]）。
 func StageKindField(kind string, index int, field string) string {
-	base := fmt.Sprintf("%s.%s[%d]", FieldStages, kind, index)
+	base := FieldStages + "." + kind + "[" + strconv.Itoa(index) + "]"
 	if field == "" {
 		return base
 	}
 	return base + "." + field
 }
 
-// StageListField 渲染阶段列表字段的单项路径：stages[<name>].<field>[<index>]。
-func StageListField(stage, field string, index int) string {
-	return fmt.Sprintf("%s[%d]", StageField(stage, field), index)
-}
+// ImageField 渲染镜像契约字段的配置路径：images[<id>].<field>。
+func ImageField(imageID, field string) string { return "images[" + imageID + "]." + field }
 
 // StageName 渲染展开后的阶段名：全局阶段是 <name>，按 target 展开是 <name>@<target>。
 func StageName(name, target string) string {
@@ -70,3 +61,12 @@ func StageName(name, target string) string {
 	}
 	return name + "@" + target
 }
+
+// ElementPath 渲染数组元素的配置路径：<table>[<index>]。
+func ElementPath(table string, index int) string { return table + "[" + strconv.Itoa(index) + "]" }
+
+// TablePath 渲染具名表的配置路径：<table>.<name>。
+func TablePath(table, name string) string { return table + "." + name }
+
+// FieldPath 在元素路径后追加字段：<base>.<field>。
+func FieldPath(base, field string) string { return base + "." + field }
