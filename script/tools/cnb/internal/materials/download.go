@@ -11,6 +11,7 @@ import (
 
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
 // ensureArchive 确保归档存在且通过 sha256 + size 校验。
@@ -119,7 +120,7 @@ func reuseArchive(dest string, a *manifest.Asset, want string, wantSize int64, o
 	if len(urls) == 0 {
 		return false
 	}
-	pattern := filepath.Join(opts.BundleDir, "*", "archives", a.ID, a.Version, filepath.Base(urls[0]))
+	pattern := filepath.Join(opts.BundleDir, "*", protocol.DirArchives, a.ID, a.Version, filepath.Base(urls[0]))
 	matches, _ := filepath.Glob(pattern)
 	for _, src := range matches {
 		if src == dest {
