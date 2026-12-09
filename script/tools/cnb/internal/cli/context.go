@@ -62,10 +62,12 @@ func resolveRepo() (string, error) {
 	return root, nil
 }
 
-// applyPipelineOverrides 把 CLI 上显式给出的值覆盖到流水线配置上。
+// applyPipelineOverrides applies explicitly given CLI values to the pipeline
+// config.
 //
-// 只覆盖"显式传了"的 flag：没传时保留配置里的值，配置也没有时由协议默认值补全
-// （registry 的默认值在 pipeline.Validate 里补）。
+// Only flags that were actually passed override the config: when the flag is
+// empty the config value wins, and when both are empty the protocol default is
+// filled in by pipeline.Validate.
 func applyPipelineOverrides(f *specpipeline.File) {
 	if f == nil {
 		return

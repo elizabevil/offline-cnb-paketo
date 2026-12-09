@@ -13,14 +13,14 @@ func TestApplyPipelineOverrides(t *testing.T) {
 	f := &specpipeline.File{}
 	f.Project.Registry = "localhost"
 
-	// 没传 --registry 时保留配置值
+	// no --registry: the config value wins
 	opts.registry = ""
 	applyPipelineOverrides(f)
 	if f.Project.Registry != "localhost" {
 		t.Errorf("registry = %q, want config value", f.Project.Registry)
 	}
 
-	// 传了则覆盖
+	// explicit --registry overrides
 	opts.registry = "registry.example.com"
 	applyPipelineOverrides(f)
 	if f.Project.Registry != "registry.example.com" {
