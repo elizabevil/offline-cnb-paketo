@@ -1,6 +1,6 @@
 # pip 依赖目录对齐：BP_PIP_DEST_PATH 与 BKS_WHEELS_DIR
 
-> 状态：**待讨论**（只记录，未实施）。
+> 状态：**只记录，暂不实施**（2026-12-08 决策）。
 > 相关代码：`buildpacks/paketo/common/python-sources.sh`（`resolve_find_links`）、
 > `buildpacks/paketo/pip-install/bin/{detect,build}`、`buildpacks/paketo/poetry-install/bin/build`。
 
@@ -96,3 +96,10 @@ BKS_WHEELS_DIR=<包根>/pkgs ./bin/bksmartpacker-linux-amd64 --src <包根>
 且与现有 `/cnb/share/wheels` 机制完全一致。
 
 仍未定：应用内 `vendor/`（官方 `BP_PIP_DEST_PATH`）是否支持、默认目录名、是否自动 `--no-index`。
+
+## 9. 决策（2026-12-08）
+
+**只记录，暂不考虑实施。** 应用内 `vendor/`（官方 `BP_PIP_DEST_PATH`）不在近期范围内；
+真实项目的包根 `pkgs/` 已按 §8 用显式 `BKS_WHEELS_DIR` 解决。
+
+若将来要支持，仍需先定 §4 的三个问题（目录名 / 补充还是唯一 / 是否自动 `--no-index`）。

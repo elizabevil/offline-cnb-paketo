@@ -61,6 +61,7 @@
 | [runtime-provider-abstraction.md](proposals/runtime-provider-abstraction.md) | uv/fnm 可替换：运行时提供者抽象 |
 | [module-build-dedup.md](proposals/module-build-dedup.md) | 模块重复构建与产物去重（待办） |
 | [pip-dest-path-alignment.md](proposals/pip-dest-path-alignment.md) | pip 依赖目录：`BP_PIP_DEST_PATH` 与 `BKS_WHEELS_DIR`（待讨论） |
+| [pip-install-layer-fingerprint.md](proposals/pip-install-layer-fingerprint.md) | pip-install 层缓存：依赖清单指纹（前置方案） |
 
 | [run-image-and-pind.md](proposals/run-image-and-pind.md) | 真实 run image、pind/dind 与 RUNTIME_WORKSPACE |
 
