@@ -135,15 +135,15 @@ meta order（`buildpacks/paketo/python/buildpack.toml`）分两组：
 - poetry 组：`cpython → pip → poetry-install`
 - requirements 组：`cpython → pip → pip-install`
 
-（`python-start` 暂不接入，见上表；BK 侧进程来自 `app_desc.procCommand`，
+（`python-start` 已决定不投入，见上表；BK 侧进程来自 `app_desc.procCommand`，
 通用项目由 procfile buildpack 提供，因此当前两组都能出进程。）
 
 `poetry-install` 的 detect 只看 `poetry.lock` 或 `pyproject.toml` 里的 `[tool.poetry]`；
 其它 pyproject 项目仍落到 requirements 组。
-| `poetry-install` | ✅ 自研（uv） | 只装 poetry 项目依赖；`provides poetry-venv`，并补 `provides poetry` 以匹配 python-start 的 poetry 分支 |
+| `poetry-install` | ✅ 自研（uv） | 只装 poetry 项目依赖；`provides poetry-venv`，并保留 `provides poetry`（官方 python-start 的 poetry 分支要求它，本项目已不接入） |
 | `poetry` | ❌ 不单独提供 | 官方 CLI 的依赖集（dulwich/keyring 等约 20 个包）离线不可保证；改由 `poetry-install` 用 uv 完成安装 |
-| `poetry-run` | 📄 暂不启用 | `python-start` 的 plan 已含 poetry 分支，启动路径已覆盖；等触发条件明确后再评估 |
-| `python-start` | ⏸ 已 vendored、暂不接线 | 0.18.6（Buildpack API 0.8）的 detect 输出带 `[[or]]` 分支的 plan；在 lifecycle **0.21.29 / 0.21.30 / 0.21.31** 下所有分支均解析失败（0.21.31 用真实 detector + 当前布局复核，仍然失败）。同 requires 的无 `[[or]]` 桩可通过 → 结论是 lifecycle 版本不支持该 plan 形态，需要更新的 lifecycle 或换不带 `[[or]]` 的 python-start 版本。二进制已 vendored，条件满足后再挂回 order |
+| `poetry-run` | 📄 暂不启用 | 启动由 `app_desc.procCommand` 覆盖；python-start 不投入后该组件没有接入点 |
+| `python-start` | ❌ **不投入**（2026-12-08 决策） | 官方 0.18.6（Buildpack API 0.8）的 detect 输出带 `[[or]]` 分支的 plan，在 lifecycle 0.21.29 / 0.21.30 / 0.21.31 下所有分支均解析失败；本项目 BK 侧进程由 `app_desc.procCommand` 提供，不需要它。vendored 二进制已从 `buildpacks/vendor/` 移除 |
 | `pipenv` / `pipenv-install` | ⏸ 待分析 | 先评估：我们的 uv + venv 模型是否需要 Pipenv 工作流 |
 | `miniconda` / `conda-env-update` | ❌ 明确不支持 | 不走 conda 生态；文档标注，不做兜底 |
 | `python-package-managers-install/run` | 📄 仅文档标注 | 官方新一代 PEP 621 统一入口；暂不实现，等 poetry 落地后评估 |

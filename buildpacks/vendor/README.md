@@ -12,12 +12,17 @@
 
 ## 当前收录
 
-| 目录 | 版本 | 提供 |
-|---|---|---|
-| `paketo-buildpacks_python-start` | 0.18.6 | 启动进程生成（官方逻辑原样复用） |
+**无。**
 
-`pip` 没有 vendor：官方版构建期要访问 `artifacts.paketo.io` 下载 pip，离线不可用；
-自研版（`buildpacks/paketo/pip`）用 uv + 解释器自带 `ensurepip/_bundled`，零网络。
+历史上有过两个 vendored 候选，均已放弃：
+
+| 组件 | 放弃原因 |
+|---|---|
+| `python-start` 0.18.6 | detect 输出的 `[[or]]` plan 在 lifecycle 0.21.29 / 0.21.30 / 0.21.31 下均无法解析（已实测）；BK 侧进程由 `app_desc.procCommand` 提供，不需要它 |
+| `pip` | 官方版构建期要访问 `artifacts.paketo.io` 下载 pip，离线不可用；已改为自研（uv + 解释器自带 `ensurepip/_bundled`） |
+
+机制保留：`cnb buildpack layout` 仍支持 vendor 目录合并，将来需要复用官方二进制时
+按 `just --justfile script/justfile vendor-official` 提取即可（二进制不入库）。
 
 `poetry` / `poetry-install` 也没有 vendor：poetry CLI 的依赖集（dulwich/keyring 等
 约 20 个包）离线无法保证可得；改为自研 `buildpacks/paketo/poetry-install`

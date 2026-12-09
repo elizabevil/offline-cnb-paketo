@@ -21,7 +21,6 @@ buildpacks/
 │   ├── <meta>/                 语言总包：只有 buildpack.toml，用 [[order]] 组合组件
 │   └── variables.toml          buildpack 变量登记表（CI 校验）
 └── vendor/                     vendored 官方二进制（不入 git）
-    └── paketo-buildpacks_python-start/0.18.6/
         每个目录：bin/{detect,build} → run 的符号链接 + buildpack.toml
 ```
 
@@ -47,7 +46,7 @@ buildpacks/
 | 入口必须可执行 | `bin/detect`、`bin/build`（`scripts-executable` 规则） |
 | 文件权限 | 共享脚本用 `install -m 0644`，避免 `0600` 进镜像后非 root 读不到 |
 | id/version 与官方对齐 | 自研组件沿用官方 id + 版本（如 `cpython:1.18.51`、`pip:0.30.0`），order 可直接复用官方元数据 |
-| 二进制不入库 | 官方组件 68–82 MB/个；入库会撑爆仓库，走 `just vendor-official` 提取 |
+| 二进制不入库 | 官方组件 68–82 MB/个；入库会撑爆仓库，走 `just --justfile script/justfile vendor-official` 提取 |
 
 ## vendor 的取舍
 

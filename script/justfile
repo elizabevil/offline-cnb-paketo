@@ -52,10 +52,12 @@ tools:
 
 # 从官方 builder 镜像提取要原样复用的 buildpack 二进制（不入库，见 buildpacks/vendor/README.md）
 #   just --justfile script/justfile vendor-official
+# 当前 _vendor_bps 为空（无 vendored 组件）；新增时在下面登记组件名
 # 覆盖 buildpacks/vendor/paketo-buildpacks_<name>/<version>/
 _vendor_dir := _script / ".." / "buildpacks" / "vendor"
 _vendor_image := env_var_or_default("PAKETO_BUILDER_IMAGE", "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/paketobuildpacks/builder-jammy-base:0.4.681")
-_vendor_bps := "python-start"
+# 当前没有 vendored 组件（python-start 已放弃，见 buildpacks/vendor/README.md）
+_vendor_bps := ""
 
 vendor-official:
     @set -eu; \

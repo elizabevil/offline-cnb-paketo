@@ -15,7 +15,8 @@ api = "0.12"
 # 与官方 poetry-install 的边界一致：只负责 poetry 项目的依赖安装。
 # 有意差异：官方由独立 poetry 组件提供 poetry CLI；离线时 CLI 的依赖集
 # （dulwich/keyring 等约 20 个包）无法保证可得，因此本组件用 uv 完成安装，
-# 并同时 provides "poetry" 以匹配 python-start 的 poetry 分支。
+# 并同时 provides "poetry"（保留兼容：官方 python-start 的 poetry 分支要求它；
+# 本项目已决定不接入 python-start，保留该 provides 不影响契约）。
 [metadata]
   upstream = "paketo-buildpacks/poetry-install"
   upstream-version = "0.6.56"
