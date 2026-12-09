@@ -129,7 +129,7 @@ version = '3.0.0'
 
 [locked.platform]
 [locked.platform.linux-amd64]
-sha256 = '68f9134ce8619186fbbe94ab76f8362652af5afa4d8d08500cdb0be75151ad07'
+sha256 = '1387110bfc7cc9a258852eb78af17db1a098a3e12408850a3f5b592a280d8baa'
 
 [locked.platform.linux-arm64]
 sha256 = 'f22c8324fcda3db100feccc8d7959242180309e404a8240578c21932c4702221'

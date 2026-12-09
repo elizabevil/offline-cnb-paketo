@@ -1,20 +1,30 @@
 package pipeline
 
 import (
+	"reflect"
+	"strings"
+
 	"github.com/pelletier/go-toml/v2"
 
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 )
 
-// knownKeys 是当前支持的顶层键。
+// knownKeys 是 File 支持的顶层键，从 struct tag 推导。
 //
-// 注意：这里必须是**顶层**键名；FieldMetadata / FieldVariants 等常量是
-// 「字段路径」（metadata.name / project.variants），不能直接复用。
-var knownKeys = map[string]bool{
-	"apiVersion": true, "kind": true, "metadata": true,
-	"project": true, "base": true, "variants": true,
-	"images": true, "stages": true,
-}
+// 手写清单会与字段漂移——这里曾经把「字段路径」常量（metadata.name、
+// project.variants）当成顶层键写进来，导致合法配置被警告。tag 是唯一来源。
+var knownKeys = func() map[string]bool {
+	out := map[string]bool{}
+	t := reflect.TypeFor[File]()
+	for i := range t.NumField() {
+		name, _, _ := strings.Cut(t.Field(i).Tag.Get("toml"), ",")
+		if name == "" || name == "-" {
+			continue
+		}
+		out[name] = true
+	}
+	return out
+}()
 
 // Parse 解析流水线配置；未知顶层键以 Warn 返回。
 func Parse(data []byte) (*File, []errs.Warning, error) {
