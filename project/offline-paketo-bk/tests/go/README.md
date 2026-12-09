@@ -21,8 +21,10 @@
 | `case_repeat` | 不清缓存再构建一次，仍成功（缓存稳定） |
 | `case_versions`（full） | 1.25.14 / 1.26.11 / 1.27.4 各预热一次，离线命中缓存；缓存三份并存；降级回 1.25.14；只请求 `1.25` 时解析到最新 patch 1.25.14；全程 `GOTOOLCHAIN=local` 且不得出现 `downloading go1.` |
 | `case_private`（full） | `go-private` 夹具在 `GOPROXY=off` 下构建失败，且报错点名私有模块路径 |
+| `case_env_priority` | 环境变量优先级：运行时注入（platform env）> builder 镜像 ENV > buildpack 内置兜底；验 `GOPROXY`（模块代理）与 `BP_GO_MIRROR`（SDK 下载源）两个变量 |
 
-阶段顺序：`phase online` → `phase offline`（`BKS_MATRIX_FULL=1` 时追加 `phase versions` → `phase private`）。
+阶段顺序：`phase online` → `phase offline` → `phase env-priority`
+（`BKS_MATRIX_FULL=1` 时在 offline 之后追加 `phase versions` → `phase private`）。
 
 ## 3. Go 版本规则
 

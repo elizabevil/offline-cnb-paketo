@@ -203,6 +203,58 @@ case_private() {
   fi
 }
 
+# 环境变量优先级：运行时注入（platform env）> builder 镜像 ENV > buildpack 内置兜底
+# 验 Go 侧两个镜像源变量：GOPROXY（模块代理，go-build 打印）与 BP_GO_MIRROR（SDK 下载源）
+case_env_priority() {
+  local f=go-deps dir custom_proxy="https://env-priority.invalid/custom"
+  dir=$(fixture_of "$f") || { sk "env-priority 夹具缺失"; return; }
+  ctx "fixture=$dir" "builder=${_builder_image:-}" "log=$LOG/$f-env-priority.log"
+
+  # 第一次：不注入变量，应读到 builder 镜像 ENV 的默认值
+  if ! matrix_build_online "$f-env-priority-default" "$dir" "BP_LOG_LEVEL=debug"; then
+    no "env-priority 默认值构建失败"; log_tail "$f-env-priority-default" 30; return
+  fi
+  local default_proxy default_mirror
+  default_proxy="$(grep_line "$f-env-priority-default" 'GOPROXY=[^ ]*' | head -1)"
+  default_proxy="${default_proxy#GOPROXY=}"
+  default_mirror="$(grep_line "$f-env-priority-default" 'mirror=[^ ]*' | head -1)"
+  default_mirror="${default_mirror#mirror=}"
+  if [ -n "$default_proxy" ]; then
+    ok "env-priority 读到镜像默认值 GOPROXY=${default_proxy}"
+  else
+    sk "env-priority 日志未出现 GOPROXY，无法判定默认值"
+  fi
+  if [ -n "$default_mirror" ]; then
+    ok "env-priority 读到镜像默认值 mirror=${default_mirror}"
+  else
+    sk "env-priority 日志未出现 mirror（需 BP_LOG_LEVEL=debug），无法判定默认值"
+  fi
+
+  # 第二次：注入两个变量，应覆盖镜像 ENV
+  if ! matrix_build_online "$f-env-priority-override" "$dir" "BP_LOG_LEVEL=debug GOPROXY=${custom_proxy} BP_GO_MIRROR=https://env-priority.invalid/sdk"; then
+    no "env-priority 覆盖构建失败"; log_tail "$f-env-priority-override" 30; return
+  fi
+  local override_proxy override_mirror
+  override_proxy="$(grep_line "$f-env-priority-override" 'GOPROXY=[^ ]*' | head -1)"
+  override_proxy="${override_proxy#GOPROXY=}"
+  override_mirror="$(grep_line "$f-env-priority-override" 'mirror=[^ ]*' | head -1)"
+  override_mirror="${override_mirror#mirror=}"
+  if [ "$override_proxy" = "$custom_proxy" ]; then
+    ok "env-priority 运行时注入覆盖镜像 ENV：GOPROXY=${override_proxy}"
+  elif [ -z "$override_proxy" ]; then
+    sk "env-priority 日志未出现 GOPROXY，无法判定覆盖"
+  else
+    no "env-priority GOPROXY 未被覆盖：期望 ${custom_proxy}，实际 ${override_proxy}"
+  fi
+  if [ "$override_mirror" = "https://env-priority.invalid/sdk" ]; then
+    ok "env-priority 运行时注入覆盖镜像 ENV：mirror=${override_mirror}"
+  elif [ -z "$override_mirror" ]; then
+    sk "env-priority 日志未出现 mirror，无法判定覆盖"
+  else
+    no "env-priority BP_GO_MIRROR 未被覆盖：实际 ${override_mirror}"
+  fi
+}
+
 # ── 主流程 ──────────────────────────────────────────────────────────────
 matrix_require_builder
 
@@ -235,5 +287,10 @@ if [ "${BKS_MATRIX_FULL:-}" = "1" ]; then
   echo "== phase private =="
   case_private
 fi
+
+# 阶段五：环境变量优先级（运行时注入 > 镜像 ENV > 内置兜底）
+echo
+echo "== phase env-priority =="
+case_env_priority
 
 matrix_summary
