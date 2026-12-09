@@ -33,11 +33,8 @@ multi_arch = false
 linux-amd64 = "debian:trixie-slim"
 linux-arm64 = "debian:trixie-slim-linuxarm64"
 
-[[stages]]
+[[stages.shell]]
 name = "noop"
-kind = "shell"
-
-[stages.shell]
 run = ["true"]
 requires = ["base.toml"]
 EOF
@@ -53,36 +50,30 @@ assert_fail "\"${CNB}\" pipeline plan '${tmp}/v1.toml'" "apiVersion cnb/v1 应�
 sed 's|variant = "debian"|variant = "ghost"|' "${tmp}/base.toml" > "${tmp}/variant.toml"
 assert_fail "\"${CNB}\" pipeline plan '${tmp}/variant.toml'" "引用未声明的 variant 应失败"
 
-# 未知 kind
-sed 's|kind = "shell"|kind = "bogus"|' "${tmp}/base.toml" > "${tmp}/kind.toml"
+# 未知 kind：没有 stages.bogus 这个组，字段无处可放 → 未知顶层键/结构不合法
+sed 's|\[\[stages.shell\]\]|[[stages.bogus]]|' "${tmp}/base.toml" > "${tmp}/kind.toml"
 assert_fail "\"${CNB}\" pipeline plan '${tmp}/kind.toml'" "未知 stage kind 应失败"
 
 # needs 成环
 cp "${tmp}/base.toml" "${tmp}/cycle.toml"
 cat >> "${tmp}/cycle.toml" <<'EOF'
 
-[[stages]]
+[[stages.shell]]
 name = "a"
 needs = ["b"]
-kind = "shell"
-
-[stages.shell]
 run = ["true"]
 requires = ["base.toml"]
 
-[[stages]]
+[[stages.shell]]
 name = "b"
 needs = ["a"]
-kind = "shell"
-
-[stages.shell]
 run = ["true"]
 requires = ["base.toml"]
 EOF
 assert_fail "\"${CNB}\" pipeline plan '${tmp}/cycle.toml'" "needs 成环应失败"
 
 # 引用不存在的镜像契约条目
-sed 's|kind = "shell"|kind = "image"\nimage_id = "ghost"|' "${tmp}/base.toml" > "${tmp}/image.toml"
+sed 's|\[\[stages.shell\]\]|[[stages.image]]\nimage_id = "ghost"\ndockerfile = "x.dockerfile"|' "${tmp}/base.toml" > "${tmp}/image.toml"
 assert_fail "\"${CNB}\" pipeline plan '${tmp}/image.toml'" "引用不存在的 image_id 应失败"
 
 # 不存在的 target
