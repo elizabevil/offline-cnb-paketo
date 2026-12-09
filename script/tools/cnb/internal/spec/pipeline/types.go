@@ -618,12 +618,17 @@ func (f *File) validateVariants() []error {
 			out = append(out, &errs.NotFound{Kind: FieldBase, Ref: v.Prep, Known: baseNames(f.Base)})
 		}
 	}
-	// target 引用的变体必须已声明
+	// target 引用的变体必须已声明；变体引用的 base/prep 必须覆盖该 target 的平台
 	for _, t := range f.Project.Targets {
-		if !seen[t.Variant] {
+		if t.Variant == "" {
 			continue
 		}
-		if t.Variant == "" {
+		if !seen[t.Variant] {
+			out = append(out, &errs.NotFound{
+				Kind:  "variant",
+				Ref:   t.Variant,
+				Known: variantNames(f.Variants),
+			})
 			continue
 		}
 		v := f.Variants[t.Variant]

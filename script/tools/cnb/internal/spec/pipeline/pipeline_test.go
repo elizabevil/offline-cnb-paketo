@@ -563,10 +563,7 @@ dockerfile = "a.dockerfile"
 
 func TestValidateBaseCoversTargetPlatforms(t *testing.T) {
 	// target 用了 arm64，但非 multi_arch 的 base 只声明了 amd64
-	missing := strings.Replace(head, "[base.debian.platforms]", `[base.debian.platforms]`, 1)
-	missing = strings.Replace(missing, `linux-amd64 = "debian:trixie-slim"`,
-		`linux-amd64 = "debian:trixie-slim"`, 1)
-	missing += `
+	missing := head + `
 [[project.targets]]
 id = "arm64-debian-gnu"
 platform = "linux-arm64"
@@ -603,4 +600,21 @@ requires = ["pipeline.toml"]
 	if errsOut := parse(t, multi).Validate(); len(errsOut) > 0 {
 		t.Fatalf("Validate: %v", errsOut)
 	}
+}
+
+func TestValidateUndeclaredVariantStillReported(t *testing.T) {
+	// A3 的覆盖检查不能顺手吞掉「target 引用了未声明的变体」这条错误。
+	bad := head + `
+[[project.targets]]
+id = "ghost"
+platform = "linux-amd64"
+variant = "ghost"
+libc = "gnu"
+
+[[stages.shell]]
+name = "s"
+run = ["true"]
+requires = ["pipeline.toml"]
+`
+	wantErr(t, parse(t, bad).Validate(), `variant "ghost" not found`)
 }
