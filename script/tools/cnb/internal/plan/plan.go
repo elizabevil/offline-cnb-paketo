@@ -610,16 +610,8 @@ func imageRefFor(f *pipeline.File, t pipeline.Target, id string) string {
 		Registry: f.Project.Registry,
 		Project:  f.Metadata.Name,
 		ID:       id,
-		Arch:     archOf(t.Platform),
+		Arch:     t.Arch(),
 		Variant:  t.Variant,
 		Libc:     t.Libc,
 	})
-}
-
-// archOf 从平台名取出架构部分。
-func archOf(platform string) string {
-	if _, arch, ok := strings.Cut(platform, "-"); ok {
-		return arch
-	}
-	return platform
 }

@@ -71,8 +71,8 @@ func newVars(f *pipeline.File, lock *manifest.File, opts Options, t pipeline.Tar
 		bundle: opts.Bundle,
 		repo:   opts.Repo,
 	}
-	arch := archOf(t.Platform)
-	v.platformFlag = strings.Replace(t.Platform, "-", "/", 1)
+	arch := t.Arch()
+	v.platformFlag = t.ContainerPlatform()
 	entries := []Placeholder{
 		{"target.id", t.ID, "project.targets.id"},
 		{"target.platform", t.Platform, "project.targets.platform"},
@@ -188,7 +188,7 @@ func expandPlain(s string, t pipeline.Target) string {
 	values := map[string]string{
 		"target.variant":  t.Variant,
 		"target.id":       t.ID,
-		"target.arch":     archOf(t.Platform),
+		"target.arch":     t.Arch(),
 		"target.platform": t.Platform,
 		"target.libc":     t.Libc,
 	}

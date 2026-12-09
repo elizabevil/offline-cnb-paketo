@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/errs"
+	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
 // 下面这些「枚举字符串」都用定义类型承载，而不是裸 string：
@@ -117,6 +118,14 @@ type Target struct {
 	// Default 标记项目默认 target（每个项目恰好一个）。
 	Default bool `toml:"default,omitempty"`
 }
+
+// Arch 返回该 target 的架构（linux-amd64 → amd64）。
+func (t Target) Arch() string { return manifest.ArchOf(manifest.Platform(t.Platform)) }
+
+// ContainerPlatform 返回容器运行时要求的平台写法（linux-amd64 → linux/amd64）。
+//
+// 这是平台命名的唯一转换点：协议里一律用 <os>-<arch>，只在拼 --platform 时转换。
+func (t Target) ContainerPlatform() string { return strings.Replace(t.Platform, "-", "/", 1) }
 
 // Base 是一个上游基础镜像。
 //
@@ -435,8 +444,16 @@ func (f *File) validateTargets() []error {
 		default:
 			seen[t.ID] = true
 		}
-		if t.Platform == "" {
+		switch t.Platform {
+		case "":
 			out = append(out, &errs.Missing{What: path + ".platform"})
+		default:
+			p, err := manifest.ParsePlatform(t.Platform)
+			if err != nil {
+				out = append(out, &errs.Invalid{Field: path + ".platform", Value: t.Platform, Reason: "expect <os>-<arch>, e.g. linux-amd64"})
+			} else if !p.IsLinux() {
+				out = append(out, &errs.Invalid{Field: path + ".platform", Value: t.Platform, Reason: "pipeline targets must be linux platforms"})
+			}
 		}
 		if t.Variant == "" {
 			out = append(out, &errs.Missing{What: path + ".variant"})

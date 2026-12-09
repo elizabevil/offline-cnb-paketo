@@ -618,3 +618,33 @@ requires = ["pipeline.toml"]
 `
 	wantErr(t, parse(t, bad).Validate(), `variant "ghost" not found`)
 }
+
+func TestValidateTargetPlatform(t *testing.T) {
+	// 平台只接受协议里的 <os>-<arch> 且必须是 linux：不同写法（linux/amd64、
+	// 裸架构、非 linux）都在 Validate 阶段拒绝，不会流到 podman。
+	cases := []string{"linux/amd64", "amd64", "linux-x86_64", "darwin-arm64", "linux-riscv64"}
+	for _, platform := range cases {
+		cfg := head + `
+[[stages.shell]]
+name = "s"
+run = ["true"]
+requires = ["pipeline.toml"]
+`
+		cfg = strings.Replace(cfg, `platform = "linux-amd64"`, `platform = "`+platform+`"`, 1)
+		f := parse(t, cfg)
+		errsOut := f.Validate()
+		if len(errsOut) == 0 {
+			t.Errorf("platform %q should be rejected", platform)
+		}
+	}
+}
+
+func TestTargetPlatformDerivations(t *testing.T) {
+	tgt := Target{ID: "x", Platform: "linux-arm64", Variant: "debian", Libc: "gnu"}
+	if got := tgt.Arch(); got != "arm64" {
+		t.Errorf("Arch() = %q", got)
+	}
+	if got := tgt.ContainerPlatform(); got != "linux/arm64" {
+		t.Errorf("ContainerPlatform() = %q", got)
+	}
+}
