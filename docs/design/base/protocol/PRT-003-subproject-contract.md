@@ -67,6 +67,9 @@ just platform=linux-arm64 builder          # ✅ 具名参数（优先）
 CNB_PLATFORM=linux-arm64 just builder      # ✅ 环境变量（兜底）
 ```
 
+操作侧速查（入口、参数表、自查命令）见
+[GUD-012-just-invocation.md](../../../guides/GUD-012-just-invocation.md)。
+
 **报错可读性**：既然 recipe 不声明位置参数，`just builder platform=…` 会被 just
 当成「第二个 recipe 名」，报出与真实原因无关的
 `justfile does not contain recipe 'platform=linux-arm64'`。因此零参 recipe 统一声明

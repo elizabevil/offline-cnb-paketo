@@ -79,12 +79,14 @@ just --justfile project/offline-paketo-bk/justfile test-python-matrix py-sdist
 
 ## 5. 隔离
 
-缓存、wheelhouse、产物、日志都在 `.cache/test-*` 下，不碰生产缓存：
+缓存、wheelhouse、产物、日志都在 `.cache/{project,runs,deps}` 下，不碰生产缓存
+（路径由项目 justfile 的 `BKS_TEST_CACHE` / `BKS_TEST_OUT` / `BKS_TEST_LOGS`
+决定，可覆盖）：
 
 | 目录 | 内容 |
 |---|---|
-| `.cache/test-cache` | 构建缓存（解释器、uv 缓存） |
-| `.cache/deps/wheels` | 现场下载的依赖（仅 py-real） |
-| `.cache/test-out` | 打包产物 |
-| `.cache/test-logs` | 构建日志（断言读它） |
-| `.cache/deps/upstream` | py-real 现场拉取的源码与组装结果 |
+| `.cache/project/offline-paketo-bk/matrix-cache` | 构建缓存（解释器、uv 缓存） |
+| `.cache/deps/wheels` | 现场下载的依赖（仅 py-real，`BKS_TEST_WHEELS`） |
+| `.cache/runs/offline-paketo-bk/out` | 打包产物 |
+| `.cache/runs/offline-paketo-bk/logs` | 构建日志（断言读它） |
+| `.cache/deps/upstream` | py-real 现场拉取的源码与组装结果（`BKS_TEST_SRC`） |

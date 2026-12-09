@@ -261,18 +261,18 @@ shared/gomod、gocache  可删，代价是重新拉模块与重新编译
 | 目录 | 作用域 | 生命周期 | 删除代价 | `cache-prune` |
 |---|---|---|---|---|
 | `toolchain/` | 仓库级 | 可再生 | 重编 Go 工具 / 重装 uv（分钟级） | 不清理 |
-| `deps/` | 仓库级 | 可再生 | 下次运行需联网重下 | `--deps` 才清 |
-| `project/` | 项目级 | 会话持久 | 首次构建变慢（离线仍可） | `--all` 才清 |
+| `deps/` | 仓库级 | 可再生 | 下次运行需联网重下 | `prune_mode=deps` 才清 |
+| `project/` | 项目级 | 会话持久 | 首次构建变慢（离线仍可） | `prune_mode=all` 才清 |
 | `runs/…/out`、`logs` | 运行级 | 单次 | 无 | 默认清理（日志保留 14 天） |
 | `runs/…/scratch` | 本地调试 | 单次 | 无 | 默认清理 |
 
 命令：
 
 ```bash
-just --justfile project/offline-paketo-bk/justfile cache-size          # 按层看占用
-just --justfile project/offline-paketo-bk/justfile cache-prune         # 清单次产物/日志/临时
-just --justfile project/offline-paketo-bk/justfile cache-prune deps   # 再清依赖
-just --justfile project/offline-paketo-bk/justfile cache-prune all    # 全清
+just --justfile project/offline-paketo-bk/justfile cache-size                          # 按层看占用
+just --justfile project/offline-paketo-bk/justfile cache-prune                         # 清单次产物/日志/临时
+just --justfile project/offline-paketo-bk/justfile prune_mode=deps cache-prune         # 再清依赖
+just --justfile project/offline-paketo-bk/justfile prune_mode=all cache-prune          # 全清
 ```
 
 约定的环境变量名不变（`BKS_TEST_CACHE` / `BKS_TEST_OUT` / `BKS_TEST_LOGS` /

@@ -184,17 +184,16 @@ BKS_MATRIX_FULL=1 just --justfile project/offline-paketo-bk/justfile test-node-m
 `just package` 不强制离线（索引开着，缺包会走网络）。要真离线，用专用配方：
 
 ```bash
-# 真实项目 bk_sops：包根 pkgs/ 显式传入
+# 真实项目 bk_sops：包根与 wheels 目录显式传入
 cd project/offline-paketo-bk
-just package-offline \
-  /path/to/bk_sops \
-  /path/to/bk_sops/pkgs
+just src=/path/to/bk_sops wheels=/path/to/bk_sops/pkgs package-offline
 
 # 等价环境变量：UV_NO_INDEX=1 + BKS_CONTAINER_NETWORK=none + BKS_WHEELS_DIR=<包根>/pkgs
 ```
 
 该配方固定 `BKS_BUILD_ENV="UV_NO_INDEX=1"` 与 `BKS_CONTAINER_NETWORK=none`，
-输出仍走 `dist/<platform>/s-mart.tar.gz`，日志落盘在 `.cache/package.log`。
+输出仍走 `dist/<platform>/s-mart.tar.gz`，日志落盘在
+`.cache/runs/offline-paketo-bk/logs/package.log`。
 
 ### 6.2 Go 离线用例
 

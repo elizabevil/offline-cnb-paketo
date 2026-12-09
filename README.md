@@ -31,8 +31,9 @@ offline-paketo-bk   → s-mart.tar.gz（应用层）
 构建与打包是两条独立生命周期：
 
 ```text
-构建方案镜像（一次）      just builder / just runtime
-打包应用（每次）          just src=<app> package
+构建 builder（一次）      project/offline-paketo-bk     just builder
+构建 runtime sidecar      project/offline-paketo        just runtime
+打包应用（每次）          project/offline-paketo-bk     just src=<app> package
 ```
 
 ---
@@ -42,10 +43,13 @@ offline-paketo-bk   → s-mart.tar.gz（应用层）
 前置：Go、podman（或 docker）、just。
 
 ```bash
-just                  # 列出全部配方
+just                  # 列出全部配方（每个 recipe 的最后一行注释就是用法）
 just tools            # 编译 cnb / bksmartpacker
-just check            # 门禁：lint + 单测 + 结构自检
+just check            # 门禁：lint + 单测 + 文档 + 参数约定 + 结构自检
 ```
+
+> 命令怎么敲（入口、具名参数与环境变量的对照、参数表、自查）见
+> [GUD-012-just-invocation.md](docs/guides/GUD-012-just-invocation.md)。
 
 构建 builder：
 
@@ -57,8 +61,9 @@ just variant=distroless builder     # distroless builder（具名参数）
 
 > `just` 的具名参数是**顶层变量覆盖**，必须写在 recipe 名之前；
 > 环境变量兜底等效：`BKS_BUILDER_VARIANT=distroless just builder`。
-> `just builder variant=distroless` 是错写法（会被当成位置参数）。
-> 规则见 [PRT-003-subproject-contract.md](docs/design/base/protocol/PRT-003-subproject-contract.md) §一·五。
+> `just builder variant=distroless` 是错写法——它会被 just 当成第二个 recipe 名。
+> 规则见 [PRT-003-subproject-contract.md](docs/design/base/protocol/PRT-003-subproject-contract.md) §一·五，
+> 速查见 [GUD-012-just-invocation.md](docs/guides/GUD-012-just-invocation.md)。
 
 打包一个应用：
 

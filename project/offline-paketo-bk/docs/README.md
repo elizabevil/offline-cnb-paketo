@@ -11,6 +11,10 @@
 just --justfile project/offline-paketo-bk/justfile <recipe>
 ```
 
+调用形态（可调项写在 recipe 名之前，环境变量等价）、参数对照表与
+`--list` / `--evaluate` / `--dry-run` 自查方法见
+[GUD-012-just-invocation.md](../../../docs/guides/GUD-012-just-invocation.md)。
+
 | 目的 | 命令 | 详细 |
 |---|---|---|
 | 构建 builder | `just builder` / `just variant=distroless builder` | — |

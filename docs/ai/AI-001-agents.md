@@ -22,10 +22,15 @@
 
 ## 二、常用命令
 
+> 调用形态：可调项写成 `key=value` 且**必须放在 recipe 名之前**，
+> 环境变量等价（`just variant=distroless builder` /
+> `BKS_BUILDER_VARIANT=distroless just builder`）。速查见
+> [GUD-012-just-invocation.md](../guides/GUD-012-just-invocation.md)。
+
 ```bash
-just                 # 列出全部配方
+just                 # 列出全部配方（每个 recipe 的最后一行注释就是用法）
 just tools           # 构建 cnb（bksmartpacker 源码存在时一并构建）
-just check           # 门禁：lint + 单测 + 结构自检
+just check           # 门禁：lint + 单测 + 文档 + 参数约定 + 结构自检
 script/ci.sh          # 快速 CI：结构 + 配置 + 宿主物料（秒级）
 script/ci.sh --full   # 完整 CI：追加 arm64 交叉编译与双平台物料校验
 script/ci.sh --offline # 不联网：不 fetch；bundle 缺失时跳过物料校验与 lint
@@ -108,9 +113,9 @@ just check && bash script/ci.sh
    诊断未确认前不改代码。能本地复现的一定复现（例如用 `just --evaluate`
    展示变量求值、用 `sh -c` 展示展开结果），不要用"可能是……"代替定位。
 11. **just 只用具名参数**：`just` 没有「recipe 后接具名参数」，
-   `just builder platform=linux-arm64` 会被当成位置参数并静默错绑。规则：
-   recipe 不声明位置参数（变参透传 `*args` 除外）；可调项用顶层变量覆盖写在
-   recipe 名**之前**（`just variant=distroless builder`），同名环境变量兜底。
+   recipe 之后的 token 会被当成**另一个 recipe 名**（早期还会被位置参数静默错绑成
+   错误的值）。规则：recipe 不声明位置参数（变参透传 `*args` 除外）；可调项用顶层
+   变量覆盖写在 recipe 名**之前**（`just variant=distroless builder`），同名环境变量兜底。
    见 [PRT-003-subproject-contract.md](../design/base/protocol/PRT-003-subproject-contract.md) §一·五；
    `just check` 已用 `script/check-just-params.sh` 拦截。
 12. **文档必须带编号**：内容文档命名 `<类型>-<三位序号>-<名称>.md`

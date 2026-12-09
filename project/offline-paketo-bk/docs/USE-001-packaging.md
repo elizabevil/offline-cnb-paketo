@@ -35,7 +35,8 @@ cd project/offline-paketo-bk
 just src=/path/to/app package
 ```
 
-`src` 是位置参数，不传则用 `fixtures/single`。
+`src` 是具名参数（等同环境变量 `S_MART_SRC`），不传则用 `fixtures/single`；
+`out` 同理（`S_MART_OUT`，默认 `dist/<platform>`）。
 
 ### 完整命令
 
