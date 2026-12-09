@@ -25,13 +25,19 @@
 script/ci.sh --offline # 离线环境：跳过物料下载与依赖 bundle 的检查
    ```
 
-5. **提交信息格式**
+5. **提交信息格式（无例外）**
 
    ```
    <type>(<scope>): <subject>
 
    <body：为什么、影响面>
    ```
+
+   - **每条提交都要带 `type(scope):` 前缀**，包括小改动、文档、夹具、测试；没有 scope 就用最近的目录/包名
+   - 历史整理（rebase / 树重建）时**同步改写成该格式**，不允许"老提交保持原样"
+   - `type` 只能是 `feat`/`fix`/`refactor`/`test`/`docs`/`chore`/`perf`/`build`/`ci`
+   - **作者与提交者统一使用当前 `git config user.name` / `user.email`**：整理历史时一并改写
+     （本项目旧提交里的历史邮箱不再保留）
 
    | type | 用途 |
    |---|---|
