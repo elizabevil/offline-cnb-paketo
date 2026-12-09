@@ -143,7 +143,7 @@ rm -rf "${layer:?}/bin" "${layer:?}/lib"
 # buildpack（POSIX sh）
 shellcheck -S warning -s sh buildpacks/paketo/*/bin/* buildpacks/paketo/common/*.sh
 # bash 脚本
-shellcheck -S warning -s bash script/ci.sh script/check-updates.sh
+shellcheck -S warning -s bash script/check-updates.sh script/check-just-params.sh script/doc-check.sh
 ```
 
 CI 的 `just check` 就是这么跑的，**warning 即失败**。

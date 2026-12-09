@@ -45,7 +45,7 @@ jobs:
           working-directory: script/tools/bksmartpacker_v3
           args: --config ../.golangci.yml ./...
 
+      # workflow 不下载物料（需要内网制品源与 bundle），因此只跑 check 层：
+      # lint 由上面两个 action 提供，物料校验与 arm64 回归留在本地 just ci-full。
       - name: 结构 + 配置 + Go 校验
-        env:
-          CNB_SKIP_LINT: "1"
-        run: script/ci.sh
+        run: just check

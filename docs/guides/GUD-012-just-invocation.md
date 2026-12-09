@@ -133,11 +133,28 @@ cd project/offline-paketo-bk
 just deliver_version=1.0.0 variant=distroless deliver
 ```
 
-### 门禁与缓存
+### 门禁（三层，按需要什么就跑什么）
 
 ```bash
-just check                                           # 结构 + lint + 单测 + 文档 + 参数约定
-just doc-check                                       # 只查文档：链接 + 编号
+just check         # check 层：结构 + 单测 + 文档 + 参数约定 + 配置自检；不需要 bundle
+just ci            # 本地门禁：lint + check（提交前跑这个）
+just ci-full       # 全量回归：ci + 宿主物料 + arm64 三件套（需要 bundle）
+```
+
+`ci-full` 的三件套可以单独跑：
+
+```bash
+just arm64-tools     # 交叉编译 cnb / bksmartpacker 两个 arm64 工具（并行）
+just arm64-verify    # 校验 bundle/linux-arm64 的物料
+just arm64-plan      # 每个子项目各生成一次 arm64 计划（只展开，不执行）
+```
+
+GitHub workflow 只跑 `just check` 加两个 golangci-lint action：它不下载物料，
+所以物料校验、arm64 回归只能在本地做。
+
+### 缓存
+
+```bash
 just --justfile project/offline-paketo-bk/justfile cache-size
 just --justfile project/offline-paketo-bk/justfile prune_mode=all cache-prune
 ```

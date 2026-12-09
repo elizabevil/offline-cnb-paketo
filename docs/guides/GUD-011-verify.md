@@ -39,7 +39,7 @@ script/bin/cnb-linux-amd64 check --scope materials --assets project/assets.toml 
 # 期望：  ✓ valid pipeline: demo (1 materials, 2 stages, platform linux-amd64)
 
 # 3) shell 语法
-bash -n script/ci.sh script/check-updates.sh
+bash -n script/check-updates.sh script/check-just-params.sh script/doc-check.sh
 
 # 4) Go 质量
 cd script/tools/cnb && gofmt -l . && go vet ./... && go test ./...

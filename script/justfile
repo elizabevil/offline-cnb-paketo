@@ -82,7 +82,7 @@ check: _ensure_tools
     @echo "── lock 结构 ──"
     @{{_cnb_bin}} check --scope materials --assets {{_script}}/../project/assets.toml .
     @echo "── shell 语法 ──"
-    @bash -n {{_script}}/ci.sh {{_script}}/check-updates.sh {{_script}}/check-just-params.sh && echo "  ✓ bash -n 通过"
+    @bash -n {{_script}}/check-updates.sh {{_script}}/check-just-params.sh {{_script}}/doc-check.sh && echo "  ✓ bash -n 通过"
     @find {{_script}}/../project/*/tests {{_script}}/tools/cnb/tests -type f -name '*.sh' -print0 2>/dev/null | xargs -0 -r bash -n && echo "  ✓ test scripts bash -n 通过"
     @echo "── go 静态检查 ──"
     @cd {{_script}}/tools/cnb && test -z "$(gofmt -l .)" && echo "  ✓ gofmt 无差异"
@@ -165,12 +165,41 @@ check: _ensure_tools
       {{_go}} test ./...
     @if command -v shellcheck >/dev/null 2>&1; then \
       echo "── shellcheck ──"; \
-      shellcheck -S warning -s bash {{_script}}/ci.sh {{_script}}/check-updates.sh {{_script}}/check-just-params.sh && \
+      shellcheck -S warning -s bash {{_script}}/check-updates.sh {{_script}}/check-just-params.sh {{_script}}/doc-check.sh && \
       shellcheck -S warning -s sh {{_script}}/../buildpacks/paketo/*/bin/* {{_script}}/../buildpacks/paketo/common/*.sh && \
       echo "  ✓ shellcheck 通过"; \
     else \
       echo "  · shellcheck 未安装，跳过"; \
     fi
+
+# ── 门禁编排 ────────────────────────────────────────────────────────────────
+# 分层原则：能离线判定的（lint、结构、单测、文档）都放 check 层；
+# 需要 bundle 的（物料校验、arm64 三件套）单独成 recipe。
+
+# 门禁：Lint + 结构自检（不碰物料，无 bundle 也能跑；workflow 用的就是这层）
+#   just ci
+ci: lint check
+
+# 全量回归：门禁 + 宿主物料 + arm64 交叉编译/物料/计划（需要 bundle）
+#   just ci-full
+ci-full: ci verify arm64-tools arm64-verify arm64-plan
+
+# arm64 工具交叉编译（两个工具并行）
+arm64-tools:
+    @TARGET=linux-arm64 just --justfile {{_tools_just}}/cnb/justfile build & \
+     TARGET=linux-arm64 just --justfile {{_tools_just}}/bksmartpacker_v3/justfile build & \
+     wait
+
+# arm64 物料校验（bundle/linux-arm64 必须已就位）
+arm64-verify: _ensure_tools
+    @{{_cnb_bin}} --platform linux-arm64 --file {{_script}}/../project/assets.toml materials verify
+
+# arm64 计划生成（每个子项目各一次，只验证能展开，不执行）
+arm64-plan: _ensure_tools
+    @for p in {{_script}}/../project/*/pipeline.toml; do \
+       {{_cnb_bin}} --file {{_script}}/../project/assets.toml pipeline plan "$p" --platform linux-arm64 >/dev/null \
+         && echo "  ✓ $p"; \
+     done
 
 # ── 物料 ────────────────────────────────────────────────────────────────────
 
@@ -205,6 +234,8 @@ check-updates:
 
 # Go 静态检查（golangci-lint，配置见 script/tools/.golangci.yml）
 lint:
+    @command -v golangci-lint >/dev/null 2>&1 || { \
+      echo "  ✗ 未安装 golangci-lint；CI 由 workflow 的 action 提供，本地请自行安装" >&2; exit 1; }
     @cd {{_script}}/tools/cnb && \
       golangci-lint run --config ../.golangci.yml ./...
     @just --justfile {{_script}}/tools/bksmartpacker_v3/justfile lint

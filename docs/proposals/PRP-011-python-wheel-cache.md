@@ -557,5 +557,5 @@ pip-install 只做安装，不再感知 pymirror 布局
 并发两次 stage → 无半成品目录，manifest 校验通过
 UV_NO_INDEX=1 且缺轮子 → 明确报错，不退化在线构建
 日志 find-links 指向扁平 local-<hash>
-just check、script/ci.sh --offline、e2e 通过
+`just ci`、e2e 通过
 ```

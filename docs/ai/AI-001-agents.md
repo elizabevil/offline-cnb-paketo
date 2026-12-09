@@ -30,10 +30,9 @@
 ```bash
 just                 # 列出全部配方（每个 recipe 的最后一行注释就是用法）
 just tools           # 构建 cnb（bksmartpacker 源码存在时一并构建）
-just check           # 门禁：lint + 单测 + 文档 + 参数约定 + 结构自检
-script/ci.sh          # 快速 CI：结构 + 配置 + 宿主物料（秒级）
-script/ci.sh --full   # 完整 CI：追加 arm64 交叉编译与双平台物料校验
-script/ci.sh --offline # 不联网：不 fetch；bundle 缺失时跳过物料校验与 lint
+just check           # check 层：结构 + 单测 + 文档 + 参数约定 + 配置自检
+just ci              # 本地门禁：lint + check（不含物料，无 bundle 也能跑）
+just ci-full         # 全量回归：ci + 物料校验 + arm64 交叉编译/物料/计划
 
 # 本地缓存（宿主 .cache，按作用域/生命周期分层）
 just --justfile project/offline-paketo-bk/justfile cache-size
@@ -77,7 +76,8 @@ golangci-lint run --config ../.golangci.yml ./...
 ## 四、改动后自查
 
 ```bash
-just check && bash script/ci.sh
+just ci          # 提交前：lint + check
+just ci-full     # 发布前：再追加物料校验与 arm64 三件套
 ```
 
 | 改了什么 | 还要做什么 |
@@ -85,7 +85,7 @@ just check && bash script/ci.sh
 | 配置字段 | 同步结构体、校验文案、示例配置、占位符表、文档、测试夹具 |
 | Go 代码 | `just tools`；确认 `project/assets.lock.toml` 的 cnb 哈希已更新 |
 | 文档 | 无死链；过时内容不留在 `design/`；`docs/README.md` 索引同步 |
-| CI | 本地跑 `script/ci.sh`；workflow 里不写死工具版本或死步骤 |
+| CI | 本地跑 `just ci` / `just ci-full`；workflow 只跑 check 层，不下载物料 |
 
 ## 五、协作方式
 

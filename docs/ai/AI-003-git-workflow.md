@@ -20,9 +20,8 @@
 4. **提交前跑门禁**
 
    ```bash
-   just check        # 结构 + lint + 测试
-   script/ci.sh --full # 完整 CI（含 arm64 与双平台物料校验）
-script/ci.sh --offline # 离线环境：跳过物料下载与依赖 bundle 的检查
+   just ci        # lint + 结构 + 单测 + 文档（无 bundle 也能跑）
+   just ci-full   # 再追加物料校验与 arm64 三件套（需要 bundle）
    ```
 
 5. **提交信息格式（无例外）**
@@ -64,7 +63,7 @@ git rebase -i origin/master
 
 # 3. 合并后必须验证
 git diff <整理前的 sha> HEAD    # 树必须完全一致
-just check && script/ci.sh --full
+just ci-full
 ```
 
 **整理前先建备份**：

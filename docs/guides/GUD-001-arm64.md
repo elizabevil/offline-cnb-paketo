@@ -14,17 +14,25 @@ script/bin/cnb-linux-arm64 materials list --platform linux-arm64
 
 ## 三、CI 覆盖范围
 
-`script/ci.sh --full` 才包含 arm64 部分，快速模式只校验宿主平台：
+arm64 部分在 `just ci-full` 里，对应三个 recipe：
+
+```bash
+just arm64-tools    # 交叉编译 cnb / bksmartpacker 两个 arm64 工具（并行）
+just arm64-verify   # 校验 bundle/linux-arm64 的物料
+just arm64-plan     # 每个子项目各生成一次 arm64 计划（只展开，不执行）
+```
+
+也可以只跑其中一段。等价的底层命令：
 
 ```bash
 TARGET=linux-arm64 just --justfile script/tools/cnb/justfile build
 TARGET=linux-arm64 just --justfile script/tools/bksmartpacker_v3/justfile build
-script/bin/cnb-linux-amd64 materials verify --platform linux-arm64
+script/bin/cnb-linux-amd64 --platform linux-arm64 materials verify
 script/bin/cnb-linux-amd64 pipeline plan project/offline-paketo-bk/pipeline.toml --platform linux-arm64
 ```
 
-即：交叉编译工具、校验 arm64 物料、生成 arm64 计划。
-真正的镜像构建与打包需要 arm64 运行环境（原生或 qemu），不在默认 CI 中执行。
+真正的镜像构建与打包需要 arm64 运行环境（原生或 qemu），不在任何门禁里执行；
+GitHub workflow 也不跑这一段（不下载物料）。
 
 ## 四、完整构建（arm64 环境）
 
