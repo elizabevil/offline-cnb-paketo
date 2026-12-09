@@ -40,7 +40,7 @@ TARGET=linux-arm64 just --justfile script/tools/bksmartpacker_v3/justfile build
 bksmartpacker 不默认创建或挂载文件缓存。直接调用二进制时，要显式指定：
 
 ```bash
-export BKS_CACHE_HOST_DIR="$PWD/.cache/cnb-cache"
+export BKS_CACHE_HOST_DIR="$PWD/.cache/project/offline-paketo-bk/cache"
 mkdir -p "$BKS_CACHE_HOST_DIR"
 ```
 
@@ -69,13 +69,13 @@ BKS_CACHE_HOST_DIR  ->  /layers/cache
 仓库内 `just package` 默认使用：
 
 ```text
-<repo>/.cache/cnb-cache
+<repo>/.cache/project/offline-paketo-bk/cache
 ```
 
 等价于设置：
 
 ```bash
-BKS_CACHE_HOST_DIR=<repo>/.cache/cnb-cache
+BKS_CACHE_HOST_DIR=<repo>/.cache/project/offline-paketo-bk/cache
 ```
 
 ## 私有 wheel 目录
@@ -124,7 +124,7 @@ sha256sum -c SHA256SUMS
 ./bin/cnb-linux-amd64 image load --archive images/images-amd64-debian.tar
 
 # 2. 准备缓存
-export BKS_CACHE_HOST_DIR="$PWD/.cache/cnb-cache"
+export BKS_CACHE_HOST_DIR="$PWD/.cache/project/offline-paketo-bk/cache"
 mkdir -p "$BKS_CACHE_HOST_DIR"
 
 # 3. 打包
@@ -142,22 +142,22 @@ mkdir -p "$BKS_CACHE_HOST_DIR"
 
 ```bash
 # pind（默认）
-BKS_CACHE_HOST_DIR="$PWD/.cache/cnb-cache" \
+BKS_CACHE_HOST_DIR="$PWD/.cache/project/offline-paketo-bk/cache" \
 BKS_RUNTIME_MODE=pind ./bin/bksmartpacker-linux-amd64 ...
 
 # dind
-BKS_CACHE_HOST_DIR="$PWD/.cache/cnb-cache" \
+BKS_CACHE_HOST_DIR="$PWD/.cache/project/offline-paketo-bk/cache" \
 BKS_RUNTIME_MODE=dind BKS_IMAGE_EXPORT_MODE=daemon ./bin/bksmartpacker-linux-amd64 ...
 
 # 宿主 docker
-BKS_CACHE_HOST_DIR="$PWD/.cache/cnb-cache" \
+BKS_CACHE_HOST_DIR="$PWD/.cache/project/offline-paketo-bk/cache" \
 BKS_RUNTIME_MODE=host-docker BKS_DOCKER_HOST_SOCK=/var/run/docker.sock ./bin/bksmartpacker-linux-amd64 ...
 ```
 
 ## 仓库内使用
 
 ```bash
-BKS_CACHE_HOST_DIR="$PWD/.cache/cnb-cache" \
+BKS_CACHE_HOST_DIR="$PWD/.cache/project/offline-paketo-bk/cache" \
 bksmartpacker \
   --src /path/to/app \
   --dest ./s-mart.tar.gz \

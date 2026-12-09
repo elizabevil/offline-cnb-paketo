@@ -130,7 +130,7 @@ bksmartpacker 直接复制该文件进 s-mart。`BKS_IMAGE_EXPORT_MODE=daemon` �
 
 ```bash
 CNB_RUNTIMES=/opt/cnb-runtimes just package
-BKS_CACHE_HOST_DIR=.cache/cnb-cache just package
+BKS_CACHE_HOST_DIR=.cache/project/offline-paketo-bk/cache just package
 ```
 
 ## 七、已知限制

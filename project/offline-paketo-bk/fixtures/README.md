@@ -30,7 +30,7 @@ Python 夹具的依赖**预置在 `fixtures/py-wheels/`**（各夹具共用一�
 换来的是同一份依赖只存一份（分目录存要 4.5 MB，重复 55%）。
 
 例外：`py-real` 是上游真实项目，依赖（54 个）随上游 requirements 变动且体积大，
-仍在测试时由 `scripts/wheelhouse.sh` 现场下载到 `.cache/test-wheels/py-real`。
+仍在测试时由 `scripts/wheelhouse.sh` 现场下载到 `.cache/deps/wheels/py-real`。
 
 私库包（`py-private`）不在公网索引，同样在共享目录里提供：
 `fixtures/py-wheels/cw_cornerstone-0.6.39-py3-none-any.whl`。

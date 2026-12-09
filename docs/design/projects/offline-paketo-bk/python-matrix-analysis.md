@@ -55,7 +55,7 @@
 
 - 5 个 BK 夹具：`py-pure`、`py-native`、`py-sdist`、`py-real`、`py-multi`
 - 真断网（`--network none`）+ 离线安装（`UV_NO_INDEX=1`）
-- 依赖由 `wheelhouse` 取到 `.cache/test-wheels/<case>`
+- 依赖由 `wheelhouse` 取到 `.cache/deps/wheels/<case>`
 - 构建时由工具把 wheel 目录暂存为 `pymirror/local-<hash>`，再挂载给 buildpack
 - 断言包括：
   1. 构建成功；

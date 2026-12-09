@@ -209,7 +209,7 @@ buildpack 自动探测：
 把应用本地包放入构建缓存：
 
 ```bash
-CACHE=<repo>/.cache/cnb-cache
+CACHE=<repo>/.cache/project/offline-paketo-bk/cache
 mkdir -p "$CACHE/pkgs"
 cp <bk_sops>/pkgs/* "$CACHE/pkgs/"
 ```

@@ -19,7 +19,7 @@
 | 位置 | 职责 |
 |---|---|
 | `../../fixtures/py-wheels/` | **预置依赖**（各夹具共用一份，入库）；构建时只读挂载为 `BKS_WHEELS_DIR` |
-| `../../scripts/wheelhouse.sh` | 仅 `py-real` 用：现场下载上游依赖到 `.cache/test-wheels/` |
+| `../../scripts/wheelhouse.sh` | 仅 `py-real` 用：现场下载上游依赖到 `.cache/deps/wheels/` |
 | `../../fixtures/py-real/prepare.sh` | 该夹具的准备：现场拉取 microblog 并组装 |
 
 ## 2. 用例
@@ -84,7 +84,7 @@ just --justfile project/offline-paketo-bk/justfile test-python-matrix py-sdist
 | 目录 | 内容 |
 |---|---|
 | `.cache/test-cache` | 构建缓存（解释器、uv 缓存） |
-| `.cache/test-wheels` | 现场下载的依赖（仅 py-real） |
+| `.cache/deps/wheels` | 现场下载的依赖（仅 py-real） |
 | `.cache/test-out` | 打包产物 |
 | `.cache/test-logs` | 构建日志（断言读它） |
-| `.cache/test-src` | py-real 现场拉取的源码与组装结果 |
+| `.cache/deps/upstream` | py-real 现场拉取的源码与组装结果 |
