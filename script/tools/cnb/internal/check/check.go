@@ -8,8 +8,8 @@ import (
 
 	"learn-cnb-paketo/tools/cnb/internal/buildconfig"
 	"learn-cnb-paketo/tools/cnb/internal/buildpack"
-	"learn-cnb-paketo/tools/cnb/internal/buildvars"
-	"learn-cnb-paketo/tools/cnb/internal/project"
+	"learn-cnb-paketo/tools/cnb/internal/check/buildvars"
+	"learn-cnb-paketo/tools/cnb/internal/check/project"
 	specbuildconfig "learn-cnb-paketo/tools/cnb/internal/spec/buildconfig"
 	specbuildpack "learn-cnb-paketo/tools/cnb/internal/spec/buildpack"
 	specbuildvars "learn-cnb-paketo/tools/cnb/internal/spec/buildvars"

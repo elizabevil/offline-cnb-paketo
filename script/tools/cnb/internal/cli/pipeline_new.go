@@ -11,9 +11,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"learn-cnb-paketo/tools/cnb/internal/exec"
 	"learn-cnb-paketo/tools/cnb/internal/log"
 	"learn-cnb-paketo/tools/cnb/internal/plan"
+	"learn-cnb-paketo/tools/cnb/internal/plan/exec"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	specpipeline "learn-cnb-paketo/tools/cnb/internal/spec/pipeline"
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
