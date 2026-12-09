@@ -25,9 +25,9 @@ type vars struct {
 	// target 是当前 target。
 	target pipeline.Target
 	// file 是流水线配置，供解析 output / artifact / asset 引用。
-	file *pipeline.File
+	file *pipeline.Config
 	// lock 是物料清单。
-	lock *manifest.File
+	lock *manifest.Manifest
 	// bundle 是物料目录（绝对）。
 	bundle string
 	// repo 是仓库根（绝对）。
@@ -59,7 +59,7 @@ func (v vars) Table() []Placeholder { return v.entries }
 //	${asset.<id>.*}  物料清单
 //	${output.<id>}   镜像契约条目
 //	${artifact.<id>} 镜像的归档路径
-func newVars(f *pipeline.File, lock *manifest.File, opts Options, t pipeline.Target) (vars, error) {
+func newVars(f *pipeline.Config, lock *manifest.Manifest, opts Options, t pipeline.Target) (vars, error) {
 	v := vars{
 		values:        map[string]string{},
 		target:        t,
@@ -165,7 +165,7 @@ func (v vars) hostTool() (string, error) {
 }
 
 // resolveBaseRef 解析变体引用的基础镜像（按平台）。
-func resolveBaseRef(f *pipeline.File, name string, t pipeline.Target) string {
+func resolveBaseRef(f *pipeline.Config, name string, t pipeline.Target) string {
 	if name == "" {
 		return ""
 	}

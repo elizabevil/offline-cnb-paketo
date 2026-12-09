@@ -18,8 +18,8 @@ import (
 // 这类拼写错误会悄悄丢掉参数，构建出少参数的镜像。
 //
 // 返回值里的 warnings 目前恒为空，保留签名是为了与其他 spec 解析器一致。
-func Parse(data []byte) (*File, []errs.Warning, error) {
-	var f File
+func Parse(data []byte) (*Config, []errs.Warning, error) {
+	var f Config
 	dec := toml.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&f); err != nil {

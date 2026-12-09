@@ -28,22 +28,23 @@ const (
 
 // Options 是调用方显式指定的覆盖项。
 type Options struct {
-	Repo     string
-	LockPath string
-	Bundle   string
-	Platform manifest.Platform
+	Repo         string
+	ManifestPath string
+	Bundle       string
+	Platform     manifest.Platform
 }
 
 // Context 是一次命令执行所需的路径上下文。
 type Context struct {
 	Root string
-	// LockPath 是物料清单（assets.toml）。
+	// ManifestPath 是物料清单（assets.toml）。
+	ManifestPath string
+	// Manifest 是物料清单的内容。
+	Manifest *manifest.Manifest
+	// LockPath 是生成的 assets.manifest.toml。
 	LockPath string
-	Lock     *manifest.File
-	// LockFilePath 是生成的 assets.manifest.toml。
-	LockFilePath string
-	// LockFile 是已解析的校验信息（可能为空锁）。
-	LockFile *manifest.LockFile
+	// Lock 是已解析的校验信息（可能为空锁）。
+	Lock *manifest.Lock
 	// ManifestHash 是当前清单的指纹，用于 lock 漂移检测。
 	ManifestHash string
 	Bundle       string
@@ -56,17 +57,17 @@ func Open(o Options) (Context, error) {
 	if err != nil {
 		// An explicit lock path makes the project root optional: fall back to
 		// the directory holding the manifest so any layout works.
-		if o.LockPath == "" {
+		if o.ManifestPath == "" {
 			return Context{}, err
 		}
-		abs, absErr := filepath.Abs(o.LockPath)
+		abs, absErr := filepath.Abs(o.ManifestPath)
 		if absErr != nil {
 			return Context{}, err
 		}
 		root = filepath.Dir(abs)
 	}
-	lockPath := resolveManifest(o.LockPath, root)
-	l, err := manifest.Load(lockPath)
+	manifestPath := resolveManifest(o.ManifestPath, root)
+	l, err := manifest.Load(manifestPath)
 	if err != nil {
 		return Context{}, err
 	}
@@ -75,9 +76,9 @@ func Open(o Options) (Context, error) {
 	platform := o.Platform
 	bundleDir := o.Bundle
 	if bundleDir == "" {
-		bundleDir = l.BundleDir(filepath.Dir(lockPath))
+		bundleDir = l.BundleDir(filepath.Dir(manifestPath))
 	}
-	lockFilePath := filepath.Join(filepath.Dir(lockPath), DefaultLockName)
+	lockFilePath := filepath.Join(filepath.Dir(manifestPath), DefaultLockName)
 	lf, err := manifest.LoadLockFile(lockFilePath)
 	if err != nil {
 		return Context{}, err
@@ -87,8 +88,8 @@ func Open(o Options) (Context, error) {
 		return Context{}, err
 	}
 	return Context{
-		Root: root, LockPath: lockPath, Lock: l,
-		LockFilePath: lockFilePath, LockFile: lf, ManifestHash: manifestHash,
+		Root: root, ManifestPath: manifestPath, Manifest: l,
+		LockPath: lockFilePath, Lock: lf, ManifestHash: manifestHash,
 		Bundle: bundleDir, Platform: platform,
 	}, nil
 }

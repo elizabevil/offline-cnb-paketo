@@ -3,7 +3,7 @@ package manifest
 import "testing"
 
 func TestMarshalParseLockRoundTrip(t *testing.T) {
-	in := &LockFile{
+	in := &Lock{
 		Schema:   1,
 		Manifest: LockManifest{SHA256: "abc"},
 		Locked: []LockedAsset{{
@@ -25,7 +25,7 @@ func TestMarshalParseLockRoundTrip(t *testing.T) {
 }
 
 func TestHashStable(t *testing.T) {
-	f := &File{Schema: 1, Meta: Meta{Name: "n"}, Assets: []Asset{{ID: "x", Version: "1"}}}
+	f := &Manifest{Schema: 1, Meta: Meta{Name: "n"}, Assets: []Asset{{ID: "x", Version: "1"}}}
 	a, err := Hash(f)
 	if err != nil {
 		t.Fatal(err)

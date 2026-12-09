@@ -10,7 +10,7 @@ func TestApplyPipelineOverrides(t *testing.T) {
 	prev := opts.registry
 	t.Cleanup(func() { opts.registry = prev })
 
-	f := &specpipeline.File{}
+	f := &specpipeline.Config{}
 	f.Project.Registry = "localhost"
 
 	// no --registry: the config value wins

@@ -34,7 +34,7 @@ func TestArchiveFileName(t *testing.T) {
 		t.Fatalf("按地址取名不对：%s", got)
 	}
 
-	a.Platform["linux-amd64"] = Source{File: "declared.tgz"}
+	a.Platform["linux-amd64"] = Source{ArchiveFile: "declared.tgz"}
 	if got := a.ArchiveFileName("linux-amd64"); got != "declared.tgz" {
 		t.Fatalf("声明的 file 应优先：%s", got)
 	}

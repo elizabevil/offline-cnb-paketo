@@ -70,7 +70,7 @@ func (a Asset) IsLocal(platform Platform) bool {
 // Load 读取并解析 lock。
 
 // Platforms 返回清单声明的平台列表。
-func (f *File) Platforms() []string {
+func (f *Manifest) Platforms() []string {
 	if len(f.Meta.Platforms) > 0 {
 		return f.Meta.Platforms
 	}
@@ -81,7 +81,7 @@ func (f *File) Platforms() []string {
 
 // BundleDir 返回物料解包产物的落点：以清单所在目录为锚点，
 // 解析 [bundle].path（缺省为 bundle 目录名）。
-func (f *File) BundleDir(manifestDir string) string {
+func (f *Manifest) BundleDir(manifestDir string) string {
 	root := f.Bundle.Path
 	if root == "" {
 		root = DefaultBundle

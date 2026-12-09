@@ -1,4 +1,5 @@
-// Package manifest 定义物料清单（assets.lock.toml）的结构、解析与校验。
+// Package manifest 定义物料清单 assets.toml 的结构、解析与校验；
+// assets.lock.toml 只固定 sha256/size，见 Lock。
 package manifest
 
 import "strings"
@@ -19,8 +20,8 @@ type (
 	Ref = string
 )
 
-// File 是 assets.lock.toml 的完整结构。
-type File struct {
+// Manifest 是 assets.toml（物料清单）的完整结构。
+type Manifest struct {
 	Schema int     `toml:"schema"`
 	Meta   Meta    `toml:"meta"`
 	Bundle Bundle  `toml:"bundle"`
@@ -130,8 +131,8 @@ type Source struct {
 	Kind string `toml:"kind,omitempty"`
 	// Image 是 oci 来源的镜像引用。
 	Image string `toml:"image,omitempty"`
-	// File 是归档文件名；为空时从 URL 推导。
-	File string `toml:"file,omitempty"`
+	// ArchiveFile 是归档文件名；为空时从 URL 推导。
+	ArchiveFile string `toml:"file,omitempty"`
 	// URL 是 http 来源地址，允许唯一占位符 {version}。
 	URL string `toml:"url,omitempty"`
 	// Mirrors 是可选的回退源，仅在传输/HTTP 错误时尝试。

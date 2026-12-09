@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func parse(t *testing.T, data string) *File {
+func parse(t *testing.T, data string) *Config {
 	t.Helper()
 	f, _, err := Parse([]byte(data))
 	if err != nil {
@@ -49,7 +49,7 @@ dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 `
 
 // configWith 用给定的 stages 段替换最小配置的 stages 段。
-func configWith(t *testing.T, stages string) *File {
+func configWith(t *testing.T, stages string) *Config {
 	t.Helper()
 	return parse(t, head+stages)
 }

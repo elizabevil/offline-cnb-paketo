@@ -12,7 +12,7 @@ import (
 var nameRe = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
 
 // Check 校验登记表本身以及 defined_in 引用。
-func Check(repo string, f *buildvars.File) []string {
+func Check(repo string, f *buildvars.Config) []string {
 	var errs []string
 	seen := map[string]bool{}
 	for _, v := range f.Variable {

@@ -15,7 +15,7 @@ func newPlatformsCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			l := ctx.Lock
+			l := ctx.Manifest
 			fmt.Fprintln(cmd.OutOrStdout(), strings.Join(l.Platforms(), ","))
 			return nil
 		},

@@ -12,7 +12,7 @@ import (
 )
 
 // Load 读取并解析物料清单文件。
-func Load(path string) (*File, error) {
+func Load(path string) (*Manifest, error) {
 	if _, err := os.Stat(path); err != nil {
 		return nil, &errs.NotFound{Kind: "lock file", Ref: path}
 	}
@@ -28,7 +28,7 @@ func Load(path string) (*File, error) {
 }
 
 // WriteList 以 TSV 输出清单（id、version、kind、平台）。
-func WriteList(w io.Writer, f *File) {
+func WriteList(w io.Writer, f *Manifest) {
 	for _, a := range f.Assets {
 		fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", a.ID, a.Version, a.Unpack.Kind, strings.Join(slices.Sorted(maps.Keys(a.Platform)), ","))
 	}

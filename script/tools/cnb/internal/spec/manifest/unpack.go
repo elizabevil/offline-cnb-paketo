@@ -49,7 +49,7 @@ func (a Asset) UnpackID() string {
 // ArchiveFileName 返回归档在 bundle 内的文件名：
 // 清单声明的 file → 下载地址的文件名 → id-version-arch.<ext>。
 func (a Asset) ArchiveFileName(platform Platform) string {
-	if f := a.Platform[string(platform)].File; f != "" {
+	if f := a.Platform[string(platform)].ArchiveFile; f != "" {
 		return f
 	}
 	if raw, ok := a.URL(platform); ok {

@@ -11,8 +11,8 @@ import (
 
 // Generate 根据清单生成/刷新 assets.manifest.toml。
 // 已存在且校验通过的归档会被直接采用，不重复下载。
-func Generate(m *manifest.File, lf *manifest.LockFile, ids []string, opts Options) error {
-	if lf == nil || opts.LockFilePath == "" {
+func Generate(m *manifest.Manifest, lf *manifest.Lock, ids []string, opts Options) error {
+	if lf == nil || opts.LockPath == "" {
 		return fmt.Errorf("缺少 lock 文件路径")
 	}
 	assets, err := m.Select(ids)
@@ -32,8 +32,8 @@ func Generate(m *manifest.File, lf *manifest.LockFile, ids []string, opts Option
 	}
 	lf.Prune(m)
 	lf.Manifest.SHA256 = opts.ManifestHash
-	cnblog.Info("lock written", "path", opts.LockFilePath)
-	return manifest.SaveLockFile(opts.LockFilePath, lf)
+	cnblog.Info("lock written", "path", opts.LockPath)
+	return manifest.SaveLockFile(opts.LockPath, lf)
 }
 
 // resolveSource 解析某平台应有的来源：已有归档直接取，否则下载并算出哈希。

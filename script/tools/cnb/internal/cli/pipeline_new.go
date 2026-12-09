@@ -20,7 +20,7 @@ import (
 )
 
 // loadPipeline parses a pipeline config and builds the execution plan.
-func loadPipeline(path string) (*specpipeline.File, *plan.Plan, error) {
+func loadPipeline(path string) (*specpipeline.Config, *plan.Plan, error) {
 	f, warns, err := loadPipelineFile(path)
 	if err != nil {
 		return nil, nil, err
@@ -37,14 +37,14 @@ func loadPipeline(path string) (*specpipeline.File, *plan.Plan, error) {
 	}
 	configDir, manifestPath := configRoots(f, path)
 	ctx, err := workspace.Open(workspace.Options{
-		Repo:     opts.repo,
-		LockPath: manifestPath,
-		Platform: manifest.Platform(opts.platform),
+		Repo:         opts.repo,
+		ManifestPath: manifestPath,
+		Platform:     manifest.Platform(opts.platform),
 	})
 	if err != nil {
 		return nil, nil, err
 	}
-	p, _, err := plan.Build(f, ctx.Lock, plan.Options{
+	p, _, err := plan.Build(f, ctx.Manifest, plan.Options{
 		ConfigDir: configDir,
 		Materials: filepath.Dir(manifestPath),
 		Repo:      ctx.Root,
@@ -64,7 +64,7 @@ func loadPipeline(path string) (*specpipeline.File, *plan.Plan, error) {
 //     there, so the config can be moved together with its directory.
 //   - material manifest: project.assets (relative to the config directory),
 //     defaulting to <config>/assets.toml.
-func configRoots(f *specpipeline.File, pipelinePath string) (configDir, manifest string) {
+func configRoots(f *specpipeline.Config, pipelinePath string) (configDir, manifest string) {
 	absProfile := mustAbs(pipelinePath)
 	configDir = filepath.Dir(absProfile)
 	manifest = f.Project.Assets
@@ -74,8 +74,8 @@ func configRoots(f *specpipeline.File, pipelinePath string) (configDir, manifest
 	if !filepath.IsAbs(manifest) {
 		manifest = filepath.Join(configDir, manifest)
 	}
-	if opts.lockPath != "" {
-		manifest = opts.lockPath
+	if opts.manifestPath != "" {
+		manifest = opts.manifestPath
 	}
 	return configDir, manifest
 }

@@ -22,7 +22,7 @@ func newMaterialsVersionCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			l := ctx.Lock
+			l := ctx.Manifest
 			a, err := manifest.Find(l, manifest.Ref(args[0]))
 			if err != nil {
 				return failExecution(err)
@@ -48,7 +48,7 @@ func newMaterialsPathCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			l, bundle := ctx.Lock, ctx.Bundle
+			l, bundle := ctx.Manifest, ctx.Bundle
 			a, err := manifest.Find(l, manifest.Ref(args[0]))
 			if err != nil {
 				return failExecution(err)

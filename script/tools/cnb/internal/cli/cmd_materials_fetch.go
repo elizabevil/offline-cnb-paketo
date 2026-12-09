@@ -28,7 +28,7 @@ func newMaterialsFetchCmd() *cobra.Command {
 		Short: "download, verify and extract materials",
 		RunE: func(_ *cobra.Command, ids []string) error {
 			ctx, err := workspace.Open(workspace.Options{
-				Repo: opts.repo, LockPath: opts.lockPath, Bundle: opts.bundle, Platform: manifest.Platform(opts.platform),
+				Repo: opts.repo, ManifestPath: opts.manifestPath, Bundle: opts.bundle, Platform: manifest.Platform(opts.platform),
 			})
 			if err != nil {
 				return failExecution(err)
@@ -44,12 +44,12 @@ func newMaterialsFetchCmd() *cobra.Command {
 				Headers:   parseHeaders(headers),
 				UserAgent: "cnb-materials/1",
 			}
-			results, err := materials.Sync(ctx.Lock, ids, materials.Options{
+			results, err := materials.Sync(ctx.Manifest, ids, materials.Options{
 				BundleDir:    ctx.Bundle,
+				ManifestPath: ctx.ManifestPath,
+				Manifest:     ctx.Manifest,
+				Lock:         ctx.Lock,
 				LockPath:     ctx.LockPath,
-				Manifest:     ctx.Lock,
-				LockFile:     ctx.LockFile,
-				LockFilePath: ctx.LockFilePath,
 				ManifestHash: ctx.ManifestHash,
 				Platform:     platform,
 				Fetch:        fetch,

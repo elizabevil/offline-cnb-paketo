@@ -21,12 +21,12 @@ func newStageCmd() *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			ctx, err := workspace.Open(workspace.Options{
-				Repo: opts.repo, LockPath: opts.lockPath, Bundle: opts.bundle, Platform: manifest.Platform(opts.platform),
+				Repo: opts.repo, ManifestPath: opts.manifestPath, Bundle: opts.bundle, Platform: manifest.Platform(opts.platform),
 			})
 			if err != nil {
 				return &exitError{code: 1, msg: err.Error()}
 			}
-			l := ctx.Lock
+			l := ctx.Manifest
 			a, err := manifest.Find(l, args[0])
 			if err != nil {
 				return &exitError{code: 1, msg: err.Error()}
@@ -66,9 +66,9 @@ func newStageCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			ctx.LockFile.Set(a, string(platform), manifest.LockedSource{SHA256: sum})
-			ctx.LockFile.Manifest.SHA256 = ctx.ManifestHash
-			if err := manifest.SaveLockFile(ctx.LockFilePath, ctx.LockFile); err != nil {
+			ctx.Lock.Set(a, string(platform), manifest.LockedSource{SHA256: sum})
+			ctx.Lock.Manifest.SHA256 = ctx.ManifestHash
+			if err := manifest.SaveLockFile(ctx.LockPath, ctx.Lock); err != nil {
 				return &exitError{code: 1, msg: err.Error()}
 			}
 			changed := true

@@ -73,7 +73,7 @@ func (r *Report) checkPipelineDockerfiles(projectDir, pipelinePath, repo string)
 }
 
 // manifestPathOf resolves the material manifest a project points at.
-func manifestPathOf(f *specpipeline.File, projectDir string) string {
+func manifestPathOf(f *specpipeline.Config, projectDir string) string {
 	manifest := f.Project.Assets
 	if manifest == "" {
 		manifest = assetsFile
@@ -86,7 +86,7 @@ func manifestPathOf(f *specpipeline.File, projectDir string) string {
 
 // bundleDirOf resolves the bundle directory for a project: the manifest's
 // [bundle].path when readable, otherwise the default name next to it.
-func bundleDirOf(f *specpipeline.File, projectDir string) string {
+func bundleDirOf(f *specpipeline.Config, projectDir string) string {
 	manifestPath := manifestPathOf(f, projectDir)
 	lock, err := manifest.Load(manifestPath)
 	if err != nil {
@@ -107,7 +107,7 @@ func pipelineFileOf(projectDir string) string {
 
 // readPipelineFile parses a pipeline config, returning nil when it cannot be
 // read (the caller reports that separately).
-func readPipelineFile(path string) *specpipeline.File {
+func readPipelineFile(path string) *specpipeline.Config {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil

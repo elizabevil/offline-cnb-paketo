@@ -14,7 +14,7 @@ func testAsset(id, ver string, def bool) Asset {
 }
 
 func TestValidate(t *testing.T) {
-	ok := &File{
+	ok := &Manifest{
 		Schema: 1,
 		Meta:   Meta{Platforms: []string{"linux-amd64"}},
 		Assets: []Asset{testAsset("lifecycle", "0.21.13", true)},
@@ -23,7 +23,7 @@ func TestValidate(t *testing.T) {
 		t.Fatalf("valid manifest rejected: %v", problems)
 	}
 
-	bad := &File{
+	bad := &Manifest{
 		Schema: 2,
 		Meta:   Meta{Platforms: []string{"linux-amd64"}},
 		Assets: []Asset{
@@ -38,7 +38,7 @@ func TestValidate(t *testing.T) {
 }
 
 func TestListColumns(t *testing.T) {
-	f := &File{Assets: []Asset{testAsset("fnm", "1.39.0", true)}}
+	f := &Manifest{Assets: []Asset{testAsset("fnm", "1.39.0", true)}}
 	var buf bytes.Buffer
 	WriteList(&buf, f)
 	want := "fnm\t1.39.0\ttgz\tlinux-amd64\n"
@@ -48,7 +48,7 @@ func TestListColumns(t *testing.T) {
 }
 
 func TestFindByRefAndDefault(t *testing.T) {
-	f := &File{Assets: []Asset{
+	f := &Manifest{Assets: []Asset{
 		testAsset("lifecycle", "0.21.13", true),
 		testAsset("lifecycle", "0.17.6", false),
 	}}

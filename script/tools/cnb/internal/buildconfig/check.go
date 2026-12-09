@@ -22,7 +22,7 @@ var (
 )
 
 // Check 校验注册表。
-func Check(f *buildconfig.File) []string {
+func Check(f *buildconfig.Config) []string {
 	var errs []string
 	seen := map[string]bool{}
 	for _, v := range f.Var {
@@ -59,7 +59,7 @@ func Check(f *buildconfig.File) []string {
 }
 
 // List 返回按名称排序的变量。
-func List(f *buildconfig.File) []buildconfig.Var {
+func List(f *buildconfig.Config) []buildconfig.Var {
 	out := append([]buildconfig.Var{}, f.Var...)
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
@@ -93,7 +93,7 @@ func EnvFile(path string) (map[string]string, []string) {
 }
 
 // CheckValues 校验 env 值是否符合注册表；unknown 仅 strict 报错。
-func CheckValues(f *buildconfig.File, env map[string]string, strict bool) []string {
+func CheckValues(f *buildconfig.Config, env map[string]string, strict bool) []string {
 	byName := map[string]buildconfig.Var{}
 	for _, v := range f.Var {
 		byName[v.Name] = v

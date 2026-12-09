@@ -19,7 +19,7 @@ func TestGeneratePrunesStaleEntries(t *testing.T) {
 	defer srv.Close()
 
 	dir := t.TempDir()
-	m := &manifest.File{
+	m := &manifest.Manifest{
 		Schema: 1,
 		Assets: []manifest.Asset{
 			{
@@ -35,7 +35,7 @@ func TestGeneratePrunesStaleEntries(t *testing.T) {
 		},
 	}
 	// 旧锁里有一个已从清单中移除的条目。
-	lf := &manifest.LockFile{Schema: 1}
+	lf := &manifest.Lock{Schema: 1}
 	lf.Locked = []manifest.LockedAsset{
 		{ID: "keep", Version: "1.0", Platform: map[string]manifest.LockedSource{
 			string(manifest.PlatformAMD64): {URL: srv.URL + "/keep", SHA256: "old"},
@@ -47,12 +47,11 @@ func TestGeneratePrunesStaleEntries(t *testing.T) {
 
 	lockPath := filepath.Join(dir, "assets.manifest.toml")
 	err := Generate(m, lf, nil, Options{
-		BundleDir:    dir,
-		LockPath:     lockPath,
-		Platform:     manifest.PlatformAMD64,
-		LockFile:     lf,
-		LockFilePath: lockPath,
-		Manifest:     m,
+		BundleDir: dir,
+		LockPath:  lockPath,
+		Platform:  manifest.PlatformAMD64,
+		Manifest:  m,
+		Lock:      lf,
 	})
 	if err != nil {
 		t.Fatalf("Generate: %v", err)

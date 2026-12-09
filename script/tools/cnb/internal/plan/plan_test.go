@@ -74,9 +74,9 @@ image    = "runtime-pind"
 dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 `
 
-func testManifest(t *testing.T) *manifest.File {
+func testManifest(t *testing.T) *manifest.Manifest {
 	t.Helper()
-	return &manifest.File{
+	return &manifest.Manifest{
 		Assets: []manifest.Asset{{
 			ID:      "uv",
 			Version: "0.13.10",

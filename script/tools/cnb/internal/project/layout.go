@@ -42,7 +42,7 @@ func Check(dir string) Result {
 }
 
 // variantsOf 返回 target 覆盖到的全部变体。
-func variantsOf(f *pipeline.File) []string {
+func variantsOf(f *pipeline.Config) []string {
 	seen := map[string]bool{}
 	for _, t := range f.Project.Targets {
 		seen[t.Variant] = true
@@ -56,7 +56,7 @@ func variantsOf(f *pipeline.File) []string {
 }
 
 // readPipeline 读取项目的流水线配置。
-func readPipeline(dir string) *pipeline.File {
+func readPipeline(dir string) *pipeline.Config {
 	data, err := os.ReadFile(filepath.Join(dir, pipelineFile))
 	if err != nil {
 		return nil

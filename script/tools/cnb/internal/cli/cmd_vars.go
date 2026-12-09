@@ -16,7 +16,7 @@ import (
 )
 
 // loadPipelineFile reads and parses a pipeline config.
-func loadPipelineFile(path string) (*specpipeline.File, []errs.Warning, error) {
+func loadPipelineFile(path string) (*specpipeline.Config, []errs.Warning, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, nil, failExecution(err)
@@ -51,12 +51,12 @@ func newVariablesCmd() *cobra.Command {
 			}
 			configDir, manifestPath := configRoots(f, args[0])
 			ws, err := workspace.Open(workspace.Options{
-				Repo: opts.repo, LockPath: manifestPath, Platform: manifest.Platform(opts.platform),
+				Repo: opts.repo, ManifestPath: manifestPath, Platform: manifest.Platform(opts.platform),
 			})
 			if err != nil {
 				return failExecution(err)
 			}
-			rows, err := plan.Placeholders(f, ws.Lock, plan.Options{
+			rows, err := plan.Placeholders(f, ws.Manifest, plan.Options{
 				ConfigDir: configDir, Materials: filepath.Dir(manifestPath), Repo: ws.Root, Bundle: ws.Bundle,
 				Target: target,
 			})

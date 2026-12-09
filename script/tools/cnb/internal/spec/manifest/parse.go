@@ -12,8 +12,8 @@ var knownKeys = map[string]bool{
 }
 
 // Parse 解析 assets.lock.toml；未知顶层键以 Warn 返回。
-func Parse(data []byte) (*File, []errs.Warning, error) {
-	var f File
+func Parse(data []byte) (*Manifest, []errs.Warning, error) {
+	var f Manifest
 	if err := toml.Unmarshal(data, &f); err != nil {
 		return nil, nil, err
 	}
@@ -30,4 +30,4 @@ func Parse(data []byte) (*File, []errs.Warning, error) {
 }
 
 // Encode 序列化为 TOML（仅用于生成模板）。
-func (f *File) Encode() ([]byte, error) { return toml.Marshal(f) }
+func (f *Manifest) Encode() ([]byte, error) { return toml.Marshal(f) }

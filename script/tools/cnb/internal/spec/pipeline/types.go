@@ -66,8 +66,8 @@ const (
 	FieldStages     = protocol.FieldStages
 )
 
-// File 是流水线配置的根结构。
-type File struct {
+// Config 是流水线配置的根结构。
+type Config struct {
 	APIVersion APIVersion   `toml:"apiVersion"`
 	Kind       ResourceKind `toml:"kind"`
 	Metadata   Metadata     `toml:"metadata"`
@@ -402,7 +402,7 @@ const DefaultRegistry = "localhost"
 //
 // 校验同时补全可推导的默认值（目前只有 registry）：下游 plan / variables
 // 读到的永远是补全后的值，不会出现空前缀的镜像引用。
-func (f *File) Validate() []error {
+func (f *Config) Validate() []error {
 	if f.Project.Registry == "" {
 		f.Project.Registry = DefaultRegistry
 	}
@@ -432,7 +432,7 @@ func (f *File) Validate() []error {
 }
 
 // validateTargets 校验 target 清单。
-func (f *File) validateTargets() []error {
+func (f *Config) validateTargets() []error {
 	var out []error
 	if len(f.Project.Targets) == 0 {
 		return append(out, &errs.Missing{What: FieldTargets})
@@ -472,7 +472,7 @@ func (f *File) validateTargets() []error {
 }
 
 // validateBases 校验基础镜像声明。
-func (f *File) validateBases() []error {
+func (f *Config) validateBases() []error {
 	var out []error
 	for name, b := range f.Base {
 		path := protocol.TablePath(FieldBase, name)
@@ -497,7 +497,7 @@ func (f *File) validateBases() []error {
 //     ${artifact.*} 会在 plan 阶段以「未知占位符」的形式报错，指不到字段）；
 //  2. [[images]] 条目必须"有用"：要么被某个 image 阶段构建，要么声明了
 //     artifact（消费方要加载的归档）。两者都没有就是死契约。
-func (f *File) validateImageContracts() []error {
+func (f *Config) validateImageContracts() []error {
 	known := map[string]bool{}
 	for _, im := range f.Images {
 		if im.ID != "" {
@@ -544,7 +544,7 @@ func (f *File) validateImageContracts() []error {
 //
 // 所有归档都落在同一个 bundle/<platform>/images/ 下，名字撞了会互相覆盖，
 // 而 plan 会为每条产出的契约各生成一个 save 阶段——必须在 Validate 阶段拦住。
-func (f *File) validateArtifacts() []error {
+func (f *Config) validateArtifacts() []error {
 	variants := targetVariantNames(f)
 	owner := map[string]string{}
 	var out []error
@@ -582,7 +582,7 @@ func (f *File) validateArtifacts() []error {
 //
 // 声明一个物料 id 只是为了让 ${asset.<id>.*} 可用；如果配置里没有任何引用，
 // 这条声明就是死配置（例如 runtime-build.sh 删除后遗留的 distroless-static）。
-func (f *File) validateMaterials() []error {
+func (f *Config) validateMaterials() []error {
 	if len(f.Project.Materials) == 0 {
 		return nil
 	}
@@ -612,7 +612,7 @@ func (f *File) validateMaterials() []error {
 }
 
 // validateVariants 校验变体声明，并检查引用的基础镜像存在。
-func (f *File) validateVariants() []error {
+func (f *Config) validateVariants() []error {
 	var out []error
 	bases := map[string]bool{}
 	for name := range f.Base {
@@ -670,7 +670,7 @@ func (f *File) validateVariants() []error {
 }
 
 // validateImages 校验镜像契约。
-func (f *File) validateImages() []error {
+func (f *Config) validateImages() []error {
 	var out []error
 	seen := map[string]bool{}
 	for i, im := range f.Images {
@@ -688,7 +688,7 @@ func (f *File) validateImages() []error {
 }
 
 // validateStages 校验 stage 的结构与依赖图。
-func (f *File) validateStages() []error {
+func (f *Config) validateStages() []error {
 	all := f.Stages.All()
 	if len(all) == 0 {
 		return []error{&errs.Missing{What: FieldStages}}
@@ -743,7 +743,7 @@ func (f *File) validateStages() []error {
 }
 
 // validateCycles 检查依赖图是否有环。
-func (f *File) validateCycles() []error {
+func (f *Config) validateCycles() []error {
 	all := f.Stages.All()
 	deps := map[string][]string{}
 	for _, st := range all {
@@ -782,7 +782,7 @@ func (f *File) validateCycles() []error {
 }
 
 // FindImage 按 id 查找镜像契约条目。
-func (f *File) FindImage(id string) (*Image, bool) {
+func (f *Config) FindImage(id string) (*Image, bool) {
 	for i := range f.Images {
 		if f.Images[i].ID == id {
 			return &f.Images[i], true
@@ -792,19 +792,19 @@ func (f *File) FindImage(id string) (*Image, bool) {
 }
 
 // FindBase 按名字查找基础镜像声明。
-func (f *File) FindBase(name string) (*Base, bool) {
+func (f *Config) FindBase(name string) (*Base, bool) {
 	b, ok := f.Base[name]
 	return &b, ok
 }
 
 // FindVariant 按名字查找变体声明。
-func (f *File) FindVariant(name string) (*Variant, bool) {
+func (f *Config) FindVariant(name string) (*Variant, bool) {
 	v, ok := f.Variants[name]
 	return &v, ok
 }
 
 // FindTarget 按 id 查找 target。
-func (f *File) FindTarget(id string) (*Target, bool) {
+func (f *Config) FindTarget(id string) (*Target, bool) {
 	for i := range f.Project.Targets {
 		if f.Project.Targets[i].ID == id {
 			return &f.Project.Targets[i], true
@@ -834,7 +834,7 @@ func variantNames(variants map[string]Variant) []string {
 }
 
 // targetVariantNames 返回 target 用到的变体名（错误信息用）。
-func targetVariantNames(f *File) []string {
+func targetVariantNames(f *Config) []string {
 	seen := map[string]bool{}
 	for _, t := range f.Project.Targets {
 		seen[t.Variant] = true

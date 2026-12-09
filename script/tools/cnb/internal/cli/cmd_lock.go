@@ -24,7 +24,7 @@ func newLockCmd() *cobra.Command {
 		Short: "generate or refresh assets.manifest.toml (download and hash)",
 		RunE: func(cmd *cobra.Command, ids []string) error {
 			ctx, err := workspace.Open(workspace.Options{
-				Repo: opts.repo, LockPath: opts.lockPath, Bundle: opts.bundle, Platform: manifest.Platform(opts.platform),
+				Repo: opts.repo, ManifestPath: opts.manifestPath, Bundle: opts.bundle, Platform: manifest.Platform(opts.platform),
 			})
 			if err != nil {
 				return failExecution(err)
@@ -39,20 +39,20 @@ func newLockCmd() *cobra.Command {
 				Retries:   retries,
 				UserAgent: "cnb-materials/1",
 			}
-			if err := materials.Generate(ctx.Lock, ctx.LockFile, ids, materials.Options{
+			if err := materials.Generate(ctx.Manifest, ctx.Lock, ids, materials.Options{
 				BundleDir:    ctx.Bundle,
-				LockPath:     ctx.LockPath,
+				ManifestPath: ctx.ManifestPath,
 				Platform:     platform,
-				LockFile:     ctx.LockFile,
-				LockFilePath: ctx.LockFilePath,
-				Manifest:     ctx.Lock,
+				Manifest:     ctx.Manifest,
+				Lock:         ctx.Lock,
+				LockPath:     ctx.LockPath,
 				ManifestHash: ctx.ManifestHash,
 				Fetch:        fetch,
 				Jobs:         jobs,
 			}); err != nil {
 				return failExecution(err)
 			}
-			fmt.Fprintf(cmd.OutOrStdout(), "  ✓ %s\n", ctx.LockFilePath)
+			fmt.Fprintf(cmd.OutOrStdout(), "  ✓ %s\n", ctx.LockPath)
 			return nil
 		},
 	}

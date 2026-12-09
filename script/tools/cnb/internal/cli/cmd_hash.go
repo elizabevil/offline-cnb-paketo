@@ -18,7 +18,7 @@ func newHashCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			suggests, err := materials.Suggestions(ctx.Lock, ctx.Bundle, platform, ids)
+			suggests, err := materials.Suggestions(ctx.Manifest, ctx.Bundle, platform, ids)
 			if err != nil {
 				return &exitError{code: 1, msg: err.Error()}
 			}

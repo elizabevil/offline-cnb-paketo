@@ -9,7 +9,7 @@ import (
 
 // Validate returns every structural problem found in the manifest.
 // It performs no I/O: callers decide how to print or count the findings.
-func (f *File) Validate() []error {
+func (f *Manifest) Validate() []error {
 	var errs []error
 	errs = append(errs, f.storageErrors()...)
 	errs = append(errs, f.metaErrors()...)
@@ -18,7 +18,7 @@ func (f *File) Validate() []error {
 }
 
 // storageErrors checks schema and storage layout.
-func (f *File) storageErrors() []error {
+func (f *Manifest) storageErrors() []error {
 	var errs []error
 	switch f.Bundle.Layout {
 	case "", LayoutArchFirst:
@@ -35,7 +35,7 @@ func (f *File) storageErrors() []error {
 }
 
 // metaErrors checks the declared platform matrix.
-func (f *File) metaErrors() []error {
+func (f *Manifest) metaErrors() []error {
 	var errs []error
 	for _, p := range f.Platforms() {
 		if !KnownPlatforms[p] {
@@ -46,7 +46,7 @@ func (f *File) metaErrors() []error {
 }
 
 // assetErrors checks ids, versions, unpack rules and platform sources.
-func (f *File) assetErrors() []error {
+func (f *Manifest) assetErrors() []error {
 	var errs []error
 	seen := map[string]bool{}
 	byID := map[string]map[string]string{} // id -> unpack dir -> version
@@ -63,7 +63,7 @@ func (f *File) assetErrors() []error {
 }
 
 // assetIdentityErrors checks id/version presence and uniqueness.
-func (f *File) assetIdentityErrors(a Asset, seen map[string]bool) []error {
+func (f *Manifest) assetIdentityErrors(a Asset, seen map[string]bool) []error {
 	if a.ID == "" {
 		return []error{errors.New("asset without id")}
 	}
@@ -97,7 +97,7 @@ func (a Asset) unpackErrors() []error {
 }
 
 // platformPresenceErrors checks that declared platforms carry source tables.
-func (f *File) platformPresenceErrors(a Asset) []error {
+func (f *Manifest) platformPresenceErrors(a Asset) []error {
 	var errs []error
 	if len(a.Platform) == 0 {
 		errs = append(errs, errors.New(a.ID+": missing [asset.platform.<platform>] table"))
@@ -143,7 +143,7 @@ func (a Asset) sourceErrors() []error {
 		default:
 			errs = append(errs, fmt.Errorf("%s: %s has unknown kind %q", a.ID, name, src.Kind))
 		}
-		if strings.ContainsAny(src.File, `/\`) {
+		if strings.ContainsAny(src.ArchiveFile, `/\`) {
 			errs = append(errs, fmt.Errorf("%s: %s file must not contain path separators", a.ID, name))
 		}
 	}

@@ -14,7 +14,7 @@ func newListCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			l := ctx.Lock
+			l := ctx.Manifest
 			manifest.WriteList(cmd.OutOrStdout(), l)
 			return nil
 		},

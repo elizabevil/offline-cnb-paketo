@@ -174,7 +174,7 @@ func (r *Report) checkConfig(repo, projectDir string, strict bool, buildVars str
 	}
 }
 
-func (r *Report) checkEnvFiles(projectDir string, f *specbuildconfig.File, strict bool) {
+func (r *Report) checkEnvFiles(projectDir string, f *specbuildconfig.Config, strict bool) {
 	byName := map[string]specbuildconfig.Var{}
 	for _, v := range f.Var {
 		byName[v.Name] = v

@@ -42,9 +42,9 @@ func TestLockedSourceForUsesPlatform(t *testing.T) {
 		},
 	}
 	opts := Options{
-		BundleDir: t.TempDir(),
-		LockPath:  "assets.manifest.toml", // 允许写回，使未固定分支可下载
-		Fetch:     FetchConfig{},
+		BundleDir:    t.TempDir(),
+		ManifestPath: "assets.toml", // 清单路径非空 → 允许回填校验信息
+		Fetch:        FetchConfig{},
 		// 故意传错：请求锁定 amd64，但 opts.Platform 是 arm64。
 		Platform: manifest.PlatformARM64,
 	}

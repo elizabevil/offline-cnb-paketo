@@ -18,12 +18,13 @@ type Options struct {
 	BundleDir string
 	// Fetch 控制下载（超时、重试、代理、请求头）。
 	Fetch FetchConfig
-	// LockPath 非空且允许写回时，未固定的 sha256/size 会在下载后自动回填。
-	LockPath string
-	// LockFile / LockFilePath / ManifestHash 对应生成的 assets.manifest.toml。
-	Manifest     *manifest.File
-	LockFile     *manifest.LockFile
-	LockFilePath string
+	// ManifestPath 是清单路径；非空（且未 Check/Offline）时允许回填
+	// 未固定的 sha256/size，回填目标是 LockPath（assets.manifest.toml）。
+	ManifestPath string
+	// Lock / LockPath / ManifestHash 对应生成的 assets.manifest.toml。
+	Manifest     *manifest.Manifest
+	Lock         *manifest.Lock
+	LockPath     string
 	ManifestHash string
 	Platform     manifest.Platform
 	Jobs         int
@@ -65,7 +66,7 @@ type Result struct {
 }
 
 // Sync 同步指定物料（ids 为空表示全部）。
-func Sync(l *manifest.File, ids []string, opts Options) ([]Result, error) {
+func Sync(l *manifest.Manifest, ids []string, opts Options) ([]Result, error) {
 	assets, err := l.Select(ids)
 	if err != nil {
 		return nil, err
@@ -129,7 +130,7 @@ func syncOne(a *manifest.Asset, opts Options) Result {
 	archive := archivePath(opts.BundleDir, opts.Platform, a)
 	binDir := binariesDir(opts.BundleDir, opts.Platform)
 	unpack := a.UnpackID()
-	locked := opts.LockFile.Source(a, opts.Platform)
+	locked := opts.Lock.Source(a, opts.Platform)
 	pinned := locked.SHA256
 	marker := readMarker(opts.BundleDir, opts.Platform, parsed)
 
@@ -217,10 +218,10 @@ func cleanTarget(a *manifest.Asset, binDir string, platform manifest.Platform) e
 
 // writePins 串行回填所有未固定的 sha256/size（避免并发读改写丢更新）。
 func writePins(results []Result, opts Options) error {
-	if opts.Check || opts.Offline || opts.LockPath == "" {
+	if opts.Check || opts.Offline || opts.ManifestPath == "" {
 		return nil
 	}
-	if opts.LockFile == nil || opts.LockFilePath == "" {
+	if opts.Lock == nil || opts.LockPath == "" {
 		return nil // 没有 lock 文件时保持旧行为（由调用方决定）
 	}
 	for _, r := range results {
@@ -242,13 +243,13 @@ func writePins(results []Result, opts Options) error {
 			continue
 		}
 		url, _ := asset.URL(opts.Platform)
-		opts.LockFile.Set(asset, string(opts.Platform), manifest.LockedSource{
+		opts.Lock.Set(asset, string(opts.Platform), manifest.LockedSource{
 			URL: url, SHA256: r.Pinned.SHA256, Size: r.Pinned.Size,
 		})
 		cnblog.Info("pinned", "ref", r.Ref, "platform", opts.Platform, "sha256", r.Pinned.SHA256)
 	}
-	opts.LockFile.Manifest.SHA256 = opts.ManifestHash
-	return manifest.SaveLockFile(opts.LockFilePath, opts.LockFile)
+	opts.Lock.Manifest.SHA256 = opts.ManifestHash
+	return manifest.SaveLockFile(opts.LockPath, opts.Lock)
 }
 
 // isExtracted 判断预期产物是否齐全。

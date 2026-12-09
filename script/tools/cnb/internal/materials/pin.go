@@ -8,7 +8,7 @@ import (
 )
 
 // Suggestions 反推本地归档的 sha256（不写回 lock）。
-func Suggestions(l *manifest.File, bundleDir string, platform manifest.Platform, ids []string) ([]Suggestion, error) {
+func Suggestions(l *manifest.Manifest, bundleDir string, platform manifest.Platform, ids []string) ([]Suggestion, error) {
 	if !manifest.KnownPlatforms[string(platform)] {
 		return nil, fmt.Errorf("unsupported platform: %s", platform)
 	}

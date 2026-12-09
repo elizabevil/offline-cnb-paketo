@@ -8,8 +8,8 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
-// LockFile 是 assets.lock.toml 的结构：只保存解析结果与校验信息。
-type LockFile struct {
+// Lock 是 assets.lock.toml 的结构：只保存解析结果与校验信息。
+type Lock struct {
 	Schema   int           `toml:"schema"`
 	Manifest LockManifest  `toml:"manifest"`
 	Locked   []LockedAsset `toml:"locked"`
@@ -42,8 +42,8 @@ type LockedSource struct {
 }
 
 // ParseLock 解析 assets.lock.toml。
-func ParseLock(data []byte) (*LockFile, error) {
-	var l LockFile
+func ParseLock(data []byte) (*Lock, error) {
+	var l Lock
 	if err := toml.Unmarshal(data, &l); err != nil {
 		return nil, err
 	}
@@ -51,12 +51,12 @@ func ParseLock(data []byte) (*LockFile, error) {
 }
 
 // MarshalLock 序列化 assets.lock.toml。
-func MarshalLock(l *LockFile) ([]byte, error) {
+func MarshalLock(l *Lock) ([]byte, error) {
 	return toml.Marshal(l)
 }
 
 // Hash 返回清单内容的指纹，用于检测 lock 漂移。
-func Hash(f *File) (string, error) {
+func Hash(f *Manifest) (string, error) {
 	data, err := toml.Marshal(f)
 	if err != nil {
 		return "", err
@@ -70,7 +70,7 @@ func Hash(f *File) (string, error) {
 func RefOf(id, version string) Ref { return id + "@" + version }
 
 // FindLocked 按 id/version 查找 lock 条目。
-func (l *LockFile) FindLocked(id, version string) (*LockedAsset, bool) {
+func (l *Lock) FindLocked(id, version string) (*LockedAsset, bool) {
 	for i := range l.Locked {
 		if l.Locked[i].ID == id && l.Locked[i].Version == version {
 			return &l.Locked[i], true
@@ -80,7 +80,7 @@ func (l *LockFile) FindLocked(id, version string) (*LockedAsset, bool) {
 }
 
 // Source 返回某物料在某平台已固定的来源信息；未锁定时返回零值。
-func (l *LockFile) Source(a *Asset, platform Platform) LockedSource {
+func (l *Lock) Source(a *Asset, platform Platform) LockedSource {
 	if l == nil {
 		return LockedSource{}
 	}
@@ -92,13 +92,13 @@ func (l *LockFile) Source(a *Asset, platform Platform) LockedSource {
 }
 
 // Has 判断某物料在某平台是否已锁定。
-func (l *LockFile) Has(a *Asset, platform Platform) bool {
+func (l *Lock) Has(a *Asset, platform Platform) bool {
 	return l.Source(a, platform).SHA256 != ""
 }
 
 // Prune 剪除清单中已不存在的条目。
 // 改名或删除 asset 后，旧条目不再残留。
-func (l *LockFile) Prune(m *File) {
+func (l *Lock) Prune(m *Manifest) {
 	keep := make(map[Ref]bool, len(m.Assets))
 	for _, a := range m.Assets {
 		keep[a.Ref()] = true
@@ -113,11 +113,11 @@ func (l *LockFile) Prune(m *File) {
 }
 
 // LoadLockFile 读取 assets.lock.toml；文件不存在时返回空锁（非错误）。
-func LoadLockFile(path string) (*LockFile, error) {
+func LoadLockFile(path string) (*Lock, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return &LockFile{Schema: 1}, nil
+			return &Lock{Schema: 1}, nil
 		}
 		return nil, err
 	}
@@ -125,7 +125,7 @@ func LoadLockFile(path string) (*LockFile, error) {
 }
 
 // SaveLockFile 原子写入 assets.lock.toml。
-func SaveLockFile(path string, l *LockFile) error {
+func SaveLockFile(path string, l *Lock) error {
 	data, err := MarshalLock(l)
 	if err != nil {
 		return err
@@ -138,7 +138,7 @@ func SaveLockFile(path string, l *LockFile) error {
 }
 
 // Set 写入/更新一个物料的 lock 条目。
-func (l *LockFile) Set(a *Asset, platform string, src LockedSource) {
+func (l *Lock) Set(a *Asset, platform string, src LockedSource) {
 	if existing, ok := l.FindLocked(a.ID, a.Version); ok {
 		existing.MultiArch = a.MultiArch
 		if existing.Platform == nil {

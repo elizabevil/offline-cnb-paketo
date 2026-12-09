@@ -37,19 +37,19 @@ type Var struct {
 	Description    string     `toml:"description"`
 }
 
-// File 是 build-vars.toml 的顶层结构。
-type File struct {
+// Config 是 build-vars.toml 的顶层结构。
+type Config struct {
 	SchemaVersion int   `toml:"schema_version"`
 	Var           []Var `toml:"var"`
 }
 
 // Read 读取并校验基础结构。
-func Read(path string) (*File, error) {
+func Read(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	var f File
+	var f Config
 	if err := toml.Unmarshal(data, &f); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}

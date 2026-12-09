@@ -33,7 +33,7 @@ func newRootCmd() *cobra.Command {
 
 	pf := root.PersistentFlags()
 	pf.StringVar(&logLevel, "log-level", "info", "log level: debug|info|warn|error")
-	pf.StringVar(&opts.lockPath, "file", "", "manifest path (default ./assets.toml, then LOCK_FILE)")
+	pf.StringVar(&opts.manifestPath, "file", "", "manifest path (default ./assets.toml, then LOCK_FILE)")
 	pf.StringVar(&opts.bundle, "bundle", "", "material directory (default <lock dir>/bundle)")
 	pf.StringVar(&opts.platform, "platform", "", "target platform (linux-amd64 | linux-arm64); required by materials commands, no host default")
 	pf.StringVar(&opts.registry, "registry", "", "image registry prefix (default profile registry)")

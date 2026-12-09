@@ -18,19 +18,19 @@ type Var struct {
 	DefinedIn string `toml:"defined_in"`
 }
 
-// File 是 variables.toml 的顶层结构。
-type File struct {
+// Config 是 variables.toml 的顶层结构。
+type Config struct {
 	Schema   int   `toml:"schema"`
 	Variable []Var `toml:"variable"`
 }
 
 // Read 读取并校验基础结构。
-func Read(path string) (*File, error) {
+func Read(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	var f File
+	var f Config
 	if err := toml.Unmarshal(data, &f); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}

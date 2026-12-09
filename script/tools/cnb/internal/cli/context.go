@@ -18,13 +18,13 @@ var opts options
 // Version metadata comes from internal/version buildinfo.
 
 type options struct {
-	lockPath string
-	bundle   string
-	platform string
-	registry string
-	strict   bool
-	quiet    bool
-	repo     string
+	manifestPath string
+	bundle       string
+	platform     string
+	registry     string
+	strict       bool
+	quiet        bool
+	repo         string
 	// target selects a single pipeline target by id.
 	target string
 }
@@ -44,7 +44,7 @@ func (e *exitError) Error() string {
 
 func open() (workspace.Context, error) {
 	return workspace.Open(workspace.Options{
-		Repo: opts.repo, LockPath: opts.lockPath, Bundle: opts.bundle, Platform: manifest.Platform(opts.platform),
+		Repo: opts.repo, ManifestPath: opts.manifestPath, Bundle: opts.bundle, Platform: manifest.Platform(opts.platform),
 	})
 }
 
@@ -64,7 +64,7 @@ func resolveRepo() (string, error) {
 // Only flags that were actually passed override the config: when the flag is
 // empty the config value wins, and when both are empty the protocol default is
 // filled in by pipeline.Validate.
-func applyPipelineOverrides(f *specpipeline.File) {
+func applyPipelineOverrides(f *specpipeline.Config) {
 	if f == nil {
 		return
 	}
@@ -72,8 +72,6 @@ func applyPipelineOverrides(f *specpipeline.File) {
 		f.Project.Registry = opts.registry
 	}
 }
-
-// workspaceLockPath is a thin wrapper for callers that only need the path.
 
 // mustProfilePath returns project/<name>/pipeline.toml relative to the project root.
 

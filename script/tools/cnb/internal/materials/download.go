@@ -17,9 +17,9 @@ import (
 // ensureArchive 确保归档存在且通过 sha256 + size 校验。
 // 返回需要回填的 sha256/size（空表示已固定）；写回 lock 由 Sync 统一完成。
 func ensureArchive(ctx context.Context, a *manifest.Asset, dest string, opts Options) (string, int64, error) {
-	locked := opts.LockFile.Source(a, opts.Platform)
+	locked := opts.Lock.Source(a, opts.Platform)
 	want, wantSize := locked.SHA256, locked.Size
-	writable := !opts.Check && !opts.Offline && opts.LockPath != ""
+	writable := !opts.Check && !opts.Offline && opts.ManifestPath != ""
 
 	if want == "" {
 		if !writable {

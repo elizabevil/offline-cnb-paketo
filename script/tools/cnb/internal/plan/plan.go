@@ -81,7 +81,7 @@ type Options struct {
 
 // Placeholders returns the supported variables and their resolved values for
 // one target. With no target selected the first target is used.
-func Placeholders(f *pipeline.File, lock *manifest.File, opts Options) ([]Placeholder, error) {
+func Placeholders(f *pipeline.Config, lock *manifest.Manifest, opts Options) ([]Placeholder, error) {
 	opts, err := opts.normalize()
 	if err != nil {
 		return nil, err
@@ -116,7 +116,7 @@ func (o Options) normalize() (Options, error) {
 }
 
 // Build 展开占位符、绝对化路径，按依赖拓扑排序生成执行计划。
-func Build(f *pipeline.File, lock *manifest.File, opts Options) (*Plan, []errs.Warning, error) {
+func Build(f *pipeline.Config, lock *manifest.Manifest, opts Options) (*Plan, []errs.Warning, error) {
 	if errsOut := f.Validate(); len(errsOut) > 0 {
 		return nil, nil, errsOut[0]
 	}
@@ -171,7 +171,7 @@ func checkStageNames(stages []Stage) error {
 }
 
 // expandGlobal expands the stages that run once for the whole pipeline.
-func expandGlobal(f *pipeline.File, lock *manifest.File, opts Options) ([]Stage, error) {
+func expandGlobal(f *pipeline.Config, lock *manifest.Manifest, opts Options) ([]Stage, error) {
 	ordered, err := topoSort(f.Stages.All())
 	if err != nil {
 		return nil, err
@@ -207,7 +207,7 @@ func isGlobal(st pipeline.Stage) bool {
 }
 
 // selectTargets picks the targets a plan covers. An empty id means all.
-func selectTargets(f *pipeline.File, only string) ([]pipeline.Target, error) {
+func selectTargets(f *pipeline.Config, only string) ([]pipeline.Target, error) {
 	if only == "" {
 		return f.Project.Targets, nil
 	}
@@ -219,7 +219,7 @@ func selectTargets(f *pipeline.File, only string) ([]pipeline.Target, error) {
 }
 
 // expandTarget expands every stage for one target, in topological order.
-func expandTarget(f *pipeline.File, lock *manifest.File, opts Options, t pipeline.Target) ([]Stage, error) {
+func expandTarget(f *pipeline.Config, lock *manifest.Manifest, opts Options, t pipeline.Target) ([]Stage, error) {
 	vars, err := newVars(f, lock, opts, t)
 	if err != nil {
 		return nil, err
@@ -555,7 +555,7 @@ func validateImageArgs(stage string, rawArgs map[string]string, ri resolvedImage
 
 // DockerfileTargets resolves the image stages of the selected targets into the
 // absolute paths and build args the Dockerfile checks need.
-func DockerfileTargets(f *pipeline.File, lock *manifest.File, opts Options) ([]checks.DockerfileTarget, error) {
+func DockerfileTargets(f *pipeline.Config, lock *manifest.Manifest, opts Options) ([]checks.DockerfileTarget, error) {
 	opts, err := opts.normalize()
 	if err != nil {
 		return nil, err
@@ -651,7 +651,7 @@ func absPath(repo, p string) (string, error) {
 }
 
 // targetIDs 返回全部 target id（错误信息用）。
-func targetIDs(f *pipeline.File) []string {
+func targetIDs(f *pipeline.Config) []string {
 	out := make([]string, 0, len(f.Project.Targets))
 	for _, t := range f.Project.Targets {
 		out = append(out, t.ID)
@@ -660,7 +660,7 @@ func targetIDs(f *pipeline.File) []string {
 }
 
 // imageRefFor 拼出某个 target 下某镜像的引用。
-func imageRefFor(f *pipeline.File, t pipeline.Target, id string) string {
+func imageRefFor(f *pipeline.Config, t pipeline.Target, id string) string {
 	return protocol.Image(protocol.Parts{
 		Registry: f.Project.Registry,
 		Project:  f.Metadata.Name,

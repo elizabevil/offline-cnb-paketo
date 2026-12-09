@@ -7,7 +7,7 @@ import (
 
 // TestBundleDir 物料落点解析：以清单目录为锚点，缺省用 bundle 目录名。
 func TestBundleDir(t *testing.T) {
-	f := &File{Schema: 1}
+	f := &Manifest{Schema: 1}
 	if got := f.BundleDir("/repo/project"); got != filepath.Join("/repo/project", DefaultBundle) {
 		t.Fatalf("缺省 bundle 目录不对：%s", got)
 	}

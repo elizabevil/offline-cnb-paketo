@@ -20,7 +20,7 @@ func newUpdateCmd() *cobra.Command {
 		Args:  cobra.RangeArgs(1, 2),
 		RunE: func(_ *cobra.Command, args []string) error {
 			ctx, err := workspace.Open(workspace.Options{
-				Repo: opts.repo, LockPath: opts.lockPath, Bundle: opts.bundle, Platform: manifest.Platform(opts.platform),
+				Repo: opts.repo, ManifestPath: opts.manifestPath, Bundle: opts.bundle, Platform: manifest.Platform(opts.platform),
 			})
 			if err != nil {
 				return failExecution(err)
@@ -59,7 +59,7 @@ func newUpdateCmd() *cobra.Command {
 			if len(req.URLs) > 0 {
 				return &exitError{code: ExitUsage, msg: "update only changes the version; edit assets.toml by hand and run materials lock for URL changes"}
 			}
-			changed, err := manifest.EditVersion(ctx.LockPath, req.ID, req.Version, newVersion)
+			changed, err := manifest.EditVersion(ctx.ManifestPath, req.ID, req.Version, newVersion)
 			if err != nil {
 				return failExecution(err)
 			}
@@ -67,7 +67,7 @@ func newUpdateCmd() *cobra.Command {
 				log.Info("no change", "ref", req.ID)
 				return nil
 			}
-			m, err := manifest.Load(ctx.LockPath)
+			m, err := manifest.Load(ctx.ManifestPath)
 			if err != nil {
 				return failExecution(err)
 			}
@@ -77,10 +77,10 @@ func newUpdateCmd() *cobra.Command {
 			}
 			// LockPath must be set: ensureArchive only downloads an
 			// unpinned archive when the lock file is writable.
-			if err := materials.Generate(m, ctx.LockFile, []string{req.ID}, materials.Options{
-				BundleDir: ctx.Bundle, LockPath: ctx.LockPath, Platform: platform,
-				LockFile: ctx.LockFile, LockFilePath: ctx.LockFilePath,
-				Manifest: m, ManifestHash: hash,
+			if err := materials.Generate(m, ctx.Lock, []string{req.ID}, materials.Options{
+				BundleDir: ctx.Bundle, ManifestPath: ctx.ManifestPath, Platform: platform,
+				Manifest: m, Lock: ctx.Lock, LockPath: ctx.LockPath,
+				ManifestHash: hash,
 			}); err != nil {
 				return failExecution(err)
 			}

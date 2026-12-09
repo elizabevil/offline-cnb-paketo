@@ -9,7 +9,7 @@ import (
 )
 
 // Check 校验物料并返回结构化结果（不打印）。
-func Check(l *manifest.File, bundleDir string, platform manifest.Platform, ids []string, lockFile *manifest.LockFile, quick bool) (Report, error) {
+func Check(l *manifest.Manifest, bundleDir string, platform manifest.Platform, ids []string, lock *manifest.Lock, quick bool) (Report, error) {
 	if !manifest.KnownPlatforms[string(platform)] {
 		return Report{}, fmt.Errorf("unsupported platform: %s", platform)
 	}
@@ -21,15 +21,15 @@ func Check(l *manifest.File, bundleDir string, platform manifest.Platform, ids [
 	report := Report{Platform: string(platform)}
 	for i := range assets {
 		a := &assets[i]
-		report.Results = append(report.Results, checkOne(bundleDir, platform, a, lockFile, quick))
+		report.Results = append(report.Results, checkOne(bundleDir, platform, a, lock, quick))
 	}
 	return report, nil
 }
 
 // checkOne 校验单个物料。
-func checkOne(bundleDir string, platform manifest.Platform, a *manifest.Asset, lockFile *manifest.LockFile, quick bool) CheckResult {
-	opts := Options{LockFile: lockFile, Platform: platform}
-	locked := opts.LockFile.Source(a, platform)
+func checkOne(bundleDir string, platform manifest.Platform, a *manifest.Asset, lock *manifest.Lock, quick bool) CheckResult {
+	opts := Options{Lock: lock, Platform: platform}
+	locked := opts.Lock.Source(a, platform)
 	if a.IsLocal(platform) {
 		if hasExpectedFiles(bundleDir, platform, a) {
 			return CheckResult{Ref: a.Ref(), Status: StatusOK}

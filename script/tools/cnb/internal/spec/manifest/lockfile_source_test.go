@@ -5,7 +5,7 @@ import "testing"
 // TestLockFileSourceHas 锁定来源的读取与判定：
 // 未锁定返回零值；已锁定返回该平台的条目。
 func TestLockFileSourceHas(t *testing.T) {
-	l := &LockFile{Schema: 1}
+	l := &Lock{Schema: 1}
 	a := &Asset{ID: "uv", Version: "0.13.12"}
 
 	if got := l.Source(a, "linux-amd64"); got.SHA256 != "" {
@@ -30,11 +30,11 @@ func TestLockFileSourceHas(t *testing.T) {
 
 // TestLockFilePrune 清单中已不存在的条目必须被剪除。
 func TestLockFilePrune(t *testing.T) {
-	l := &LockFile{Schema: 1}
+	l := &Lock{Schema: 1}
 	l.Set(&Asset{ID: "keep", Version: "1.0"}, "linux-amd64", LockedSource{SHA256: "x"})
 	l.Set(&Asset{ID: "gone", Version: "0.1"}, "linux-amd64", LockedSource{SHA256: "y"})
 
-	m := &File{Schema: 1, Assets: []Asset{{ID: "keep", Version: "1.0"}}}
+	m := &Manifest{Schema: 1, Assets: []Asset{{ID: "keep", Version: "1.0"}}}
 	l.Prune(m)
 
 	if len(l.Locked) != 1 || l.Locked[0].ID != "keep" {
