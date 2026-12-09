@@ -157,7 +157,7 @@ func expandGlobal(f *pipeline.File, lock *manifest.File, opts Options) ([]Stage,
 		if err != nil {
 			return nil, err
 		}
-		expanded, err := expandStage(f, st, vars, opts.Project, "")
+		expanded, err := expandStage(st, vars, opts.Project, "")
 		if err != nil {
 			return nil, err
 		}
@@ -194,7 +194,7 @@ func expandTarget(f *pipeline.File, lock *manifest.File, opts Options, t pipelin
 			// Global stage: expanded once by expandGlobal.
 			continue
 		}
-		expanded, err := expandStage(f, st, vars, opts.Project, t.ID)
+		expanded, err := expandStage(st, vars, opts.Project, t.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -267,7 +267,7 @@ func insertSorted(list []string, name string) []string {
 }
 
 // expandStage expands one stage into a runnable step.
-func expandStage(f *pipeline.File, st pipeline.Stage, vars vars, project, targetID string) (Stage, error) {
+func expandStage(st pipeline.Stage, vars vars, project, targetID string) (Stage, error) {
 	argv, err := expandAll(vars, st.Kind, st, project)
 	if err != nil {
 		return Stage{}, err
@@ -599,8 +599,8 @@ func imageRefFor(f *pipeline.File, t pipeline.Target, id string) string {
 
 // archOf 从平台名取出架构部分。
 func archOf(platform string) string {
-	if i := strings.Index(platform, "-"); i >= 0 {
-		return platform[i+1:]
+	if _, arch, ok := strings.Cut(platform, "-"); ok {
+		return arch
 	}
 	return platform
 }
