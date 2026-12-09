@@ -37,7 +37,7 @@ func (a Asset) Dir() string {
 // 支持 {version} 与 {arch} 占位符（{arch} 按平台渲染）。
 func (a Asset) ExpectedPaths(platform Platform) []string {
 	dir := a.Dir()
-	arch := ArchOf(platform)
+	arch := platform.Arch()
 	out := make([]string, 0, len(a.Unpack.Expect))
 	for _, e := range a.Unpack.Expect {
 		rel := strings.ReplaceAll(e, "{version}", a.Version)
@@ -64,7 +64,7 @@ func (a Asset) URL(platform Platform) (string, bool) {
 
 // IsLocal 表示该平台物料来自本地构建。
 func (a Asset) IsLocal(platform Platform) bool {
-	return NormalizeKind(Kind(a.Platform[string(platform)].Kind)) == KindLocal
+	return Kind(a.Platform[string(platform)].Kind).Normalize() == KindLocal
 }
 
 // Load 读取并解析 lock。

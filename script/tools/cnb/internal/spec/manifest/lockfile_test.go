@@ -11,7 +11,7 @@ func TestMarshalParseLockRoundTrip(t *testing.T) {
 			Platform: map[string]LockedSource{"linux-amd64": {URL: "https://e/x", Size: 3, SHA256: "def"}},
 		}},
 	}
-	data, err := MarshalLock(in)
+	data, err := in.Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,11 +26,11 @@ func TestMarshalParseLockRoundTrip(t *testing.T) {
 
 func TestHashStable(t *testing.T) {
 	f := &Manifest{Schema: 1, Meta: Meta{Name: "n"}, Assets: []Asset{{ID: "x", Version: "1"}}}
-	a, err := Hash(f)
+	a, err := f.Hash()
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, _ := Hash(f)
+	b, _ := f.Hash()
 	if a == "" || a != b {
 		t.Fatalf("hash 不稳定: %q %q", a, b)
 	}

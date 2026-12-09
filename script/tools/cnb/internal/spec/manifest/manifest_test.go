@@ -40,7 +40,7 @@ func TestValidate(t *testing.T) {
 func TestListColumns(t *testing.T) {
 	f := &Manifest{Assets: []Asset{testAsset("fnm", "1.39.0", true)}}
 	var buf bytes.Buffer
-	WriteList(&buf, f)
+	f.WriteList(&buf)
 	want := "fnm\t1.39.0\ttgz\tlinux-amd64\n"
 	if buf.String() != want {
 		t.Fatalf("list 输出不符合契约\n got: %q\nwant: %q", buf.String(), want)
@@ -52,10 +52,10 @@ func TestFindByRefAndDefault(t *testing.T) {
 		testAsset("lifecycle", "0.21.13", true),
 		testAsset("lifecycle", "0.17.6", false),
 	}}
-	if a, err := Find(f, "lifecycle"); err != nil || a.Version != "0.21.13" {
+	if a, err := f.Find("lifecycle"); err != nil || a.Version != "0.21.13" {
 		t.Fatalf("默认版本选中错误: %v", err)
 	}
-	if a, err := Find(f, "lifecycle@0.17.6"); err != nil || a.Version != "0.17.6" {
+	if a, err := f.Find("lifecycle@0.17.6"); err != nil || a.Version != "0.17.6" {
 		t.Fatalf("显式版本选中错误: %v", err)
 	}
 }

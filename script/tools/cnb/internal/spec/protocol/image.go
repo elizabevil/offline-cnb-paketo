@@ -29,8 +29,8 @@ type Parts struct {
 	Libc string
 }
 
-// Image 按规则拼出一条完整镜像引用。
-func Image(r Parts) string {
+// Image 返回该 Parts 对应的完整镜像引用。
+func (r Parts) Image() string {
 	var b strings.Builder
 	if r.Registry != "" {
 		b.WriteString(r.Registry)

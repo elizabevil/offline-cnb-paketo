@@ -76,7 +76,7 @@ func newSBOMLayerCmd() *cobra.Command {
 			if err := requireNonEmpty(outputFlag, o.output); err != nil {
 				return failUsage(err)
 			}
-			if err := sbom.Write(o.output, sbom.BuildLayer(o.LayerOptions)); err != nil {
+			if err := sbom.Write(o.output, o.Build()); err != nil {
 				return failExecution(err)
 			}
 			return nil

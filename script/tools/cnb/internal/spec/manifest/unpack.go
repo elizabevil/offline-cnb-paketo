@@ -25,7 +25,7 @@ const (
 
 // Strategy 返回该解包配置对应的解包方式。
 func (u Unpack) Strategy() Strategy {
-	switch NormalizeKind(u.Kind) {
+	switch u.Kind.Normalize() {
 	case KindBin:
 		return StrategyFile
 	case KindDeb, KindRPM, KindAPK:
@@ -57,5 +57,5 @@ func (a Asset) ArchiveFileName(platform Platform) string {
 			return filepath.Base(u.Path)
 		}
 	}
-	return a.ID + "-" + a.Version + "-" + ArchOf(platform) + NormalizeKind(a.Unpack.Kind).Extension()
+	return a.ID + "-" + a.Version + "-" + platform.Arch() + a.Unpack.Kind.Normalize().Extension()
 }

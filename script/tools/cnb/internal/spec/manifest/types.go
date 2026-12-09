@@ -91,14 +91,14 @@ const (
 	KindOCI = "oci"
 )
 
-// NormalizeKind 统一大小写与空白。
-func NormalizeKind(k Kind) Kind {
+// Normalize 统一大小写与空白。
+func (k Kind) Normalize() Kind {
 	return Kind(strings.ToLower(strings.TrimSpace(string(k))))
 }
 
 // Extension 返回归档扩展名；未知类型回退 .tar。
 func (k Kind) Extension() string {
-	switch NormalizeKind(k) {
+	switch k.Normalize() {
 	case KindTGZ, KindTarGz:
 		return ".tgz"
 	case KindZip:

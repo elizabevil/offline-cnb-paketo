@@ -661,12 +661,12 @@ func targetIDs(f *pipeline.Config) []string {
 
 // imageRefFor 拼出某个 target 下某镜像的引用。
 func imageRefFor(f *pipeline.Config, t pipeline.Target, id string) string {
-	return protocol.Image(protocol.Parts{
+	return protocol.Parts{
 		Registry: f.Project.Registry,
 		Project:  f.Metadata.Name,
 		ID:       id,
 		Arch:     t.Arch(),
 		Variant:  t.Variant,
 		Libc:     t.Libc,
-	})
+	}.Image()
 }

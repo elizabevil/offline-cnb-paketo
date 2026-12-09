@@ -36,7 +36,7 @@ func newGenerateBuildpackOrderCmd() *cobra.Command {
 				if err != nil {
 					return failExecution(err)
 				}
-				procfile, err := manifest.Find(manifestFile, "procfile")
+				procfile, err := manifestFile.Find("procfile")
 				if err != nil {
 					return failExecution(err)
 				}

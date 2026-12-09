@@ -81,7 +81,7 @@ func (f *Manifest) assetIdentityErrors(a Asset, seen map[string]bool) []error {
 // unpackErrors checks unpack.kind, strip and expect.
 func (a Asset) unpackErrors() []error {
 	var errs []error
-	switch NormalizeKind(a.Unpack.Kind) {
+	switch a.Unpack.Kind.Normalize() {
 	case KindTGZ, KindTarGz, KindZip, KindBin, KindDeb, KindRPM, KindAPK:
 	default:
 		errs = append(errs, fmt.Errorf("%s: unpack.kind must be one of tgz / tar.gz / zip / bin / deb / rpm / apk, got %q",
@@ -127,7 +127,7 @@ func (a Asset) multiArchErrors() []error {
 func (a Asset) sourceErrors() []error {
 	var errs []error
 	for name, src := range a.Platform {
-		switch NormalizeKind(Kind(src.Kind)) {
+		switch Kind(src.Kind).Normalize() {
 		case "", KindHTTP:
 			if src.URL == "" {
 				errs = append(errs, fmt.Errorf("%s: %s is missing url", a.ID, name))
@@ -173,7 +173,7 @@ func (a Asset) urlErrors() []error {
 			errs = append(errs, fmt.Errorf("%s: unsupported platform %s", a.ID, p))
 			continue
 		}
-		if NormalizeKind(Kind(src.Kind)) == KindLocal || NormalizeKind(Kind(src.Kind)) == KindOCI {
+		if Kind(src.Kind).Normalize() == KindLocal || Kind(src.Kind).Normalize() == KindOCI {
 			continue
 		}
 		rendered := strings.ReplaceAll(src.URL, "{version}", a.Version)

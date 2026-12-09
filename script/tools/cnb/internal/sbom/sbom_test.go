@@ -8,14 +8,14 @@ import (
 )
 
 func TestBuildLayer(t *testing.T) {
-	doc := BuildLayer(LayerOptions{
+	doc := LayerOptions{
 		Name:      "go",
 		Version:   "1.27.4",
 		Arch:      "amd64",
 		PURL:      "pkg:generic/go",
 		License:   "BSD-3-Clause",
 		LayerType: "build",
-	})
+	}.Build()
 	if len(doc.Components) != 1 {
 		t.Fatalf("components = %d, want 1", len(doc.Components))
 	}

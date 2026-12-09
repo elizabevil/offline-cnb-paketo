@@ -50,13 +50,13 @@ func ParseLock(data []byte) (*Lock, error) {
 	return &l, nil
 }
 
-// MarshalLock 序列化 assets.lock.toml。
-func MarshalLock(l *Lock) ([]byte, error) {
+// Encode 序列化 assets.lock.toml。
+func (l *Lock) Encode() ([]byte, error) {
 	return toml.Marshal(l)
 }
 
 // Hash 返回清单内容的指纹，用于检测 lock 漂移。
-func Hash(f *Manifest) (string, error) {
+func (f *Manifest) Hash() (string, error) {
 	data, err := toml.Marshal(f)
 	if err != nil {
 		return "", err
@@ -126,7 +126,7 @@ func LoadLockFile(path string) (*Lock, error) {
 
 // SaveLockFile 原子写入 assets.lock.toml。
 func SaveLockFile(path string, l *Lock) error {
-	data, err := MarshalLock(l)
+	data, err := l.Encode()
 	if err != nil {
 		return err
 	}

@@ -3,14 +3,14 @@ package protocol
 import "testing"
 
 func TestImageRef(t *testing.T) {
-	got := Image(Parts{
+	got := Parts{
 		Registry: "localhost",
 		Project:  "offline-paketo-bk",
 		ID:       "builder",
 		Arch:     "arm64",
 		Variant:  "distroless",
 		Libc:     "gnu",
-	})
+	}.Image()
 	want := "localhost/offline-paketo-bk/builder:arm64-distroless-gnu"
 	if got != want {
 		t.Fatalf("Image = %q, want %q", got, want)
@@ -18,7 +18,7 @@ func TestImageRef(t *testing.T) {
 }
 
 func TestImageRefWithoutRegistry(t *testing.T) {
-	got := Image(Parts{Project: "p", ID: "i", Arch: "amd64", Variant: "debian", Libc: "gnu"})
+	got := Parts{Project: "p", ID: "i", Arch: "amd64", Variant: "debian", Libc: "gnu"}.Image()
 	want := "p/i:amd64-debian-gnu"
 	if got != want {
 		t.Fatalf("Image = %q, want %q", got, want)

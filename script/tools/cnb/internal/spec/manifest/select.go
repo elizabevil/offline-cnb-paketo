@@ -8,12 +8,12 @@ import (
 )
 
 // FindByID 按 id 查找物料；id 多版本时取 default = true 的那个。
-func FindByID(f *Manifest, id string) (*Asset, error) {
-	return Find(f, Ref(id))
+func (f *Manifest) FindByID(id string) (*Asset, error) {
+	return f.Find(Ref(id))
 }
 
 // Find 按 id 或 id@version 查找物料；id 多版本时取 default = true 的那个。
-func Find(f *Manifest, ref Ref) (*Asset, error) {
+func (f *Manifest) Find(ref Ref) (*Asset, error) {
 	id, version, hasVersion := strings.Cut(ref, "@")
 	var matches []int
 	for i := range f.Assets {
@@ -62,7 +62,7 @@ func (f *Manifest) Select(ids []string) ([]Asset, error) {
 	}
 	out := make([]Asset, 0, len(ids))
 	for _, id := range ids {
-		a, err := Find(f, id)
+		a, err := f.Find(id)
 		if err != nil {
 			return nil, err
 		}

@@ -71,7 +71,7 @@ func newUpdateCmd() *cobra.Command {
 			if err != nil {
 				return failExecution(err)
 			}
-			hash, err := manifest.Hash(m)
+			hash, err := m.Hash()
 			if err != nil {
 				return failExecution(err)
 			}

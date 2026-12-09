@@ -14,7 +14,7 @@ func TestNormalizeKind(t *testing.T) {
 		"unknown": Kind("unknown"),
 	}
 	for in, want := range cases {
-		if got := NormalizeKind(in); got != want {
+		if got := in.Normalize(); got != want {
 			t.Fatalf("NormalizeKind(%q)=%q, want %q", in, got, want)
 		}
 	}

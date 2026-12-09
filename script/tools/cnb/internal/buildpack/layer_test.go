@@ -10,7 +10,7 @@ func TestWriteLayerTypesAndEnv(t *testing.T) {
 	root := t.TempDir()
 	layer := filepath.Join(root, "paketo-buildpacks_pip-install", "site-packages")
 
-	err := WriteLayer(LayerSpec{
+	spec := LayerSpec{
 		Dir:   layer,
 		Types: LayerTypes{Launch: true, Build: true, Cache: false},
 		Env: []EnvEntry{
@@ -19,8 +19,8 @@ func TestWriteLayerTypesAndEnv(t *testing.T) {
 			{Name: "PYTHONPYCACHEPREFIX", Value: "/tmp", Mode: EnvModeDefault},
 			{Name: "FOO", Value: "bar"},
 		},
-	})
-	if err != nil {
+	}
+	if err := spec.Write(); err != nil {
 		t.Fatalf("WriteLayer: %v", err)
 	}
 
@@ -63,7 +63,7 @@ func TestWriteLayerRejectsBadInput(t *testing.T) {
 			Env: []EnvEntry{{Name: "OK", Value: "x", Mode: "bogus"}}}},
 	}
 	for _, c := range cases {
-		if err := WriteLayer(c.spec); err == nil {
+		if err := c.spec.Write(); err == nil {
 			t.Errorf("%s: 期望报错，实际通过", c.name)
 		}
 	}

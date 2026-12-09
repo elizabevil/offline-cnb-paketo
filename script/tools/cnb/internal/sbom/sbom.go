@@ -69,8 +69,8 @@ type LayerOptions struct {
 	LayerType string
 }
 
-// BuildLayer 构造 layer SBOM。
-func BuildLayer(o LayerOptions) Document {
+// Build 构造 layer SBOM。
+func (o LayerOptions) Build() Document {
 	ref := o.PURL
 	if ref == "" {
 		ref = purlPrefixGeneric + o.Name
@@ -99,15 +99,15 @@ func BuildLayer(o LayerOptions) Document {
 
 // NewDocument 组装并规范化一份 BOM。
 func NewDocument(components ...Component) Document {
-	return Finalize(Document{
+	return (Document{
 		BOMFormat:   FormatCycloneDX,
 		SpecVersion: SpecVersion,
 		Components:  components,
-	})
+	}).Finalize()
 }
 
 // Finalize 去重并排序组件，保证同一输入产生稳定输出。
-func Finalize(doc Document) Document {
+func (doc Document) Finalize() Document {
 	if doc.BOMFormat == "" {
 		doc.BOMFormat = FormatCycloneDX
 	}
@@ -148,7 +148,7 @@ func Finalize(doc Document) Document {
 
 // Write 写出缩进 JSON。
 func Write(path string, doc Document) error {
-	data, err := json.MarshalIndent(Finalize(doc), "", jsonIndent)
+	data, err := json.MarshalIndent(doc.Finalize(), "", jsonIndent)
 	if err != nil {
 		return err
 	}

@@ -18,14 +18,14 @@ const (
 	KeySource = "source"
 )
 
-// PlatformSection 返回平台段名，例如 [asset.platform.linux-amd64]。
-func PlatformSection(platform Platform) string {
+// Section 返回平台段名，例如 [asset.platform.linux-amd64]。
+func (platform Platform) Section() string {
 	return SectionPlatformPrefix + string(platform) + SectionPlatformSuffix
 }
 
-// ArchOf 从平台名取架构（linux-amd64 / darwin-arm64 → amd64 / arm64）。
+// Arch 从平台名取架构（linux-amd64 / darwin-arm64 → amd64 / arm64）。
 // 格式不合法时原样返回。
-func ArchOf(platform Platform) string {
+func (platform Platform) Arch() string {
 	if _, arch, ok := strings.Cut(string(platform), "-"); ok {
 		return arch
 	}

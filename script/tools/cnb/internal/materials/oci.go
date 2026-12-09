@@ -35,7 +35,7 @@ func (ociResolver) Resolve(ctx context.Context, a *manifest.Asset, opts Options)
 		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 			return artifact{}, err
 		}
-		if err := tool.Pull(ctx, image, manifest.ArchOf(opts.Platform), dest); err != nil {
+		if err := tool.Pull(ctx, image, opts.Platform.Arch(), dest); err != nil {
 			return artifact{}, err
 		}
 	}

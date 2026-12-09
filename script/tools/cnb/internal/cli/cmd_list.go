@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
-
 	"github.com/spf13/cobra"
 )
 
@@ -15,7 +13,7 @@ func newListCmd() *cobra.Command {
 				return err
 			}
 			l := ctx.Manifest
-			manifest.WriteList(cmd.OutOrStdout(), l)
+			l.WriteList(cmd.OutOrStdout())
 			return nil
 		},
 	}

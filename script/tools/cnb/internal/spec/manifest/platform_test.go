@@ -21,8 +21,8 @@ func TestPlatformParts(t *testing.T) {
 	if !Platform("linux-amd64").IsLinux() || !Platform("darwin-arm64").IsDarwin() || !Platform("windows-amd64").IsWindows() {
 		t.Fatal("OS 判定错误")
 	}
-	if ArchOf("darwin-arm64") != "arm64" {
-		t.Fatal("ArchOf 错误")
+	if Platform("darwin-arm64").Arch() != "arm64" {
+		t.Fatal("Arch 错误")
 	}
 	if got := len(SupportedPlatforms()); got != 6 {
 		t.Fatalf("支持平台数 = %d", got)

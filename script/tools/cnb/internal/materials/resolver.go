@@ -27,7 +27,7 @@ type resolver interface {
 
 // resolverFor 按 Source.Kind 选择实现。
 func resolverFor(a *manifest.Asset, platform manifest.Platform) (resolver, error) {
-	switch manifest.NormalizeKind(manifest.Kind(a.Platform[string(platform)].Kind)) {
+	switch manifest.Kind(a.Platform[string(platform)].Kind).Normalize() {
 	case "", manifest.KindHTTP:
 		return httpResolver{}, nil
 	case manifest.KindLocal:

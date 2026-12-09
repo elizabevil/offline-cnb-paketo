@@ -110,7 +110,7 @@ func newVars(f *pipeline.Config, lock *manifest.Manifest, opts Options, t pipeli
 	}
 	// 物料：只声明 id 的才有占位符；版本取清单。
 	for _, id := range slices.Sorted(maps.Keys(f.Project.Materials)) {
-		a, err := manifest.FindByID(lock, id)
+		a, err := lock.FindByID(id)
 		if err != nil {
 			return vars{}, err
 		}

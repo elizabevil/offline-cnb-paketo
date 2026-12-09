@@ -119,7 +119,7 @@ type Target struct {
 }
 
 // Arch 返回该 target 的架构（linux-amd64 → amd64）。
-func (t Target) Arch() string { return manifest.ArchOf(manifest.Platform(t.Platform)) }
+func (t Target) Arch() string { return manifest.Platform(t.Platform).Arch() }
 
 // ContainerPlatform 返回容器运行时要求的平台写法（linux-amd64 → linux/amd64）。
 //

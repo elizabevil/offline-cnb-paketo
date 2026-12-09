@@ -53,7 +53,8 @@ func newBuildpackLayerCmd() *cobra.Command {
 					envs = append(envs, e)
 				}
 			}
-			if err := buildpack.WriteLayer(buildpack.LayerSpec{Dir: dir, Types: types, Env: envs}); err != nil {
+			spec := buildpack.LayerSpec{Dir: dir, Types: types, Env: envs}
+			if err := spec.Write(); err != nil {
 				return failExecution(err)
 			}
 			return nil

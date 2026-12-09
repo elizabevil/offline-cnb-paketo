@@ -27,7 +27,7 @@ func newStageCmd() *cobra.Command {
 				return &exitError{code: 1, msg: err.Error()}
 			}
 			l := ctx.Manifest
-			a, err := manifest.Find(l, args[0])
+			a, err := l.Find(args[0])
 			if err != nil {
 				return &exitError{code: 1, msg: err.Error()}
 			}

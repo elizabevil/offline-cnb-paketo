@@ -52,14 +52,14 @@ type LayerSpec struct {
 	Env   []EnvEntry
 }
 
-// WriteLayer 写层目录、<layer>.toml 与 <layer>/env/*。
+// Write 写层目录、<layer>.toml 与 <layer>/env/*。
 //
 // 这些文件的命名与语义由 CNB buildpack spec 固定（见 layers 规范）：
 //   - <layers>/<buildpack-id>/<layer>.toml 的 [types]
 //   - <layers>/<buildpack-id>/<layer>/env/<NAME>[.<mode>]
 //
 // 环境变量文件内容按原文写入，**不带结尾换行**（spec 只取文件内容作为值）。
-func WriteLayer(spec LayerSpec) error {
+func (spec LayerSpec) Write() error {
 	dir := filepath.Clean(strings.TrimSpace(spec.Dir))
 	if dir == "" || dir == "." || dir == string(filepath.Separator) {
 		return fmt.Errorf("layer 目录非法: %q", spec.Dir)

@@ -83,7 +83,7 @@ func Open(o Options) (Context, error) {
 	if err != nil {
 		return Context{}, err
 	}
-	manifestHash, err := manifest.Hash(l)
+	manifestHash, err := l.Hash()
 	if err != nil {
 		return Context{}, err
 	}
