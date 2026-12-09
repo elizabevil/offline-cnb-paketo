@@ -13,3 +13,10 @@ const (
 	// AssetLifecyclePrefix is the lifecycle asset reference prefix.
 	AssetLifecyclePrefix = "lifecycle@"
 )
+
+// dockerfileVar renders the Dockerfile syntax for referencing an ARG/ENV
+// value: ${NAME}.
+//
+// This is Dockerfile grammar, not a pipeline placeholder; it lives here so the
+// format is written once.
+func dockerfileVar(name string) string { return "${" + name + "}" }

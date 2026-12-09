@@ -284,12 +284,12 @@ func (df DockerfileArgs) ValidateEnv() []ArgFinding {
 		if _, ok := df.Args[name]; !ok {
 			continue // class 2: image capability, unrelated to ARG
 		}
-		if decl.Value == "${"+name+"}" {
+		if decl.Value == dockerfileVar(name) {
 			continue
 		}
 		out = append(out, ArgFinding{
 			Field:  fieldEnv + name,
-			Reason: "shadows ARG " + name + " but is not written as ${" + name + "}; a literal duplicates the ARG default",
+			Reason: "shadows ARG " + name + " but is not written as " + dockerfileVar(name) + "; a literal duplicates the ARG default",
 		})
 	}
 	return out

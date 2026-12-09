@@ -380,7 +380,7 @@ func expandAll(v vars, st pipeline.Stage, configDir string) ([]string, error) {
 		}
 		if v.validatePaths {
 			for i, raw := range s.Requires {
-				field := fmt.Sprintf("stages[%s].requires[%d]", c.Name, i)
+				field := pipeline.StageListField(c.Name, "requires", i)
 				abs, err := expandPath(v, raw, configDir, field)
 				if err != nil {
 					return nil, err

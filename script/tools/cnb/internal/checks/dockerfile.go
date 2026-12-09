@@ -154,7 +154,7 @@ func isNumeric(s string) bool {
 // variables are left untouched so resolveSource can skip the source.
 func expandVars(s string, vars map[string]string) string {
 	for name, value := range vars {
-		s = strings.ReplaceAll(s, "${"+name+"}", value)
+		s = strings.ReplaceAll(s, dockerfileVar(name), value)
 		s = strings.ReplaceAll(s, "$"+name, value)
 	}
 	return s

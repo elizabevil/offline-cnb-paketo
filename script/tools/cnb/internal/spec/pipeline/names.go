@@ -58,6 +58,11 @@ func StageKindField(kind string, index int, field string) string {
 	return base + "." + field
 }
 
+// StageListField 渲染阶段列表字段的单项路径：stages[<name>].<field>[<index>]。
+func StageListField(stage, field string, index int) string {
+	return fmt.Sprintf("%s[%d]", StageField(stage, field), index)
+}
+
 // StageName 渲染展开后的阶段名：全局阶段是 <name>，按 target 展开是 <name>@<target>。
 func StageName(name, target string) string {
 	if target == "" {
