@@ -2,31 +2,51 @@ package cli
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
 
+	"learn-cnb-paketo/tools/cnb/internal/errs"
 	"learn-cnb-paketo/tools/cnb/internal/plan"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
+	specpipeline "learn-cnb-paketo/tools/cnb/internal/spec/pipeline"
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
 )
 
-// newVariablesCmd prints every supported placeholder for a profile.
+// loadPipelineFile reads and parses a pipeline config.
+func loadPipelineFile(path string) (*specpipeline.File, []errs.Warning, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, nil, failExecution(err)
+	}
+	f, warns, err := specpipeline.Parse(data)
+	if err != nil {
+		return nil, nil, failExecution(err)
+	}
+	return f, warns, nil
+}
+
+// newVariablesCmd prints every supported placeholder for a pipeline.
 func newVariablesCmd() *cobra.Command {
-	return &cobra.Command{
+	var target string
+	cmd := &cobra.Command{
 		Use:   "variables <profile>",
 		Short: "list placeholders available in stage run commands",
 		Long: "Print each supported ${...} placeholder with its resolved value and source.\n" +
 			"Unknown placeholders fail at plan time with the same table in mind.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			f, _, err := loadProfileFile(args[0])
+			f, _, err := loadPipelineFile(args[0])
 			if err != nil {
 				return err
 			}
-			if opts.platform != "" {
-				f.Spec.Project.Platform = opts.platform
+			if errsOut := f.Validate(); len(errsOut) > 0 {
+				for _, e := range errsOut {
+					fmt.Fprintf(cmd.ErrOrStderr(), "  ✗ %v\n", e)
+				}
+				return &exitError{code: ExitFailure}
 			}
 			projectRoot, manifestPath := projectRoots(f, args[0])
 			ws, err := workspace.Open(workspace.Options{
@@ -37,6 +57,7 @@ func newVariablesCmd() *cobra.Command {
 			}
 			rows, err := plan.Placeholders(f, ws.Lock, plan.Options{
 				Project: projectRoot, Materials: filepath.Dir(manifestPath), Repo: ws.Root, Bundle: ws.Bundle,
+				Target: target,
 			})
 			if err != nil {
 				return failExecution(err)
@@ -49,4 +70,6 @@ func newVariablesCmd() *cobra.Command {
 			return w.Flush()
 		},
 	}
+	cmd.Flags().StringVar(&target, "target", "", "show placeholders for this target id (default: first)")
+	return cmd
 }

@@ -8,7 +8,7 @@ import (
 
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
-	"learn-cnb-paketo/tools/cnb/internal/spec/profile"
+	"learn-cnb-paketo/tools/cnb/internal/spec/pipeline"
 )
 
 // PlaceholderPrefix / Suffix 界定占位符边界。
@@ -21,6 +21,18 @@ const (
 type vars struct {
 	replacer *strings.Replacer
 	entries  []Placeholder
+	// platformFlag 是当前 target 的容器平台（linux/arm64）。
+	platformFlag string
+	// target 是当前 target。
+	target pipeline.Target
+	// file 是流水线配置，供解析 output / artifact / asset 引用。
+	file *pipeline.File
+	// lock 是物料清单。
+	lock *manifest.File
+	// bundle 是物料目录（绝对）。
+	bundle string
+	// repo 是仓库根（绝对）。
+	repo string
 }
 
 // Placeholder is one supported variable and where its value came from.
@@ -33,51 +45,133 @@ type Placeholder struct {
 // Table returns the supported placeholders in declaration order.
 func (v vars) Table() []Placeholder { return v.entries }
 
-// newVars 构建替换表：platform/arch/bundle + 每个已声明物料的 version。
-func newVars(f *profile.File, lock *manifest.File, opts Options) (vars, error) {
-	platform := manifest.Platform(f.Spec.Project.Platform)
-	libc := f.Spec.Project.Libc
-	if libc == "" {
-		libc = "gnu"
+// newVars 构建替换表。
+//
+// 命名空间见 PRT-004 §5.7：
+//
+//	${target.*}      当前 target 的平台/架构/变体/libc
+//	${base.*}        基础镜像（按平台解析）
+//	${variant.*}     变体声明
+//	${project.*}     项目标识
+//	${runtime.*}     解析出的根
+//	${runtime.host.*} 宿主（执行器），与目标分离
+//	${asset.<id>.*}  物料清单
+//	${output.<id>}   镜像契约条目
+//	${artifact.<id>} 镜像的归档路径
+func newVars(f *pipeline.File, lock *manifest.File, opts Options, t pipeline.Target) (vars, error) {
+	v := vars{
+		replacer: strings.NewReplacer(),
+		target:   t,
+		file:     f,
+		lock:     lock,
+		bundle:   opts.Bundle,
+		repo:     opts.Repo,
 	}
-	if _, err := manifest.ParsePlatform(string(platform)); err != nil {
-		return vars{}, err
-	}
+	arch := archOf(t.Platform)
+	v.platformFlag = strings.Replace(t.Platform, "-", "/", 1)
 	entries := []Placeholder{
-		{"spec.project.platform", string(platform), "spec.project.platform"},
-		{"spec.project.libc", libc, "spec.project.libc"},
-		{"spec.project.registry", f.Spec.Project.Registry, "spec.project.registry"},
+		{"target.id", t.ID, "project.targets.id"},
+		{"target.platform", t.Platform, "project.targets.platform"},
+		{"target.arch", arch, "derived from target.platform"},
+		{"target.variant", t.Variant, "project.targets.variant"},
+		{"target.libc", t.Libc, "project.targets.libc"},
+		{"target.container_platform", v.platformFlag, `derived from target.platform, "/" instead of "-" (for --platform)`},
+		{"project.registry", f.Project.Registry, "project.registry"},
+		{"project.name", f.Metadata.Name, "metadata.name"},
 		{"runtime.project", opts.Project, "pipeline config directory"},
-		{"spec.project.base", f.Spec.Project.Base[string(platform)], "spec.project.base[platform]"},
-		{"spec.project.prep", f.Spec.Project.Prep[string(platform)], "spec.project.prep[platform]"},
-		{"spec.project.base_distroless", f.Spec.Project.BaseDistroless, "spec.project.base_distroless"},
-		{"spec.project.runtime_base", f.Spec.Project.RuntimeBase[string(platform)], "spec.project.runtime_base[platform]"},
-		{"derived.architecture", manifest.ArchOf(platform), "derived from spec.project.platform"},
-		{"derived.container_platform", strings.Replace(string(platform), "-", "/", 1), `derived from spec.project.platform, "/" instead of "-" (for --platform)`},
-		{"runtime.repo", opts.Repo, "workspace root (--repo / CNB_REPO_ROOT / executable path)"},
+		{"runtime.repo", opts.Repo, "workspace root"},
 		{"runtime.materials", opts.Materials, "material manifest directory"},
-		{"runtime.bundle", opts.Bundle, "bundle directory (--bundle or the lock directory)"},
+		{"runtime.bundle", opts.Bundle, "bundle directory"},
 	}
-	for _, id := range slices.Sorted(maps.Keys(f.Spec.Assets)) {
-		version := f.Spec.Assets[id].Version
-		if version == "" {
-			a, err := manifest.Find(lock, id)
-			if err != nil {
-				return vars{}, err
-			}
-			version = a.Version
+	// 宿主维度：执行器与目标分离（PRT-004 §3.5）。
+	host := hostPlatform()
+	entries = append(entries,
+		Placeholder{"runtime.host.os", "linux", "host os"},
+		Placeholder{"runtime.host.arch", hostArch, "host arch"},
+		Placeholder{"runtime.host.platform", host, "host platform"},
+	)
+	// 基础镜像与变体。
+	for name, b := range f.Base {
+		value := b.Image
+		if !b.MultiArch {
+			value = b.Platform[t.Platform]
 		}
-		source := "spec.assets." + id + ".version"
-		if f.Spec.Assets[id].Version == "" {
-			source = "lock default"
+		entries = append(entries, Placeholder{"base." + name, value, "base." + name})
+	}
+	// 变体占位符按当前 target 的变体解析：${variant.base} / ${variant.prep}。
+	// 变体名本身由 ${target.variant} 给出。
+	if va, ok := f.FindVariant(t.Variant); ok {
+		entries = append(entries,
+			Placeholder{"variant.base", resolveBaseRef(f, va.Base, t), "variants." + t.Variant + ".base"},
+			Placeholder{"variant.prep", resolveBaseRef(f, va.Prep, t), "variants." + t.Variant + ".prep"},
+		)
+	}
+	// 物料：只声明 id 的才有占位符；版本取清单。
+	for _, id := range slices.Sorted(maps.Keys(f.Project.Materials)) {
+		a, err := manifest.FindByID(lock, id)
+		if err != nil {
+			return vars{}, err
 		}
-		entries = append(entries, Placeholder{"spec.assets." + id + ".version", version, source})
+		entries = append(entries,
+			Placeholder{"asset." + id + ".version", a.Version, "assets.toml"},
+			Placeholder{"asset." + id + ".path", filepath.Join(v.bundle, t.Platform, "binaries", a.Dir()), "bundle path"},
+		)
+		if src, ok := a.Platform[t.Platform]; ok && src.Image != "" {
+			entries = append(entries, Placeholder{"asset." + id + ".image", src.Image, "assets.toml"})
+		}
+	}
+	// 产出与归档。
+	for _, im := range f.Images {
+		entries = append(entries,
+			Placeholder{"output." + im.ID, imageRefFor(f, t, im.ID), "derived image reference"},
+		)
+		if im.Artifact != "" {
+			name := expandPlain(im.Artifact, t)
+			entries = append(entries,
+				Placeholder{"artifact." + im.ID, filepath.Join(v.bundle, t.Platform, "images", name), "derived artifact path"},
+			)
+		}
 	}
 	pairs := make([]string, 0, len(entries)*2)
 	for _, e := range entries {
 		pairs = append(pairs, PlaceholderPrefix+e.Name+PlaceholderSuffix, e.Value)
 	}
-	return vars{replacer: strings.NewReplacer(pairs...), entries: entries}, nil
+	v.entries = entries
+	v.replacer = strings.NewReplacer(pairs...)
+	return v, nil
+}
+
+// hostArch 是宿主架构；由 runtime 决定。
+var hostArch = "amd64"
+
+// hostPlatform 返回宿主平台标识。
+func hostPlatform() string { return "linux-" + hostArch }
+
+// resolveBaseRef 解析变体引用的基础镜像（按平台）。
+func resolveBaseRef(f *pipeline.File, name string, t pipeline.Target) string {
+	if name == "" {
+		return ""
+	}
+	b, ok := f.FindBase(name)
+	if !ok {
+		return ""
+	}
+	if b.MultiArch {
+		return b.Image
+	}
+	return b.Platform[t.Platform]
+}
+
+// expandPlain 展开只含 ${target.variant} 一类简单占位符的字符串。
+func expandPlain(s string, t pipeline.Target) string {
+	r := strings.NewReplacer(
+		PlaceholderPrefix+"target.variant"+PlaceholderSuffix, t.Variant,
+		PlaceholderPrefix+"target.id"+PlaceholderSuffix, t.ID,
+		PlaceholderPrefix+"target.arch"+PlaceholderSuffix, archOf(t.Platform),
+		PlaceholderPrefix+"target.platform"+PlaceholderSuffix, t.Platform,
+		PlaceholderPrefix+"target.libc"+PlaceholderSuffix, t.Libc,
+	)
+	return r.Replace(s)
 }
 
 // expand 一次性替换已知占位符；出现未知占位符时报错。
@@ -85,6 +179,31 @@ func (v vars) expand(s string) (string, error) {
 	out := v.replacer.Replace(s)
 	if i := strings.Index(out, PlaceholderPrefix); i >= 0 {
 		return "", &errs.Invalid{Field: "placeholder", Value: placeholderAt(out, i), Reason: "unknown placeholder (see `cnb pipeline variables <profile>`)"}
+	}
+	return out, nil
+}
+
+// buildArgs 合并公共与按变体追加的构建参数（按 key 合并）。
+func (v vars) buildArgs(spec pipeline.ImageSpec, stage string) (map[string]string, error) {
+	out := map[string]string{}
+	for name, value := range spec.BuildArgs {
+		expanded, err := v.expand(value)
+		if err != nil {
+			return nil, &errs.Invalid{Field: "stages[" + stage + "].image.build_args." + name, Value: value, Reason: err.Error()}
+		}
+		out[name] = expanded
+	}
+	for variant, va := range spec.Variants {
+		if variant != v.target.Variant {
+			continue
+		}
+		for name, value := range va.BuildArgs {
+			expanded, err := v.expand(value)
+			if err != nil {
+				return nil, &errs.Invalid{Field: "stages[" + stage + "].image.variants." + variant + ".build_args." + name, Value: value, Reason: err.Error()}
+			}
+			out[name] = expanded
+		}
 	}
 	return out, nil
 }
@@ -97,9 +216,4 @@ func placeholderAt(out string, i int) string {
 		return out[i:]
 	}
 	return PlaceholderPrefix + name + PlaceholderSuffix
-}
-
-// BundlePath 返回物料在 bundle 内的路径（供调用方拼接，避免重复规则）。
-func BundlePath(bundle, platform, id, version string) string {
-	return filepath.Join(bundle, platform, "binaries", id, version)
 }

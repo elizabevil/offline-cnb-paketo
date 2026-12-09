@@ -1,166 +1,201 @@
-# offline-paketo 构建流水线
-#   校验：cnb pipeline profile validate project/offline-paketo/pipeline.toml
+# offline-paketo 构建流水线（cnb/v2）
+#
 #   计划：cnb pipeline plan project/offline-paketo/pipeline.toml
-#   检查：cnb lint project/offline-paketo/pipeline.toml
-#   占位符：见下方说明；自省用 cnb pipeline variables project/offline-paketo/pipeline.toml
+#   变量：cnb pipeline variables project/offline-paketo/pipeline.toml
+#   检查：cnb check --scope pipeline project/offline-paketo
+#
+# 协议规范：docs/design/base/protocol/PRT-004-pipeline-protocol.md
+#
+# 本项目是 runtime sidecar 的生产方：base / builder / runtime-pind / runtime-dind。
+# offline-paketo-bk 从本项目产出的 bundle 消费 runtime。
 
-apiVersion = "cnb/v1"
-kind       = "Pipeline"
+# ── 占位符 ────────────────────────────────────────────────────────────────
+#   ${target.id}                 target 标识，如 amd64-debian-gnu
+#   ${target.platform}           目标平台，如 linux-amd64
+#   ${target.arch}               架构，如 amd64
+#   ${target.variant}            变体名，如 debian
+#   ${target.libc}               C 运行库，如 gnu
+#   ${target.container_platform} linux/amd64，供 docker build --platform
+#   ${base.<name>}               基础镜像（按 target 平台解析）
+#   ${variant.base}              当前变体的基础镜像
+#   ${variant.prep}              当前变体的 prep 阶段镜像
+#   ${project.registry}          镜像仓库前缀
+#   ${project.name}              项目名
+#   ${runtime.project}           项目目录（本文件所在目录）
+#   ${runtime.repo}              仓库根绝对路径
+#   ${runtime.materials}         物料清单目录
+#   ${runtime.bundle}            物料目录绝对路径
+#   ${runtime.host.os}           宿主 OS
+#   ${runtime.host.arch}         宿主架构
+#   ${runtime.host.platform}     宿主平台
+#   ${asset.<id>.version}        物料版本（取清单）
+#   ${asset.<id>.path}           物料在 bundle 里的路径
+#   ${asset.<id>.image}          物料的 OCI 镜像引用
+#   ${output.<id>}               镜像引用 <registry>/<project>/<id>:<arch>-<variant>-<libc>
+#   ${artifact.<id>}             归档路径 bundle/<platform>/images/<id>-<variant>.tar
+#
+#   自省：cnb pipeline variables project/<name>/pipeline.toml --target <id>
+
+apiVersion = "cnb/v2"
+kind = "Pipeline"
 
 [metadata]
 name = "offline-paketo"
 
-# ── 占位符（run 与 spec.checks 通用；未知占位符在 plan 阶段报错）──────────
-#   一律使用配置里的完整路径，不用短名，避免歧义。
-#
-#   ${spec.project.platform}       目标平台，如 linux-amd64
-#                                  ← [spec.project] platform
-#   ${runtime.project}             项目目录（本文件所在目录）
-#   ${runtime.materials}           物料清单目录（assets.toml 所在目录）
-#   ${spec.project.base}           当前平台的基础镜像
-#                                  ← [spec.project.base] 里 platform 对应的值
-#   ${derived.architecture}        架构，如 amd64
-#                                  ← 由 spec.project.platform 派生
-#   ${derived.container_platform}  linux/amd64，供 docker build --platform
-#                                  ← 由 spec.project.platform 把首个 "-" 换成 "/"
-#   ${runtime.repo}                仓库根绝对路径
-#                                  ← --repo / CNB_REPO_ROOT / 可执行文件位置
-#   ${runtime.bundle}              物料目录绝对路径
-#                                  ← --bundle 或 lock 同级 bundle/
-#   ${spec.assets.<id>.version}    物料版本
-#                                  ← [spec.assets.<id>] version（缺省取 lock）
-#
-#   自省：cnb pipeline variables project/<name>/pipeline.toml
+[project]
+assets = "../assets.toml"
+registry = "localhost"
 
-[spec.project]
-assets   = "../assets.toml"
+# ── targets ───────────────────────────────────────────────────────────────
+[[project.targets]]
+id = "amd64-debian-gnu"
 platform = "linux-amd64"
+variant = "debian"
 libc = "gnu"
-  registry = "localhost"
-  base_distroless = "gcr.io/distroless/base-debian13"
+default = true
 
-  [spec.project.prep]
-  linux-amd64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim"
-  linux-arm64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64"
+[[project.targets]]
+id = "amd64-distroless-gnu"
+platform = "linux-amd64"
+variant = "distroless"
+libc = "gnu"
 
-  [spec.project.base]
-  linux-amd64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim"
-  linux-arm64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64"
+[[project.targets]]
+id = "arm64-debian-gnu"
+platform = "linux-arm64"
+variant = "debian"
+libc = "gnu"
 
-  # runtime sidecar 的 base（按平台；runtime-build.sh 需要 RUNTIME_BASE）
-  [spec.project.runtime_base]
-  linux-amd64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim"
-  linux-arm64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64"
+[[project.targets]]
+id = "arm64-distroless-gnu"
+platform = "linux-arm64"
+variant = "distroless"
+libc = "gnu"
 
-[spec.assets.cnb]
+# ── 基础镜像 ──────────────────────────────────────────────────────────────
+[base.debian]
+multi_arch = false
+linux-amd64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim"
+linux-arm64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64"
 
-[spec.assets.procfile]
+[base.distroless]
+multi_arch = true
+image = "gcr.io/distroless/base-debian13"
 
-[spec.assets.lifecycle]
+# ── 变体 ──────────────────────────────────────────────────────────────────
+[variants.debian]
+base = "debian"
 
-[spec.assets.fnm]
+[variants.distroless]
+base = "distroless"
+prep = "debian"
 
-[spec.assets.uv]
+# ── 物料（版本取清单）─────────────────────────────────────────────────────
+[project.materials]
+lifecycle = {}
+uv = {}
+fnm = {}
+cnb = {}
+procfile = {}
+podman-static = {}
+docker = {}
+busybox-static = {}
+distroless-static = {}
 
-[spec.assets.podman-static]
+# ── 镜像契约 ──────────────────────────────────────────────────────────────
+[[images]]
+id = "base"
+component = "base"
+mode = "produce"
 
-[spec.assets.docker]
+[[images]]
+id = "builder"
+component = "builder"
+mode = "produce"
 
-[spec.assets.busybox-static]
+[[images]]
+id = "runtime-pind"
+component = "runtime/pind"
+mode = "produce"
+artifact = "runtime-pind-${target.variant}.tar"
+tests = ["tests/images/runtime-pind-${target.variant}.sh"]
 
-[spec.assets.distroless-static]
+[[images]]
+id = "runtime-dind"
+component = "runtime/dind"
+mode = "produce"
+artifact = "runtime-dind-${target.variant}.tar"
+tests = ["tests/images/runtime-dind-${target.variant}.sh"]
 
-[[spec.stages]]
-name        = "base"
+# ── stages ────────────────────────────────────────────────────────────────
+
+[[stages]]
+name = "order"
+kind = "cnb"
+per_target = false
+description = "同步 order.toml 里的 buildpack 版本"
+
+[stages.cnb]
+command = "generate"
+args = ["buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo", "--order", "${runtime.project}/docker/common/order.toml"]
+
+[[stages]]
+name = "base"
+needs = ["order"]
+kind = "image"
+image_id = "base"
 description = "构建 base 镜像（证书、locale、工作目录）"
-workdir     = "."
-run = [
-  "${runtime.repo}/script/bin/cnb-linux-amd64", "image", "build", "--cli", "auto", "--file", "docker/variants/debian/base.dockerfile",
-  "--tag", "${spec.project.registry}/offline-paketo/base:${derived.architecture}-debian", "--platform", "${derived.container_platform}",
-  "--build-arg", "BASE_IMAGE=${spec.project.base}", "--context", ".",
-]
 
-[[spec.stages]]
-name        = "base-distroless"
-description = "构建定制 distroless base（busybox + 用户管理）"
-workdir     = "."
-run = [
-  "${runtime.repo}/script/bin/cnb-linux-amd64", "image", "build", "--cli", "auto", "--file", "docker/variants/distroless/base.dockerfile",
-  "--tag", "${spec.project.registry}/offline-paketo/base:${derived.architecture}-distroless", "--platform", "${derived.container_platform}",
-  "--build-arg", "PREP_IMAGE=${spec.project.prep}",
-  "--build-arg", "BASE_IMAGE=${spec.project.base_distroless}",
-  ".",
-]
+[stages.image]
+dockerfile = "docker/variants/${target.variant}/base.dockerfile"
+context = "."
+build_args = { BASE_IMAGE = "${variant.base}" }
 
-[[spec.stages]]
-name        = "builder"
+[stages.image.variants.distroless]
+build_args = { PREP_IMAGE = "${variant.prep}" }
+
+[[stages]]
+name = "builder"
+needs = ["base"]
+kind = "image"
+image_id = "builder"
 description = "构建 builder 镜像（lifecycle + buildpacks）"
-workdir     = "."
-run = [
-  "${runtime.repo}/script/bin/cnb-linux-amd64", "image", "build", "--cli", "auto", "--file", "docker/variants/debian/builder.dockerfile",
-  "--tag", "${spec.project.registry}/offline-paketo/builder:${derived.architecture}-debian-gnu", "--platform", "${derived.container_platform}",
-  "--build-arg", "BASE_IMAGE_TAG=${spec.project.registry}/offline-paketo/base:${derived.architecture}-debian", "--build-arg", "TARGET_LIBC=${spec.project.libc}", "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
-  "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}", "--build-arg", "FNM_VERSION=${spec.assets.fnm.version}",
-  "--build-arg", "UV_VERSION=${spec.assets.uv.version}", "--build-arg", "CNB_VERSION=${spec.assets.cnb.version}",
-  "--build-arg", "PROCFILE_VERSION=${spec.assets.procfile.version}", "--build-arg", "BUILDPACK_ARCH=${derived.architecture}",
-  "--build-context", "bundle=${runtime.bundle}", "--build-context", "buildpacks=${runtime.project}/.build/buildpacks",
-  ".",
-]
 
-# ── 静态检查：Dockerfile 的 COPY 源 ──
+[stages.image]
+dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
+context = "."
+contexts = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks" }
+build_args = { BASE_IMAGE_TAG = "${output.base}", TARGET_LIBC = "${target.libc}", BUNDLE_ARCH = "${target.platform}", BUILDPACK_ARCH = "${target.arch}", LIFECYCLE_VERSION = "${asset.lifecycle.version}", FNM_VERSION = "${asset.fnm.version}", UV_VERSION = "${asset.uv.version}", CNB_VERSION = "${asset.cnb.version}", PROCFILE_VERSION = "${asset.procfile.version}" }
 
-[[spec.checks.dockerfiles]]
-path = "docker/variants/debian/base.dockerfile"
+# runtime sidecar：pind / dind 各一段
+[[stages]]
+name = "runtime-pind"
+needs = ["base"]
+kind = "image"
+image_id = "runtime-pind"
+description = "生产 runtime-pind sidecar 镜像"
 
-[[spec.checks.dockerfiles]]
-path = "docker/variants/debian/builder.dockerfile"
-args = { BUNDLE_ARCH = "${spec.project.platform}", LIFECYCLE_VERSION = "${spec.assets.lifecycle.version}", FNM_VERSION = "${spec.assets.fnm.version}", UV_VERSION = "${spec.assets.uv.version}", CNB_VERSION = "${spec.assets.cnb.version}" }
-contexts = { bundle = "${runtime.bundle}", buildpacks = "${runtime.repo}/buildpacks/paketo" }
+[stages.image]
+dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
+context = "docker/runtime"
+contexts = { bundle = "${runtime.bundle}", runtime = "${runtime.project}/docker/runtime" }
+build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}", PODMAN_STATIC_VERSION = "${asset.podman-static.version}", PODMAN_STATIC_ARCH = "${target.arch}" }
 
-[[spec.stages]]
-name        = "builder-distroless"
-description = "构建 distroless builder 镜像"
-workdir     = "."
-run = [
-  "${runtime.repo}/script/bin/cnb-linux-amd64", "image", "build", "--cli", "auto", "--file", "docker/variants/distroless/builder.dockerfile",
-  "--tag", "${spec.project.registry}/offline-paketo/builder:${derived.architecture}-distroless-gnu", "--platform", "${derived.container_platform}",
-  "--build-arg", "BASE_IMAGE_TAG=${spec.project.registry}/offline-paketo/base:${derived.architecture}-distroless",
-  "--build-arg", "TARGET_LIBC=${spec.project.libc}", "--build-arg", "BUNDLE_ARCH=${spec.project.platform}",
-  "--build-arg", "LIFECYCLE_VERSION=${spec.assets.lifecycle.version}",
-  "--build-arg", "FNM_VERSION=${spec.assets.fnm.version}",
-  "--build-arg", "UV_VERSION=${spec.assets.uv.version}",
-  "--build-arg", "CNB_VERSION=${spec.assets.cnb.version}",
-  "--build-arg", "PROCFILE_VERSION=${spec.assets.procfile.version}",
-  "--build-arg", "BUILDPACK_ARCH=${derived.architecture}",
-  "--build-context", "bundle=${runtime.bundle}",
-  "--build-context", "buildpacks=${runtime.project}/.build/buildpacks",
-  ".",
-]
+[stages.image.variants.distroless]
+build_args = { BUSYBOX_VERSION = "${asset.busybox-static.version}" }
 
-[[spec.stages]]
-name        = "runtime-pind-debian"
-description = "生产 runtime-pind debian 到 bundle"
-workdir     = "."
-env         = { PLATFORM = "${spec.project.platform}", RUNTIME_BASE = "${spec.project.runtime_base}", PODMAN_STATIC_VERSION = "${spec.assets.podman-static.version}", DOCKER_VERSION = "${spec.assets.docker.version}", BUSYBOX_VERSION = "${spec.assets.busybox-static.version}", DISTROLESS_VERSION = "${spec.assets.distroless-static.version}" }
-run         = ["sh", "scripts/runtime-build.sh", "pind", "debian"]
+[[stages]]
+name = "runtime-dind"
+needs = ["base"]
+kind = "image"
+image_id = "runtime-dind"
+description = "生产 runtime-dind sidecar 镜像"
 
-[[spec.stages]]
-name        = "runtime-dind-debian"
-description = "生产 runtime-dind debian 到 bundle"
-workdir     = "."
-env         = { PLATFORM = "${spec.project.platform}", RUNTIME_BASE = "${spec.project.runtime_base}", PODMAN_STATIC_VERSION = "${spec.assets.podman-static.version}", DOCKER_VERSION = "${spec.assets.docker.version}", BUSYBOX_VERSION = "${spec.assets.busybox-static.version}", DISTROLESS_VERSION = "${spec.assets.distroless-static.version}" }
-run         = ["sh", "scripts/runtime-build.sh", "dind", "debian"]
+[stages.image]
+dockerfile = "docker/variants/${target.variant}/runtime-dind.dockerfile"
+context = "docker/runtime"
+contexts = { bundle = "${runtime.bundle}", runtime = "${runtime.project}/docker/runtime" }
+build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}", DOCKER_VERSION = "${asset.docker.version}" }
 
-[[spec.stages]]
-name        = "runtime-pind-distroless"
-description = "生产 runtime-pind distroless 到 bundle"
-workdir     = "."
-env         = { PLATFORM = "${spec.project.platform}", RUNTIME_BASE = "${spec.project.runtime_base}", PODMAN_STATIC_VERSION = "${spec.assets.podman-static.version}", DOCKER_VERSION = "${spec.assets.docker.version}", BUSYBOX_VERSION = "${spec.assets.busybox-static.version}", DISTROLESS_VERSION = "${spec.assets.distroless-static.version}" }
-run         = ["sh", "scripts/runtime-build.sh", "pind", "distroless"]
-
-[[spec.stages]]
-name        = "runtime-dind-distroless"
-description = "生产 runtime-dind distroless 到 bundle"
-workdir     = "."
-env         = { PLATFORM = "${spec.project.platform}", RUNTIME_BASE = "${spec.project.runtime_base}", PODMAN_STATIC_VERSION = "${spec.assets.podman-static.version}", DOCKER_VERSION = "${spec.assets.docker.version}", BUSYBOX_VERSION = "${spec.assets.busybox-static.version}", DISTROLESS_VERSION = "${spec.assets.distroless-static.version}" }
-run         = ["sh", "scripts/runtime-build.sh", "dind", "distroless"]
+[stages.image.variants.distroless]
+build_args = { BUSYBOX_VERSION = "${asset.busybox-static.version}" }

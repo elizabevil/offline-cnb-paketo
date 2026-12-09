@@ -14,7 +14,7 @@ import (
 	specbuildpack "learn-cnb-paketo/tools/cnb/internal/spec/buildpack"
 	specbuildvars "learn-cnb-paketo/tools/cnb/internal/spec/buildvars"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
-	specprofile "learn-cnb-paketo/tools/cnb/internal/spec/profile"
+	specpipeline "learn-cnb-paketo/tools/cnb/internal/spec/pipeline"
 )
 
 const (
@@ -110,7 +110,7 @@ func (r *Report) checkPipeline(path string) {
 		r.add(ScopePipeline, path, err.Error())
 		return
 	}
-	f, warns, err := specprofile.Parse(data)
+	f, warns, err := specpipeline.Parse(data)
 	if err != nil {
 		r.add(ScopePipeline, path, err.Error())
 		return

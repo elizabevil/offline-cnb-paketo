@@ -1,11 +1,10 @@
 #!/bin/sh
 set -eu
 
-# 用法: load.sh <pind|dind> [platform]
-# 变体由 RUNTIME_VARIANT 选择，默认 debian。
+# 用法: load.sh <pind|dind> [platform] [variant]
 component="${1:?missing component}"
 platform="${2:-linux-amd64}"
-variant="${RUNTIME_VARIANT:-debian}"
+variant="${3:-${RUNTIME_VARIANT:-debian}}"
 
 dir=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$dir/../../../.." && pwd)

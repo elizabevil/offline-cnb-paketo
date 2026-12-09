@@ -24,6 +24,8 @@ type options struct {
 	strict   bool
 	quiet    bool
 	repo     string
+	// target selects a single pipeline target by id.
+	target string
 }
 
 // exitError carries an exit code; an empty msg means the caller already printed it.

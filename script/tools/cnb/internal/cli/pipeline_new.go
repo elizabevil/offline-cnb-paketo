@@ -14,25 +14,18 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/log"
 	"learn-cnb-paketo/tools/cnb/internal/plan"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
-	specprofile "learn-cnb-paketo/tools/cnb/internal/spec/profile"
+	specpipeline "learn-cnb-paketo/tools/cnb/internal/spec/pipeline"
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
 )
 
 // loadPipeline parses a pipeline config and builds the execution plan.
-func loadPipeline(path string) (*specprofile.File, *plan.Plan, error) {
-	f, warns, err := loadProfileFile(path)
+func loadPipeline(path string) (*specpipeline.File, *plan.Plan, error) {
+	f, warns, err := loadPipelineFile(path)
 	if err != nil {
 		return nil, nil, err
 	}
 	for _, w := range warns {
 		fmt.Fprintf(os.Stderr, "  ! %s\n", w.String())
-	}
-	// --platform overrides the profile platform (e.g. cross-checking arm64).
-	if opts.platform != "" {
-		f.Spec.Project.Platform = opts.platform
-	}
-	if opts.registry != "" {
-		f.Spec.Project.Registry = opts.registry
 	}
 	if errsOut := f.Validate(); len(errsOut) > 0 {
 		for _, e := range errsOut {
@@ -54,6 +47,7 @@ func loadPipeline(path string) (*specprofile.File, *plan.Plan, error) {
 		Materials: filepath.Dir(manifestPath),
 		Repo:      ctx.Root,
 		Bundle:    ctx.Bundle,
+		Target:    opts.target,
 	})
 	if err != nil {
 		return nil, nil, failExecution(err)
@@ -65,12 +59,12 @@ func loadPipeline(path string) (*specprofile.File, *plan.Plan, error) {
 //
 //   - project root: the directory holding the config file; every stage path and
 //     workdir resolves against it, so a project directory can be moved as-is.
-//   - material manifest: spec.project.assets (relative to the project root),
+//   - material manifest: project.assets (relative to the project root),
 //     defaulting to <project>/assets.toml.
-func projectRoots(f *specprofile.File, profilePath string) (projectRoot, manifest string) {
-	absProfile := mustAbs(profilePath)
+func projectRoots(f *specpipeline.File, pipelinePath string) (projectRoot, manifest string) {
+	absProfile := mustAbs(pipelinePath)
 	projectRoot = filepath.Dir(absProfile)
-	manifest = f.Spec.Project.Assets
+	manifest = f.Project.Assets
 	if manifest == "" {
 		manifest = "assets.toml"
 	}
@@ -99,46 +93,90 @@ func newPlanCmd() *cobra.Command {
 		Short: "print the execution plan (stages + final argv)",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			f, p, err := loadPipeline(args[0])
+			_, p, err := loadPipeline(args[0])
 			if err != nil {
 				return err
 			}
-			out := cmd.OutOrStdout()
-			if format == formatJSON {
-				return writePlanJSON(out, f.Metadata.Name, p)
+			switch format {
+			case formatJSON:
+				return writePlanJSON(cmd.OutOrStdout(), p)
+			default:
+				printPlan(cmd.OutOrStdout(), p)
+				return nil
 			}
-			fmt.Fprintf(out, "project: %s\nplatform: %s\nbundle: %s\nstages:\n", f.Metadata.Name, p.Platform, p.Bundle)
-			for i, st := range p.Stages {
-				fmt.Fprintf(out, "  %d. %s\n", i+1, st.Name)
-				if st.Description != "" {
-					fmt.Fprintf(out, "     # %s\n", st.Description)
-				}
-				fmt.Fprintf(out, "     cd %s\n     %v\n", st.Workdir, st.Argv)
-			}
-			return nil
 		},
 	}
-	cmd.Flags().StringVar(&format, "format", "text", "output format: text | json")
+	cmd.Flags().StringVar(&format, "format", formatText, "output format: text | json")
+	cmd.Flags().StringVar(&opts.target, "target", "", "build only this target id (default: all)")
 	return cmd
 }
 
-// writePlanJSON renders the plan as valid JSON.
-func writePlanJSON(out io.Writer, project string, p *plan.Plan) error {
+// printPlan renders the plan as text.
+func printPlan(out io.Writer, p *plan.Plan) {
+	fmt.Fprintf(out, "project: %s\n", p.Project)
+	fmt.Fprintf(out, "bundle: %s\n", p.Bundle)
+	fmt.Fprintf(out, "targets: %s\n", joinComma(p.Targets))
+	fmt.Fprintln(out, "stages:")
+	for i, st := range p.Stages {
+		label := st.Name
+		if st.Target != "" {
+			label = st.Name + " [" + st.Target + "]"
+		}
+		fmt.Fprintf(out, "  %d. %s\n", i+1, label)
+		if st.Description != "" {
+			fmt.Fprintf(out, "     # %s\n", st.Description)
+		}
+		fmt.Fprintf(out, "     cd %s\n", st.Workdir)
+		fmt.Fprintf(out, "     [%s]\n", joinArgs(st.Argv))
+	}
+}
+
+// joinArgs renders an argv for display.
+func joinArgs(argv []string) string {
+	out := ""
+	for i, a := range argv {
+		if i > 0 {
+			out += " "
+		}
+		out += a
+	}
+	return out
+}
+
+// joinComma renders a list for display.
+func joinComma(list []string) string {
+	out := ""
+	for i, s := range list {
+		if i > 0 {
+			out += ", "
+		}
+		out += s
+	}
+	return out
+}
+
+// writePlanJSON renders the plan as JSON.
+func writePlanJSON(out io.Writer, p *plan.Plan) error {
 	type stageJSON struct {
 		Name        string   `json:"name"`
+		Target      string   `json:"target,omitempty"`
 		Description string   `json:"description,omitempty"`
-		Workdir     string   `json:"workdir"`
 		Argv        []string `json:"argv"`
+		Workdir     string   `json:"workdir"`
+		Env         []string `json:"env,omitempty"`
 	}
 	type planJSON struct {
-		Project  string      `json:"project"`
-		Platform string      `json:"platform"`
-		Bundle   string      `json:"bundle"`
-		Stages   []stageJSON `json:"stages"`
+		Project string      `json:"project"`
+		Bundle  string      `json:"bundle"`
+		Targets []string    `json:"targets"`
+		Stages  []stageJSON `json:"stages"`
 	}
-	doc := planJSON{Project: project, Platform: p.Platform, Bundle: p.Bundle}
+	doc := planJSON{Project: p.Project, Bundle: p.Bundle, Targets: p.Targets}
 	for _, st := range p.Stages {
-		doc.Stages = append(doc.Stages, stageJSON{Name: st.Name, Description: st.Description, Workdir: st.Workdir, Argv: st.Argv})
+		doc.Stages = append(doc.Stages, stageJSON{
+			Name: st.Name, Target: st.Target, Description: st.Description,
+			Argv: st.Argv, Workdir: st.Workdir, Env: st.Env,
+		})
 	}
 	enc := json.NewEncoder(out)
 	enc.SetIndent("", "  ")
@@ -154,9 +192,9 @@ func newRunCmd() *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "run <profile>",
-		Short: "run the pipeline in stage order",
+		Short: "run the pipeline in dependency order",
 		Args:  cobra.ExactArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, args []string) error {
 			_, p, err := loadPipeline(args[0])
 			if err != nil {
 				return err
@@ -175,5 +213,6 @@ func newRunCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "print commands without executing")
 	cmd.Flags().StringVar(&from, "from", "", "start at this stage, skipping earlier ones")
 	cmd.Flags().StringVar(&until, "until", "", "stop after this stage (inclusive)")
+	cmd.Flags().StringVar(&opts.target, "target", "", "run only this target id (default: all)")
 	return cmd
 }

@@ -1,8 +1,8 @@
 package project
 
 const (
-	variantsDir = "docker/variants"
-	imagesFile  = "images.toml"
-	modeProduce = "produce"
-	modeConsume = "consume"
+	variantsDir  = "docker/variants"
+	pipelineFile = "pipeline.toml"
+	modeProduce  = "produce"
+	modeConsume  = "consume"
 )
