@@ -36,7 +36,6 @@ id       = "amd64-debian-gnu"
 platform = "linux-amd64"
 variant  = "debian"
 libc     = "gnu"
-default  = true
 
 [project.materials]                  # 只声明 id，版本统一取清单
 uv = {}

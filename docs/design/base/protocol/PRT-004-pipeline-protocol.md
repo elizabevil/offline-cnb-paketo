@@ -188,9 +188,14 @@ libc     = "gnu"
 - `id` 必须显式写，是 target 的稳定标识（tag、归档名、命令参数都用它）。
   不自动生成——自动生成的 id（如 `arm64-distroless-gnu`）在增删 target 时会移位。
 - `id` 全局唯一；重名 → plan 报错。
-- `platform` 必须在清单 `assets.toml` 的 `meta.platforms` 里，否则 plan 报错。
+- `platform` 一律写 `<os>-<arch>`（当前只有 `linux-amd64` / `linux-arm64`）；
+  其它写法（`linux/amd64`、裸架构、非 linux）在 Validate 阶段就被拒绝，
+  容器运行时要求的 `linux/amd64` 只在拼 `--platform` 时由协议转换。
 - `variant` 必须有对应的 `[variants.<name>]` 段，否则 plan 报错。
 - `libc` 必须是 `gnu` / `musl`。
+- **没有"默认 target"**：命令要么显式给 `--target <id>`，要么处理全部 target
+  （`pipeline plan/run` 的默认行为）。v1 的 `[[image]].default` 与
+  `[[project.targets]].default` 都已删除——没有消费者，写出来就是第二份事实。
 
 ### 3.3.1 矩阵糖（后续可选，不在 v2 首版范围）
 
@@ -371,7 +376,6 @@ artifact = "runtime-pind-${target.variant}.tar"
 | 字段 | v1 来源 | v2 规则 |
 |---|---|---|
 | `id` | `[[image]].id` | 逻辑镜像 id，**不含变体**（变体在 target 里） |
-| `default` | `[[image]].default` | 每个项目恰好一个默认 target（`[[project.targets]].default = true`）；`Validate` 强制 |
 | `dockerfile` | `[[image]].dockerfile` | **由 stage 声明**（stage 才知道变体目录），images 段不重复 |
 | `artifact` | `[[image]].artifact` | 归档文件名，可用 `${target.variant}` |
 
