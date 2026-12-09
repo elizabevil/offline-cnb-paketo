@@ -15,7 +15,7 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/plan"
 )
 
-// checksumSuffix 是归档校验和文件的后缀（sha256sum 约定）。
+// checksumSuffix is the archive checksum suffix (sha256sum convention).
 const checksumSuffix = ".sha256"
 
 func imageRuntime(cli string, timeout time.Duration) (*container.Client, error) {
