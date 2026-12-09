@@ -201,5 +201,5 @@ COPY 源检查会跳过流水线自己生成的暂存目录（`.build/…`），
 ## 10. 约定
 
 1. **物料版本只写在 `project/assets.toml`**，配置里用 `${asset.<id>.version}` 引用。
-2. **配置不写 argv**：镜像命令由 `kind = "image"` 展开，不手拼 `podman build`。
+2. **配置不写 argv**：镜像命令由 `[[stages.image]]` 展开，不手拼 `podman build`。
 3. **不兼容 v1**：`apiVersion` 必须是 `cnb/v2`，v1 解析已删除。

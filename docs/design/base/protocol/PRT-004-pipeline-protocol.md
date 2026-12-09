@@ -46,7 +46,7 @@ fix(test): 统一 builder 镜像命名
 | 命名规则散落 | `runtime-pind` 等命名散在 12 个文件、60 处 | 引用与归档名由协议统一生成（§六） |
 | 声明了但不接线 | `CheckDockerfiles` / `project.Compare` / `Entry.Variant` / `Entry.Requires` / `Entry.Tests` 全是死的 | stage 类型自带校验，**校验即执行**（§五），不再有独立 checks 段 |
 | 版本多处钉 | pipeline / assets.toml / assets.lock.toml 三处 | pipeline 禁写版本；清单（`assets.toml`）是版本的**唯一**来源，lock 只固定哈希 |
-| 层级倒挂 | pipeline 调 just | stage 不再调 just；脚本由 `kind = "script"` 直接执行 |
+| 层级倒挂 | pipeline 调 just | stage 不再调 just；脚本由 `[[stages.script]]` 直接执行 |
 | 平台写死 | `--platform` 只能切一个 | `[[project.targets]]` 显式列出全部 target |
 
 ### 1.3 v1 的第二套协议：`images.toml` 必须并入
@@ -443,7 +443,7 @@ dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 > 并集里，类型上无法表达「kind=image 时只应有 image 字段」。按 kind 分组后，
 > TOML 到 struct 一一对应，不需要自定义反序列化。
 
-#### kind = "shell"（保留，但有约束）
+#### shell（保留，但有约束）
 
 `[[stages.shell]]` **保留**：有些步骤本质是自由命令（拉取上游、解压、跑冒烟），
 强行类型化只会引入无意义字段。它的约束是：
@@ -454,7 +454,7 @@ dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 3. 每个 shell stage 都要有对应的 `[[stages.image]]` / `[[stages.script]]` /
    `[[stages.cnb]]` 可替代方案，否则说明它其实不该是 shell。
 
-`kind = "just"` **不提供**（层级倒挂，见缺陷 5）。
+just 类型的 stage **不提供**（层级倒挂，见缺陷 5）。
 
 ### 5.1.1 build_args 的粒度：键集合 vs 取值
 
@@ -728,12 +728,12 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", LIFECYCLE_VERSION = "${asset.l
 - `${output.<image-id>}` 解析成该镜像在当前 target 下的完整引用
 - `${artifact.<image-id>}` 解析成归档路径 `bundle/<platform>/images/<artifact>`
 - 引用与归档名由协议统一生成（§六），不在配置里拼
-- `kind = "image"` 的 stage **自动**带上 `--tag ${output.<image_id>}`：
+- `[[stages.image]]` **自动**带上 `--tag ${output.<image_id>}`：
   下游用 `${output.base}` 当 `BASE_IMAGE_TAG`，不打 tag 就拉不到上游镜像
 
 ### 5.5 产物归档（新增概念）
 
-`kind = "image"` 只产出镜像引用。**归档**（镜像 → tar + sha256）是独立概念，
+`[[stages.image]]` 只产出镜像引用。**归档**（镜像 → tar + sha256）是独立概念，
 因为 runtime sidecar 的真实交付物是 tar 而不是镜像：
 
 ```toml
@@ -764,9 +764,9 @@ cnb image save --cli auto --image ${output.<id>} --archive ${artifact.<id>} --ch
 v1 的 `scripts/runtime-build.sh` 已删除。
 
 > v1 的 `runtime-build.sh` 做 5 件事，其中只有第 3 件（image build）能被
-> `kind = "image"` 覆盖：① 检查 bundle 有料 ② distroless 变体先 load 上游
+> `[[stages.image]]` 覆盖：① 检查 bundle 有料 ② distroless 变体先 load 上游
 > ③ build ④ save 成 tar ⑤ 算 sha256。①⑤ 由 §四 `requires` + §5.5 接管，
-> ② 是 distroless 变体的 base 装载，归入 `kind = "image"` 的前置动作。
+> ② 是 distroless 变体的 base 装载，归入 `[[stages.image]]` 的前置动作。
 
 ### 5.6 物料
 
@@ -1096,7 +1096,7 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 |---|---|
 | 代码 | `spec/profile` → `spec/pipeline`；`plan`、`cli/pipeline_new.go`、`cli/cmd_check.go`；新增 `internal/ref`；接线 `checks` 与 `project.Compare` |
 | 配置 | 两个 `pipeline.toml` 全量重写；**删除 4 个 `docker/variants/*/images.toml`**；`assets.toml` 不变 |
-| 脚本 | `project/offline-paketo/scripts/runtime-build.sh` 已删除（归档逻辑并入协议 §5.5）；`project/offline-paketo-bk/docker/runtime/load.sh` 改为 `kind = "script"` |
+| 脚本 | `project/offline-paketo/scripts/runtime-build.sh` 已删除（归档逻辑并入协议 §5.5）；`project/offline-paketo-bk/docker/runtime/load.sh` 改为 `[[stages.script]]` |
 | 门禁 | `cnb check --scope images` 增加跨项目一致性；`--scope pipeline` 增加 COPY 源校验 |
 | 文档 | CFG-007 重写、DES-012 重写、PRT-003 §二 recipe 表、GUD-012 命令表 |
 | 兼容 | **不兼容 v1**；`apiVersion = "cnb/v1"` 直接报错并给出迁移提示 |
@@ -1114,7 +1114,7 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 | 3 | **变体参数差异用「按变体覆盖」** | 公共 build_args + `[stages.image.variants.<name>]` 追加，按 key 合并（§5.1.1） |
 | 4 | **images.toml 契约并入协议** | §四；实施时删除 4 个 `docker/variants/*/images.toml` |
 | 5 | **build_args 与 Dockerfile ARG 必须对应** | §5.1.2：多传报错；无默认值的 ARG 漏传报错；B 类镜像源不再由 pipeline 传（默认值只留 Dockerfile 一处） |
-| 6 | **保留 `kind = "shell"`** | 保留，但强制 `requires` 列文件、argv 不允许字面量路径（§5.1） |
+| 6 | **保留 shell 阶段** | 保留，但强制 `requires` 列文件、argv 不允许字面量路径（§5.1） |
 | 7 | **target 用显式 `[[project.targets]]` 列表** | v2 首版不做矩阵展开；矩阵作为后续可选糖（§3.3、§3.3.1） |
 | 8 | **不兼容 v1，破坏性切换** | `apiVersion = "cnb/v1"` 直接报错并给迁移指引；不做双版本共存（§7.1、§7.2） |
 | 9 | **ENV 与 ARG 的关系写进协议** | §5.1.3：ENV 是 ARG 的运行时投影；四类规则；改名必须登记；deprecated 变量不得写入新镜像 |
