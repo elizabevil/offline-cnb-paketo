@@ -56,8 +56,11 @@ type Plan struct {
 
 // Options are the resolved roots a plan is built from.
 type Options struct {
-	// Project is the directory holding the pipeline config (absolute).
-	Project string
+	// ConfigDir is the directory holding the pipeline config (absolute).
+	//
+	// 配置里的相对路径（dockerfile / context / contexts / workdir / script）
+	// 都以它为锚点：观察者读的是 pipeline 文件，路径就从该文件所在目录起算。
+	ConfigDir string
 	// Materials is the directory holding the manifest (absolute).
 	Materials string
 	// Repo is the workspace root (absolute).
@@ -91,7 +94,7 @@ func Placeholders(f *pipeline.File, lock *manifest.File, opts Options) ([]Placeh
 
 // normalize 把相对根解析成绝对路径，保证同一份配置在任何工作目录下等价。
 func (o Options) normalize() (Options, error) {
-	for _, p := range []*string{&o.Project, &o.Materials, &o.Repo, &o.Bundle} {
+	for _, p := range []*string{&o.ConfigDir, &o.Materials, &o.Repo, &o.Bundle} {
 		if *p == "" {
 			continue
 		}
@@ -178,7 +181,7 @@ func expandGlobal(f *pipeline.File, lock *manifest.File, opts Options) ([]Stage,
 		if err != nil {
 			return nil, err
 		}
-		expanded, err := expandStage(st, vars, opts.Project, "")
+		expanded, err := expandStage(st, vars, opts.ConfigDir, "")
 		if err != nil {
 			return nil, err
 		}
@@ -223,13 +226,13 @@ func expandTarget(f *pipeline.File, lock *manifest.File, opts Options, t pipelin
 			// Global stage: expanded once by expandGlobal.
 			continue
 		}
-		expanded, err := expandStage(st, vars, opts.Project, t.ID)
+		expanded, err := expandStage(st, vars, opts.ConfigDir, t.ID)
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, expanded)
 		if img, ok := st.(pipeline.ImageStage); ok {
-			if archive, ok, err := archiveStage(vars, img, t.ID, opts.Project); err != nil {
+			if archive, ok, err := archiveStage(vars, img, t.ID, opts.ConfigDir); err != nil {
 				return nil, err
 			} else if ok {
 				out = append(out, archive)
@@ -297,13 +300,13 @@ func insertSorted(list []string, name string) []string {
 }
 
 // expandStage expands one stage into a runnable step.
-func expandStage(st pipeline.Stage, vars vars, project, targetID string) (Stage, error) {
+func expandStage(st pipeline.Stage, vars vars, configDir, targetID string) (Stage, error) {
 	c := st.Common()
-	argv, err := expandAll(vars, st, project)
+	argv, err := expandAll(vars, st, configDir)
 	if err != nil {
 		return Stage{}, err
 	}
-	workdir, err := absPath(project, c.Workdir)
+	workdir, err := absPath(configDir, c.Workdir)
 	if err != nil {
 		return Stage{}, err
 	}
@@ -335,17 +338,17 @@ func expandStage(st pipeline.Stage, vars vars, project, targetID string) (Stage,
 }
 
 // expandAll builds the argv of a stage, by kind.
-func expandAll(v vars, st pipeline.Stage, project string) ([]string, error) {
+func expandAll(v vars, st pipeline.Stage, configDir string) ([]string, error) {
 	c := st.Common()
 	switch s := st.(type) {
 	case pipeline.ImageStage:
-		return expandImage(v, s, project)
+		return expandImage(v, s, configDir)
 	case pipeline.ScriptStage:
 		args, err := expandList(v, s.Args, "stages["+c.Name+"].script.args")
 		if err != nil {
 			return nil, err
 		}
-		script, err := expandPath(v, s.Script, project, "stages["+c.Name+"].script")
+		script, err := expandPath(v, s.Script, configDir, "stages["+c.Name+"].script")
 		if err != nil {
 			return nil, err
 		}
@@ -381,7 +384,7 @@ func expandList(v vars, list []string, field string) ([]string, error) {
 
 // resolvedImage is one image stage with every placeholder expanded.
 //
-// 所有路径都是绝对路径：配置里的路径锚定项目根，而 argv 会在 stage 的
+// 所有路径都是绝对路径：配置里的路径锚定 pipeline 配置文件所在目录，而 argv 会在 stage 的
 // workdir 下执行，只有绝对化才能让"校验看的文件"和"构建用的文件"是同一个。
 type resolvedImage struct {
 	// File 是 Dockerfile 的绝对路径。
@@ -396,25 +399,25 @@ type resolvedImage struct {
 
 // resolveImage expands the Dockerfile path, contexts and build args of an image
 // stage for the current target.
-func resolveImage(v vars, st pipeline.ImageStage, project string) (resolvedImage, error) {
+func resolveImage(v vars, st pipeline.ImageStage, configDir string) (resolvedImage, error) {
 	c := st.Common()
 	buildArgs, err := v.buildArgs(st, c.Name)
 	if err != nil {
 		return resolvedImage{}, err
 	}
-	file, err := expandPath(v, st.Dockerfile, project, "stages["+c.Name+"].dockerfile")
+	file, err := expandPath(v, st.Dockerfile, configDir, "stages["+c.Name+"].dockerfile")
 	if err != nil {
 		return resolvedImage{}, err
 	}
-	context := project // 未声明 context 时默认项目根（"."）
+	context := configDir // 未声明 context 时默认配置目录（"."）
 	if st.Context != "" {
-		if context, err = expandPath(v, st.Context, project, "stages["+c.Name+"].context"); err != nil {
+		if context, err = expandPath(v, st.Context, configDir, "stages["+c.Name+"].context"); err != nil {
 			return resolvedImage{}, err
 		}
 	}
 	contexts := make(map[string]string, len(st.Contexts))
 	for name, raw := range st.Contexts {
-		value, err := expandPath(v, raw, project, "stages["+c.Name+"].contexts."+name)
+		value, err := expandPath(v, raw, configDir, "stages["+c.Name+"].contexts."+name)
 		if err != nil {
 			return resolvedImage{}, err
 		}
@@ -423,20 +426,20 @@ func resolveImage(v vars, st pipeline.ImageStage, project string) (resolvedImage
 	return resolvedImage{File: file, Context: context, Contexts: contexts, BuildArgs: buildArgs}, nil
 }
 
-// expandPath 展开占位符并把路径绝对化（配置里的路径一律锚定项目根）。
-func expandPath(v vars, raw, project, field string) (string, error) {
+// expandPath 展开占位符并把路径绝对化（路径锚定 pipeline 配置文件所在目录）。
+func expandPath(v vars, raw, configDir, field string) (string, error) {
 	expanded, err := v.expand(raw)
 	if err != nil {
 		return "", &errs.Invalid{Field: field, Value: raw, Reason: err.Error()}
 	}
-	return absPath(project, expanded)
+	return absPath(configDir, expanded)
 }
 
 // expandImage builds the argv of an image stage and validates its build args
 // against the Dockerfile (PRT-004 sections 5.1.2 and 5.1.3).
-func expandImage(v vars, st pipeline.ImageStage, project string) ([]string, error) {
+func expandImage(v vars, st pipeline.ImageStage, configDir string) ([]string, error) {
 	c := st.Common()
-	ri, err := resolveImage(v, st, project)
+	ri, err := resolveImage(v, st, configDir)
 	if err != nil {
 		return nil, err
 	}
@@ -514,7 +517,7 @@ func DockerfileTargets(f *pipeline.File, lock *manifest.File, opts Options) ([]c
 			if !ok {
 				continue
 			}
-			ri, err := resolveImage(v, img, opts.Project)
+			ri, err := resolveImage(v, img, opts.ConfigDir)
 			if err != nil {
 				return nil, err
 			}
@@ -540,7 +543,7 @@ func DockerfileTargets(f *pipeline.File, lock *manifest.File, opts Options) ([]c
 // The archive is a first-class product: runtime sidecars ship as tar + sha256,
 // not as a local image, so the export must be part of the plan instead of a
 // hand-written script.
-func archiveStage(v vars, st pipeline.ImageStage, targetID, project string) (Stage, bool, error) {
+func archiveStage(v vars, st pipeline.ImageStage, targetID, configDir string) (Stage, bool, error) {
 	c := st.Common()
 	image, ok := v.file.FindImage(st.ImageID)
 	if !ok || image.Artifact == "" {
@@ -558,7 +561,7 @@ func archiveStage(v vars, st pipeline.ImageStage, targetID, project string) (Sta
 	if err != nil {
 		return Stage{}, false, err
 	}
-	workdir, err := absPath(project, ".")
+	workdir, err := absPath(configDir, ".")
 	if err != nil {
 		return Stage{}, false, err
 	}
@@ -576,7 +579,7 @@ func archiveStage(v vars, st pipeline.ImageStage, targetID, project string) (Sta
 	}, true, nil
 }
 
-// absPath 把相对路径按仓库根绝对化。
+// absPath 把相对路径按 base 绝对化。
 func absPath(repo, p string) (string, error) {
 	if p == "" {
 		p = "."

@@ -26,7 +26,7 @@ flowchart LR
 
 | 根 | 定义 | 谁相对它解析 |
 |---|---|---|
-| 项目根 | `pipeline.toml` 所在目录 | `dockerfile`、`context`、`workdir`、`script` |
+| 配置目录 | `pipeline.toml` 所在目录 | `dockerfile`、`context`、`contexts`、`workdir`、`script` |
 | 物料根 | `assets.toml` 所在目录 | `[bundle].path` |
 | 仓库根 | `--repo` / `CNB_REPO_ROOT` / 可执行文件位置发现 | `host_tool`、项目外的 `contexts` |
 
@@ -34,7 +34,8 @@ flowchart LR
 `${runtime.repo}` 引用，不写相对路径。
 
 **路径锚点与 `workdir` 的关系**：`dockerfile`、`context`、`contexts`、`script`
-一律锚定项目根，plan 阶段就展开成**绝对路径**写进 argv；`workdir` 只改变进程
+一律锚定 **pipeline 配置文件所在目录**（配置目录），plan 阶段就展开成**绝对路径**
+写进 argv；`workdir` 只改变进程
 的工作目录（给 shell 脚本用），不会改变上面这些路径的含义。否则
 `workdir = "docker"` 会让 `dockerfile = "docker/x.dockerfile"` 变成
 `<project>/docker/docker/x.dockerfile`，而校验读的却是 `<project>/docker/x.dockerfile`。
@@ -117,7 +118,7 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 | `name` | 阶段名；实际执行名是 `<name>@<target>` |
 | `needs` | 前置阶段；执行按拓扑排序，跨 target 也生效 |
 | `per_target` | 默认 `true`（每个 target 各跑一次）；`false` 表示全局只跑一次 |
-| `workdir` | 命令执行目录（相对项目根，执行前绝对化） |
+| `workdir` | 命令执行目录（相对配置目录，执行前绝对化） |
 | `env` / `timeout` / `continueOnError` | 追加环境变量 / 单阶段超时（默认 10m）/ 失败继续（整体仍 exit 1） |
 
 执行器二进制由 `[project] host_tool` 决定（默认

@@ -79,7 +79,7 @@ func newVars(f *pipeline.File, lock *manifest.File, opts Options, t pipeline.Tar
 		{"target.container_platform", v.platformFlag, `derived from target.platform, "/" instead of "-" (for --platform)`},
 		{"project.registry", f.Project.Registry, "project.registry"},
 		{"project.name", f.Metadata.Name, "metadata.name"},
-		{"runtime.project", opts.Project, "pipeline config directory"},
+		{"runtime.project", opts.ConfigDir, "pipeline config directory"},
 		{"runtime.repo", opts.Repo, "workspace root"},
 		{"runtime.materials", opts.Materials, "material manifest directory"},
 		{"runtime.bundle", opts.Bundle, "bundle directory"},

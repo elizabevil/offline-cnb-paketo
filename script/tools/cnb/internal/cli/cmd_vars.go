@@ -48,7 +48,7 @@ func newVariablesCmd() *cobra.Command {
 				}
 				return &exitError{code: ExitFailure}
 			}
-			projectRoot, manifestPath := projectRoots(f, args[0])
+			configDir, manifestPath := configRoots(f, args[0])
 			ws, err := workspace.Open(workspace.Options{
 				Repo: opts.repo, LockPath: manifestPath, Platform: manifest.Platform(opts.platform),
 			})
@@ -56,7 +56,7 @@ func newVariablesCmd() *cobra.Command {
 				return failExecution(err)
 			}
 			rows, err := plan.Placeholders(f, ws.Lock, plan.Options{
-				Project: projectRoot, Materials: filepath.Dir(manifestPath), Repo: ws.Root, Bundle: ws.Bundle,
+				ConfigDir: configDir, Materials: filepath.Dir(manifestPath), Repo: ws.Root, Bundle: ws.Bundle,
 				Target: target,
 			})
 			if err != nil {

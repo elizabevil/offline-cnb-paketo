@@ -46,7 +46,7 @@ func (r *Report) checkPipelineDockerfiles(projectDir, pipelinePath, repo string)
 	}
 	bundleDir := bundleDirOf(f, projectDir)
 	opts := plan.Options{
-		Project:   projectDir,
+		ConfigDir: projectDir,
 		Materials: filepath.Dir(manifestPath),
 		Repo:      repo,
 		Bundle:    bundleDir,

@@ -121,7 +121,7 @@ func testOptions(t *testing.T) Options {
 			t.Fatal(err)
 		}
 	}
-	return Options{Project: dir, Materials: "/repo/project", Repo: "/repo", Bundle: "/repo/bundle"}
+	return Options{ConfigDir: dir, Materials: "/repo/project", Repo: "/repo", Bundle: "/repo/bundle"}
 }
 
 func TestBuildExpandsAllTargets(t *testing.T) {
@@ -412,7 +412,7 @@ func TestCustomHostTool(t *testing.T) {
 }
 
 func TestPathsAreAbsoluteRegardlessOfWorkdir(t *testing.T) {
-	// 配置里的路径锚定项目根：workdir 只改进程 cwd，不能改这些路径的锚点。
+	// 配置里的路径锚定 pipeline 配置文件所在目录：workdir 只改进程 cwd，不能改锚点。
 	config := strings.Replace(demoConfig,
 		`[[stages.image]]
 name = "runtime-pind"
@@ -437,12 +437,12 @@ workdir = "docker"`, 1)
 			continue
 		}
 		joined := strings.Join(st.Argv, " ")
-		wantFile := filepath.Join(opts.Project, "docker/variants/debian/runtime-pind.dockerfile")
+		wantFile := filepath.Join(opts.ConfigDir, "docker/variants/debian/runtime-pind.dockerfile")
 		if !strings.Contains(joined, "--file "+wantFile) {
 			t.Errorf("argv = %v, want absolute --file %s", st.Argv, wantFile)
 		}
-		if !strings.Contains(joined, "--context "+opts.Project) {
-			t.Errorf("argv = %v, want absolute --context %s", st.Argv, opts.Project)
+		if !strings.Contains(joined, "--context "+opts.ConfigDir) {
+			t.Errorf("argv = %v, want absolute --context %s", st.Argv, opts.ConfigDir)
 		}
 	}
 }

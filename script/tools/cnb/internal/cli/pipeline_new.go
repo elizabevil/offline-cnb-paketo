@@ -34,7 +34,7 @@ func loadPipeline(path string) (*specpipeline.File, *plan.Plan, error) {
 		}
 		return nil, nil, &exitError{code: ExitFailure}
 	}
-	projectRoot, manifestPath := projectRoots(f, path)
+	configDir, manifestPath := configRoots(f, path)
 	ctx, err := workspace.Open(workspace.Options{
 		Repo:     opts.repo,
 		LockPath: manifestPath,
@@ -44,7 +44,7 @@ func loadPipeline(path string) (*specpipeline.File, *plan.Plan, error) {
 		return nil, nil, err
 	}
 	p, _, err := plan.Build(f, ctx.Lock, plan.Options{
-		Project:   projectRoot,
+		ConfigDir: configDir,
 		Materials: filepath.Dir(manifestPath),
 		Repo:      ctx.Root,
 		Bundle:    ctx.Bundle,
@@ -56,26 +56,27 @@ func loadPipeline(path string) (*specpipeline.File, *plan.Plan, error) {
 	return f, p, nil
 }
 
-// projectRoots derives the two roots a pipeline needs.
+// configRoots derives the two paths a pipeline needs.
 //
-//   - project root: the directory holding the config file; every stage path and
-//     workdir resolves against it, so a project directory can be moved as-is.
-//   - material manifest: project.assets (relative to the project root),
-//     defaulting to <project>/assets.toml.
-func projectRoots(f *specpipeline.File, pipelinePath string) (projectRoot, manifest string) {
+//   - config directory: the directory holding the pipeline file; every declared
+//     path (dockerfile / context / contexts / workdir / script) is anchored
+//     there, so the config can be moved together with its directory.
+//   - material manifest: project.assets (relative to the config directory),
+//     defaulting to <config>/assets.toml.
+func configRoots(f *specpipeline.File, pipelinePath string) (configDir, manifest string) {
 	absProfile := mustAbs(pipelinePath)
-	projectRoot = filepath.Dir(absProfile)
+	configDir = filepath.Dir(absProfile)
 	manifest = f.Project.Assets
 	if manifest == "" {
 		manifest = "assets.toml"
 	}
 	if !filepath.IsAbs(manifest) {
-		manifest = filepath.Join(projectRoot, manifest)
+		manifest = filepath.Join(configDir, manifest)
 	}
 	if opts.lockPath != "" {
 		manifest = opts.lockPath
 	}
-	return projectRoot, manifest
+	return configDir, manifest
 }
 
 // mustAbs makes a path absolute, returning it unchanged on error.

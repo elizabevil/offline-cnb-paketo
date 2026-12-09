@@ -131,7 +131,7 @@ path = "docker/variants/debian/base.dockerfile"
 
 路径基准：
 
-- `workdir`、`spec.checks.path` 相对 **`pipeline.toml` 所在目录**（项目根）
+- `workdir`、`spec.checks.path` 相对 **`pipeline.toml` 所在目录**（配置目录）
 - 物料相关路径经 `assets` 关联后，相对 **`assets.toml` 所在目录**（物料根）解析
 - 共享资源用 `${runtime.repo}` / `${runtime.bundle}` 等绝对占位符
 

@@ -210,7 +210,7 @@ type StageCommon struct {
 	Needs []string `toml:"needs,omitempty"`
 	// PerTarget 为假表示该阶段全局只跑一次（默认每个 target 各跑一次）。
 	PerTarget *bool `toml:"per_target,omitempty"`
-	// Workdir 是工作目录，相对项目根。
+	// Workdir 是工作目录，相对 pipeline 配置文件所在目录。
 	Workdir string `toml:"workdir,omitempty"`
 	// Env 是附加到进程的环境变量。
 	Env map[string]string `toml:"env,omitempty"`
@@ -225,11 +225,11 @@ type ImageStage struct {
 	StageCommon
 	// ImageID 是引用的镜像契约条目 id。
 	ImageID string `toml:"image_id"`
-	// Dockerfile 是 Dockerfile 路径，相对项目根。
+	// Dockerfile 是 Dockerfile 路径，相对 pipeline 配置文件所在目录。
 	Dockerfile string `toml:"dockerfile"`
-	// Context 是构建上下文目录，相对项目根。
+	// Context 是构建上下文目录，相对 pipeline 配置文件所在目录；留空表示配置目录。
 	Context string `toml:"context,omitempty"`
-	// Contexts 是命名构建上下文，相对项目根。
+	// Contexts 是命名构建上下文，相对 pipeline 配置文件所在目录。
 	Contexts map[string]string `toml:"contexts,omitempty"`
 	// BuildArgs 是公共构建参数。
 	BuildArgs map[string]string `toml:"build_args,omitempty"`
@@ -260,7 +260,7 @@ func (s ImageStage) isStage() {}
 // ScriptStage 是 [[stages.script]]：执行仓库内脚本。
 type ScriptStage struct {
 	StageCommon
-	// Script 是脚本路径，相对项目根。
+	// Script 是脚本路径，相对 pipeline 配置文件所在目录。
 	Script string `toml:"script"`
 	// Args 是传给脚本的位置参数。
 	Args []string `toml:"args,omitempty"`
@@ -312,7 +312,7 @@ type ShellStage struct {
 	StageCommon
 	// Run 是自由 argv。
 	Run []string `toml:"run"`
-	// Requires 列出运行前必须存在的文件或目录（相对项目根）。
+	// Requires 列出运行前必须存在的文件或目录（相对 pipeline 配置文件所在目录）。
 	Requires []string `toml:"requires,omitempty"`
 }
 
