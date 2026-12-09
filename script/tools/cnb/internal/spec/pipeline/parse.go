@@ -1,7 +1,9 @@
 package pipeline
 
 import (
-	"reflect"
+	"bytes"
+	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
@@ -9,39 +11,36 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 )
 
-// knownKeys 是 File 支持的顶层键，从 struct tag 推导。
+// Parse 解析流水线配置。
 //
-// 手写清单会与字段漂移——这里曾经把「字段路径」常量（metadata.name、
-// project.variants）当成顶层键写进来，导致合法配置被警告。tag 是唯一来源。
-var knownKeys = func() map[string]bool {
-	out := map[string]bool{}
-	t := reflect.TypeFor[File]()
-	for field := range t.Fields() {
-		name, _, _ := strings.Cut(field.Tag.Get("toml"), ",")
-		if name == "" || name == "-" {
-			continue
-		}
-		out[name] = true
-	}
-	return out
-}()
-
-// Parse 解析流水线配置；未知顶层键以 Warn 返回。
+// 反序列化是严格的：文档里出现 struct 没有对应的键（顶层或嵌套）直接报错，
+// 并指出键路径与行号。go-toml 默认会静默忽略未知键——那意味着 `build_arg`
+// 这类拼写错误会悄悄丢掉参数，构建出少参数的镜像。
+//
+// 返回值里的 warnings 目前恒为空，保留签名是为了与其他 spec 解析器一致。
 func Parse(data []byte) (*File, []errs.Warning, error) {
 	var f File
-	if err := toml.Unmarshal(data, &f); err != nil {
-		return nil, nil, err
+	dec := toml.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&f); err != nil {
+		return nil, nil, unknownKeyError(err)
 	}
-	// 再解一次到原始表：go-toml 会静默忽略未知键，配置写错（比如把
-	// metadata.name 当成顶层键）就不会有任何反馈，这里补一条警告。
-	var raw map[string]any
-	var out []errs.Warning
-	if err := toml.Unmarshal(data, &raw); err == nil {
-		for k := range raw {
-			if !knownKeys[k] {
-				out = append(out, errs.Warning{Path: k, Message: "unknown top-level key in pipeline"})
-			}
-		}
+	return &f, nil, nil
+}
+
+// unknownKeyError 把 go-toml 的严格解码错误整理成一行一个键的可读错误。
+func unknownKeyError(err error) error {
+	var strict *toml.StrictMissingError
+	if !errors.As(err, &strict) {
+		return err
 	}
-	return &f, out, nil
+	lines := make([]string, 0, len(strict.Errors))
+	for i := range strict.Errors {
+		e := &strict.Errors[i]
+		path := strings.Join(e.Key(), ".")
+		reason := strings.TrimPrefix(e.Error(), "toml: ")
+		row, _ := e.Position()
+		lines = append(lines, fmt.Sprintf("%s: %s (line %d)", path, reason, row))
+	}
+	return errors.New(strings.Join(lines, "\n"))
 }
