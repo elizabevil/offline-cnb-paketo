@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"learn-cnb-paketo/tools/cnb/internal/materials/unpack"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
@@ -23,12 +22,12 @@ type artifact struct {
 // 新增来源类型（如 oci）时实现该接口，并在 resolverFor 中注册即可，
 // sync 主流程不需要再按 kind 分支。
 type resolver interface {
-	Resolve(ctx context.Context, a *manifest.Asset, opts Options) (artifact, error)
+	Resolve(ctx context.Context, m Material) (artifact, error)
 }
 
 // resolverFor 按 Source.Kind 选择实现。
-func resolverFor(a *manifest.Asset, platform manifest.Platform) (resolver, error) {
-	switch manifest.Kind(a.Platform[string(platform)].Kind).Normalize() {
+func resolverFor(m Material) (resolver, error) {
+	switch manifest.Kind(m.Asset.Platform[string(m.Platform())].Kind).Normalize() {
 	case "", manifest.KindHTTP:
 		return httpResolver{}, nil
 	case manifest.KindLocal:
@@ -36,32 +35,32 @@ func resolverFor(a *manifest.Asset, platform manifest.Platform) (resolver, error
 	case manifest.KindOCI:
 		return ociResolver{}, nil
 	default:
-		return nil, fmt.Errorf("%s: 不支持的来源类型 %q", a.Ref(), a.Platform[string(platform)].Kind)
+		return nil, fmt.Errorf("%s: 不支持的来源类型 %q", m.Ref(), m.Asset.Platform[string(m.Platform())].Kind)
 	}
 }
 
 // httpResolver 下载归档（支持 mirrors 与手工预置）。
 type httpResolver struct{}
 
-func (httpResolver) Resolve(ctx context.Context, a *manifest.Asset, opts Options) (artifact, error) {
-	sha, size, err := opts.ensureArchive(ctx, a)
+func (httpResolver) Resolve(ctx context.Context, m Material) (artifact, error) {
+	sha, size, err := m.EnsureArchive(ctx)
 	if err != nil {
 		return artifact{}, err
 	}
 	if sha != "" {
 		return artifact{SHA256: sha, Size: size, Pin: &Pin{SHA256: sha, Size: size}}, nil
 	}
-	locked := opts.Lock.Source(a, opts.Platform)
+	locked := m.Locked()
 	return artifact{SHA256: locked.SHA256, Size: locked.Size}, nil
 }
 
 // localResolver 由 materials stage 产出，不下载。
 type localResolver struct{}
 
-func (localResolver) Resolve(_ context.Context, a *manifest.Asset, opts Options) (artifact, error) {
-	if !unpack.HasExpectedFiles(opts.BundleDir, opts.Platform, a) {
-		return artifact{}, fmt.Errorf("%s not staged; run cnb materials stage %s", a.Ref(), a.ID)
+func (localResolver) Resolve(_ context.Context, m Material) (artifact, error) {
+	if !m.HasExpectedFiles() {
+		return artifact{}, fmt.Errorf("%s not staged; run cnb materials stage %s", m.Ref(), m.Asset.ID)
 	}
-	locked := opts.Lock.Source(a, opts.Platform)
+	locked := m.Locked()
 	return artifact{SHA256: locked.SHA256, Size: locked.Size}, nil
 }

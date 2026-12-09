@@ -39,24 +39,23 @@ func Generate(m *manifest.Manifest, lf *manifest.Lock, ids []string, opts Option
 
 // resolveSource 解析某平台应有的来源：已有归档直接取，否则下载并算出哈希。
 func resolveSource(a *manifest.Asset, platform manifest.Platform, opts Options) (manifest.LockedSource, error) {
-	binDir := binariesDir(opts.BundleDir, platform)
-	if a.IsLocal(platform) {
-		rel := a.ExpectedPaths(platform)[0]
-		sha, _, err := fsutil.SHA256Size(filepath.Join(binDir, rel))
-		if err != nil {
-			return manifest.LockedSource{}, fmt.Errorf("%s[%s]: 计算本地产物哈希失败: %w", a.Ref(), platform, err)
-		}
-		return manifest.LockedSource{SHA256: sha}, nil
-	}
-
 	// 按来源类型解析（http/local/oci），必须与 dest 的平台一致，
 	// 否则多平台锁定会交叉下载（把 amd64 归档写进 arm64 路径）。
 	opts.Platform = platform
-	resolver, err := resolverFor(a, platform)
+	m := Material{Asset: a, Opts: opts}
+	if m.IsLocal() {
+		rel := m.ExpectedFiles()[0]
+		sha, _, err := fsutil.SHA256Size(filepath.Join(m.BinDir(), rel))
+		if err != nil {
+			return manifest.LockedSource{}, fmt.Errorf("%s[%s]: 计算本地产物哈希失败: %w", m.Ref(), platform, err)
+		}
+		return manifest.LockedSource{SHA256: sha}, nil
+	}
+	resolver, err := resolverFor(m)
 	if err != nil {
 		return manifest.LockedSource{}, err
 	}
-	art, err := resolver.Resolve(context.Background(), a, opts)
+	art, err := resolver.Resolve(context.Background(), m)
 	if err != nil {
 		return manifest.LockedSource{}, err
 	}

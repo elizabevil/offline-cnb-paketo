@@ -5,7 +5,6 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"os"
 
-	"learn-cnb-paketo/tools/cnb/internal/materials/unpack"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
@@ -29,18 +28,18 @@ func Check(l *manifest.Manifest, bundleDir string, platform manifest.Platform, i
 
 // checkOne 校验单个物料。
 func checkOne(bundleDir string, platform manifest.Platform, a *manifest.Asset, lock *manifest.Lock, quick bool) CheckResult {
-	opts := Options{Lock: lock, Platform: platform}
-	locked := opts.Lock.Source(a, platform)
-	if a.IsLocal(platform) {
-		if unpack.HasExpectedFiles(bundleDir, platform, a) {
-			return CheckResult{Ref: a.Ref(), Status: StatusOK}
+	m := Material{Asset: a, Opts: Options{Lock: lock, Platform: platform, BundleDir: bundleDir}}
+	locked := m.Locked()
+	if m.IsLocal() {
+		if m.HasExpectedFiles() {
+			return CheckResult{Ref: m.Ref(), Status: StatusOK}
 		}
-		return CheckResult{Ref: a.Ref(), Status: StatusBroken,
+		return CheckResult{Ref: m.Ref(), Status: StatusBroken,
 			Problems: []string{"not published; run cnb publish " + a.ID}}
 	}
 
 	var problems []string
-	archive := archivePath(bundleDir, platform, a)
+	archive := m.ArchivePath()
 	if _, err := os.Stat(archive); err != nil {
 		problems = append(problems, "archive missing")
 	} else if locked.SHA256 == "" {
@@ -57,7 +56,7 @@ func checkOne(bundleDir string, platform manifest.Platform, a *manifest.Asset, l
 		problems = append(problems, "hash mismatch")
 	}
 
-	if !unpack.IsExtracted(bundleDir, platform, a, locked.SHA256) {
+	if !m.Extracted() {
 		problems = append(problems, "not extracted or incomplete")
 	}
 	return classify(a.Ref(), problems)

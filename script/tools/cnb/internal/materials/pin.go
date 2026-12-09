@@ -20,7 +20,8 @@ func Suggestions(l *manifest.Manifest, bundleDir string, platform manifest.Platf
 	out := make([]Suggestion, 0, len(assets))
 	for i := range assets {
 		a := &assets[i]
-		archive := archivePath(bundleDir, platform, a)
+		m := Material{Asset: a, Opts: Options{BundleDir: bundleDir, Platform: platform}}
+		archive := m.ArchivePath()
 		sum, err := fsutil.SHA256(archive)
 		if err != nil {
 			continue // 归档缺失时跳过，由调用方统一提示

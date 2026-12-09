@@ -110,46 +110,44 @@ func Sync(l *manifest.Manifest, ids []string, opts Options) ([]Result, error) {
 
 // syncOne 同步单个物料。
 func syncOne(a *manifest.Asset, opts Options) Result {
-	parsed, _ := manifest.ParseRef(a.Ref())
-	res := Result{Ref: a.Ref(), Action: ActionSkipped}
+	m := Material{Asset: a, Opts: opts}
+	parsed, _ := manifest.ParseRef(m.Ref())
+	res := Result{Ref: m.Ref(), Action: ActionSkipped}
 
-	resolver, err := resolverFor(a, opts.Platform)
+	resolver, err := resolverFor(m)
 	if err != nil {
 		res.Action = ActionFailed
 		res.Err = err
 		return res
 	}
-	local := a.IsLocal(opts.Platform)
-	if local {
-		if _, err := resolver.Resolve(context.Background(), a, opts); err != nil {
+	if m.IsLocal() {
+		if _, err := resolver.Resolve(context.Background(), m); err != nil {
 			res.Action = ActionFailed
 			res.Err = err
 		}
 		return res
 	}
 
-	archive := opts.archivePath(a)
-	binDir := binariesDir(opts.BundleDir, opts.Platform)
 	unpackID := a.UnpackID()
-	locked := opts.Lock.Source(a, opts.Platform)
+	locked := m.Locked()
 	pinned := locked.SHA256
-	marker := unpack.ReadMarker(opts.BundleDir, opts.Platform, parsed)
+	marker := m.Marker()
 
 	// 快速路径：已固定 + marker 匹配 + 产物齐全 + 归档仍通过校验
-	if pinned != "" && marker.Consistent(pinned, unpackID) && unpack.HasExpectedFiles(opts.BundleDir, opts.Platform, a) {
-		if ok, _ := archiveMatches(archive, pinned, locked.Size); ok {
+	if pinned != "" && marker.Consistent(pinned, unpackID) && m.HasExpectedFiles() {
+		if ok, _ := archiveMatches(m.ArchivePath(), pinned, locked.Size); ok {
 			return res
 		}
 	}
 
 	if opts.Check || opts.Offline {
-		if !unpack.IsExtracted(opts.BundleDir, opts.Platform, a, locked.SHA256) {
-			res.Err = fmt.Errorf("offline: %s not synced", a.Ref())
+		if !m.Extracted() {
+			res.Err = fmt.Errorf("offline: %s not synced", m.Ref())
 		}
 		return res
 	}
 
-	art, err := resolver.Resolve(context.Background(), a, opts)
+	art, err := resolver.Resolve(context.Background(), m)
 	if err != nil {
 		res.Err = err
 		res.Action = ActionFailed
@@ -159,31 +157,33 @@ func syncOne(a *manifest.Asset, opts Options) Result {
 	effectiveSHA := art.SHA256
 
 	// 归档未变化且解包配置一致、产物齐全：只需补写标记
-	if marker.Consistent(effectiveSHA, unpackID) && unpack.HasExpectedFiles(opts.BundleDir, opts.Platform, a) {
+	if marker.Consistent(effectiveSHA, unpackID) && m.HasExpectedFiles() {
 		res.Action = ActionSkipped
 		return res
 	}
 
 	// 重新解包并写入标记
-	return applyExtraction(res, a, opts, archive, binDir, unpackID, effectiveSHA, parsed, art)
+	return applyExtraction(res, m, unpackID, effectiveSHA, parsed, art)
 }
 
 // applyExtraction 清理旧产物、解包、写标记，返回最终结果。
-func applyExtraction(res Result, a *manifest.Asset, opts Options, archive, binDir, unpackID, sha string, parsed manifest.AssetRef, art artifact) Result {
+func applyExtraction(res Result, m Material, unpackID, sha string, parsed manifest.AssetRef, art artifact) Result {
+	archive := m.ArchivePath()
+	binDir := m.BinDir()
 	// 重新解包前先清掉旧目录，避免新旧文件混合
-	if err := unpack.CleanTarget(a, binDir, opts.Platform); err != nil {
+	if err := unpack.CleanTarget(m.Asset, binDir, m.Platform()); err != nil {
 		res.Err = err
 		res.Action = ActionFailed
 		return res
 	}
-	files, err := unpack.Extract(a, archive, binDir, opts.Platform)
+	files, err := unpack.Extract(m.Asset, archive, binDir, m.Platform())
 	if err != nil {
 		res.Err = err
 		res.Action = ActionFailed
 		return res
 	}
 	res.Action = ActionExtracted
-	if err := unpack.WriteLegacyMarker(opts.BundleDir, opts.Platform, a.Ref(), sha); err != nil {
+	if err := unpack.WriteLegacyMarker(m.Opts.BundleDir, m.Platform(), m.Ref(), sha); err != nil {
 		res.Err = err
 	}
 
@@ -191,8 +191,8 @@ func applyExtraction(res Result, a *manifest.Asset, opts Options, archive, binDi
 	if art.Size > 0 {
 		size = art.Size
 	}
-	if err := unpack.WriteMarker(opts.BundleDir, opts.Platform, unpack.Marker{
-		ID: parsed.ID, Version: parsed.Version, Platform: opts.Platform, SHA256: sha,
+	if err := unpack.WriteMarker(m.Opts.BundleDir, m.Platform(), unpack.Marker{
+		ID: parsed.ID, Version: parsed.Version, Platform: m.Platform(), SHA256: sha,
 		Size: size, Unpack: unpackID, Files: files,
 	}); err != nil {
 		res.Err = err
