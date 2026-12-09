@@ -26,11 +26,11 @@ fixtures *args:
 
 # ── Python 矩阵支撑（供 tests/python/ 调用）────────────────────────────────
 # 测试专用目录：与生产缓存/产物隔离，可各自覆盖
-_test_cache  := env_var_or_default("BKS_TEST_CACHE", _root / ".cache/test-cache")
-_test_wheels := env_var_or_default("BKS_TEST_WHEELS", _root / ".cache/test-wheels")
-_test_out    := env_var_or_default("BKS_TEST_OUT", _root / ".cache/test-out")
-_test_logs   := env_var_or_default("BKS_TEST_LOGS", _root / ".cache/test-logs")
-_test_src    := env_var_or_default("BKS_TEST_SRC", _root / ".cache/test-src")
+_test_cache  := env_var_or_default("BKS_TEST_CACHE", _root / ".cache/project/offline-paketo-bk/matrix-cache")
+_test_wheels := env_var_or_default("BKS_TEST_WHEELS", _root / ".cache/deps/wheels")
+_test_out    := env_var_or_default("BKS_TEST_OUT", _root / ".cache/runs/offline-paketo-bk/out")
+_test_logs   := env_var_or_default("BKS_TEST_LOGS", _root / ".cache/runs/offline-paketo-bk/logs")
+_test_src    := env_var_or_default("BKS_TEST_SRC", _root / ".cache/deps/upstream")
 _test_timeout := env_var_or_default("BKS_TEST_TIMEOUT", "1800")
 
 # 离线构建：本地 wheels + UV_NO_INDEX + 断网（真离线验证）
@@ -93,9 +93,9 @@ builder_userns := env_var_or_default("BKS_BUILDER_USERNS", "keep-id")
 # 宿主机目录需按 <lang>/<version>/... 组织，容器内挂到 /cnb/share/runtimes
 runtimes := env_var_or_default("BKS_RUNTIME_HOST_DIR", "")
 # 跨构建缓存：宿主目录挂到 /layers/cache，首次下载、后续命中
-cache_dir := env_var_or_default("BKS_CACHE_HOST_DIR", _root / ".cache/cnb-cache")
+cache_dir := env_var_or_default("BKS_CACHE_HOST_DIR", _root / ".cache/project/offline-paketo-bk/cache")
 # 打包日志落盘（控制台输出常被刷掉；用 BKS_PACKAGE_LOG 可覆盖）
-package_log := env_var_or_default("BKS_PACKAGE_LOG", _dir / ".cache" / "package.log")
+package_log := env_var_or_default("BKS_PACKAGE_LOG", _root / ".cache/runs/offline-paketo-bk/logs/package.log")
 # 容器网络：host 可直接访问宿主机内网（如 192.168.11.4 镜像源）
 network := env_var_or_default("BKS_CONTAINER_NETWORK", "")
 # 容器运行时 socket：podman 用户态 socket（不存在则用默认 docker.sock）
@@ -160,7 +160,7 @@ package src=(_fx): package-bps
     @echo "  · 输出: {{_out}}/s-mart.tar.gz"
     @rm -f {{_out}}/s-mart.tar.gz
     @test -x {{_bps}} || { echo "  ✗ 缺少 bksmartpacker"; exit 1; }
-    @mkdir -p {{_dir}}/.cache
+    @mkdir -p {{_test_logs}}
     @echo "  · 打包日志: {{package_log}}"
     @set -o pipefail; BKS_CONTAINER_CLI=podman BKS_CONTAINER_NETWORK="{{network}}" BKS_DOCKER_HOST_SOCK="{{docker_sock}}" BKS_CACHE_HOST_DIR="{{cache_dir}}" BKS_CONTAINER_MOUNTS="{{mounts}}" BKS_BUILDER_USER="{{builder_user}}" BKS_BUILDER_USERNS="{{builder_userns}}" {{_bps}} --src {{src}} \
         {{env_file_flag}} {{env_flags}} {{module_flags}} \
@@ -190,28 +190,47 @@ test-runtime-variants app="" platform="":
 #   just test-python-matrix              全量
 #   just test-python-matrix py-sdist     单个夹具
 # 矩阵输出同时落盘（PASS/FAIL、失败断言的 log_tail 都在 stdout）
-#   .cache/test-logs/matrix-python.log
+#   .cache/runs/offline-paketo-bk/logs/matrix-python.log
 test-python-matrix *args:
-    @mkdir -p {{_dir}}/.cache/test-logs
+    @mkdir -p {{_test_logs}}
     @set -o pipefail; {{_dir}}/tests/python/python-matrix.sh {{args}} 2>&1 \
-      | tee {{_dir}}/.cache/test-logs/matrix-python.log
+      | tee {{_test_logs}}/matrix-python.log
 
 # Go 夹具矩阵：默认 online + offline（SDK 只下载一次）
 #   BKS_MATRIX_FULL=1 预留：后续追加 versions/private 阶段
 test-go-matrix *args:
-    @mkdir -p {{_dir}}/.cache/test-logs
+    @mkdir -p {{_test_logs}}
     @set -o pipefail; {{_dir}}/tests/go/go-matrix.sh {{args}} 2>&1 \
-      | tee {{_dir}}/.cache/test-logs/matrix-go.log
+      | tee {{_test_logs}}/matrix-go.log
 
 # Node 夹具矩阵：默认 online + offline（运行时只下载一次）
 #   BKS_MATRIX_FULL=1 追加 versions/private
 test-node-matrix *args:
-    @mkdir -p {{_dir}}/.cache/test-logs
+    @mkdir -p {{_test_logs}}
     @set -o pipefail; {{_dir}}/tests/node/node-matrix.sh {{args}} 2>&1 \
-      | tee {{_dir}}/.cache/test-logs/matrix-node.log
+      | tee {{_test_logs}}/matrix-node.log
 
 # 生成对外交付包；version=版本号，variant: debian | distroless，allow_missing: true | false
 deliver version="dev" variant="debian" allow_missing="false":
     @CNB_BIN={{_cnb}} BPS_BIN={{_bps}} CNB_PLATFORM={{_platform}} REGISTRY={{_registry}} \
       S_MART_OUT={{_out}} BUNDLE_DIR={{_bundle}} CNB_ASSETS={{_manifest}} \
       {{_dir}}/scripts/deliver.sh "{{version}}" "{{variant}}" {{ if allow_missing == "true" { "--allow-missing-runtime" } else { "" } }}
+
+# ── 本地缓存（宿主侧 .cache，按作用域/生命周期分层） ────────────────────
+# 详见 docs/design/base/cache-layout.md「宿主侧 .cache」
+
+# 按生命周期分组显示占用
+cache-size:
+    @cd {{_root}} && du -sh .cache/toolchain .cache/deps .cache/project .cache/runs 2>/dev/null
+
+# 只清"单次"类（产物/日志/临时）；--deps 追加依赖；--all 全清
+cache-prune mode="default":
+    @cd {{_root}} && \
+      case "{{mode}}" in \
+        default) rm -rf .cache/runs/*/out .cache/runs/*/scratch ;; \
+        deps)    rm -rf .cache/runs/*/out .cache/runs/*/scratch .cache/deps ;; \
+        all)     rm -rf .cache/toolchain .cache/deps .cache/project .cache/runs ;; \
+        *)       echo "用法: cache-prune [default|deps|all]" >&2; exit 2 ;; \
+      esac
+    @cd {{_root}} && find .cache/runs -name '*.log' -mtime +14 -delete 2>/dev/null || true
+    @echo "  · 已清理（保留期 14 天的日志除外）"

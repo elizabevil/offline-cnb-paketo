@@ -7,7 +7,7 @@
 #   bash .../go-matrix.sh go-deps                                    # 只跑指定夹具
 #
 # 前置：builder 镜像已存在（just builder）、podman 可用。
-# 隔离：缓存与产物都在 .cache/test-* 下，不碰生产缓存。
+# 隔离：缓存与产物都在 .cache/{deps,project,runs}/* 下，不碰生产缓存。
 #
 # 分工：
 #   构建   → just build-offline / just build-online（项目 justfile）

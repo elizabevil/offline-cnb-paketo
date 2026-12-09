@@ -6,7 +6,7 @@
 #   bash project/offline-paketo-bk/tests/python/python-matrix.sh py-sdist     # 单个夹具
 #
 # 前置：builder 镜像已存在（just builder）、podman 可用、首次运行能联网取依赖。
-# 隔离：缓存与产物都在 .cache/test-* 下，不碰生产缓存。
+# 隔离：缓存与产物都在 .cache/{deps,project,runs}/* 下，不碰生产缓存。
 #
 # 分工：
 #   构建   → just build-offline / just build-online（项目 justfile）
@@ -22,7 +22,7 @@ pass=0 fail=0 skip=0
 # shellcheck source=/dev/null
 source "$(cd "$(dirname "$0")/.." && pwd)/lib/matrix.sh"
 # Python 专属：真实项目夹具的依赖现场下载目录
-WHEELS="${BKS_TEST_WHEELS:-$ROOT/.cache/test-wheels}"
+WHEELS="${BKS_TEST_WHEELS:-$ROOT/.cache/deps/wheels}"
 
 # ── 夹具定位 ────────────────────────────────────────────────────────────
 # py-real 需现场拉取，其余是仓库内固定夹具
@@ -36,7 +36,7 @@ fixture_of() {
 
 # ── 依赖 ────────────────────────────────────────────────────────────────
 # 依赖预置在 fixtures/py-wheels/（各夹具共用一份，入库）；
-# py-real 是上游真实项目，依赖需现场下载到 .cache/test-wheels。
+# py-real 是上游真实项目，依赖需现场下载到 .cache/deps/wheels。
 wheels_of() {
   local f=$1
   if [ "$f" = "py-real" ]; then

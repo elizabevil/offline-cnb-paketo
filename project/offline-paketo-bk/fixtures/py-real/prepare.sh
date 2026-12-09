@@ -2,7 +2,7 @@
 # py-real 夹具准备：按钉住的提交拉取 microblog，并按夹具清单组装成可构建的应用目录
 #
 # 用法：fixtures/py-real/prepare.sh <工作目录>
-#   工作目录：.cache/test-src（拉取与组装的落点）
+#   工作目录：.cache/deps/upstream（拉取与组装的落点）
 # 输出路径固定为 <工作目录>/py-real
 # 输出：组装后的应用目录路径（stdout），失败返回非 0
 #

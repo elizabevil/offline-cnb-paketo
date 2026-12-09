@@ -17,10 +17,10 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)
 PB="$ROOT/project/offline-paketo-bk"
 FX="$PB/fixtures"
 SCRIPTS="$PB/scripts"
-CACHE="${BKS_TEST_CACHE:-$ROOT/.cache/test-cache}"
-OUT="${BKS_TEST_OUT:-$ROOT/.cache/test-out}"
-LOG="${BKS_TEST_LOGS:-$ROOT/.cache/test-logs}"
-SRC="${BKS_TEST_SRC:-$ROOT/.cache/test-src}"
+CACHE="${BKS_TEST_CACHE:-$ROOT/.cache/project/offline-paketo-bk/matrix-cache}"
+OUT="${BKS_TEST_OUT:-$ROOT/.cache/runs/offline-paketo-bk/out}"
+LOG="${BKS_TEST_LOGS:-$ROOT/.cache/runs/offline-paketo-bk/logs}"
+SRC="${BKS_TEST_SRC:-$ROOT/.cache/deps/upstream}"
 
 # ── 断言 ────────────────────────────────────────────────────────────────
 # 失败信息累积起来，末尾统一汇总（否则只能在上百行输出里翻）

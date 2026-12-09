@@ -27,6 +27,10 @@ just check           # 门禁：lint + 单测 + 结构自检
 script/ci.sh          # 快速 CI：结构 + 配置 + 宿主物料（秒级）
 script/ci.sh --full   # 完整 CI：追加 arm64 交叉编译与双平台物料校验
 script/ci.sh --offline # 不联网：不 fetch；bundle 缺失时跳过物料校验与 lint
+
+# 本地缓存（宿主 .cache，按作用域/生命周期分层）
+just --justfile project/offline-paketo-bk/justfile cache-size
+just --justfile project/offline-paketo-bk/justfile cache-prune        # 默认只清单次产物
 ```
 
 单包（`script/tools/cnb`）：

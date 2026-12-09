@@ -235,3 +235,46 @@ shared/gomod、gocache  可删，代价是重新拉模块与重新编译
 - 不按项目或租户隔离缓存
 - 不改变 pipeline 语义
 - 不实现缓存清理与旧路径迁移
+
+## 宿主侧 `.cache`（开发/测试）
+
+> 与 `/layers/cache`（构建容器内缓存）是两回事：这里是**宿主仓库工作区**的缓存根，
+> 已 gitignore。按 **作用域 × 生命周期** 分层，删除代价决定清理策略。
+
+```
+.cache/
+├── toolchain/                      # 仓库级 · 可再生（重编/重装）
+│   ├── go/{build,mod}/             #   GOCACHE / GOMODCACHE
+│   └── uv/                         #   本地解包的 uv（宿主调试用）
+├── deps/                           # 仓库级 · 可再生（联网重下）
+│   ├── wheels/                     #   测试依赖 wheelhouse（按夹具分子目录）
+│   └── upstream/                   #   第三方上游源码（microblog，py-real 用）
+├── project/offline-paketo-bk/      # 项目级 · 会话持久（删了首次构建变慢）
+│   ├── cache/                      #   BKS_CACHE_HOST_DIR
+│   └── matrix-cache/               #   BKS_TEST_CACHE（矩阵隔离）
+└── runs/offline-paketo-bk/         # 运行级 · 单次（随时可删）
+    ├── out/                        #   S_MART 产物
+    ├── logs/                       #   matrix-<lang>.log、package.log、单夹具日志
+    └── scratch/                    #   本地调试：临时脚本、模拟 layers
+```
+
+| 目录 | 作用域 | 生命周期 | 删除代价 | `cache-prune` |
+|---|---|---|---|---|
+| `toolchain/` | 仓库级 | 可再生 | 重编 Go 工具 / 重装 uv（分钟级） | 不清理 |
+| `deps/` | 仓库级 | 可再生 | 下次运行需联网重下 | `--deps` 才清 |
+| `project/` | 项目级 | 会话持久 | 首次构建变慢（离线仍可） | `--all` 才清 |
+| `runs/…/out`、`logs` | 运行级 | 单次 | 无 | 默认清理（日志保留 14 天） |
+| `runs/…/scratch` | 本地调试 | 单次 | 无 | 默认清理 |
+
+命令：
+
+```bash
+just --justfile project/offline-paketo-bk/justfile cache-size          # 按层看占用
+just --justfile project/offline-paketo-bk/justfile cache-prune         # 清单次产物/日志/临时
+just --justfile project/offline-paketo-bk/justfile cache-prune deps   # 再清依赖
+just --justfile project/offline-paketo-bk/justfile cache-prune all    # 全清
+```
+
+约定的环境变量名不变（`BKS_TEST_CACHE` / `BKS_TEST_OUT` / `BKS_TEST_LOGS` /
+`BKS_TEST_SRC` / `BKS_TEST_WHEELS` / `BKS_CACHE_HOST_DIR` / `BKS_PACKAGE_LOG`），
+只把**默认值**指向上述目录；覆盖仍然生效。
