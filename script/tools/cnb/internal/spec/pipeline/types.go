@@ -108,17 +108,19 @@ type Target struct {
 // Base 是一个上游基础镜像。
 //
 // 上游不保证提供 multi-arch manifest，所以架构差异必须显式声明：
-// MultiArch 为真时所有平台共用 Image，否则必须逐平台给出值。
+// MultiArch 为真时所有平台共用 Image，否则必须逐平台给出 Platforms。
 type Base struct {
 	// MultiArch 为真表示 Image 是 manifest list，各平台通用。
 	MultiArch bool `toml:"multi_arch,omitempty"`
 	// Image 是 multi-arch 上游的镜像引用。
 	Image string `toml:"image,omitempty"`
-	// Platform 是逐平台的上游镜像引用（multi_arch = false 时使用）。
-	Platform map[string]string `toml:"platform,omitempty"`
-	// Platforms 是逐平台的上游镜像引用，直接写平台名作为键
-	// （如 linux-amd64 = "…"），与 Platform 等价但写法更自然。
-	Platforms map[string]string `toml:"-"`
+	// Platforms 是逐平台的上游镜像引用，键是平台名（linux-amd64）。
+	//
+	// 用标准 TOML 子表承载：
+	//
+	//	[base.debian.platforms]
+	//	linux-amd64 = "…debian:trixie-slim"
+	Platforms map[string]string `toml:"platforms,omitempty"`
 }
 
 // Variant 是变体维度：base 镜像是 (platform, variant) 的函数。
@@ -309,12 +311,12 @@ func (f *File) validateBases() []error {
 		switch {
 		case b.MultiArch && b.Image == "":
 			out = append(out, &errs.Missing{What: path + ".image"})
-		case b.MultiArch && len(b.Platform) > 0:
-			out = append(out, &errs.Invalid{Field: path + ".platform", Value: "set", Reason: "multi_arch base must not declare per-platform values"})
+		case b.MultiArch && len(b.Platforms) > 0:
+			out = append(out, &errs.Invalid{Field: path + ".platforms", Value: "set", Reason: "multi_arch base must not declare per-platform values"})
 		case !b.MultiArch && b.Image != "":
 			out = append(out, &errs.Invalid{Field: path + ".image", Value: b.Image, Reason: "non-multi_arch base must declare per-platform values"})
-		case !b.MultiArch && len(b.Platform) == 0:
-			out = append(out, &errs.Missing{What: path + ".platform"})
+		case !b.MultiArch && len(b.Platforms) == 0:
+			out = append(out, &errs.Missing{What: path + ".platforms"})
 		}
 	}
 	return out

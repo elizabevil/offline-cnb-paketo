@@ -28,6 +28,8 @@ base = "debian"
 
 [base.debian]
 multi_arch = false
+
+[base.debian.platforms]
 linux-amd64 = "debian:trixie-slim"
 linux-arm64 = "debian:trixie-slim-linuxarm64"
 

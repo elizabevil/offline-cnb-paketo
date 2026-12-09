@@ -75,6 +75,8 @@ libc = "gnu"
 # ── 基础镜像 ──────────────────────────────────────────────────────────────
 [base.debian]
 multi_arch = false
+
+[base.debian.platforms]
 linux-amd64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim"
 linux-arm64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64"
 

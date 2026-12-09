@@ -64,7 +64,7 @@ libc     = "gnu"
 | `platform` | `linux-amd64` / `linux-arm64`；决定 `--platform`、`BUNDLE_ARCH`、`${asset.<id>.path}` |
 | `variant` | 选 `[variants.<name>]`，进而选 `docker/variants/<variant>/` 下的 Dockerfile |
 | `libc` | `gnu` / `musl`，进 tag 与 `CNB_TARGET_LIBC` |
-| `default` | 该 component 的默认变体（每个 component 恰好一个） |
+| `default` | 标记项目默认 target（`Validate` 强制恰好一个） |
 
 基础镜像按 `(platform, variant)` 解析：`[base.<name>]` 用 `multi_arch` 区分
 「上游是 manifest list」还是「每平台各自的 tag」——上游不保证多架构，
@@ -72,12 +72,14 @@ libc     = "gnu"
 
 ```toml
 [base.debian]
-multi_arch  = false
+multi_arch = false
+
+[base.debian.platforms]
 linux-amd64 = "…debian:trixie-slim"
 linux-arm64 = "…debian:trixie-slim-linuxarm64"
 
 [variants.debian]
-base = "debian"        # → ${variant.base}
+base = "debian"        # 基础镜像名 → ${variant.base}
 ```
 
 ## 4. stage 的类型

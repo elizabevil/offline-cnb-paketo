@@ -36,6 +36,8 @@ libc = "gnu"
 
 [base.debian]
 multi_arch = false
+
+[base.debian.platforms]
 linux-amd64 = "debian:amd64"
 linux-arm64 = "debian:arm64"
 

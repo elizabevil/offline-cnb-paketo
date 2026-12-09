@@ -228,6 +228,8 @@ v2 沿用仓库既有的 `multi_arch` 约定（`assets.toml` 的 `procfile` 已�
 # multi_arch = false → 各平台用各自的 tag，必须逐平台列出
 [base.debian]
 multi_arch = false
+
+[base.debian.platforms]
 linux-amd64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim"
 linux-arm64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64"
 
@@ -237,19 +239,20 @@ image = "gcr.io/distroless/base-debian13"
 
 # ── 变体维度：base 镜像是 (platform, variant) 的函数 ──
 [variants.debian]
-base = "${base.debian}"            # debian 变体的 base 随平台走
+base = "debian"                     # 名字，不是地址：平台差异在 [base] 里
 
 [variants.distroless]
-base = "${base.distroless}"         # distroless 上游与 arch 无关
-prep = "${base.debian}"             # prep 阶段仍用平台对应的 debian
+base = "distroless"                 # distroless 上游与 arch 无关
+prep = "debian"                     # prep 阶段仍用平台对应的 debian
 ```
 
 **规则**：
 
 1. 每个基础镜像在 `[base.<name>]` 下声明一次；`multi_arch = true` 用 `image`，
-   否则逐平台给值。
-2. 变体只引用基础镜像的名字（`${base.<name>}`），不自己写上游地址。
-3. 解析顺序：`${base.X}` → 若 `multi_arch = true` 取 `image`；
+   否则在 `[base.<name>.platforms]` 里逐平台给值——**标准 TOML 子表**，
+   不靠手工解析空表键。
+2. 变体只引用基础镜像的名字（`base = "debian"`），不自己写上游地址。
+3. 解析顺序：变体名 → `[base.<name>]` → 若 `multi_arch = true` 取 `image`；
    否则取当前平台的值。**平台缺值 → plan 报错**，不静默回退。
 4. 同一份事实只存一处。v1 的 `spec.project.base` 与 `spec.project.prep`
    **两张表内容逐字相同**（都是那两条 trixie-slim），却各写一遍——
@@ -947,6 +950,8 @@ libc = "gnu"
 # ── 基础镜像（按平台区分；上游不保证 multi-arch）──
 [base.debian]
 multi_arch = false
+
+[base.debian.platforms]
 linux-amd64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim"
 linux-arm64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64"
 

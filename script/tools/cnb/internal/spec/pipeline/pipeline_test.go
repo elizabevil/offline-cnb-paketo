@@ -30,6 +30,8 @@ default = true
 
 [base.debian]
 multi_arch = false
+
+[base.debian.platforms]
 linux-amd64 = "debian:trixie-slim"
 
 [variants.debian]
@@ -105,7 +107,7 @@ func TestBasePlatformKeys(t *testing.T) {
 	if b.MultiArch {
 		t.Error("MultiArch should be false")
 	}
-	if got := b.Platform["linux-amd64"]; got != "debian:trixie-slim" {
+	if got := b.Platforms["linux-amd64"]; got != "debian:trixie-slim" {
 		t.Errorf("platform value = %q", got)
 	}
 }

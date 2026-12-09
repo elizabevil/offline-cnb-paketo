@@ -95,7 +95,7 @@ func newVars(f *pipeline.File, lock *manifest.File, opts Options, t pipeline.Tar
 	for name, b := range f.Base {
 		value := b.Image
 		if !b.MultiArch {
-			value = b.Platform[t.Platform]
+			value = b.Platforms[t.Platform]
 		}
 		entries = append(entries, Placeholder{"base." + name, value, "base." + name})
 	}
@@ -177,7 +177,7 @@ func resolveBaseRef(f *pipeline.File, name string, t pipeline.Target) string {
 	if b.MultiArch {
 		return b.Image
 	}
-	return b.Platform[t.Platform]
+	return b.Platforms[t.Platform]
 }
 
 // expandPlain 展开只含 ${target.variant} 一类简单占位符的字符串。

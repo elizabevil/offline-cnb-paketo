@@ -22,8 +22,8 @@ func Parse(data []byte) (*File, []errs.Warning, error) {
 	if err := toml.Unmarshal(data, &f); err != nil {
 		return nil, nil, err
 	}
-	// 基础镜像的平台键直接写在表里（如 linux-amd64 = "…"），go-toml 不会把
-	// 它们收进嵌套 map，这里从原始表里取出来。
+	// 再解一次到原始表：go-toml 会静默忽略未知键，配置写错（比如把
+	// metadata.name 当成顶层键）就不会有任何反馈，这里补一条警告。
 	var raw map[string]any
 	var out []errs.Warning
 	if err := toml.Unmarshal(data, &raw); err == nil {
@@ -32,43 +32,6 @@ func Parse(data []byte) (*File, []errs.Warning, error) {
 				out = append(out, errs.Warning{Path: k, Message: "unknown top-level key in pipeline"})
 			}
 		}
-		f.Base = collectBases(raw["base"])
 	}
 	return &f, out, nil
-}
-
-// collectBases 从原始表里收集基础镜像的平台键。
-func collectBases(raw any) map[string]Base {
-	out := map[string]Base{}
-	table, ok := raw.(map[string]any)
-	if !ok {
-		return out
-	}
-	for name, value := range table {
-		fields, ok := value.(map[string]any)
-		if !ok {
-			continue
-		}
-		b := Base{}
-		if v, ok := fields["multi_arch"].(bool); ok {
-			b.MultiArch = v
-		}
-		if v, ok := fields["image"].(string); ok {
-			b.Image = v
-		}
-		for key, item := range fields {
-			switch key {
-			case "multi_arch", "image", "platform":
-				continue
-			}
-			if sv, ok := item.(string); ok {
-				if b.Platform == nil {
-					b.Platform = map[string]string{}
-				}
-				b.Platform[key] = sv
-			}
-		}
-		out[name] = b
-	}
-	return out
 }

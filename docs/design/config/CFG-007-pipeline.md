@@ -42,7 +42,9 @@ default  = true
 uv = {}
 
 [base.debian]                        # 上游基础镜像，按平台区分
-multi_arch  = false
+multi_arch = false
+
+[base.debian.platforms]
 linux-amd64 = "…debian:trixie-slim"
 linux-arm64 = "…debian:trixie-slim-linuxarm64"
 
