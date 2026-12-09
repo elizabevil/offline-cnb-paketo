@@ -27,7 +27,6 @@ id = "amd64-debian-gnu"
 platform = "linux-amd64"
 variant = "debian"
 libc = "gnu"
-default = true
 
 [base.debian]
 multi_arch = false
@@ -73,20 +72,6 @@ func TestValidateMinimal(t *testing.T) {
 	}
 }
 
-func TestValidateRequiresOneDefault(t *testing.T) {
-	noDefault := strings.Replace(minimalConfig, "default = true\n", "", 1)
-	wantErr(t, parse(t, noDefault).Validate(), "exactly one target with default")
-	twoDefaults := minimalConfig + `
-[[project.targets]]
-id = "arm64-debian-gnu"
-platform = "linux-arm64"
-variant = "debian"
-libc = "gnu"
-default = true
-`
-	wantErr(t, parse(t, twoDefaults).Validate(), "exactly one target with default")
-}
-
 func TestValidateRejectsV1(t *testing.T) {
 	f := parse(t, `
 apiVersion = "cnb/v1"
@@ -122,7 +107,6 @@ id = "t"
 platform = "linux-amd64"
 variant = "distroless"
 libc = "gnu"
-default = true
 [base.distroless]
 multi_arch = true
 image = "gcr.io/distroless/base-debian13"

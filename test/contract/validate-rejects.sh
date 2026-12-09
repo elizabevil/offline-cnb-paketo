@@ -21,7 +21,6 @@ id = "amd64-debian-gnu"
 platform = "linux-amd64"
 variant = "debian"
 libc = "gnu"
-default = true
 
 [variants.debian]
 base = "debian"
