@@ -96,11 +96,10 @@ CNB_PLATFORM=linux-arm64 just builder      # ✅ 环境变量（兜底）
 
 ## 二、必备 recipe
 
-两个项目都从 `project/common.just` 继承下表前半部分，行为必须一致：
+两个项目都从 `project/common.just` 继承下表，行为必须一致：
 
 | recipe | 行为 |
 |---|---|
-| `builder` | `cnb pipeline run <profile> --target <id> --until builder@<id>`（`<id>` = `<arch>-<variant>-<libc>`，由 `platform`/`variant`/`libc` 派生） |
 | `plan *args` | `cnb pipeline plan <profile> <args>`（默认展开全部 target，`--target <id>` 单看） |
 | `fetch *ids` | `cnb materials fetch <ids>` |
 | `verify` | `cnb materials verify` + `cnb check --scope pipeline` |
@@ -111,12 +110,16 @@ CNB_PLATFORM=linux-arm64 just builder      # ✅ 环境变量（兜底）
 | `layout` | `cnb buildpack layout` |
 | `image-test` / `images-test` | 跑 `tests/images/` 下的 runtime 镜像测试 |
 
+`builder` **不在** `common.just` 里：它按项目定义具体参数，但语义必须一致——
+`cnb pipeline run <profile> --target <id> --until builder@<id>`（`<id>` =
+`<arch>-<variant>-<libc>`，由 `platform`/`variant`/`libc` 派生）。
+
 项目特有 recipe 允许追加，但不得覆盖上表语义：
 
 | 项目 | 特有 recipe |
 |---|---|
-| offline-paketo | `runtime`（`pipeline run --target <id> --until runtime-<component>.save@<id>`，产出镜像 + 归档）、`test-quick`、`test-case *args`、`test` |
-| offline-paketo-bk | `package`（bksmartpacker 打包）、`build-offline`、`build-online`、`package-offline`、`test-quick`、`test-export-modes`、`test-runtime`、`test-runtime-variants`、`test-{python,go,node}-matrix *args`、`deliver` |
+| offline-paketo | `builder`、`runtime`（`pipeline run --target <id> --until runtime-<component>.save@<id>`，产出镜像 + 归档）、`test-quick`、`test-case *args`、`test` |
+| offline-paketo-bk | `builder`、`package`（bksmartpacker 打包）、`build-offline`、`build-online`、`package-offline`、`test-quick`、`test-export-modes`、`test-runtime`、`test-runtime-variants`、`test-{python,go,node}-matrix *args`、`deliver` |
 
 ## 三、禁止事项
 

@@ -84,7 +84,7 @@ cnb check --all --format json
 | scope | 检查内容 |
 |---|---|
 | `layout` | 项目目录结构、必需目录 |
-| `images` | `pipeline.toml` 的 `[[images]]` 契约（项目内归档名唯一） |
+| `images` | 每个 target 变体的 `docker/variants/<v>` 目录存在（归档名唯一在 `--scope pipeline` 的 `Validate` 里） |
 | `pipeline` | `pipeline.toml` schema、占位符、stage 引用 |
 | `buildpack` | `buildpack.toml`、layout、order 一致性 |
 | `config` | `project/build-vars.toml` 字段与规则 |
@@ -177,15 +177,20 @@ project/offline-paketo-bk
 
 ```text
 internal/check/
-├── runner.go       # 选择项目、scope、聚合结果
-├── finding.go      # Finding / Report
-├── project.go      # layout
-├── images.go       # images.toml
-├── pipeline.go     # pipeline.toml
-├── buildpack.go    # buildpack/order/layout
-├── config.go       # build-vars.toml
-└── materials.go    # assets.toml 声明
+├── check.go              # 选择项目、scope、聚合结果；Finding / Report
+├── const.go              # 文件名与 scope 常量
+├── pipeline_dockerfiles.go  # pipeline 对照 Dockerfile 的静态校验
+internal/project/
+└── layout.go             # 项目目录（layout / images scope）
+internal/checks/
+├── dockerfile.go         # Dockerfile 解析与 COPY/ADD 源校验
+├── dockerfile_args.go    # build_args ↔ ARG/ENV 规则
+├── buildpack.go          # buildpack/order 校验
+├── detect.go / rules.go  # 自动探测与规则表
 ```
+
+`--scope images` 的目录检查走 `internal/project`，`--scope pipeline` 的
+Dockerfile/COPY 检查走 `internal/check` + `internal/checks`。
 
 统一结果类型：
 

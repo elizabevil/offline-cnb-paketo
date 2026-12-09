@@ -5,7 +5,7 @@
 > 配置用法见 [CFG-007-pipeline.md](../../config/CFG-007-pipeline.md)，
 > 实施步骤见 §八。
 > 原 `docker/variants/*/images.toml` 的契约语义并入本文 §四（镜像契约），
-> 不再单独维护——避免变体/组件有两套真源。
+> 不再单独维护——避免变体/归档名有两套真源。
 
 ## 一、为什么重做
 
@@ -76,8 +76,9 @@ tests = ["tests/images/runtime-pind-debian.sh"]
 
 **v2 的做法**：images.toml 的**契约语义**并入协议，成为 §四 的「镜像契约」段；
 `docker/variants/<variant>/` 目录保留（Dockerfile 仍按变体分目录），但
-**不再有 images.toml 文件**。变体、组件、artifact、tests 全部在 pipeline.toml
-里声明一次。
+**不再有 images.toml 文件**。变体（`[[project.targets]].variant`）与归档名
+（`[[images]].artifact`）在 pipeline.toml 里各声明一次；`component` / `mode` /
+`requires` / `tests` 这些没有消费者的字段不再保留（§4.2、§4.3）。
 
 ### 1.4 评审补充：六项必须一并修掉的具体问题
 
@@ -434,12 +435,18 @@ dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 
 四类 stage：
 
-| 表 | 专属字段 | 静态校验（plan 阶段即报） |
+| 表 | 专属字段 | 静态校验（当前实现） |
 |---|---|---|
-| `[[stages.image]]` | `image`（§四 的 id）、`dockerfile`、`context`、`contexts`、`build_args`、`variants` | Dockerfile 存在；context 存在；每个 `COPY`/`ADD` 源存在（按 context 解析）；`build_args` ↔ `ARG` 规则（§5.1.2） |
-| `[[stages.script]]` | `script`、`args` | 脚本存在且可执行；args 占位符可展开 |
-| `[[stages.cnb]]` | `command`、`args` | `command` 在白名单内（见下）；args 占位符可展开 |
-| `[[stages.shell]]` | `run`（argv）、`requires`（要检查的文件） | 仅检查 `requires` 里的路径存在 |
+| `[[stages.image]]` | `image`（§四 的 id）、`dockerfile`、`context`、`contexts`、`build_args`、`variants` | plan：Dockerfile 可读、`build_args` ↔ `ARG` 规则（§5.1.2）；`check --scope pipeline`：每个 `COPY`/`ADD` 源存在（按 context 解析） |
+| `[[stages.script]]` | `script`、`args` | plan：args 占位符可展开 |
+| `[[stages.cnb]]` | `command`、`args` | plan：`command` 在白名单内（见下）、args 占位符可展开 |
+| `[[stages.shell]]` | `run`（argv）、`requires`（运行前必须存在的文件） | Validate：`requires` 必须非空（否则无法静态判定）；plan：`run` 占位符可展开 |
+
+**plan 不 stat 路径。** plan 要能在物料尚未全部落盘时离线可用（例如只跑
+`just arm64-plan` 校验执行计划），所以 context/contexts、script、`requires` 的
+**存在性校验不在 plan 阶段**；目前只有 Dockerfile（plan 读取以校验 ARG）与
+COPY/ADD 源（`check --scope pipeline`）。context/contexts、script、`requires`
+的路径存在性**尚未校验**，属已知缺口（§11.2）。
 
 四种表共有的字段：`name`、`description`、`needs`、`per_target`、`workdir`、`env`、
 `timeout`、`continueOnError`（§5.3）。跨 kind 的声明顺序**没有语义**，执行顺序
@@ -815,7 +822,7 @@ uv        = {}
 | `${variant.*}` | `${variant.base}`、`${variant.prep}` | `[variants.<v>]` |
 | `${project.*}` | `${project.registry}`、`${project.name}` | `[project]` |
 | `${runtime.*}` | `${runtime.repo}`、`${runtime.bundle}`、`${runtime.project}` | 解析出的根 |
-| `${runtime.host.*}` | `${runtime.host.arch}` | 宿主（执行器） |
+| `${runtime.host.*}` | `${runtime.host.os}`、`${runtime.host.arch}`、`${runtime.host.platform}` | 宿主（执行器），与 target 分离 |
 | `${asset.<id>.*}` | `${asset.uv.version}`、`${asset.distroless-static.image}` | 清单 |
 | `${output.<id>}` | `${output.builder}` | 已声明镜像 |
 | `${artifact.<id>}` | `${artifact.runtime-pind}` | 已声明镜像的归档 |
@@ -871,8 +878,8 @@ v2 统一为两条规则，由协议实现（`internal/ref`），配置里不出
 | `pipeline plan` | 单 target | 默认展开全部 target；`--target <id>` 单看；`--format json` 保留 |
 | `pipeline run` | 线性 + `--from`/`--until` | 拓扑排序执行；`--target` 单选，`--from`/`--until` **保留**为截断调试的糖 |
 | `pipeline variables` | 单 target | 默认取第一个 target；`--target <id>` 指定 |
-| `check --scope pipeline` | 只校验结构 | 叠加 stage 类型校验（文件/COPY/物料/引用存在性） |
-| `check --scope images` | 校验 images.toml | 校验 §四 镜像契约（项目内归档名唯一）；**不做跨项目比较** |
+| `check --scope pipeline` | 只校验结构 | 结构校验（§五 类型字段、占位符、`needs`、物料声明/引用、归档名唯一、引用存在性）+ 走一遍 plan（ARG/ENV 规则）+ Dockerfile `COPY`/`ADD` 源存在 |
+| `check --scope images` | 校验 images.toml | 每个 target 变体的 `docker/variants/<v>` 目录存在；**不做跨项目比较**（归档名唯一在 `--scope pipeline` 的 `Validate` 里） |
 
 v1 的 `cnb pipeline profile validate` / `cnb pipeline checks` **实际不存在**
 （`cnb: unknown command`），v2 若要提供就真提供。
@@ -1142,10 +1149,9 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 
 ### 11.2 待定
 
-只剩一条：
-
 | # | 问题 | 倾向 |
 |---|---|---|
-| 1 | **§8.3 的四项止血是否先单独提交？** | 先做，独立于协议重写；做完当天就能拦住今天这类问题 |
+| 1 | **路径存在性校验补到哪一层**：`context`/`contexts`、`script`、`requires` 目前都不校验（§5.1） | 补在 `check --scope pipeline`；plan 保持离线可用，不做文件系统依赖 |
+| 2 | **未使用的 `[variants.x]` / `[base.x]`** 是否按「声明即引用」报错（对齐 `[project.materials]` 的规则） | 补：声明了却没有任何 target/variant 引用 = 死配置 |
 
-其余全部已定（§11.1）。协议层面没有未决问题了。
+§8.3 的"四项止血"是 v1→v2 迁移期的临时清单，已在迁移中完成，不再属于待定项。
