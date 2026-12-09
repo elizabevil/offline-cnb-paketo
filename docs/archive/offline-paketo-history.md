@@ -1,5 +1,6 @@
 # offline-paketo：历史变更
 
+> 状态：**历史**。
 > **归档**：本项目早期实现与结构变更记录。
 > 当前实现见 [`project/offline-paketo/docs/architecture.md`](../design/projects/offline-paketo/architecture.md)。
 

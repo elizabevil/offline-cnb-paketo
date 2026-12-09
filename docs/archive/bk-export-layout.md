@@ -1,5 +1,6 @@
 # BK 导出：layout 预置方案（归档）
 
+> 状态：**历史**。
 > **归档**：layout 导出实验记录。当前 BK 流程走 daemon 导出（bksmartpacker 需要 image save）。
 > 相关计划见 [`docs/archive/bk-export-plan.md`](bk-export-plan.md)。
 

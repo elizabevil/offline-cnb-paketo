@@ -1,5 +1,6 @@
 # bksmartpacker v2 下一步需求点（Review）
 
+> 状态：**历史**。
 > 基于当前代码与官方 smart-app-builder v2 的对比。
 > 目标：构建组、应用级 Procfile、artifact.json、每组一个 image tar。
 

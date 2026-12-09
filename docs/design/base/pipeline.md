@@ -1,5 +1,7 @@
 # 流水线执行细节
 
+> 状态：**当前实现**。
+
 本文讲**一条配置如何被执行**。架构与两条案例见 [architecture.md](architecture.md)。
 
 ## 1. 路径链条（project → assets → bundle）

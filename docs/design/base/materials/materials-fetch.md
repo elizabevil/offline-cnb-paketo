@@ -1,5 +1,6 @@
 # materials fetch 设计约束（已定稿部分）
 
+> 状态：**当前实现**。
 > 目标：下载 / 解包 / marker 统一由 `cnb materials fetch` 负责（旧 fetch.sh 已删除）。
 
 ## 一、已拍板的决策

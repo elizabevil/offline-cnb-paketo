@@ -1,5 +1,6 @@
 # 运行时：概念、架构与选择
 
+> 状态：**当前实现**。
 > 本文是 runtime 的**单一入口**，覆盖概念、角色、拓扑、导出模式与踩坑。
 > 决策与命令见 [rootless-recommendation.md](rootless-recommendation.md)；
 > 测试矩阵见 [runtime-tests/matrix.md](../../guides/runtime-tests/matrix.md)；

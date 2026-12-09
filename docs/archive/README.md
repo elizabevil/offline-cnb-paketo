@@ -24,6 +24,10 @@
 | [package-size-optimization.md](package-size-optimization.md) | 镜像包体积优化（D1 已验证，D6 被否决） |
 | [check-command-migration.md](check-command-migration.md) | cnb check 命令迁移记录 |
 | [final-configuration.md](final-configuration.md) | 配置/版本/镜像命名最终方案（已随实现落地） |
+| [env-vars-naming.md](env-vars-naming.md) | 环境变量命名收敛（已实施） |
+| [docs-sync-after-cf13c246.md](docs-sync-after-cf13c246.md) | cf13c246 之后的文档同步（已实施） |
+| [executor-helper-boundaries.md](executor-helper-boundaries.md) | executor 辅助函数边界（已实施） |
+| [test-layout-migration.md](test-layout-migration.md) | 测试目录分层：通用 CNB 与 BK 私有协议（已实施） |
 
 ## 历史脚本
 

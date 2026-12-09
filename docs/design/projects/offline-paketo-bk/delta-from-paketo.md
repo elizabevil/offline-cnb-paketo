@@ -1,5 +1,7 @@
 # 与 offline-paketo 的差异
 
+> 状态：**当前实现**。
+
 两个项目是**递进关系**：`offline-paketo` 是纯 CNB 离线构建，本项目在其之上
 增加 BK 平台契约。目录结构保持一致，差异如下。
 
@@ -10,7 +12,7 @@
 | 入口契约 | `cnb pipeline run` | `cnb pipeline run` + `lifecycle-entrypoint.sh`（BK 契约） |
 | 交付形式 | 镜像 tag | s-mart.tar.gz（bksmartpacker 打包） |
 | 测试夹具 | `project/offline-paketo/fixtures`（普通应用） | `project/offline-paketo-bk/fixtures`（含 `app_desc.yaml`，BK 结构） |
-| 特有文档 | — | `docs/architecture.md`（历史与 BK 逻辑见 `docs/archive/`） |
+| 特有文档 | — | `project/offline-paketo-bk/docs/`（使用说明），设计见 `docs/design/projects/offline-paketo-bk/` |
 
 ## 保持不变（刻意一致）
 

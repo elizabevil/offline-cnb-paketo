@@ -1,5 +1,7 @@
 # 如何维护物料清单（project/assets.toml / project/assets.lock.toml）
 
+> 状态：**当前实现**。
+
 面向“要加一个新工具 / 升一个版本”的人。先看结论，再看细节。
 
 两个文件分工（类似 go.mod / go.sum）：

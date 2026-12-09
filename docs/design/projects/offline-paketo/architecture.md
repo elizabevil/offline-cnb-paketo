@@ -1,8 +1,9 @@
 # offline-paketo 架构说明
 
+> 状态：**当前实现**。
 > 本文描述 `project/offline-paketo` 的**当前实现**。
-> 仓库级架构见 [`docs/design/architecture.md`](../../base/architecture.md)，
-> 执行细节见 [`docs/design/pipeline.md`](../../base/pipeline.md)。
+> 仓库级架构见 [`docs/design/base/architecture.md`](../../base/architecture.md)，
+> 执行细节见 [`docs/design/base/pipeline.md`](../../base/pipeline.md)。
 
 ## 一、定位
 
@@ -85,7 +86,7 @@ builder 的关键约定：
 
 ## 六、buildpack 与 order
 
-组件实现见 [`docs/design/buildpack-components.md`](../../components/buildpack-components.md)。
+组件实现见 [`docs/design/components/buildpack-components.md`](../../components/buildpack-components.md)。
 
 | meta buildpack | 组成 |
 |---|---|

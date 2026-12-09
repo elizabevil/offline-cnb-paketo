@@ -1,5 +1,7 @@
 # bksmartpacker_v3 fork 说明
 
+> 状态：**当前实现**。
+
 本仓库的 `script/tools/bksmartpacker_v3` 是上游的 fork，不是原样拷贝。
 本文只讲**怎么维护、怎么升级**；与上游的功能差异见
 [vs-upstream.md](vs-upstream.md)，架构见工具目录下的 `ARCHITECTURE.md`。

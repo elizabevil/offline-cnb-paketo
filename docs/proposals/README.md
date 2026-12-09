@@ -17,3 +17,6 @@
 | [cache-target-contract.md](cache-target-contract.md) | 提案：cache target 契约与职责边界 |
 | [pip-dest-path-alignment.md](pip-dest-path-alignment.md) | 只记录、暂不实施：`BP_PIP_DEST_PATH` 与 `BKS_WHEELS_DIR` 的关系 |
 | [pip-install-layer-fingerprint.md](pip-install-layer-fingerprint.md) | 前置方案：依赖清单指纹，让 pip-install 层恢复 `cache=true` |
+| [bksmartpacker-executor-tests.md](bksmartpacker-executor-tests.md) | 提案：bksmartpacker executor 级测试 |
+| [bksmartpacker-platform-params.md](bksmartpacker-platform-params.md) | 提案：bksmartpacker 平台参数拆分（不保留旧 `BKS_PLATFORM`） |
+| [bksmartpacker-log-highlight.md](bksmartpacker-log-highlight.md) | 提案：bksmartpacker 日志关键字高亮 |

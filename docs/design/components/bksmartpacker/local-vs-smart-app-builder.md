@@ -1,5 +1,6 @@
 # 当前 bksmartpacker_v3 vs 官方 smart-app-builder
 
+> 状态：**当前实现**。
 > 对比对象：
 > - 本地：`script/tools/bksmartpacker_v3`
 > - 官方：blueking-paas `builder-stack` 的 `smart-app-builder`

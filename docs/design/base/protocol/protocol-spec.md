@@ -1,5 +1,7 @@
 # 协议包开发规范（spec/*）
 
+> 状态：**当前实现**。
+
 适用：`script/tools/cnb/internal/spec/**`。
 配套：[协议分层设计](../protocol-layers.md)、[包分层](../../../ai/package-layout.md)、[Go 规范](../../../ai/go-build.md)。
 

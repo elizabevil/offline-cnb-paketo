@@ -1,5 +1,6 @@
 # offline-paketo-bk 需求
 
+> 状态：**当前实现**。
 > 在 `offline-paketo`（纯 CNB 离线构建）基础上递进：**离线 + 缓存 + 只输出应用层**，
 > 产物由 bksmartpacker 打包成 s-mart 交付给 BK 平台。
 

@@ -1,5 +1,6 @@
 # 与 lifecycle 交互的硬性约束
 
+> 状态：**当前实现**。
 > 适用于 `script/tools/cnb/internal/lifecycle` 与所有调用 lifecycle 的脚本。
 
 ## 一、禁止靠猜测确定契约

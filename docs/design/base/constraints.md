@@ -1,5 +1,6 @@
 # 基座：当前约定
 
+> 状态：**当前实现**。
 > 路径分三层、两跳相对引用：
 > `pipeline.toml` --(`[spec.project] assets`)--> `assets.toml` --(`[bundle].path`)--> `bundle/`。
 > 每跳以**自己的文件所在目录**为锚点；完整链条与覆盖顺序见

@@ -19,6 +19,8 @@
 | [base/protocol/](base/protocol/) | spec / lifecycle / 子项目契约 |
 | [base/materials/](base/materials/) | 物料声明、锁、同步 |
 | [base/cache-layout.md](base/cache-layout.md) | **构建缓存布局**：target、shared、复用与清理边界 |
+| [base/builder-filesystem.md](base/builder-filesystem.md) | **builder 镜像内目录结构（唯一清单）** |
+| [base/container-runtime.md](base/container-runtime.md) | **容器运行时抽象**：podman/docker、多架构、无 SDK |
 
 ## 二、配置
 
@@ -48,6 +50,7 @@
 |---|---|
 | [projects/offline-paketo/README.md](projects/offline-paketo/README.md) | 纯 CNB 离线构建设计 |
 | [projects/offline-paketo-bk/README.md](projects/offline-paketo-bk/README.md) | BK 侧需求、架构与 v2 决策 |
+| [projects/alignment-checklist.md](projects/alignment-checklist.md) | 两个项目的门禁顺序与对齐差距 |
 
 ## 规则
 

@@ -1,15 +1,27 @@
 # 子项目 justfile 契约
 
+> 状态：**当前实现**。
+
 `project/<name>/justfile` 只做**入口转发**，流程与版本全部来自
 `project/<name>/pipeline.toml`。三个项目遵循同一套 recipe。
 
 ## 一、统一变量
 
 ```make
-_dir     := justfile_directory()
-_root    := _dir / ".." / ".."
-_cnb     := _root / "script" / "bin" / "cnb"
-_profile := _root / "config" / "projects" / "<name>.toml"
+_dir      := justfile_directory()
+_root     := _dir / ".." / ".."
+_cnb      := env_var_or_default("CNB_BIN", _root / "script" / "bin" / "cnb-linux-amd64")
+_manifest := env_var_or_default("CNB_ASSETS", _dir / ".." / "assets.toml")
+_order    := _dir / "docker" / "common" / "order.toml"
+_bundle   := _root / "bundle"
+_profile_env := env_var_or_default("CNB_PROFILE", "")
+_profile  := if _profile_env == "" {
+              _root / "project" / "<name>" / "pipeline.toml"
+            } else if _profile_env =~ '^/' {
+              _profile_env
+            } else {
+              _root / _profile_env
+            }
 ```
 
 禁止在 recipe 里写 `{{_dir}}/../../script/bin/cnb-linux-amd64` 这类重复的相对路径。
@@ -61,15 +73,27 @@ CNB_PLATFORM=linux-arm64 just builder      # ✅ 环境变量（兜底）
 
 ## 二、必备 recipe
 
+两个项目都从 `project/common.just` 继承下表前半部分，行为必须一致：
+
 | recipe | 行为 |
 |---|---|
-| `build *args` | `cnb pipeline run <profile> <args>` |
+| `builder` | `cnb pipeline run <profile> --until builder`（变体由 `variant` 决定） |
 | `plan *args` | `cnb pipeline plan <profile> <args>`（yaml，`--full` 展开） |
 | `fetch *ids` | `cnb materials fetch <ids>` |
 | `verify` | `cnb materials verify` + `cnb check --scope pipeline` |
-| `test *args` | 以 `E2E_PROFILE=<profile>` 调根 `test-e2e-core-all` |
+| `check` | `cnb check --scope pipeline --scope materials` |
+| `lock *ids` | `cnb materials lock <ids>` |
+| `vars` | `cnb pipeline variables <profile>` |
+| `generate-order` | `cnb generate buildpack-order` |
+| `layout` | `cnb buildpack layout` |
+| `image-test` / `images-test` | 跑 `tests/images/` 下的 runtime 镜像测试 |
 
-项目特有 recipe 允许追加（如 bk 的 `smart`/`fixtures`），但不得覆盖上表语义。
+项目特有 recipe 允许追加，但不得覆盖上表语义：
+
+| 项目 | 特有 recipe |
+|---|---|
+| offline-paketo | `runtime`（生产 runtime sidecar）、`test-quick`、`test-case *args`、`test` |
+| offline-paketo-bk | `package`（bksmartpacker 打包）、`build-offline`、`build-online`、`package-offline`、`test-quick`、`test-export-modes`、`test-runtime`、`test-runtime-variants`、`test-{python,go,node}-matrix *args`、`deliver` |
 
 ## 三、禁止事项
 

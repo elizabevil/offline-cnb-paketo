@@ -1,5 +1,6 @@
 # offline-paketo-bk 架构说明
 
+> 状态：**当前实现**。
 > 本文描述 `project/offline-paketo-bk` 的**当前实现**。
 > 仓库级架构见 [`architecture.md`](../../base/architecture.md)，
 运行时概念见 [`runtime-concepts.md`](../../runtime/concepts.md)，

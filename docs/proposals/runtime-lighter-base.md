@@ -1,6 +1,9 @@
 # runtime 镜像轻量化：缩小 Debian base 体积
 
 > 状态：**提案**，未实现。
+> 阅读提示：文中 `just <recipe>` 均为**目标入口**，当前仓库不存在；当前等价入口是
+> `just component=<pind|dind> runtime_variant=<debian|distroless> runtime`（构建 runtime 归档）
+> 与 `just images-test`（镜像冒烟）。
 > 目标：`runtime-pind` / `runtime-dind` 镜像主要体积来自 Debian base（100MB+），
 > 用更轻量的 base 替换，缩小出包体积。
 

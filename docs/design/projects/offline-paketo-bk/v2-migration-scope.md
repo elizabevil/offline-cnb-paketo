@@ -150,7 +150,7 @@ artifact.json
 
 - 构建产物仍为 `s-mart.tar.gz`
 - 不再调用 D1/D6 去重脚本
-- `just dedup`、D6 工具可以删除或标记废弃
+- `just dedup` 与 D6 去重工具已删除（v2 不再需要按模块去重脚本）
 
 ## 3. 兼容性
 

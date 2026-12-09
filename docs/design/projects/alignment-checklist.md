@@ -1,5 +1,6 @@
 # offline-paketo 与 offline-paketo-bk 对齐清单
 
+> 状态：**当前实现**。
 > 定位：
 >
 > - `offline-paketo`：上游、通用、runtime 生产者、契约定义者
@@ -56,7 +57,7 @@ s-mart 打包
 |---|---|---|
 | P1 | base debian/distroless | `just variant=distroless builder` |
 | P2 | builder debian/distroless | `just variant=distroless builder` |
-| P3 | runtime pind/dind × debian/distroless | `just runtime-*-bundle` |
+| P3 | runtime pind/dind × debian/distroless | `just component=<pind\|dind> runtime_variant=<debian\|distroless> runtime` |
 | P4 | 产物 hash | `sha256sum` 与 bundle 一致 |
 | P5 | 生产者镜像测试 | `just images-test` |
 | P6 | runtime artifact 校验 | `cnb project runtime check`（待实现） |
@@ -70,7 +71,7 @@ s-mart 打包
 | C1 | 读取生产者契约 | `load.sh` / `cnb image load` 使用 images.toml 的 artifact |
 | C2 | artifact 存在且 hash 匹配 | load.sh 校验 sha256 |
 | C3 | BK builder debian/distroless | `just variant=distroless builder` |
-| C4 | runtime load | `just export_mode=daemon test-export-modes` |
+| C4 | runtime load | `just test-export-modes`（layout 与 daemon 各跑一次） |
 | C5 | 消费者镜像测试 | `just images-test` |
 | C6 | SOPS 四模块 | `just src=<app> package` |
 | C7 | 包结构 | `--inspect` + `artifact.json` |
