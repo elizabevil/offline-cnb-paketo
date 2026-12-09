@@ -58,7 +58,7 @@ just variant=distroless builder     # distroless builder（具名参数）
 > `just` 的具名参数是**顶层变量覆盖**，必须写在 recipe 名之前；
 > 环境变量兜底等效：`BKS_BUILDER_VARIANT=distroless just builder`。
 > `just builder variant=distroless` 是错写法（会被当成位置参数）。
-> 规则见 [subproject-contract.md](docs/design/base/protocol/subproject-contract.md) §一·五。
+> 规则见 [PRT-003-subproject-contract.md](docs/design/base/protocol/PRT-003-subproject-contract.md) §一·五。
 
 打包一个应用：
 
@@ -77,7 +77,7 @@ just package                    # 使用默认 fixtures/single
   --dest ./s-mart.tar.gz
 ```
 
-详见 [`docs/guides/binaries/bksmartpacker.md`](docs/guides/binaries/bksmartpacker.md)。
+详见 [`docs/guides/binaries/GUD-002-bksmartpacker.md`](docs/guides/binaries/GUD-002-bksmartpacker.md)。
 
 测试 runtime：
 
@@ -185,17 +185,17 @@ Learn-cnb-paketo/
 
 ### 使用
 
-- [project/offline-paketo-bk/docs/README.md](project/offline-paketo-bk/docs/README.md) — 构建 builder / 打包应用 / 测试 runtime
-- [project/offline-paketo-bk/docs/packaging.md](project/offline-paketo-bk/docs/packaging.md) — 打包协议、环境变量与参数
+- [README.md](project/offline-paketo-bk/docs/README.md) — 构建 builder / 打包应用 / 测试 runtime
+- [USE-001-packaging.md](project/offline-paketo-bk/docs/USE-001-packaging.md) — 打包协议、环境变量与参数
 - [docs/guides/binaries/](docs/guides/binaries/) — cnb / bksmartpacker 命令参考
-- [docs/guides/binaries/bksmartpacker.md](docs/guides/binaries/bksmartpacker.md) — bksmartpacker 用法（含交付包内直接使用）
+- [GUD-002-bksmartpacker.md](docs/guides/binaries/GUD-002-bksmartpacker.md) — bksmartpacker 用法（含交付包内直接使用）
 
 ### 概念
 
-- [docs/design/base/architecture.md](docs/design/base/architecture.md) — 架构与两条案例流程
-- [docs/design/runtime/concepts.md](docs/design/runtime/concepts.md) — 运行时：概念、拓扑、导出、singleton
+- [DES-001-architecture.md](docs/design/base/DES-001-architecture.md) — 架构与两条案例流程
+- [DES-027-concepts.md](docs/design/runtime/DES-027-concepts.md) — 运行时：概念、拓扑、导出、singleton
 
 ### 更多索引
 
-- [docs/design/README.md](docs/design/README.md) — 完整设计索引（base / runtime / components / projects）
-- [docs/ai/agents.md](docs/ai/agents.md) — AI 代理入口
+- [README.md](docs/design/README.md) — 完整设计索引（base / runtime / components / projects）
+- [AI-001-agents.md](docs/ai/AI-001-agents.md) — AI 代理入口

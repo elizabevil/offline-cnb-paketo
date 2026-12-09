@@ -17,6 +17,8 @@
 > - `design/` 只写**当前实现**；未实现方案进 `proposals/`，已完成/废弃进 `archive/`。
 > - 每篇文档顶部用 `> 状态：…` 标明：当前实现 / 提案 / 历史。
 > - **明细只在所属目录的 `README.md` 维护**，本页不复制，避免两处漂移。
+> - **命名带编号**：`<类型>-<三位序号>-<名称>.md`（`DES-001-architecture.md`），
+>   规则见 [AI-002-doc-standard.md](ai/AI-002-doc-standard.md) §七，`just doc-check` 强制校验。
 
 ## 子目录索引
 
@@ -33,19 +35,19 @@
 
 | 文档 | 说明 |
 |---|---|
-| [design/base/architecture.md](design/base/architecture.md) | 当前架构与两条案例流程 |
-| [design/base/constraints.md](design/base/constraints.md) | 基座约定：路径、平台命名、信任边界 |
-| [design/runtime/concepts.md](design/runtime/concepts.md) | 运行时单一入口：概念、角色、拓扑、导出模式 |
-| [design/base/protocol/subproject-contract.md](design/base/protocol/subproject-contract.md) | 子项目 justfile 契约（含参数约定） |
-| [ai/agents.md](ai/agents.md) | AI 入口：必读清单、命令、约束、自查 |
-| [guides/verify.md](guides/verify.md) | L1–L6 验证手册 |
+| [DES-001-architecture.md](design/base/DES-001-architecture.md) | 当前架构与两条案例流程 |
+| [DES-007-constraints.md](design/base/DES-007-constraints.md) | 基座约定：路径、平台命名、信任边界 |
+| [DES-027-concepts.md](design/runtime/DES-027-concepts.md) | 运行时单一入口：概念、角色、拓扑、导出模式 |
+| [PRT-003-subproject-contract.md](design/base/protocol/PRT-003-subproject-contract.md) | 子项目 justfile 契约（含参数约定） |
+| [AI-001-agents.md](ai/AI-001-agents.md) | AI 入口：必读清单、命令、约束、自查 |
+| [GUD-011-verify.md](guides/GUD-011-verify.md) | L1–L6 验证手册 |
 
 ## 项目文档（使用）
 
 | 文档 | 说明 |
 |---|---|
 | [offline-paketo-bk 使用](../project/offline-paketo-bk/docs/README.md) | 命令、环境变量、测试入口 |
-| [bk-build-delivery.md](guides/bk-build-delivery.md) | **BK 构建方案离线交付包** |
+| [GUD-004-bk-build-delivery.md](guides/GUD-004-bk-build-delivery.md) | **BK 构建方案离线交付包** |
 
 > offline-paketo 与 offline-paketo-bk 的需求/架构/决策统一在
 > [design/projects/](design/projects/)；项目 `docs/` 只放使用说明。
@@ -55,9 +57,9 @@
 | 文档 | 说明 |
 |---|---|
 | [binaries/](guides/binaries/) | **二进制工具使用**：cnb / bksmartpacker 命令参考 |
-| [verify.md](guides/verify.md) | L1–L6 验证手册（含 libc 一致性检查） |
-| [arm64.md](guides/arm64.md) | arm64 验证：架构边界、物料固定、断言步骤 |
-| [bk-build-delivery.md](guides/bk-build-delivery.md) | BK 交付包生成与校验 |
+| [GUD-011-verify.md](guides/GUD-011-verify.md) | L1–L6 验证手册（含 libc 一致性检查） |
+| [GUD-001-arm64.md](guides/GUD-001-arm64.md) | arm64 验证：架构边界、物料固定、断言步骤 |
+| [GUD-004-bk-build-delivery.md](guides/GUD-004-bk-build-delivery.md) | BK 交付包生成与校验 |
 | [runtime-tests/](guides/runtime-tests/) | runtime 测试矩阵与非 root/rootful 结果 |
 | [troubleshooting/](guides/troubleshooting/) | 故障排查与踩坑（deployment / pitfalls / private-python-deps） |
 
@@ -65,14 +67,14 @@
 
 | 文档 | 说明 |
 |---|---|
-| [agents.md](ai/agents.md) | AI 入口：必读清单、命令、约束、自查 |
-| [doc-standard.md](ai/doc-standard.md) | **文档标准（根本约束）**：目录身份、编号、状态 |
-| [test-standard.md](ai/test-standard.md) | **测试规范**：给用户命令的规则、目录边界、验收分层 |
-| [mistakes.md](ai/mistakes.md) | **协作事故记录**：真实犯过的错与判据 |
-| [git-workflow.md](ai/git-workflow.md) | 提交规范：一提交一事、禁止修补堆积 |
-| [go-build.md](ai/go-build.md) | Go 构建、检查与自动化映射 |
-| [shell-build.md](ai/shell-build.md) | 构建期 Shell 脚本规范 |
-| [package-layout.md](ai/package-layout.md) | 包与目录约定 |
+| [AI-001-agents.md](ai/AI-001-agents.md) | AI 入口：必读清单、命令、约束、自查 |
+| [AI-002-doc-standard.md](ai/AI-002-doc-standard.md) | **文档标准（根本约束）**：目录身份、编号、状态 |
+| [AI-008-test-standard.md](ai/AI-008-test-standard.md) | **测试规范**：给用户命令的规则、目录边界、验收分层 |
+| [AI-005-mistakes.md](ai/AI-005-mistakes.md) | **协作事故记录**：真实犯过的错与判据 |
+| [AI-003-git-workflow.md](ai/AI-003-git-workflow.md) | 提交规范：一提交一事、禁止修补堆积 |
+| [AI-004-go-build.md](ai/AI-004-go-build.md) | Go 构建、检查与自动化映射 |
+| [AI-007-shell-build.md](ai/AI-007-shell-build.md) | 构建期 Shell 脚本规范 |
+| [AI-006-package-layout.md](ai/AI-006-package-layout.md) | 包与目录约定 |
 | [skills/](ai/skills/) | 可复用的 AI 技能（如 doc-change） |
 
 ## 约定

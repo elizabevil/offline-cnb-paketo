@@ -243,7 +243,7 @@ deliver:
       {{_dir}}/scripts/deliver.sh "{{deliver_version}}" "{{variant}}" {{ if allow_missing == "true" { "--allow-missing-runtime" } else { "" } }}
 
 # ── 本地缓存（宿主侧 .cache，按作用域/生命周期分层） ────────────────────
-# 详见 docs/design/base/cache-layout.md「宿主侧 .cache」
+# 详见 docs/design/base/DES-004-cache-layout.md「宿主侧 .cache」
 
 # 按生命周期分组显示占用
 cache-size:

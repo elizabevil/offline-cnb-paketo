@@ -4,6 +4,6 @@
 
 | 文档 | 职责 |
 |---|---|
-| [architecture.md](architecture.md) | 当前实现架构 |
+| [DES-025-architecture.md](DES-025-architecture.md) | 当前实现架构 |
 
 使用入口在 `project/offline-paketo/justfile`（`just builder` / `just test-case`）。

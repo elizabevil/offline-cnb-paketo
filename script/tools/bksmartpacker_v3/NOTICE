@@ -20,8 +20,10 @@ Local modifications present at import time:
   - standalone justfile build entry
 
 Later changes (export mode, target platform, default dest) are recorded as
-separate commits. See docs/ai/bksmartpacker-fork.md for maintenance notes and
-docs/ai/bksmartpacker-vs-upstream.md for the feature comparison.
+separate commits. See docs/design/components/bksmartpacker/DES-015-fork.md for
+maintenance notes and
+docs/design/components/bksmartpacker/DES-017-vs-upstream.md for the feature
+comparison.
 
 No upstream LICENSE file was present at the baseline commit; this NOTICE is
 the provenance record for the fork.

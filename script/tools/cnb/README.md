@@ -13,7 +13,7 @@
 - CNB lifecycle：`lifecycle run`
 - buildpack SBOM：`sbom`
 
-命令参考见 [`docs/guides/cnb-cli.md`](../../../docs/guides/cnb-cli.md)。
+命令参考见 [`GUD-003-cnb.md`](../../../docs/guides/binaries/GUD-003-cnb.md)。
 
 ## 目录与代码分层
 

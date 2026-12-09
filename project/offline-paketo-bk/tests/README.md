@@ -7,7 +7,7 @@
 ### 1.1 just 入口（推荐）
 
 签名：recipe 不接位置参数，全部是「具名参数（写在 recipe 名之前）+ 环境变量兜底」。
-规则见 [subproject-contract.md](../../../docs/design/base/protocol/subproject-contract.md) §一·五。
+规则见 [PRT-003-subproject-contract.md](../../../docs/design/base/protocol/PRT-003-subproject-contract.md) §一·五。
 
 | 具名参数 | 环境变量 | 取值 | 含义 |
 |---|---|---|---|

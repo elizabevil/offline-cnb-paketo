@@ -4,5 +4,5 @@
 
 | 文档 | 工具 |
 |---|---|
-| [cnb.md](cnb.md) | cnb 命令参考 |
-| [bksmartpacker.md](bksmartpacker.md) | bksmartpacker 命令参考 |
+| [GUD-003-cnb.md](GUD-003-cnb.md) | cnb 命令参考 |
+| [GUD-002-bksmartpacker.md](GUD-002-bksmartpacker.md) | bksmartpacker 命令参考 |

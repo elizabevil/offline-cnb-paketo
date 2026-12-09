@@ -88,6 +88,8 @@ check: _ensure_tools
     @cd {{_script}}/tools/cnb && test -z "$(gofmt -l .)" && echo "  ✓ gofmt 无差异"
     @cd {{_script}}/tools/cnb && \
       {{_go}} vet ./... && echo "  ✓ go vet 通过"
+    @echo "── 文档 ──"
+    @bash {{_script}}/doc-check.sh
     @echo "── just 参数约定 ──"
     @bash {{_script}}/check-just-params.sh
     @echo "── 协议边界 ──"

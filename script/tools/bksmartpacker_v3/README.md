@@ -6,8 +6,8 @@
 
 - 上游来源与基线见 [NOTICE](NOTICE)
 - 架构与执行链路见 [ARCHITECTURE.md](ARCHITECTURE.md)
-- 与官方差异见 [`docs/design/components/bksmartpacker/vs-upstream.md`](../../../docs/design/components/bksmartpacker/vs-upstream.md)
-- 维护与升级见 [`docs/design/components/bksmartpacker/fork.md`](../../../docs/design/components/bksmartpacker/fork.md)
+- 与官方差异见 [`docs/design/components/bksmartpacker/DES-017-vs-upstream.md`](../../../docs/design/components/bksmartpacker/DES-017-vs-upstream.md)
+- 维护与升级见 [`docs/design/components/bksmartpacker/DES-015-fork.md`](../../../docs/design/components/bksmartpacker/DES-015-fork.md)
 
 ## 功能
 
@@ -17,7 +17,7 @@
 - 支持 docker / podman 与目标平台
 - 组装 `.Version=cnb-image-layers` 的 S-Mart 包
 
-命令与参数见 [`docs/guides/binaries/bksmartpacker.md`](../../../docs/guides/binaries/bksmartpacker.md)。
+命令与参数见 [`docs/guides/binaries/GUD-002-bksmartpacker.md`](../../../docs/guides/binaries/GUD-002-bksmartpacker.md)。
 
 ## 代码逻辑
 

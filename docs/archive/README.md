@@ -7,27 +7,27 @@
 
 | 文档 | 内容 |
 |---|---|
-| [buildpack-split-progress.md](buildpack-split-progress.md) | buildpack 拆分进度与当时的迁移步骤（已完成） |
-| [bk-build-logic.md](bk-build-logic.md) | `pack builder create` 时代的 BK 构建逻辑 |
-| [bk-export-layout.md](bk-export-layout.md) | layout 导出实验记录（当前走 daemon） |
-| [paketo-vs-heroku.md](paketo-vs-heroku.md) | Paketo 与 Heroku 上游对比（Heroku 已移除） |
-| [offline-paketo-history.md](offline-paketo-history.md) | offline-paketo 的旧实现与结构变更 |
-| [offline-paketo-bk-history.md](offline-paketo-bk-history.md) | offline-paketo-bk 的旧实现与导出方式演进 |
-| [offline-paketo-bk-v2-backlog.md](offline-paketo-bk-v2-backlog.md) | v2 待办与决策记录 |
-| [base-roadmap.md](base-roadmap.md) | 基座演进路线（部分已被后续实现取代） |
-| [bk-export-plan.md](bk-export-plan.md) | BK 导出改造的提交计划 |
-| [platform-env-injection.md](platform-env-injection.md) | 构建变量注入：platform env 目录方案（已实现） |
-| [script-test-migration.md](script-test-migration.md) | 脚本与测试目录迁移（P0–P3 已实施） |
-| [2026-12-07-build-time-uv-unification.md](2026-12-07-build-time-uv-unification.md) | 构建期 uv 统一重构的 review 与逐条处理结果 |
-| [cli-struct-refactor.md](cli-struct-refactor.md) | bksmartpacker CLI 结构体化（已实施） |
-| [runtime-matrix-doc-structure.md](runtime-matrix-doc-structure.md) | Runtime 测试矩阵文档结构（已实施） |
-| [package-size-optimization.md](package-size-optimization.md) | 镜像包体积优化（D1 已验证，D6 被否决） |
-| [check-command-migration.md](check-command-migration.md) | cnb check 命令迁移记录 |
-| [final-configuration.md](final-configuration.md) | 配置/版本/镜像命名最终方案（已随实现落地） |
-| [env-vars-naming.md](env-vars-naming.md) | 环境变量命名收敛（已实施） |
-| [docs-sync-after-cf13c246.md](docs-sync-after-cf13c246.md) | cf13c246 之后的文档同步（已实施） |
-| [executor-helper-boundaries.md](executor-helper-boundaries.md) | executor 辅助函数边界（已实施） |
-| [test-layout-migration.md](test-layout-migration.md) | 测试目录分层：通用 CNB 与 BK 私有协议（已实施） |
+| [ARC-006-buildpack-split-progress.md](ARC-006-buildpack-split-progress.md) | buildpack 拆分进度与当时的迁移步骤（已完成） |
+| [ARC-003-bk-build-logic.md](ARC-003-bk-build-logic.md) | `pack builder create` 时代的 BK 构建逻辑 |
+| [ARC-004-bk-export-layout.md](ARC-004-bk-export-layout.md) | layout 导出实验记录（当前走 daemon） |
+| [ARC-017-paketo-vs-heroku.md](ARC-017-paketo-vs-heroku.md) | Paketo 与 Heroku 上游对比（Heroku 已移除） |
+| [ARC-015-offline-paketo-history.md](ARC-015-offline-paketo-history.md) | offline-paketo 的旧实现与结构变更 |
+| [ARC-013-offline-paketo-bk-history.md](ARC-013-offline-paketo-bk-history.md) | offline-paketo-bk 的旧实现与导出方式演进 |
+| [ARC-014-offline-paketo-bk-v2-backlog.md](ARC-014-offline-paketo-bk-v2-backlog.md) | v2 待办与决策记录 |
+| [ARC-002-base-roadmap.md](ARC-002-base-roadmap.md) | 基座演进路线（部分已被后续实现取代） |
+| [ARC-005-bk-export-plan.md](ARC-005-bk-export-plan.md) | BK 导出改造的提交计划 |
+| [ARC-018-platform-env-injection.md](ARC-018-platform-env-injection.md) | 构建变量注入：platform env 目录方案（已实现） |
+| [ARC-020-script-test-migration.md](ARC-020-script-test-migration.md) | 脚本与测试目录迁移（P0–P3 已实施） |
+| [ARC-001-2026-12-07-build-time-uv-unification.md](ARC-001-2026-12-07-build-time-uv-unification.md) | 构建期 uv 统一重构的 review 与逐条处理结果 |
+| [ARC-008-cli-struct-refactor.md](ARC-008-cli-struct-refactor.md) | bksmartpacker CLI 结构体化（已实施） |
+| [ARC-019-runtime-matrix-doc-structure.md](ARC-019-runtime-matrix-doc-structure.md) | Runtime 测试矩阵文档结构（已实施） |
+| [ARC-016-package-size-optimization.md](ARC-016-package-size-optimization.md) | 镜像包体积优化（D1 已验证，D6 被否决） |
+| [ARC-007-check-command-migration.md](ARC-007-check-command-migration.md) | cnb check 命令迁移记录 |
+| [ARC-012-final-configuration.md](ARC-012-final-configuration.md) | 配置/版本/镜像命名最终方案（已随实现落地） |
+| [ARC-010-env-vars-naming.md](ARC-010-env-vars-naming.md) | 环境变量命名收敛（已实施） |
+| [ARC-009-docs-sync-after-cf13c246.md](ARC-009-docs-sync-after-cf13c246.md) | cf13c246 之后的文档同步（已实施） |
+| [ARC-011-executor-helper-boundaries.md](ARC-011-executor-helper-boundaries.md) | executor 辅助函数边界（已实施） |
+| [ARC-021-test-layout-migration.md](ARC-021-test-layout-migration.md) | 测试目录分层：通用 CNB 与 BK 私有协议（已实施） |
 
 ## 历史脚本
 

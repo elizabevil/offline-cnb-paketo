@@ -8,7 +8,7 @@
 # 约定：入口 recipe 只暴露
 #   具名参数 → 顶层变量覆盖，写在 recipe 名之前：just variant=distroless builder
 #   兜底     → 同名环境变量：BKS_BUILDER_VARIANT=distroless just builder
-# 详见 docs/ai/justfile-convention.md
+# 详见 docs/design/base/protocol/PRT-003-subproject-contract.md §一·五
 #
 # 变参透传（*args / *ids）不算位置参数，允许保留。
 set -euo pipefail

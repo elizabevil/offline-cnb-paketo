@@ -5,7 +5,7 @@
 #   CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
 #   . "${CNB_SHELL_DIR}/python-sources.sh"
 # 源码位置：buildpacks/paketo/common/python-sources.sh，由 builder 镜像铺到
-# /cnb/share/shell/（见 docs/design/base/builder-filesystem.md）。
+# /cnb/share/shell/（见 docs/design/base/DES-003-builder-filesystem.md）。
 #
 # 约定：
 #   - 函数只把结果写到 stdout；日志、告警写到 stderr

@@ -1,7 +1,7 @@
 # Go 离线构建验收（L6）
 
 > 目录定位：**Go 的离线构建验收**——验"应用能否真的被构建出来"，
-> 属验收分层 L6，见 [verification-levels.md](../../../docs/design/base/verification-levels.md)。
+> 属验收分层 L6，见 [DES-014-verification-levels.md](../../../../docs/design/base/DES-014-verification-levels.md)。
 >
 > 覆盖：在线 / 离线 / 缓存复用（SDK 与模块缓存）。
 

@@ -44,7 +44,7 @@ uv_bin() {
 }
 
 # ── 统一缓存目录 ────────────────────────────────────────────────────────
-# 契约见 docs/design/base/cache-layout.md：
+# 契约见 docs/design/base/DES-004-cache-layout.md：
 #   targets/<t>/python/uv   uv 自管缓存（构建期所有 buildpack 共用这一个）
 #   targets/<t>/python/install   cpython 解释器，与本函数无关
 uv_cache_dir() {

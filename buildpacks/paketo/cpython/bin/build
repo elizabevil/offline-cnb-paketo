@@ -5,7 +5,7 @@
 # 退出码：0 成功，非 0 失败（100 语义只属于 bin/detect）
 #
 # 方言：POSIX sh。builder 的 distroless 变体只有 busybox ash，没有 bash，
-# 因此 docs/ai/shell-build.md 中的 bash 专属能力在此以等价手段实现：
+# 因此 docs/ai/AI-007-shell-build.md 中的 bash 专属能力在此以等价手段实现：
 #   严格模式  set -eu；pipefail 在 shell 支持时开启
 #   错误定位  EXIT trap + 阶段标记 phase（POSIX 无 ERR trap / LINENO）
 #   多参数    位置参数 "$@"（POSIX 无数组）
@@ -280,7 +280,7 @@ ln -sf python3 "${layer}/bin/python"
 # 背景：构建后端已统一由物料 /cnb/share/python/backends/setuptools 提供，
 # 解释器层自带的那份只会增加镜像体积与 CVE 面（官方 paketo 同款开关）。
 # 变量名沿用官方 paketo 的 BP_CPYTHON_RM_SETUPTOOLS（本仓库 buildpack 变量
-# 统一使用 BP_ 命名空间，见 docs/design/base/env-vars.md）。
+# 统一使用 BP_ 命名空间，见 docs/design/base/DES-009-env-vars.md）。
 # 语义与官方一致：**只要设了值就移除**（设为 false 也会移除）。
 phase="strip-setuptools"
 rm_setuptools="${BP_CPYTHON_RM_SETUPTOOLS:-}"

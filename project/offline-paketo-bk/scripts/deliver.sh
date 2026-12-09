@@ -50,7 +50,7 @@ done
 "$CNB" image save --cli auto --format docker-archive --archive "$DEST/images/images-$ARCH-$VARIANT.tar" "${image_args[@]}"
 
 cp "$MANIFEST" "$DEST/assets.toml"
-cp "$ROOT/docs/guides/bk-build-delivery.md" "$DEST/README.md"
+cp "$ROOT/docs/guides/GUD-004-bk-build-delivery.md" "$DEST/README.md"
 (cd "$DEST" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
 mkdir -p "$OUT/deliver"
 tar -C "$OUT/deliver" -czf "$OUT/deliver/offline-paketo-bk-$VERSION-$ARCH-$VARIANT.tar.gz" "offline-paketo-bk-$VERSION-$ARCH-$VARIANT"

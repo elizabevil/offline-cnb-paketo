@@ -48,7 +48,7 @@ func Scan(dir string) ([]Meta, error) {
 //
 // 除按 buildpack.toml 复制外，还做两件 CLI 与 justfile 必须一致的事：
 // 共享脚本不在这里处理：公共库由 builder 镜像铺在 /cnb/share/shell/，
-// buildpack 直接 source（见 docs/design/base/builder-filesystem.md）。
+// buildpack 直接 source（见 docs/design/base/DES-003-builder-filesystem.md）。
 //   - vendor 合并：<src>/../vendor/<bp>/<version>/ 一并放进布局（官方二进制组件）
 //
 // vendorDir 为空时自动探测 <src>/../vendor，不存在则跳过。
