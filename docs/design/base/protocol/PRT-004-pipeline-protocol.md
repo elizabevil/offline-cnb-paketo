@@ -382,7 +382,7 @@ artifact = "runtime-pind-${target.variant}.tar"
 | 事实 | 含义 |
 |---|---|
 | 某个 `[[stages.image]]` 的 `image_id` 指向它 | 本项目**生产**该镜像；`artifact` 是**输出**归档（协议自动 `save`） |
-| 没有任何 image 阶段指向它 | 本项目**消费**它；`artifact` 是**输入**归档（script 阶段负责加载） |
+| 没有任何 image 阶段指向它 | 本项目**消费**它；`artifact` 是**输入**归档（script 阶段用 `${artifact.<id>}` 取得路径并加载） |
 
 **跨项目一致性不做校验**（与 [DES-005](../DES-005-check-command.md) 一致）：
 两个项目不需要完全一致，`cnb check` 也不承担组件/变体/归档名的跨项目比对。

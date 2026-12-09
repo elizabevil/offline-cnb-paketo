@@ -6,18 +6,15 @@ BK 项目只消费 `bundle/<platform>/images/` 中的产物。
 ## 加载
 
 ```bash
-sh docker/runtime/load.sh pind linux-amd64
-sh docker/runtime/load.sh dind linux-amd64
+sh docker/runtime/load.sh pind /path/to/bundle/linux-amd64/images/runtime-pind-debian.tar
+sh docker/runtime/load.sh dind /path/to/bundle/linux-amd64/images/runtime-dind-debian.tar
 ```
 
-变体：
+归档路径由流水线传来——脚本阶段的 argv 是 `${artifact.<id>}`，路径的唯一来源是
+`[[images]].artifact`；`load.sh` 不再自己拼 bundle 路径。
 
-```bash
-RUNTIME_VARIANT=distroless sh docker/runtime/load.sh pind linux-amd64
-```
-
-默认 `debian`。归档由 producer 的流水线产出（`<stage>.save@<target>`），
-附同名 `.sha256`，`load.sh` 在加载前会校验。
+归档由 producer 的流水线产出（`<stage>.save@<target>`），附同名 `.sha256`，
+`load.sh` 在加载前会校验。
 
 ## 约定了什么
 

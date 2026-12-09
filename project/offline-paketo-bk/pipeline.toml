@@ -170,11 +170,11 @@ name = "runtime-pind"
 needs = ["builder"]
 description = "从离线 bundle 加载 managed pind sidecar 镜像"
 script = "docker/runtime/load.sh"
-args = ["pind", "${target.platform}", "${target.variant}"]
+args = ["pind", "${artifact.runtime-pind}"]
 
 [[stages.script]]
 name = "runtime-dind"
 needs = ["builder"]
 description = "从离线 bundle 加载 managed dind sidecar 镜像"
 script = "docker/runtime/load.sh"
-args = ["dind", "${target.platform}", "${target.variant}"]
+args = ["dind", "${artifact.runtime-dind}"]

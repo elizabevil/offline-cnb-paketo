@@ -10,7 +10,8 @@ dir=$(cd "$(dirname "$0")" && pwd)
 project=$(cd "$dir/../.." && pwd)
 root=$(cd "$project/../.." && pwd)
 
-RUNTIME_VARIANT="$variant" sh "$project/docker/runtime/load.sh" "$component" "$platform"
+archive="$root/bundle/$platform/images/runtime-$component-$variant.tar"
+sh "$project/docker/runtime/load.sh" "$component" "$archive"
 
 case "$component" in
   pind) image="$registry/offline-paketo/runtime-pind:$arch-$variant" ;;
