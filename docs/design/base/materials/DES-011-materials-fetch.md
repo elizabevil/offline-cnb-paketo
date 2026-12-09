@@ -81,10 +81,14 @@ internal/materials/            # 领域层
 
 | 包 | 负责 | 不负责 |
 |---|---|---|
-| `materials` | `Options`/`Sync`/`Generate`/`Check`/`Suggestions`；源选择（http/local/oci）；归档缓存（`ensureArchive`/`reuseArchive`）；同步状态机；锁回填（`writePins`） | HTTP 细节、解包实现 |
+| `materials` | `Material`（物料对象：`ArchivePath`/`EnsureArchive`/`ReuseArchive`/`IsLocal`/`Marker`/`Extracted`/`ExpectedFiles`）、`Options`（一次同步配置）、`Sync`/`Generate`/`Check`/`Suggestions`；源选择（http/local/oci）；归档缓存；锁回填（`writePins`） | HTTP 细节、解包实现 |
 | `materials/transport` | `Config`（超时/重试/退避/代理/头）、`Download`、`SourceErrors` | 物料语义、bundle 路径、哈希校验 |
 | `materials/unpack` | `Extract`、`CleanTarget`、`Marker` 读写、`HasExpectedFiles`/`IsExtracted`/`MarkerMatches` | lock、下载 |
 | `spec/protocol` | bundle 布局常量（`archives`/`binaries`/`.meta`）与路径构造函数 | 具体物料规则 |
+
+一次同步里的物料是 `Material{Asset, Opts}`：归档路径、期望哈希、来源、
+产物状态都由它派生，调用方不再把 `(asset, platform, bundleDir, lock)`
+四元组穿到每个函数。resolver 也以 `Material` 为入参。
 
 硬规则：
 
