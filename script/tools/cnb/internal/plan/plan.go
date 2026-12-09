@@ -310,7 +310,7 @@ func expandStage(st pipeline.Stage, vars vars, project, targetID string) (Stage,
 }
 
 // expandAll builds the argv of a stage, by kind.
-func expandAll(v vars, kind string, st pipeline.Stage, project string) ([]string, error) {
+func expandAll(v vars, kind pipeline.StageKind, st pipeline.Stage, project string) ([]string, error) {
 	switch kind {
 	case pipeline.KindImage:
 		return expandImage(v, st, project)
@@ -333,7 +333,7 @@ func expandAll(v vars, kind string, st pipeline.Stage, project string) ([]string
 	case pipeline.KindShell:
 		return expandList(v, st.ShellSpec.Run, "stages["+st.Name+"].shell.run")
 	}
-	return nil, &errs.Invalid{Field: "stages[" + st.Name + "].kind", Value: kind, Reason: "unknown stage kind"}
+	return nil, &errs.Invalid{Field: "stages[" + st.Name + "].kind", Value: string(kind), Reason: "unknown stage kind"}
 }
 
 // expandList expands each element of a list.

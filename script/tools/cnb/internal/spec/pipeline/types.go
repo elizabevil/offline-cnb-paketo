@@ -12,30 +12,66 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 )
 
-// APIVersion 与 Kind 的合法取值。
-const (
-	// APIVersionV2 是当前唯一支持的版本。
-	APIVersionV2 = "cnb/v2"
-	// KindPipeline 是流水线资源类型。
-	KindPipeline = "Pipeline"
-)
+// 下面这些「枚举字符串」都用定义类型承载，而不是裸 string：
+// 字段一旦声明成该类型，就只能拿常量赋值/比较，拼错在编译期就暴露。
 
-// Stage 类型（kind）。
+// APIVersion 是协议版本号（顶层 apiVersion）。
+type APIVersion string
+
+// APIVersionV2 是当前唯一支持的版本。
+const APIVersionV2 APIVersion = "cnb/v2"
+
+// ResourceKind 是资源类型（顶层 kind）。
+type ResourceKind string
+
+// KindPipeline 是流水线资源类型。
+const KindPipeline ResourceKind = "Pipeline"
+
+// StageKind 是 stage 类型（stages[].kind）。
+type StageKind string
+
 const (
 	// KindImage 构建镜像并产出镜像引用（可选产出归档）。
-	KindImage = "image"
+	KindImage StageKind = "image"
 	// KindScript 执行一个仓库内脚本。
-	KindScript = "script"
+	KindScript StageKind = "script"
 	// KindCNB 调用 cnb 自身的子命令。
-	KindCNB = "cnb"
+	KindCNB StageKind = "cnb"
 	// KindShell 执行自由 argv；必须用 requires 列出要校验的文件。
-	KindShell = "shell"
+	KindShell StageKind = "shell"
 )
 
-// StageKind 返回全部合法的 stage 类型。
-func StageKind() []string {
-	return []string{KindImage, KindScript, KindCNB, KindShell}
+// StageKinds 返回全部合法的 stage 类型。
+func StageKinds() []StageKind {
+	return []StageKind{KindImage, KindScript, KindCNB, KindShell}
 }
+
+// stageKindNames 返回全部 stage 类型的字符串形式（错误信息用）。
+func stageKindNames() []string {
+	names := make([]string, 0, len(StageKinds()))
+	for _, k := range StageKinds() {
+		names = append(names, string(k))
+	}
+	return names
+}
+
+// ImageMode 是镜像契约的产出模式（images[].mode）。
+type ImageMode string
+
+const (
+	// ModeProduce 表示本项目产出该镜像。
+	ModeProduce ImageMode = "produce"
+	// ModeConsume 表示本项目从上游 bundle 加载该镜像。
+	ModeConsume ImageMode = "consume"
+)
+
+// C 运行库取值（project.targets[].libc）。
+const (
+	// LibcGNU 是 glibc。
+	LibcGNU = "gnu"
+	// LibcMusl 是 musl。
+	LibcMusl = "musl"
+)
 
 // 错误信息里的字段名。
 const (
@@ -53,10 +89,10 @@ const (
 
 // File 是流水线配置的根结构。
 type File struct {
-	APIVersion string   `toml:"apiVersion"`
-	Kind       string   `toml:"kind"`
-	Metadata   Metadata `toml:"metadata"`
-	Project    Project  `toml:"project"`
+	APIVersion APIVersion   `toml:"apiVersion"`
+	Kind       ResourceKind `toml:"kind"`
+	Metadata   Metadata     `toml:"metadata"`
+	Project    Project      `toml:"project"`
 	// Base 是基础镜像声明：<名称> → 声明。
 	Base map[string]Base `toml:"base"`
 	// Variants 是变体声明：<名称> → 声明。
@@ -141,7 +177,7 @@ type Image struct {
 	// Component 是逻辑组件，如 base / builder / runtime/pind。
 	Component string `toml:"component"`
 	// Mode 是产出模式：produce（本项目产出）或 consume（从上游加载）。
-	Mode string `toml:"mode"`
+	Mode ImageMode `toml:"mode"`
 	// Artifact 是归档文件名，可用 ${target.variant}；留空表示只产出镜像引用。
 	Artifact string `toml:"artifact,omitempty"`
 	// Requires 列出额外需要的物料 id。
@@ -149,14 +185,6 @@ type Image struct {
 	// Tests 列出该镜像的验收脚本。
 	Tests []string `toml:"tests,omitempty"`
 }
-
-// 产出模式。
-const (
-	// ModeProduce 表示本项目产出该镜像。
-	ModeProduce = "produce"
-	// ModeConsume 表示本项目从上游 bundle 加载该镜像。
-	ModeConsume = "consume"
-)
 
 // Stage 是一个执行步骤。
 type Stage struct {
@@ -167,7 +195,7 @@ type Stage struct {
 	// Needs 列出前置阶段；执行按依赖拓扑排序。
 	Needs []string `toml:"needs,omitempty"`
 	// Kind 是阶段类型。
-	Kind string `toml:"kind"`
+	Kind StageKind `toml:"kind"`
 	// PerTarget 为假表示该阶段全局只跑一次（默认每个 target 各跑一次）。
 	PerTarget *bool `toml:"per_target,omitempty"`
 	// Workdir 是工作目录，相对项目根。
@@ -241,12 +269,12 @@ func (f *File) Validate() []error {
 	if f.APIVersion != APIVersionV2 {
 		out = append(out, &errs.Invalid{
 			Field:  FieldAPIVersion,
-			Value:  f.APIVersion,
+			Value:  string(f.APIVersion),
 			Reason: fmt.Sprintf("expect %s (cnb/v1 is not supported; see docs/design/base/protocol/PRT-004-pipeline-protocol.md)", APIVersionV2),
 		})
 	}
 	if f.Kind != KindPipeline {
-		out = append(out, &errs.Invalid{Field: FieldKind, Value: f.Kind, Reason: "expect " + KindPipeline})
+		out = append(out, &errs.Invalid{Field: FieldKind, Value: string(f.Kind), Reason: "expect " + string(KindPipeline)})
 	}
 	if f.Metadata.Name == "" {
 		out = append(out, &errs.Missing{What: FieldMetadata})
@@ -288,7 +316,7 @@ func (f *File) validateTargets() []error {
 		}
 		if t.Libc == "" {
 			out = append(out, &errs.Missing{What: path + ".libc"})
-		} else if t.Libc != "gnu" && t.Libc != "musl" {
+		} else if t.Libc != LibcGNU && t.Libc != LibcMusl {
 			out = append(out, &errs.Invalid{Field: path + ".libc", Value: t.Libc, Reason: "expect gnu or musl"})
 		}
 	}
@@ -377,7 +405,7 @@ func (f *File) validateImages() []error {
 		case "":
 			out = append(out, &errs.Missing{What: path + ".mode"})
 		default:
-			out = append(out, &errs.Invalid{Field: path + ".mode", Value: im.Mode, Reason: "expect produce or consume"})
+			out = append(out, &errs.Invalid{Field: path + ".mode", Value: string(im.Mode), Reason: "expect produce or consume"})
 		}
 	}
 	return out
@@ -400,8 +428,8 @@ func (f *File) validateStages() []error {
 		default:
 			seen[st.Name] = true
 		}
-		if !slices.Contains(StageKind(), st.Kind) {
-			out = append(out, &errs.Invalid{Field: path + ".kind", Value: st.Kind, Reason: "expect one of " + strings.Join(StageKind(), ", ")})
+		if !slices.Contains(StageKinds(), st.Kind) {
+			out = append(out, &errs.Invalid{Field: path + ".kind", Value: string(st.Kind), Reason: "expect one of " + strings.Join(stageKindNames(), ", ")})
 			continue
 		}
 		out = append(out, f.validateStageSpec(st, path)...)

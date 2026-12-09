@@ -25,7 +25,7 @@ type Entry struct {
 	// Variant 是该条目所属的变体。
 	Variant string
 	// Mode 是产出模式。
-	Mode string
+	Mode pipeline.ImageMode
 	// Artifact 是归档文件名。
 	Artifact string
 	// Requires 是额外需要的物料 id。
@@ -139,10 +139,10 @@ func (r *Result) checkEntry(e Entry, ids map[string]bool, artifacts map[string][
 	ids[key] = true
 	mode := e.Mode
 	if mode == "" {
-		mode = modeProduce
+		mode = pipeline.ModeProduce
 	}
-	if mode != modeProduce && mode != modeConsume {
-		r.Errors = append(r.Errors, e.ID+": invalid mode "+mode)
+	if mode != pipeline.ModeProduce && mode != pipeline.ModeConsume {
+		r.Errors = append(r.Errors, e.ID+": invalid mode "+string(mode))
 	}
 	if e.Artifact != "" {
 		artifacts[e.Component] = append(artifacts[e.Component], e.Artifact)
