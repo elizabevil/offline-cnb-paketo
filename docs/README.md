@@ -39,6 +39,7 @@
 | [DES-007-constraints.md](design/base/DES-007-constraints.md) | 基座约定：路径、平台命名、信任边界 |
 | [DES-027-concepts.md](design/runtime/DES-027-concepts.md) | 运行时单一入口：概念、角色、拓扑、导出模式 |
 | [PRT-003-subproject-contract.md](design/base/protocol/PRT-003-subproject-contract.md) | 子项目 justfile 契约（含参数约定） |
+| [PRT-004-pipeline-protocol.md](design/base/protocol/PRT-004-pipeline-protocol.md) | **pipeline 协议 v2（cnb/v2）**：矩阵、依赖图、类型化 stage、镜像契约 |
 | [AI-001-agents.md](ai/AI-001-agents.md) | AI 入口：必读清单、命令、约束、自查 |
 | [GUD-011-verify.md](guides/GUD-011-verify.md) | L1–L6 验证手册 |
 

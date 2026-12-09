@@ -1,6 +1,7 @@
 # 子项目 justfile 契约
 
-> 状态：**当前实现**。
+> 状态：**当前实现**。pipeline 协议 v2 见
+> [PRT-004-pipeline-protocol.md](PRT-004-pipeline-protocol.md)。
 
 `project/<name>/justfile` 只做**入口转发**，流程与版本全部来自
 `project/<name>/pipeline.toml`。三个项目遵循同一套 recipe。

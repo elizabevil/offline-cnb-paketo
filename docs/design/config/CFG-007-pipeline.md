@@ -1,6 +1,7 @@
 # pipeline.toml
 
-> 状态：**当前实现**。
+> 状态：**当前实现（cnb/v1）**。v2 规范见
+> [PRT-004-pipeline-protocol.md](../base/protocol/PRT-004-pipeline-protocol.md)（已定稿，待实施）。
 > 文件：`project/<name>/pipeline.toml`。
 
 ## 是什么

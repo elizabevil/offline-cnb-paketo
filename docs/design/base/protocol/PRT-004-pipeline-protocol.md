@@ -1,0 +1,682 @@
+# pipeline 协议 v2（cnb/v2）
+
+> 状态：**已定稿，待实施**。本文是 cnb/v2 的**唯一规范来源**；
+> v1 的现状见 [CFG-007-pipeline.md](../../config/CFG-007-pipeline.md)，
+> 实施步骤见 §八。
+> 原 `docker/variants/*/images.toml` 的契约语义并入本文 §四（镜像契约），
+> 不再单独维护——避免变体/组件有两套真源。
+
+## 一、为什么重做
+
+v1 把「平台/变体」写在**名字里**，把「步骤」写成**不可校验的 argv**，把「检查」写成
+**没人调用的死代码**。三者叠加，配置早已坏掉却没有门禁发现。
+
+### 1.1 六条缺陷（带证据）
+
+| # | 缺陷 | 证据 |
+|---|---|---|
+| 1 | **单平台写死** | `spec/profile/types.go:62` `Platform string` 是单值；`Platforms []string` 只存在于 `Asset`（物料维度），项目级没有平台列表 |
+| 2 | **没有变体维度** | `grep -rn Variant internal/spec/profile` 零命中。变体靠 stage 名后缀（`base` / `base-distroless` / `builder` / `builder-distroless`）+ `--until` 选择 |
+| 3 | **stage 是不可校验的自由 argv** | `offline-paketo` 的 4 个 runtime stage 调用 `just … runtime-pind-bundle`，该 recipe 早在 `5d65f50`（11-30）就被删了，`--set _platform` 的变量名也已过时。`cnb check` 全绿 |
+| 4 | **`spec.checks.dockerfiles` 是死代码** | `checks.CheckDockerfiles` 无调用点、`plan.Plan.Dockerfiles` 无消费者。把 `UV_VERSION` 改成 `9.9.9` 再跑 `cnb check` 仍 `0 error(s)` |
+| 5 | **层级倒挂：流水线调 just** | `run = ["just", "--set", "_platform", …]`。just 只应做转发，不该成为流水线的依赖；recipe 改名就静默断裂（缺陷 3） |
+| 6 | **版本钉在配置里且已漂移** | `[spec.assets]` 钉 lifecycle `0.21.29` / uv `0.13.8` / procfile `5.15.9`，清单是 `0.21.31` / `0.13.10` / `5.15.10`；`bundle/linux-amd64/binaries/uv/` 只有 `0.13.10`，Dockerfile 的 `COPY …/uv/${UV_VERSION}/uv` 展开成 `0.13.8` 必然失败 |
+
+前 4 条互相放大：因为 checks 没接线（4），所以 argv 断裂（3）和版本漂移（6）
+都不会被任何门禁发现。
+
+### 1.2 长期痛点清单与 v2 的对策
+
+本仓库最顽固的痛点不是某个 bug，而是**同一份事实被多处解释**——2026-11 至今
+378 个提交里，52 个属于「统一 / 收敛 / 归入 / 两处 / 重复 / 单一真源」类。
+典型：
+
+```text
+refactor(cnb): 物料派生逻辑收回 manifest，避免同一份数据两处解释
+refactor(cnb): 镜像引用规范化归入 spec/imagefmt
+refactor(cnb): 统一引用拼接规则，去掉未使用的返回值
+feat(buildpacks): 变量收敛到官方/工具原生，补齐来源与默认值登记
+fix(test): 统一 builder 镜像命名
+```
+
+| 长期痛点 | 现状证据 | v2 对策 |
+|---|---|---|
+| 同一事实多处解释 | variant 有 6 处表达：目录名 / stage 名 / images.toml id / justfile 参数 / runtime-build.sh 变量 / `Entry.Variant` 字段 | variant 由**矩阵**唯一派生；`images.toml` 契约并入协议（§四） |
+| 命名规则散落 | `runtime-pind` 等命名散在 12 个文件、60 处 | 引用与归档名由协议统一生成（§六） |
+| 声明了但不接线 | `CheckDockerfiles` / `project.Compare` / `Entry.Variant` / `Entry.Requires` / `Entry.Tests` 全是死的 | stage 类型自带校验，**校验即执行**（§五），不再有独立 checks 段 |
+| 版本多处钉 | pipeline / assets.toml / assets.lock.toml 三处 | pipeline 禁写版本；清单（`assets.toml`）是版本的**唯一**来源，lock 只固定哈希 |
+| 层级倒挂 | pipeline 调 just | stage 不再调 just；脚本由 `kind = "script"` 直接执行 |
+| 平台写死 | `--platform` 只能切一个 | 矩阵一次展开全部 target |
+
+### 1.3 v1 的第二套协议：`images.toml` 必须并入
+
+`docker/variants/*/images.toml`（schema 2）已经在描述镜像契约：
+
+```toml
+[[image]]
+id = "runtime-pind-debian"
+component = "runtime/pind"
+default = true
+mode = "produce"                  # 或 "consume"
+dockerfile = "runtime-pind.dockerfile"
+artifact = "runtime-pind-debian.tar"
+requires = ["distroless-static", "busybox-static"]
+tests = ["tests/images/runtime-pind-debian.sh"]
+```
+
+问题是它和 pipeline.toml **描述同一批东西**（哪些镜像、哪个变体、哪个 Dockerfile），
+于是：
+
+- 变体在两处各有一份（images.toml 的目录名 vs pipeline 的 stage 名）
+- `project.Compare`（跨项目组件一致性）**无调用点**
+- `Entry.Variant`（写入不读）、`Entry.Requires`（不校验）、`Entry.Tests`（不消费）、
+  `Entry.Artifact`（只用于查重）全是死字段
+
+**v2 的做法**：images.toml 的**契约语义**并入协议，成为 §四 的「镜像契约」段；
+`docker/variants/<variant>/` 目录保留（Dockerfile 仍按变体分目录），但
+**不再有 images.toml 文件**。变体、组件、produce/consume、artifact、requires、tests
+全部在 pipeline.toml 里声明一次。
+
+### 1.4 评审补充：四项必须一并修掉的具体问题
+
+上面六条是「结构性缺陷」。评审又核出四处**会在实现时立刻产生新错误**的地方，
+它们不是设计偏好，是必须写进协议才能落地的正确性要求：
+
+| # | 问题 | 证据 | 本文的解法 |
+|---|---|---|---|
+| A | **base 镜像是 (platform, variant) 的函数，不能只挂在 platform 下** | debian 的 `base.dockerfile` 只有 `ARG BASE_IMAGE`；distroless 的是 `ARG BASE_IMAGE` + `ARG PREP_IMAGE`，且 `BASE_IMAGE` 必须指向 `gcr.io/distroless/base-debian13`（不是平台里的 debian slim）。v1 靠 `base` / `base_distroless` / `prep` 三个平级字段分别绕过 | §3.4：base 写在 `[variants.<name>]` 下，值可引用 `${platform.*}`，(platform, variant) → base 成为纯函数 |
+| B | **同名产出在不同变体下会撞车** | 现状两套命名并存：镜像 `runtime-pind:amd64-debian`、归档 `runtime-pind-debian.tar`；tag 规则还有三套（`base:amd64-debian` 无 libc / `builder:amd64-debian-gnu` 有 libc / 脚本里 `$ARCH-$VARIANT-$LIBC`） | §六：镜像引用与归档名各一条规则，由协议生成；配置里不出现字面量 |
+| C | **缺「产物归档」概念** | runtime sidecar 的真实交付物是 tar + sha256，不是镜像。`scripts/runtime-build.sh` 做 5 件事（查料 / load 上游 / build / save tar / 算 sha256），v1 的 `kind=image` 只能覆盖第 3 件 | §5.5：归档是独立产出（`${artifact.<id>}`），由协议在 stage 成功后自动 save + sha256 |
+| D | **arm64 目标下 plan 仍调 amd64 二进制** | `pipeline.toml` 里写死 `${runtime.repo}/script/bin/cnb-linux-amd64`；`pipeline plan --platform linux-arm64` 的输出仍是 amd64 二进制。在真 arm64 宿主上该文件不存在，plan 不可用 | §3.5：引入宿主维度 `${runtime.host.*}`，目标（`${target.*}`）与执行器（`${runtime.host.*}`）分离 |
+
+另外三处术语/事实纠正：
+
+- **版本来源不是 lock**：v1 的 `spec.assets` 为空时回落到 `manifest.Find(lock, id).Version`，
+  而这里的 `lock` 实际是 `ctx.Lock` = **清单 `assets.toml`**（`workspace.go:70`
+  `manifest.Load(lockPath)`，`lockPath` 解析到 `assets.toml`）。`assets.lock.toml`
+  是 `ctx.LockFile`，只固定 sha256/size。v1 代码里 `"lock default"` 这个来源标注
+  本身是误称。v2 统一叫「清单」（§5.6）。
+- **`cnb pipeline profile validate` / `cnb pipeline checks` 实际不存在**
+  （`cnb: unknown command`），v1 的 `pipeline.toml` 头部注释在指引不存在的命令。
+- **v1 声明的命令 `cnb lint` 也不存在**（`cnb` 没有 `lint` 子命令）。
+
+---
+
+## 二、目标与非目标
+
+**目标**
+
+1. 平台 × 变体 × libc 是**维度**，一次 plan 展开整个矩阵。
+2. stage 之间有**依赖边**，不是线性列表；`--until` 降级为调试糖。
+3. 每个 stage **类型化**，静态校验在 plan 阶段就报错。
+4. **引用**（镜像 tag、归档路径）由协议生成，下游按名引用，不手拼。
+5. 物料只按 **id** 引用，版本唯一来源是清单（`assets.toml`）。
+6. 校验与执行**同一套代码路径**，不存在「声明了但不接线」的检查。
+7. 镜像契约（§四）单点声明，替代 `images.toml`。
+
+**非目标**
+
+- 不做并行执行、断点续跑、失败重试。
+- 不做构建缓存（层缓存仍归 CNB lifecycle）。
+- 不引入模板语言/条件表达式，仍是 TOML + 受控占位符。
+- 应用打包（s-mart）仍归 bksmartpacker，不进 stage。
+
+---
+
+## 三、协议草案：项目与矩阵
+
+### 3.1 顶层
+
+```toml
+apiVersion = "cnb/v2"
+kind       = "Pipeline"
+
+[metadata]
+name = "offline-paketo-bk"
+```
+
+### 3.2 项目
+
+```toml
+[project]
+assets   = "../assets.toml"     # 物料清单（版本的唯一来源）
+registry = "localhost"
+```
+
+### 3.3 矩阵（替换 v1 的单值 platform）
+
+```toml
+[project.matrix]
+platforms = ["linux-amd64", "linux-arm64"]
+variants  = ["debian", "distroless"]
+libc      = ["gnu"]
+```
+
+展开规则：平台 × 变体 × libc 的笛卡尔积，每个组合是一个 **target**，
+target id = `<arch>-<variant>-<libc>`（如 `arm64-distroless-gnu`）。
+
+需要不对称的组合时用显式列表，矩阵是糖：
+
+```toml
+[[project.targets]]
+platform = "linux-amd64"
+variant  = "debian"
+libc     = "gnu"
+```
+
+### 3.4 平台相关的基础镜像
+
+平台差异（arch 专用 tag）与变体差异（distroless 上游）是**两个正交维度**，
+必须分开声明，否则会出现「用 debian slim 当 distroless base」这类错误。
+
+```toml
+# 平台维度：只有随 arch 变化的东西
+[platforms."linux-amd64"]
+debian = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim"
+
+[platforms."linux-arm64"]
+debian = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64"
+
+# 变体维度：base 镜像是 (platform, variant) 的函数
+[variants.debian]
+base = "${platform.debian}"            # debian 变体的 base 随平台走
+
+[variants.distroless]
+base = "gcr.io/distroless/base-debian13" # distroless 上游与 arch 无关
+prep = "${platform.debian}"              # prep 阶段仍用平台对应的 debian
+```
+
+**规则**：base 镜像写在 `[variants.<name>]` 下，值可引用 `${platform.*}`；
+这样 `(platform, variant) → base` 是纯函数，消除了 v1 里
+`spec.project.base` / `spec.project.base_distroless` / `spec.project.prep`
+三个平级字段互相覆盖的问题。
+
+> v1 的三处来源对照（这是缺陷清单第 8 项）：
+> `base`（debian 变体用）、`base_distroless`（distroless 变体用）、
+> `prep`（distroless 的 prep 阶段用）。而 runtime sidecar 的 distroless 变体
+> 用的是**第四个**值 `gcr.io/distroless/static-<version>:latest`
+> （见 `scripts/runtime-build.sh:54`），v1 完全没有声明它。
+
+### 3.5 宿主工具（新增维度）
+
+v1 的 stage argv 里写死了 `script/bin/cnb-linux-amd64`：
+
+```console
+$ cnb pipeline plan … --platform linux-arm64 | grep -o 'cnb-linux-[a-z0-9]*'
+script/bin/cnb-linux-amd64        ← 目标 arm64，却调 amd64 二进制
+```
+
+在真 arm64 宿主上这个文件不存在，plan 直接不可用。v2 增加宿主维度：
+
+```toml
+[project]
+host_tool = "script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+```
+
+占位符：
+
+| 占位符 | 含义 |
+|---|---|
+| `${runtime.host.os}` | 宿主 OS（linux） |
+| `${runtime.host.arch}` | 宿主架构（amd64 / arm64） |
+| `${runtime.host.platform}` | 宿主平台（linux-amd64） |
+
+`${runtime.host.*}` 描述**执行器**，`${target.*}` 描述**目标**，两者不可混用。
+
+---
+
+## 四、协议草案：镜像契约（并入 images.toml）
+
+这一节取代 `docker/variants/*/images.toml`。语义逐字保留，位置统一。
+
+```toml
+# ── 镜像契约 ────────────────────────────────────────────────
+# 每个镜像条目声明：逻辑组件、产出模式、归档名、依赖物料、测试。
+# 变体由矩阵决定，同一条目在每个 variant 下各有一个实例。
+
+[[images]]
+id = "base"
+component = "base"
+mode = "produce"                  # produce | consume
+# 归档名：空表示只产出镜像引用，不产出归档文件
+artifact = ""
+
+[[images]]
+id = "builder"
+component = "builder"
+mode = "produce"
+
+[[images]]
+id = "runtime-pind"
+component = "runtime/pind"
+mode = "produce"
+artifact = "runtime-pind-${target.variant}.tar"
+requires = ["distroless-static", "busybox-static"]   # 仅 distroless 需要
+tests = ["tests/images/runtime-pind-${target.variant}.sh"]
+```
+
+### 4.1 字段语义
+
+| 字段 | v1 来源 | v2 规则 |
+|---|---|---|
+| `id` | `[[image]].id` | 逻辑镜像 id，**不含变体**（变体在 target 里） |
+| `component` | `[[image]].component` | 逻辑组件（`base` / `builder` / `runtime/pind` / `runtime/dind`），跨项目比对的键 |
+| `mode` | `[[image]].mode` | `produce` = 本项目产出；`consume` = 从上游 bundle 加载 |
+| `default` | `[[image]].default` | 每个 component 恰好一个默认变体；v2 用 `[project.matrix].default_variant` 表达 |
+| `dockerfile` | `[[image]].dockerfile` | **由 stage 声明**（stage 才知道变体目录），images 段不重复 |
+| `artifact` | `[[image]].artifact` | 归档文件名，可用 `${target.variant}` |
+| `requires` | `[[image]].requires` | 额外需要的物料 id（distroless 需要 distroless-static/busybox-static） |
+| `tests` | `[[image]].tests` | 该镜像的验收脚本 |
+
+### 4.2 跨项目契约
+
+`offline-paketo` produce `runtime/pind`，`offline-paketo-bk` consume 它。
+v2 里这层关系由 `mode` 表达，并由 `cnb check` 强制：
+
+```text
+同一 component：
+  生产方 mode=produce，消费方 mode=consume
+  两侧 artifact 名一致
+  两侧 variant 集合一致
+  消费方 component 不在本项目 produce
+```
+
+v1 的 `project.Compare` 已经实现了这套比较逻辑，但**没有调用点**；
+v2 把它接进 `cnb check --scope images`。
+
+### 4.3 requires 的执行
+
+v1 的 `requires` 是死字段。v2 里它在两个时机生效：
+
+1. **plan 阶段**：检查 `requires` 列出的物料 id 在清单（`assets.toml`）中存在，
+   且有当前 target 平台的来源。
+2. **执行阶段**：作为 `image` stage 的前置条件，缺料直接失败并说明缺哪个。
+
+---
+
+## 五、协议草案：stage
+
+### 5.1 stage 类型
+
+```toml
+[[stages]]
+name  = "base"
+needs = ["order"]
+kind  = "image"
+```
+
+四类 stage：
+
+| kind | 字段 | 静态校验（plan 阶段即报） |
+|---|---|---|
+| `image` | `image`（§四 的 id）、`dockerfile`、`context`、`contexts`、`build_args`、`output` | Dockerfile 存在；context 存在；每个 `COPY`/`ADD` 源存在（按 context 解析）；`build_args` 占位符可展开；`output` 对应的 images 条目存在 |
+
+**变体差异的参数**：同一个镜像在不同变体下可能需要不同的构建参数
+——现状 `base.dockerfile` 就是如此：debian 只要 `BASE_IMAGE`，distroless 要
+`BASE_IMAGE` + `PREP_IMAGE`，且两者的 `BASE_IMAGE` 取值不同。
+`build_args` 因此支持**按变体覆盖**：
+
+```toml
+[stages.image]
+build_args = { BASE_IMAGE = "${variant.base}" }      # 所有变体的公共部分
+
+[stages.image.variants.distroless]
+build_args = { PREP_IMAGE = "${variant.prep}" }        # 仅 distroless 追加
+```
+
+覆盖语义是**按 key 合并**（variant 表里的 key 覆盖同名公共项，其余保留），
+不是整表替换。这样一个 stage 仍能覆盖全部 target，不必为变体拆 stage。
+| `script` | `script`、`args`、`env` | 脚本存在且可执行；args 占位符可展开 |
+| `cnb` | `command`、`args` | 子命令存在；args 占位符可展开 |
+| `shell` | `run`（argv）、`requires`（要检查的文件） | 仅检查 `requires` 里的路径存在 |
+
+`kind = "shell"` 保留自由 argv，但**必须**用 `requires` 显式列出要校验的文件，
+否则无法静态判定。`kind = "just"` **不提供**（层级倒挂，见缺陷 5）。
+
+### 5.2 依赖图
+
+`needs` 取代隐式顺序：
+
+```toml
+[[stages]]
+name  = "builder"
+needs = ["base"]
+kind  = "image"
+```
+
+- 执行按拓扑排序
+- `needs` 缺失或成环 → plan 阶段报错
+- `needs` 指向不存在的 stage → plan 阶段报错
+
+`--until` / `--from` 保留为调试糖（截断拓扑序）。
+
+### 5.3 per_target
+
+每个 stage 默认对**所有 target** 各跑一次。`per_target = false` 表示全局只跑一次
+（如物料校验、order 生成）：
+
+```toml
+[[stages]]
+name = "order"
+kind = "cnb"
+per_target = false
+
+[stages.cnb]
+command = "generate"
+args = ["buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo", "--order", "${runtime.project}/docker/common/order.toml"]
+```
+
+### 5.4 产出与引用
+
+```toml
+[[stages]]
+name  = "builder"
+needs = ["base"]
+kind  = "image"
+image = "builder"
+
+[stages.image]
+dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
+context    = "."
+contexts   = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks" }
+build_args = { BASE_IMAGE_TAG = "${output.base}", LIFECYCLE_VERSION = "${asset.lifecycle.version}" }
+```
+
+- `${output.<image-id>}` 解析成该镜像在当前 target 下的完整引用
+- `${artifact.<image-id>}` 解析成归档路径 `bundle/<platform>/images/<artifact>`
+- 引用与归档名由协议统一生成（§六），不在配置里拼
+
+### 5.5 产物归档（新增概念）
+
+`kind = "image"` 只产出镜像引用。**归档**（镜像 → tar + sha256）是独立概念，
+因为 runtime sidecar 的真实交付物是 tar 而不是镜像：
+
+```toml
+[[stages]]
+name  = "runtime-pind"
+needs = ["base"]
+kind  = "image"
+image = "runtime-pind"
+
+[stages.image]
+dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
+context    = "docker/runtime"
+contexts   = { bundle = "${runtime.bundle}", runtime = "${runtime.project}/docker/runtime" }
+build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}", PODMAN_STATIC_VERSION = "${asset.podman-static.version}" }
+```
+
+产出两条：
+
+```text
+镜像引用   ${output.runtime-pind}  → <registry>/<project>/runtime-pind:<arch>-<variant>-<libc>
+归档+校验  ${artifact.runtime-pind} → bundle/<platform>/images/runtime-pind-<variant>.tar (+ .sha256)
+```
+
+归档由协议在 stage 成功后自动执行 `image save` + `sha256sum`，
+不再靠 `scripts/runtime-build.sh` 手工拼。
+
+> v1 的 `runtime-build.sh` 做 5 件事，其中只有第 3 件（image build）能被
+> `kind = "image"` 覆盖：① 检查 bundle 有料 ② distroless 变体先 load 上游
+> ③ build ④ save 成 tar ⑤ 算 sha256。①⑤ 由 §四 `requires` + §5.5 接管，
+> ② 是 distroless 变体的 base 装载，归入 `kind = "image"` 的前置动作。
+
+### 5.6 物料
+
+```toml
+[project.assets]
+lifecycle = {}                      # 版本取清单（assets.toml）
+uv        = {}
+```
+
+- 只声明 id；**禁止**写 `version`（写了直接报错）
+- `${asset.<id>.version}` 与 `${asset.<id>.path}` 两个占位符
+- 声明了但清单里没有 → plan 报错
+
+> **版本来源的准确表述**：v1 的 `spec.assets` 为空时回落到
+> `manifest.Find(lock, id).Version`，而这里的 `lock` 实际是
+> `ctx.Lock` = **清单 `assets.toml`**（`workspace.go:70` `manifest.Load(lockPath)`，
+> `lockPath` 解析到 `assets.toml`）。`assets.lock.toml` 是 `ctx.LockFile`，
+> 只固定 sha256/size。v1 代码里 `"lock default"` 这个来源标注本身是误称。
+> v2 统一叫「清单」。
+
+### 5.7 占位符命名空间
+
+| 命名空间 | 例 | 来源 |
+|---|---|---|
+| `${target.*}` | `${target.platform}`、`${target.arch}`、`${target.variant}`、`${target.libc}`、`${target.container_platform}` | 当前 target |
+| `${platform.*}` | `${platform.debian}` | `[platforms.<p>]` |
+| `${variant.*}` | `${variant.base}`、`${variant.prep}` | `[variants.<v>]` |
+| `${project.*}` | `${project.registry}`、`${project.name}` | `[project]` |
+| `${runtime.*}` | `${runtime.repo}`、`${runtime.bundle}`、`${runtime.project}` | 解析出的根 |
+| `${runtime.host.*}` | `${runtime.host.arch}` | 宿主（执行器） |
+| `${asset.<id>.*}` | `${asset.uv.version}` | 清单 |
+| `${output.<id>}` | `${output.builder}` | 已声明镜像 |
+| `${artifact.<id>}` | `${artifact.runtime-pind}` | 已声明镜像的归档 |
+
+未知占位符在 plan 阶段报错（与 v1 一致）。
+
+---
+
+## 六、引用与归档命名（统一规则）
+
+v1 的 tag 命名有**三套并存**：
+
+```text
+offline-paketo/base:${derived.architecture}-debian        # 无 libc
+offline-paketo-bk/builder:${derived.architecture}-debian-gnu  # 有 libc
+offline-paketo-bk/builder:$ARCH-$VARIANT-$LIBC               # 脚本里又是另一套
+```
+
+v2 统一为两条规则，由协议实现（`internal/ref`），配置里不出现字面量：
+
+```text
+镜像引用   <registry>/<project>/<image-id>:<arch>-<variant>-<libc>
+归档文件   bundle/<platform>/images/<image-id>-<variant>.tar
+归档校验   bundle/<platform>/images/<image-id>-<variant>.tar.sha256
+```
+
+规则带来的后果（都是刻意统一，不是兼容层）：
+
+- base 的 tag 从 `amd64-debian` 变成 `amd64-debian-gnu`（补 libc）
+- `runtime-pind` 的 tag 从 `offline-paketo/runtime-pind:amd64-debian`
+  变成 `offline-paketo/runtime-pind:amd64-debian-gnu`
+- 归档名与现状**一致**（`runtime-pind-debian.tar`），只是改为派生
+
+---
+
+## 七、命令面变化
+
+| 命令 | v1 | v2 |
+|---|---|---|
+| `pipeline plan` | 单 target | `--target <id>` 单看，`--all-targets` 展开矩阵，`--format json` 保留 |
+| `pipeline run` | 线性 + `--from`/`--until` | 拓扑排序执行；`--target` 单选，`--from`/`--until` 保留为糖 |
+| `pipeline variables` | 单 target | 需带 `--target`（或 `--all-targets`） |
+| `check --scope pipeline` | 只校验结构 | 叠加 stage 类型校验（文件/COPY/物料/引用存在性） |
+| `check --scope images` | 校验 images.toml | 校验 §四 镜像契约 + **跨项目 produce/consume 一致性** |
+
+v1 的 `cnb pipeline profile validate` / `cnb pipeline checks` **实际不存在**
+（`cnb: unknown command`），v2 若要提供就真提供。
+
+---
+
+## 八、迁移步骤（破坏性，一次切）
+
+1. 新增 `internal/spec/pipeline`（v2 类型）+ `internal/ref`（引用与归档名规则）
+2. 重写 `internal/plan`：矩阵展开、`needs` 拓扑排序、四类 stage 展开与校验
+3. **接线检查**：`checks.CheckDockerfiles` 并入 `cnb check --scope pipeline`；
+   `project.Compare` 并入 `cnb check --scope images`（v1 已写好，只需接线）
+4. `pipeline run` 按 target 顺序执行
+5. 两个项目的 `pipeline.toml` 改写（按 §九）；删除 `docker/variants/*/images.toml`
+6. 删除 `internal/spec/profile` 与 v1 解析；同步 [CFG-007-pipeline.md](../../config/CFG-007-pipeline.md)、
+   [DES-012-pipeline.md](../../base/DES-012-pipeline.md)、
+   [PRT-003-subproject-contract.md](PRT-003-subproject-contract.md)、
+   [GUD-012-just-invocation.md](../../../guides/GUD-012-just-invocation.md)
+
+### 8.1 不等 v2 也能先做的（建议单独提交）
+
+这四项与协议版本无关，先做能立刻止血：
+
+| # | 动作 | 立刻拦住的问题 |
+|---|---|---|
+| 1 | 接 `CheckDockerfiles` 到 `cnb check --scope pipeline` | uv `0.13.8` 这类「Dockerfile COPY 源不存在」 |
+| 2 | 接 `project.Compare` 到 `cnb check --scope images` | 两个项目组件/变体漂移 |
+| 3 | 修 `offline-paketo` 的 4 个坏 runtime stage | pipeline 跑到第 4 段必挂 |
+| 4 | `offline-paketo` 的 `[spec.assets.*]` 版本改为继承（与 bk 一致） | builder COPY 找不到 uv |
+
+---
+
+## 九、改写示例
+
+### 9.1 offline-paketo-bk（生产 base/builder，消费 runtime）
+
+```toml
+apiVersion = "cnb/v2"
+kind = "Pipeline"
+
+[metadata]
+name = "offline-paketo-bk"
+
+[project]
+assets = "../assets.toml"
+registry = "localhost"
+
+[project.matrix]
+platforms = ["linux-amd64", "linux-arm64"]
+variants  = ["debian", "distroless"]
+libc      = ["gnu"]
+
+[platforms."linux-amd64"]
+debian = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim"
+[platforms."linux-arm64"]
+debian = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64"
+
+[variants.debian]
+base = "${platform.debian}"
+[variants.distroless]
+base = "gcr.io/distroless/base-debian13"
+prep = "${platform.debian}"
+
+[project.assets]
+lifecycle = {}
+uv = {}
+fnm = {}
+cnb = {}
+procfile = {}
+
+# ── 镜像契约（并入原 images.toml）──
+[[images]]
+id = "base"
+component = "base"
+mode = "produce"
+
+[[images]]
+id = "builder"
+component = "builder"
+mode = "produce"
+
+[[images]]
+id = "runtime-pind"
+component = "runtime/pind"
+mode = "consume"
+artifact = "runtime-pind-${target.variant}.tar"
+tests = ["tests/images/runtime-pind-${target.variant}.sh"]
+
+[[images]]
+id = "runtime-dind"
+component = "runtime/dind"
+mode = "consume"
+artifact = "runtime-dind-${target.variant}.tar"
+tests = ["tests/images/runtime-dind-${target.variant}.sh"]
+
+# ── stages ──
+[[stages]]
+name = "order"
+kind = "cnb"
+per_target = false
+
+[stages.cnb]
+command = "generate"
+args = ["buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo", "--order", "${runtime.project}/docker/common/order.toml"]
+
+[[stages]]
+name = "base"
+needs = ["order"]
+kind = "image"
+image = "base"
+
+[stages.image]
+dockerfile = "docker/variants/${target.variant}/base.dockerfile"
+context = "."
+build_args = { BASE_IMAGE = "${variant.base}" }
+
+[stages.image.variants.distroless]
+build_args = { PREP_IMAGE = "${variant.prep}" }
+
+[[stages]]
+name = "builder"
+needs = ["base"]
+kind = "image"
+image = "builder"
+
+[stages.image]
+dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
+context = "."
+contexts = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks", shell = "${runtime.repo}/buildpacks/paketo/common" }
+build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}", LIFECYCLE_VERSION = "${asset.lifecycle.version}", UV_VERSION = "${asset.uv.version}" }
+```
+
+要点：4 个镜像 stage 收成 2 个（base / builder）；runtime 由 consume 契约声明，
+加载动作由 `kind = "script"` 表达（见 §9.2）。
+
+> **变体参数差异怎么表达**：debian 与 distroless 的 `base.dockerfile` 参数集不同
+> （debian 只要 `BASE_IMAGE`；distroless 要 `BASE_IMAGE` + `PREP_IMAGE`），
+> 且两者的 `BASE_IMAGE` 取值不同（平台 debian slim vs distroless 上游）。
+> v2 用「按变体覆盖」表达（见 §5.1 末）：一个 stage 覆盖全部 target，
+> 变体差异写在 `[stages.image.variants.<name>]` 子表里。
+> 不采用「每个变体一个 stage」——那会让依赖图多出无意义的边，
+> 且 `output.base` 会在两个 stage 间产生歧义。
+
+### 9.2 offline-paketo（生产 runtime sidecar）
+
+```toml
+[[stages]]
+name = "runtime-pind"
+needs = ["base"]
+kind = "image"
+image = "runtime-pind"
+
+[stages.image]
+dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
+context = "docker/runtime"
+contexts = { bundle = "${runtime.bundle}", runtime = "${runtime.project}/docker/runtime" }
+build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}", PODMAN_STATIC_VERSION = "${asset.podman-static.version}" }
+```
+
+产出镜像引用 + 归档（§5.5）。
+
+---
+
+## 十、影响清单
+
+| 面 | 影响 |
+|---|---|
+| 代码 | `spec/profile` → `spec/pipeline`；`plan`、`cli/pipeline_new.go`、`cli/cmd_check.go`；新增 `internal/ref`；接线 `checks` 与 `project.Compare` |
+| 配置 | 两个 `pipeline.toml` 全量重写；**删除 4 个 `docker/variants/*/images.toml`**；`assets.toml` 不变 |
+| 脚本 | `project/offline-paketo/scripts/runtime-build.sh` 的归档逻辑并入协议；`project/offline-paketo-bk/docker/runtime/load.sh` 改为 `kind = "script"` |
+| 门禁 | `cnb check --scope images` 增加跨项目一致性；`--scope pipeline` 增加 COPY 源校验 |
+| 文档 | CFG-007 重写、DES-012 重写、PRT-003 §二 recipe 表、GUD-012 命令表 |
+| 兼容 | **不兼容 v1**；`apiVersion = "cnb/v1"` 直接报错并给出迁移提示 |
+
+---
+
+## 十一、待拍板
+
+1. **stage 是否保留 `kind = "shell"`（自由 argv）？**
+   推荐保留但强制 `requires` 显式列文件；不提供 `kind = "just"`。
+2. **矩阵展开 vs 显式 `[[project.targets]]`？**
+   推荐先实现显式列表（简单、无歧义），矩阵作为后续糖。
+3. **`--until` 保留还是删除？**
+   推荐保留（调试用），正常语义按 `needs` 拓扑排序。
+5. **切换方式？**
+   推荐一次性破坏性切换（`cnb/v1` 直接报错），不做双版本共存。
+6. **§八.1 的四项止血是否先单独提交？** 推荐先做，独立于协议重写。

@@ -16,7 +16,7 @@
 | [DES-012-pipeline.md](base/DES-012-pipeline.md) | 流水线如何被执行 |
 | [DES-007-constraints.md](base/DES-007-constraints.md) | 基座约定：路径、布局、校验规则 |
 | [DES-013-protocol-layers.md](base/DES-013-protocol-layers.md) | 协议分层总览 |
-| [base/protocol/](base/protocol/) | spec / lifecycle / 子项目契约 |
+| [base/protocol/](base/protocol/) | spec / lifecycle / 子项目契约 / **pipeline 协议 v2** |
 | [base/materials/](base/materials/) | 物料声明、锁、同步 |
 | [DES-004-cache-layout.md](base/DES-004-cache-layout.md) | **构建缓存布局**：target、shared、复用与清理边界 |
 | [DES-003-builder-filesystem.md](base/DES-003-builder-filesystem.md) | **builder 镜像内目录结构（唯一清单）** |

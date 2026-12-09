@@ -1,6 +1,7 @@
 # 流水线执行细节
 
-> 状态：**当前实现**。
+> 状态：**当前实现（cnb/v1）**。v2 规范见
+> [PRT-004-pipeline-protocol.md](protocol/PRT-004-pipeline-protocol.md)（已定稿，待实施）。
 
 本文讲**一条配置如何被执行**。架构与两条案例见 [DES-001-architecture.md](DES-001-architecture.md)。
 
