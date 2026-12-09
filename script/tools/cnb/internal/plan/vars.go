@@ -37,6 +37,8 @@ type vars struct {
 	bundle string
 	// repo 是仓库根（绝对）。
 	repo string
+	// validatePaths 为真时 stat 配置声明的路径（check 用）。
+	validatePaths bool
 }
 
 // Placeholder is one supported variable and where its value came from.
@@ -64,12 +66,13 @@ func (v vars) Table() []Placeholder { return v.entries }
 //	${artifact.<id>} 镜像的归档路径
 func newVars(f *pipeline.File, lock *manifest.File, opts Options, t pipeline.Target) (vars, error) {
 	v := vars{
-		values: map[string]string{},
-		target: t,
-		file:   f,
-		lock:   lock,
-		bundle: opts.Bundle,
-		repo:   opts.Repo,
+		values:        map[string]string{},
+		target:        t,
+		file:          f,
+		lock:          lock,
+		bundle:        opts.Bundle,
+		repo:          opts.Repo,
+		validatePaths: opts.ValidatePaths,
 	}
 	arch := t.Arch()
 	v.platformFlag = t.ContainerPlatform()

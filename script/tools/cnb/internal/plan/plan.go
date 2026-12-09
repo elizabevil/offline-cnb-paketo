@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -69,6 +70,13 @@ type Options struct {
 	Bundle string
 	// Target selects a single target by id; empty means all targets.
 	Target string
+	// ValidatePaths makes Build stat the paths the pipeline declares
+	// (context/contexts, script, shell requires).
+	//
+	// It is opt-in: plan must work before materials are staged, so
+	// `pipeline plan/run` leave it false and `cnb check --scope pipeline`
+	// turns it on.
+	ValidatePaths bool
 }
 
 // Placeholders returns the supported variables and their resolved values for
@@ -352,6 +360,11 @@ func expandAll(v vars, st pipeline.Stage, configDir string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
+		if v.validatePaths {
+			if err := v.requirePath("stages["+c.Name+"].script", s.Script, script, false); err != nil {
+				return nil, err
+			}
+		}
 		return append([]string{"sh", script}, args...), nil
 	case pipeline.CNBStage:
 		args, err := expandList(v, s.Args, "stages["+c.Name+"].cnb.args")
@@ -364,7 +377,23 @@ func expandAll(v vars, st pipeline.Stage, configDir string) ([]string, error) {
 		}
 		return append([]string{tool, s.Command}, args...), nil
 	case pipeline.ShellStage:
-		return expandList(v, s.Run, "stages["+c.Name+"].shell.run")
+		argv, err := expandList(v, s.Run, "stages["+c.Name+"].shell.run")
+		if err != nil {
+			return nil, err
+		}
+		if v.validatePaths {
+			for i, raw := range s.Requires {
+				field := fmt.Sprintf("stages[%s].requires[%d]", c.Name, i)
+				abs, err := expandPath(v, raw, configDir, field)
+				if err != nil {
+					return nil, err
+				}
+				if err := v.requirePath(field, raw, abs, false); err != nil {
+					return nil, err
+				}
+			}
+		}
+		return argv, nil
 	}
 	return nil, &errs.Invalid{Field: "stages[" + c.Name + "].kind", Value: string(st.Kind()), Reason: "unknown stage kind"}
 }
@@ -446,6 +475,16 @@ func expandImage(v vars, st pipeline.ImageStage, configDir string) ([]string, er
 	if err := validateImageArgs(c.Name, v.rawBuildArgs(st), ri); err != nil {
 		return nil, err
 	}
+	if v.validatePaths {
+		if err := v.requirePath("stages["+c.Name+"].context", st.Context, ri.Context, true); err != nil {
+			return nil, err
+		}
+		for _, name := range slices.Sorted(maps.Keys(ri.Contexts)) {
+			if err := v.requirePath("stages["+c.Name+"].contexts."+name, st.Contexts[name], ri.Contexts[name], true); err != nil {
+				return nil, err
+			}
+		}
+	}
 	tool, err := v.hostTool()
 	if err != nil {
 		return nil, err
@@ -472,6 +511,32 @@ func expandImage(v vars, st pipeline.ImageStage, configDir string) ([]string, er
 	}
 	argv = append(argv, "--context", ri.Context)
 	return argv, nil
+}
+
+// requirePath reports a declared path that does not exist.
+//
+// Staging areas inside the repo (repo/.build/…, repo/.cache/…) are skipped:
+// the pipeline creates them while running, so they cannot exist at plan time.
+// Only dot-components below the repo root count, so a checkout that happens to
+// live under a hidden directory is still checked.
+func (v vars) requirePath(field, raw, abs string, wantDir bool) error {
+	if v.repo != "" {
+		if rel, err := filepath.Rel(v.repo, abs); err == nil && !strings.HasPrefix(rel, "..") {
+			if checks.StagingPath(rel) {
+				return nil
+			}
+		}
+	} else if checks.StagingPath(abs) {
+		return nil
+	}
+	st, err := os.Stat(abs)
+	if err != nil {
+		return &errs.Invalid{Field: field, Value: raw, Reason: "does not exist: " + abs}
+	}
+	if wantDir && !st.IsDir() {
+		return &errs.Invalid{Field: field, Value: raw, Reason: "not a directory: " + abs}
+	}
+	return nil
 }
 
 // validateImageArgs enforces the build_args/ARG/ENV rules of the protocol.

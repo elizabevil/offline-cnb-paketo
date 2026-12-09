@@ -43,7 +43,7 @@ func CheckDockerfiles(targets []DockerfileTarget, bundleDir, buildpacksDir strin
 		stages := stageNames(t.Dockerfile)
 		for _, src := range copySources(t.Dockerfile) {
 			src.path = expandVars(src.path, vars)
-			if ctx, ok := t.Contexts[src.from]; ok && stagingContext(ctx) {
+			if ctx, ok := t.Contexts[src.from]; ok && StagingPath(ctx) {
 				// The pipeline generates this context, so nothing is on disk yet.
 				continue
 			}
@@ -65,13 +65,13 @@ func CheckDockerfiles(targets []DockerfileTarget, bundleDir, buildpacksDir strin
 	return out
 }
 
-// stagingContext reports a build context the pipeline produces itself (for
-// example <project>/.build/buildpacks). Its contents cannot be checked before
-// the pipeline runs, so COPY sources from it are skipped.
+// StagingPath reports whether a path belongs to an area the pipeline produces
+// itself (for example <project>/.build/buildpacks). Such paths cannot exist
+// before the pipeline runs, so existence checks skip them.
 //
-// Staging areas are dot-directories; a typo in a repository context has no dot
+// Staging areas are dot-directories; a typo in a repository path has no dot
 // component and is still reported.
-func stagingContext(dir string) bool {
+func StagingPath(dir string) bool {
 	for part := range strings.SplitSeq(filepath.ToSlash(filepath.Clean(dir)), "/") {
 		if part != "." && part != ".." && strings.HasPrefix(part, ".") {
 			return true

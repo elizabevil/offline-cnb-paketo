@@ -537,3 +537,77 @@ requires = ["pipeline.toml"]`, 1)
 		}
 	}
 }
+
+func TestValidatePaths(t *testing.T) {
+	// 配置声明的路径（script/context/requires）只有在 ValidatePaths 打开时才 stat：
+	// plan 本身要能在物料未落盘时离线可用。
+	cases := []struct {
+		name    string
+		extra   string
+		wantErr string
+	}{
+		{
+			name: "missing script",
+			extra: `
+[[stages.script]]
+name = "load"
+script = "docker/runtime/load.sh"`,
+			wantErr: "stages[load].script",
+		},
+		{
+			name: "missing shell requires",
+			extra: `
+[[stages.shell]]
+name = "smoke"
+run = ["true"]
+requires = ["tests/images/missing.sh"]`,
+			wantErr: "stages[smoke].requires[0]",
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			f, _, err := specpipeline.Parse([]byte(demoConfig + c.extra))
+			if err != nil {
+				t.Fatal(err)
+			}
+			opts := testOptions(t)
+			if _, _, err := Build(f, testManifest(t), opts); err != nil {
+				t.Fatalf("Build without ValidatePaths: %v", err)
+			}
+			opts.ValidatePaths = true
+			_, _, err = Build(f, testManifest(t), opts)
+			if err == nil || !strings.Contains(err.Error(), c.wantErr) {
+				t.Fatalf("Build with ValidatePaths: err = %v, want %q", err, c.wantErr)
+			}
+		})
+	}
+
+	// context 目录不存在
+	missingContext := strings.Replace(demoConfig, `context = "."`, `context = "does/not/exist"`, 1)
+	f, _, err := specpipeline.Parse([]byte(missingContext))
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := testOptions(t)
+	opts.ValidatePaths = true
+	_, _, err = Build(f, testManifest(t), opts)
+	if err == nil || !strings.Contains(err.Error(), "stages[base].context") {
+		t.Fatalf("Build with ValidatePaths: err = %v, want context error", err)
+	}
+
+	// 流水线自建的暂存目录（.build/…）不参与存在性校验
+	staged := demoConfig + `
+[[stages.shell]]
+name = "staged"
+run = ["true"]
+requires = ["${runtime.repo}/.build/buildpacks"]`
+	f, _, err = specpipeline.Parse([]byte(staged))
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts = testOptions(t)
+	opts.ValidatePaths = true
+	if _, _, err := Build(f, testManifest(t), opts); err != nil {
+		t.Fatalf("Build: staged path should be skipped: %v", err)
+	}
+}

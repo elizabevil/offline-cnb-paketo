@@ -15,7 +15,8 @@ import (
 //
 //   - the plan builds, which enforces the build_args/ARG/ENV rules of
 //     PRT-004 sections 5.1.2 and 5.1.3;
-//   - every literal COPY/ADD source of those Dockerfiles exists.
+//   - every literal COPY/ADD source of those Dockerfiles exists;
+//   - every declared path (context/contexts, script, shell requires) exists.
 //
 // Both checks were implemented but never wired to a caller, so a pipeline could
 // reference a bundle path that does not exist, pass a build arg no Dockerfile
@@ -50,6 +51,9 @@ func (r *Report) checkPipelineDockerfiles(projectDir, pipelinePath, repo string)
 		Materials: filepath.Dir(manifestPath),
 		Repo:      repo,
 		Bundle:    bundleDir,
+		// check 是静态校验入口：在这里 stat 配置声明的路径
+		// （context/contexts、script、shell requires），plan 本身保持离线可用。
+		ValidatePaths: true,
 	}
 	if _, _, err := plan.Build(f, lock, opts); err != nil {
 		r.add(ScopePipeline, path, err.Error())

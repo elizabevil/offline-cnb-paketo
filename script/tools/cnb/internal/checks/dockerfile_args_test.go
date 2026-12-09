@@ -149,8 +149,8 @@ func TestStagingContext(t *testing.T) {
 		{filepath.Join(dir, "docker", "missing"), false},
 	}
 	for _, c := range cases {
-		if got := stagingContext(c.path); got != c.want {
-			t.Errorf("stagingContext(%q) = %v, want %v", c.path, got, c.want)
+		if got := StagingPath(c.path); got != c.want {
+			t.Errorf("StagingPath(%q) = %v, want %v", c.path, got, c.want)
 		}
 	}
 }
