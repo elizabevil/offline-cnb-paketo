@@ -85,7 +85,7 @@ cnb check --all --format json
 |---|---|
 | `layout` | 项目目录结构、必需目录 |
 | `images` | 每个 target 变体的 `docker/variants/<v>` 目录存在（归档名唯一在 `--scope pipeline` 的 `Validate` 里） |
-| `pipeline` | `pipeline.toml` schema、占位符、stage 引用 |
+| `pipeline` | `pipeline.toml` schema、占位符、stage 引用、路径存在性（context/contexts、script、requires） |
 | `buildpack` | `buildpack.toml`、layout、order 一致性 |
 | `config` | `project/build-vars.toml` 字段与规则 |
 | `materials` | `assets.toml` 声明结构（不读 bundle） |

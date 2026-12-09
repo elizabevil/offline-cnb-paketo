@@ -97,7 +97,7 @@ base = "debian"        # 基础镜像名 → ${variant.base}
 | `[[stages.image]]` | `image` + `dockerfile`/`context`/`contexts`/`build_args`/`variants` | `cnb image build`（tag 取 `${output.<id>}`）；若该镜像契约有 `artifact`，再追加 `<name>.save` 阶段 |
 | `[[stages.cnb]]` | `command`/`args` | `<host_tool> <command> <args>` |
 | `[[stages.script]]` | `script`/`args` | `sh <script> <args>` |
-| `[[stages.shell]]` | `run`/`requires` | `run` 原样执行；`requires` 必须非空（列的是运行前必须存在的文件；**存在性尚未校验**，见 PRT-004 §11.2） |
+| `[[stages.shell]]` | `run`/`requires` | `run` 原样执行；`requires` 必须非空，路径存在性由 `check --scope pipeline` 校验 |
 
 ```toml
 [[stages.image]]
@@ -189,15 +189,15 @@ cnb check --scope pipeline project/offline-paketo
 | 层 | 命令 | 查什么 |
 |---|---|---|
 | 结构 | `cnb check --scope pipeline` | 字段必填、target/base/variant 引用、stage 类型字段、物料声明/引用、归档名唯一、`needs` 图 |
-| 静态 | `cnb check --scope pipeline` | 同上 + 走一遍 plan（build_args/ARG/ENV）+ Dockerfile `COPY`/`ADD` 源存在 |
+| 静态 | `cnb check --scope pipeline` | 同上 + 走一遍 plan（build_args/ARG/ENV）+ 路径存在性（context/contexts、script、requires）+ Dockerfile `COPY`/`ADD` 源存在 |
 | 物料 | `cnb materials verify` | 归档哈希、解压产物 |
 
 `just check` 覆盖前两层与 lock 结构；`just verify` 校验物料落盘。
 COPY 源检查会跳过流水线自己生成的暂存目录（`.build/…`），
 因为它们在 plan 时还不存在。
 
-**已知缺口**：`context`/`contexts`、`script`、`requires` 的路径存在性目前
-不在任何一层校验（PRT-004 §11.2）。
+路径存在性走 `plan.Options.ValidatePaths`（只在 check 里打开）：plan 本身要能在
+物料未落盘时离线可用；仓库内 `.build/…` 这类流水线自建的暂存目录跳过。
 
 ## 9. 改东西去哪
 

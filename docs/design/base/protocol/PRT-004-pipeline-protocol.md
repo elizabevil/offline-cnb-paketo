@@ -437,16 +437,16 @@ dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 
 | 表 | 专属字段 | 静态校验（当前实现） |
 |---|---|---|
-| `[[stages.image]]` | `image`（§四 的 id）、`dockerfile`、`context`、`contexts`、`build_args`、`variants` | plan：Dockerfile 可读、`build_args` ↔ `ARG` 规则（§5.1.2）；`check --scope pipeline`：每个 `COPY`/`ADD` 源存在（按 context 解析） |
-| `[[stages.script]]` | `script`、`args` | plan：args 占位符可展开 |
+| `[[stages.image]]` | `image`（§四 的 id）、`dockerfile`、`context`、`contexts`、`build_args`、`variants` | plan：Dockerfile 可读、`build_args` ↔ `ARG` 规则（§5.1.2）；check：`context`/`contexts` 存在（目录）、每个 `COPY`/`ADD` 源存在（按 context 解析） |
+| `[[stages.script]]` | `script`、`args` | plan：args 占位符可展开；check：脚本存在 |
 | `[[stages.cnb]]` | `command`、`args` | plan：`command` 在白名单内（见下）、args 占位符可展开 |
-| `[[stages.shell]]` | `run`（argv）、`requires`（运行前必须存在的文件） | Validate：`requires` 必须非空（否则无法静态判定）；plan：`run` 占位符可展开 |
+| `[[stages.shell]]` | `run`（argv）、`requires`（运行前必须存在的文件） | Validate：`requires` 必须非空；plan：`run` 占位符可展开；check：`requires` 里的路径存在 |
 
-**plan 不 stat 路径。** plan 要能在物料尚未全部落盘时离线可用（例如只跑
-`just arm64-plan` 校验执行计划），所以 context/contexts、script、`requires` 的
-**存在性校验不在 plan 阶段**；目前只有 Dockerfile（plan 读取以校验 ARG）与
-COPY/ADD 源（`check --scope pipeline`）。context/contexts、script、`requires`
-的路径存在性**尚未校验**，属已知缺口（§11.2）。
+**plan 不 stat 路径，check 才 stat。** plan 要能在物料尚未全部落盘时离线可用
+（例如只跑 `just arm64-plan` 看执行计划），所以路径存在性不在 plan 阶段强制；
+`check --scope pipeline` 打开 `plan.Options.ValidatePaths` 后统一校验
+context/contexts、script、`requires`。流水线自己创建的暂存目录（仓库内
+`.build/…` 这类点目录）不在校验范围——它们在 plan 时本来就不存在。
 
 四种表共有的字段：`name`、`description`、`needs`、`per_target`、`workdir`、`env`、
 `timeout`、`continueOnError`（§5.3）。跨 kind 的声明顺序**没有语义**，执行顺序
@@ -878,7 +878,7 @@ v2 统一为两条规则，由协议实现（`internal/ref`），配置里不出
 | `pipeline plan` | 单 target | 默认展开全部 target；`--target <id>` 单看；`--format json` 保留 |
 | `pipeline run` | 线性 + `--from`/`--until` | 拓扑排序执行；`--target` 单选，`--from`/`--until` **保留**为截断调试的糖 |
 | `pipeline variables` | 单 target | 默认取第一个 target；`--target <id>` 指定 |
-| `check --scope pipeline` | 只校验结构 | 结构校验（§五 类型字段、占位符、`needs`、物料声明/引用、归档名唯一、引用存在性）+ 走一遍 plan（ARG/ENV 规则）+ Dockerfile `COPY`/`ADD` 源存在 |
+| `check --scope pipeline` | 只校验结构 | 结构校验（§五 类型字段、占位符、`needs`、物料声明/引用、归档名唯一、引用存在性）+ 走一遍 plan（ARG/ENV 规则）+ 路径存在性（context/contexts、script、`requires`）+ Dockerfile `COPY`/`ADD` 源存在 |
 | `check --scope images` | 校验 images.toml | 每个 target 变体的 `docker/variants/<v>` 目录存在；**不做跨项目比较**（归档名唯一在 `--scope pipeline` 的 `Validate` 里） |
 
 v1 的 `cnb pipeline profile validate` / `cnb pipeline checks` **实际不存在**
@@ -1151,7 +1151,9 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 
 | # | 问题 | 倾向 |
 |---|---|---|
-| 1 | **路径存在性校验补到哪一层**：`context`/`contexts`、`script`、`requires` 目前都不校验（§5.1） | 补在 `check --scope pipeline`；plan 保持离线可用，不做文件系统依赖 |
-| 2 | **未使用的 `[variants.x]` / `[base.x]`** 是否按「声明即引用」报错（对齐 `[project.materials]` 的规则） | 补：声明了却没有任何 target/variant 引用 = 死配置 |
+| 1 | **未使用的 `[variants.x]` / `[base.x]`** 是否按「声明即引用」报错（对齐 `[project.materials]` 的规则） | 补：声明了却没有任何 target/variant 引用 = 死配置 |
+
+路径存在性（context/contexts、script、`requires`）已由 `check --scope pipeline`
+补上（§5.1、§七），不再是待定项。
 
 §8.3 的"四项止血"是 v1→v2 迁移期的临时清单，已在迁移中完成，不再属于待定项。
