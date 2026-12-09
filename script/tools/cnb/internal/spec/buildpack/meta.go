@@ -43,7 +43,8 @@ type OrderEntry struct {
 	Version string
 }
 
-type orderFile struct {
+// orderDoc 是 order.toml 的解析结果（不是文件句柄）。
+type orderDoc struct {
 	Order []struct {
 		Group []struct {
 			ID      string `toml:"id"`
@@ -58,7 +59,7 @@ func ReadOrder(path string) ([]OrderEntry, error) {
 	if err != nil {
 		return nil, err
 	}
-	var f orderFile
+	var f orderDoc
 	if err := toml.Unmarshal(data, &f); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
