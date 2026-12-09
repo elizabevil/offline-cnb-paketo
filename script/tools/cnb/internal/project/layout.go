@@ -50,10 +50,9 @@ func Check(dir string) Result {
 		return r
 	}
 	ids := map[string]bool{}
-	defaults := map[string][]string{}
 	artifacts := map[string][]string{}
 	for _, im := range f.Images {
-		for _, variant := range variantsOf(f, im.Component) {
+		for _, variant := range variantsOf(f) {
 			e := Entry{
 				ID:        im.ID,
 				Component: im.Component,
@@ -63,10 +62,10 @@ func Check(dir string) Result {
 				Requires:  im.Requires,
 				Tests:     expandVariants(im.Tests, variant),
 			}
-			r.checkEntry(e, ids, defaults, artifacts)
+			r.checkEntry(e, ids, artifacts)
 		}
 	}
-	r.checkAggregates(defaults, artifacts)
+	r.checkAggregates(artifacts)
 	return r
 }
 
@@ -88,11 +87,11 @@ func expandVariants(list []string, variant string) []string {
 	return out
 }
 
-// variantsOf 返回该 component 在哪些变体下出现。
+// variantsOf 返回 target 覆盖到的全部变体。
 //
-// 契约条目按 component 声明，变体由 target 决定：一个 component 若被
-// 多个 target 引用，它在每个变体下都有一个实例。
-func variantsOf(f *pipeline.File, component string) []string {
+// 契约条目按 component 声明且与变体无关；变体由 target 决定，所以每个
+// component 在每个变体下各有一个实例。
+func variantsOf(f *pipeline.File) []string {
 	seen := map[string]bool{}
 	for _, t := range f.Project.Targets {
 		if !seen[t.Variant] {
@@ -128,7 +127,7 @@ func checkDirs(r *Result, dir string) {
 	}
 }
 
-func (r *Result) checkEntry(e Entry, ids map[string]bool, defaults, artifacts map[string][]string) {
+func (r *Result) checkEntry(e Entry, ids map[string]bool, artifacts map[string][]string) {
 	key := e.ID + "@" + e.Variant
 	if e.ID == "" || e.Component == "" {
 		r.Errors = append(r.Errors, e.Variant+": entry missing id/component")
@@ -151,12 +150,7 @@ func (r *Result) checkEntry(e Entry, ids map[string]bool, defaults, artifacts ma
 	r.Entries = append(r.Entries, e)
 }
 
-func (r *Result) checkAggregates(defaults, artifacts map[string][]string) {
-	for comp, variants := range defaults {
-		if len(variants) != 1 {
-			r.Errors = append(r.Errors, fmt.Sprintf("%s: expected exactly one default, got %v", comp, variants))
-		}
-	}
+func (r *Result) checkAggregates(artifacts map[string][]string) {
 	for comp, arts := range artifacts {
 		seen := map[string]bool{}
 		for _, a := range arts {
