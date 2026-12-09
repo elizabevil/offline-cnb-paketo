@@ -253,7 +253,7 @@ image_id = "base"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 context = "."
 
-[stages.image.variants.distroless]
+[stages.image.variants.debian]
 build_args = { PREP_IMAGE = "${variant.prep}" }
 
 [[stages.script]]
@@ -281,7 +281,7 @@ requires = ["pipeline.toml"]
 	if img.Dockerfile == "" || img.ImageID != "base" {
 		t.Errorf("image stage = %+v", img)
 	}
-	if got := img.Variants["distroless"].BuildArgs["PREP_IMAGE"]; got != "${variant.prep}" {
+	if got := img.Variants["debian"].BuildArgs["PREP_IMAGE"]; got != "${variant.prep}" {
 		t.Errorf("variant build arg = %q", got)
 	}
 
@@ -311,5 +311,32 @@ func TestParseRejectsUnknownKeys(t *testing.T) {
 		t.Fatal("want error for unknown nested field")
 	} else if !strings.Contains(err.Error(), "stages.image.dockerfilex") {
 		t.Errorf("err = %v, want nested key path", err)
+	}
+}
+
+func TestValidateImageVariantOverrides(t *testing.T) {
+	// 键必须是某个 [[project.targets]] 用到的变体，否则 build_args 永不生效。
+	f := configWith(t, `
+[[stages.image]]
+name       = "base"
+image_id   = "base"
+dockerfile = "base.dockerfile"
+
+[stages.image.variants.ghost]
+build_args = { X = "${variant.base}" }
+`)
+	wantErr(t, f.Validate(), `stages.image[0].variants.ghost`)
+
+	ok := configWith(t, `
+[[stages.image]]
+name       = "base"
+image_id   = "base"
+dockerfile = "base.dockerfile"
+
+[stages.image.variants.debian]
+build_args = { X = "${variant.base}" }
+`)
+	if errsOut := ok.Validate(); len(errsOut) > 0 {
+		t.Fatalf("Validate: %v", errsOut)
 	}
 }

@@ -6,6 +6,7 @@ package pipeline
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -534,6 +535,10 @@ func (f *File) validateStages() []error {
 	}
 	var out []error
 	seen := map[string]bool{}
+	targetVariants := map[string]bool{}
+	for _, t := range f.Project.Targets {
+		targetVariants[t.Variant] = true
+	}
 	for _, g := range f.Stages.groups() {
 		for i, st := range g.stages {
 			path := fmt.Sprintf("%s.%s[%d]", FieldStages, g.tag, i)
@@ -547,6 +552,20 @@ func (f *File) validateStages() []error {
 				seen[c.Name] = true
 			}
 			out = append(out, st.Validate(path)...)
+			// 变体覆盖表的键必须是某个 target 用到的变体，否则这组 build_args
+			// 永远不会生效（拼错变体名会静默丢参数）。
+			if img, ok := st.(ImageStage); ok {
+				for _, name := range slices.Sorted(maps.Keys(img.Variants)) {
+					if targetVariants[name] {
+						continue
+					}
+					out = append(out, &errs.Invalid{
+						Field:  path + ".variants." + name,
+						Value:  name,
+						Reason: "no [[project.targets]] uses this variant (targets: " + strings.Join(targetVariantNames(f), ", ") + ")",
+					})
+				}
+			}
 		}
 	}
 	// needs 指向的阶段必须存在
@@ -651,6 +670,15 @@ func variantNames(variants map[string]Variant) []string {
 	}
 	slices.Sort(out)
 	return out
+}
+
+// targetVariantNames 返回 target 用到的变体名（错误信息用）。
+func targetVariantNames(f *File) []string {
+	seen := map[string]bool{}
+	for _, t := range f.Project.Targets {
+		seen[t.Variant] = true
+	}
+	return slices.Sorted(maps.Keys(seen))
 }
 
 // stageNames 返回全部阶段名（错误信息用）。
