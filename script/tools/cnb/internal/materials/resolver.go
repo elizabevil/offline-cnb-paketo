@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"learn-cnb-paketo/tools/cnb/internal/materials/unpack"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
@@ -59,7 +60,7 @@ func (httpResolver) Resolve(ctx context.Context, a *manifest.Asset, opts Options
 type localResolver struct{}
 
 func (localResolver) Resolve(_ context.Context, a *manifest.Asset, opts Options) (artifact, error) {
-	if !hasExpectedFiles(opts.BundleDir, opts.Platform, a) {
+	if !unpack.HasExpectedFiles(opts.BundleDir, opts.Platform, a) {
 		return artifact{}, fmt.Errorf("%s not staged; run cnb materials stage %s", a.Ref(), a.ID)
 	}
 	locked := opts.Lock.Source(a, opts.Platform)

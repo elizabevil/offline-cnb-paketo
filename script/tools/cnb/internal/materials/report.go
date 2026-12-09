@@ -20,7 +20,7 @@ const (
 	// StatusOK 表示物料完整可用。
 	StatusOK Status = "ok"
 	// StatusUnpinned 表示可用但 sha256 未固定。
-	StatusUnpinned Status = MarkerUnpinned
+	StatusUnpinned Status = "unpinned"
 	// StatusBroken 表示缺失或哈希不符。
 	StatusBroken Status = "broken"
 )

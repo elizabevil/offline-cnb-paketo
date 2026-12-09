@@ -2,14 +2,12 @@ package materials
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
+	"learn-cnb-paketo/tools/cnb/internal/materials/transport"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
@@ -27,7 +25,7 @@ func ensureArchive(ctx context.Context, a *manifest.Asset, dest string, opts Opt
 		}
 		// 允许手工预置：归档已在目标位置时直接采用
 		if _, err := os.Stat(dest); err == nil {
-			sha, size, err := fileDigest(dest)
+			sha, size, err := fsutil.SHA256Size(dest)
 			if err != nil {
 				return "", 0, err
 			}
@@ -36,13 +34,13 @@ func ensureArchive(ctx context.Context, a *manifest.Asset, dest string, opts Opt
 		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 			return "", 0, err
 		}
-		srcErrs := sourceErrors{}
+		srcErrs := transport.SourceErrors{}
 		for _, url := range a.Sources(opts.Platform) {
-			if err := opts.Fetch.download(ctx, url, dest); err != nil {
-				srcErrs.add(url, err)
+			if err := opts.Fetch.Download(ctx, url, dest); err != nil {
+				srcErrs.Add(url, err)
 				continue
 			}
-			sha, size, err := fileDigest(dest)
+			sha, size, err := fsutil.SHA256Size(dest)
 			if err != nil {
 				return "", 0, err
 			}
@@ -61,10 +59,10 @@ func ensureArchive(ctx context.Context, a *manifest.Asset, dest string, opts Opt
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return "", 0, err
 	}
-	srcErrs := sourceErrors{}
+	srcErrs := transport.SourceErrors{}
 	for _, url := range a.Sources(opts.Platform) {
-		if err := opts.Fetch.download(ctx, url, dest); err != nil {
-			srcErrs.add(url, err)
+		if err := opts.Fetch.Download(ctx, url, dest); err != nil {
+			srcErrs.Add(url, err)
 			continue
 		}
 		ok, err := archiveMatches(dest, want, wantSize)
@@ -78,21 +76,6 @@ func ensureArchive(ctx context.Context, a *manifest.Asset, dest string, opts Opt
 	return "", 0, fmt.Errorf("%s: all sources failed%s", a.Ref(), srcErrs)
 }
 
-// fileDigest 返回文件 sha256 与大小。
-func fileDigest(path string) (string, int64, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return "", 0, err
-	}
-	defer func() { _ = f.Close() }()
-	h := sha256.New()
-	size, err := io.Copy(h, f)
-	if err != nil {
-		return "", 0, err
-	}
-	return hex.EncodeToString(h.Sum(nil)), size, nil
-}
-
 // archiveMatches 校验归档的哈希与大小是否与期望一致。
 func archiveMatches(path, want string, wantSize int64) (bool, error) {
 	st, err := os.Stat(path)
@@ -102,16 +85,11 @@ func archiveMatches(path, want string, wantSize int64) (bool, error) {
 	if wantSize > 0 && st.Size() != wantSize {
 		return false, nil
 	}
-	f, err := os.Open(path)
+	got, _, err := fsutil.SHA256Size(path)
 	if err != nil {
 		return false, err
 	}
-	defer func() { _ = f.Close() }()
-	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return false, err
-	}
-	return hex.EncodeToString(h.Sum(nil)) == want, nil
+	return got == want, nil
 }
 
 // reuseArchive 从其它平台目录复制同一归档（multi_arch 物料）。

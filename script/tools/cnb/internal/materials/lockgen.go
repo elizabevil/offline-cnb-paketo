@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	cnblog "learn-cnb-paketo/tools/cnb/internal/log"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
@@ -41,7 +42,7 @@ func resolveSource(a *manifest.Asset, platform manifest.Platform, opts Options) 
 	binDir := binariesDir(opts.BundleDir, platform)
 	if a.IsLocal(platform) {
 		rel := a.ExpectedPaths(platform)[0]
-		sha, _, err := fileDigest(filepath.Join(binDir, rel))
+		sha, _, err := fsutil.SHA256Size(filepath.Join(binDir, rel))
 		if err != nil {
 			return manifest.LockedSource{}, fmt.Errorf("%s[%s]: 计算本地产物哈希失败: %w", a.Ref(), platform, err)
 		}

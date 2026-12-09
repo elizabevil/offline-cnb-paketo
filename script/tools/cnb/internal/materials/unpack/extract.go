@@ -1,4 +1,4 @@
-package materials
+package unpack
 
 import (
 	"fmt"
@@ -10,8 +10,8 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
-// extractAsset 按 kind 解包，返回解出的文件列表。
-func extractAsset(a *manifest.Asset, src, binDir string, platform manifest.Platform) ([]string, error) {
+// Extract 按 kind 解包，返回解出的文件列表。
+func Extract(a *manifest.Asset, src, binDir string, platform manifest.Platform) ([]string, error) {
 	dest := filepath.Join(binDir, a.Dir())
 	if err := os.MkdirAll(dest, fsutil.DirMode); err != nil {
 		return nil, err
@@ -42,4 +42,16 @@ func extractAsset(a *manifest.Asset, src, binDir string, platform manifest.Platf
 	default:
 		return nil, fmt.Errorf("unsupported kind %q", a.Unpack.Kind)
 	}
+}
+
+// CleanTarget 删除该物料的解包目标。
+func CleanTarget(a *manifest.Asset, binDir string, platform manifest.Platform) error {
+	if a.Unpack.Strategy() == manifest.StrategyFile {
+		rel := a.ExpectedPaths(platform)[0]
+		if err := os.Remove(filepath.Join(binDir, rel)); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
+	}
+	return os.RemoveAll(filepath.Join(binDir, a.Dir()))
 }

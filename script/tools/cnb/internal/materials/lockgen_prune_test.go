@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
@@ -69,7 +70,7 @@ func TestGeneratePrunesStaleEntries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "id = 'gone'"; contains(string(data), want) {
+	if want := "id = 'gone'"; strings.Contains(string(data), want) {
 		t.Fatalf("lock 文件仍含已移除条目：%s", want)
 	}
 }

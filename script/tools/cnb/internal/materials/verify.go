@@ -5,6 +5,7 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"os"
 
+	"learn-cnb-paketo/tools/cnb/internal/materials/unpack"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
@@ -31,7 +32,7 @@ func checkOne(bundleDir string, platform manifest.Platform, a *manifest.Asset, l
 	opts := Options{Lock: lock, Platform: platform}
 	locked := opts.Lock.Source(a, platform)
 	if a.IsLocal(platform) {
-		if hasExpectedFiles(bundleDir, platform, a) {
+		if unpack.HasExpectedFiles(bundleDir, platform, a) {
 			return CheckResult{Ref: a.Ref(), Status: StatusOK}
 		}
 		return CheckResult{Ref: a.Ref(), Status: StatusBroken,
@@ -56,7 +57,7 @@ func checkOne(bundleDir string, platform manifest.Platform, a *manifest.Asset, l
 		problems = append(problems, "hash mismatch")
 	}
 
-	if !isExtracted(bundleDir, platform, a, locked.SHA256) {
+	if !unpack.IsExtracted(bundleDir, platform, a, locked.SHA256) {
 		problems = append(problems, "not extracted or incomplete")
 	}
 	return classify(a.Ref(), problems)

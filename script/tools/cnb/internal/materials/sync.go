@@ -1,15 +1,16 @@
-// Package materials 负责物料同步：下载、校验、解包与标记。
+// Package materials 是物料领域层：源选择、下载缓存、同步状态机、校验
+// 与锁回填。HTTP 传输在 materials/transport，解包与 marker 在 materials/unpack。
 package materials
 
 import (
 	"context"
 	"fmt"
-	"os"
-	"path/filepath"
 	"sync"
 
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	cnblog "learn-cnb-paketo/tools/cnb/internal/log"
+	"learn-cnb-paketo/tools/cnb/internal/materials/transport"
+	"learn-cnb-paketo/tools/cnb/internal/materials/unpack"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
@@ -17,7 +18,7 @@ import (
 type Options struct {
 	BundleDir string
 	// Fetch 控制下载（超时、重试、代理、请求头）。
-	Fetch FetchConfig
+	Fetch transport.Config
 	// ManifestPath 是清单路径；非空（且未 Check/Offline）时允许回填
 	// 未固定的 sha256/size，回填目标是 LockPath（assets.manifest.toml）。
 	ManifestPath string
@@ -129,20 +130,20 @@ func syncOne(a *manifest.Asset, opts Options) Result {
 
 	archive := archivePath(opts.BundleDir, opts.Platform, a)
 	binDir := binariesDir(opts.BundleDir, opts.Platform)
-	unpack := a.UnpackID()
+	unpackID := a.UnpackID()
 	locked := opts.Lock.Source(a, opts.Platform)
 	pinned := locked.SHA256
-	marker := readMarker(opts.BundleDir, opts.Platform, parsed)
+	marker := unpack.ReadMarker(opts.BundleDir, opts.Platform, parsed)
 
 	// 快速路径：已固定 + marker 匹配 + 产物齐全 + 归档仍通过校验
-	if pinned != "" && markerConsistent(marker, pinned, unpack) && hasExpectedFiles(opts.BundleDir, opts.Platform, a) {
+	if pinned != "" && marker.Consistent(pinned, unpackID) && unpack.HasExpectedFiles(opts.BundleDir, opts.Platform, a) {
 		if ok, _ := archiveMatches(archive, pinned, locked.Size); ok {
 			return res
 		}
 	}
 
 	if opts.Check || opts.Offline {
-		if !isExtracted(opts.BundleDir, opts.Platform, a, locked.SHA256) {
+		if !unpack.IsExtracted(opts.BundleDir, opts.Platform, a, locked.SHA256) {
 			res.Err = fmt.Errorf("offline: %s not synced", a.Ref())
 		}
 		return res
@@ -158,31 +159,31 @@ func syncOne(a *manifest.Asset, opts Options) Result {
 	effectiveSHA := art.SHA256
 
 	// 归档未变化且解包配置一致、产物齐全：只需补写标记
-	if markerConsistent(marker, effectiveSHA, unpack) && hasExpectedFiles(opts.BundleDir, opts.Platform, a) {
+	if marker.Consistent(effectiveSHA, unpackID) && unpack.HasExpectedFiles(opts.BundleDir, opts.Platform, a) {
 		res.Action = ActionSkipped
 		return res
 	}
 
 	// 重新解包并写入标记
-	return applyExtraction(res, a, opts, archive, binDir, unpack, effectiveSHA, parsed, art)
+	return applyExtraction(res, a, opts, archive, binDir, unpackID, effectiveSHA, parsed, art)
 }
 
 // applyExtraction 清理旧产物、解包、写标记，返回最终结果。
-func applyExtraction(res Result, a *manifest.Asset, opts Options, archive, binDir, unpack, sha string, parsed manifest.AssetRef, art artifact) Result {
+func applyExtraction(res Result, a *manifest.Asset, opts Options, archive, binDir, unpackID, sha string, parsed manifest.AssetRef, art artifact) Result {
 	// 重新解包前先清掉旧目录，避免新旧文件混合
-	if err := cleanTarget(a, binDir, opts.Platform); err != nil {
+	if err := unpack.CleanTarget(a, binDir, opts.Platform); err != nil {
 		res.Err = err
 		res.Action = ActionFailed
 		return res
 	}
-	files, err := extractAsset(a, archive, binDir, opts.Platform)
+	files, err := unpack.Extract(a, archive, binDir, opts.Platform)
 	if err != nil {
 		res.Err = err
 		res.Action = ActionFailed
 		return res
 	}
 	res.Action = ActionExtracted
-	if err := writeLegacyMarker(opts.BundleDir, opts.Platform, a.Ref(), sha); err != nil {
+	if err := unpack.WriteLegacyMarker(opts.BundleDir, opts.Platform, a.Ref(), sha); err != nil {
 		res.Err = err
 	}
 
@@ -190,30 +191,13 @@ func applyExtraction(res Result, a *manifest.Asset, opts Options, archive, binDi
 	if art.Size > 0 {
 		size = art.Size
 	}
-	if err := writeMarker(opts.BundleDir, opts.Platform, Marker{
+	if err := unpack.WriteMarker(opts.BundleDir, opts.Platform, unpack.Marker{
 		ID: parsed.ID, Version: parsed.Version, Platform: opts.Platform, SHA256: sha,
-		Size: size, Unpack: unpack, Files: files,
+		Size: size, Unpack: unpackID, Files: files,
 	}); err != nil {
 		res.Err = err
 	}
 	return res
-}
-
-// markerConsistent 判断标记是否与当前哈希、解包配置一致。
-func markerConsistent(m *Marker, sha, unpack string) bool {
-	return m != nil && m.SHA256 == sha && m.Unpack == unpack
-}
-
-// cleanTarget 删除该物料的解包目标。
-func cleanTarget(a *manifest.Asset, binDir string, platform manifest.Platform) error {
-	if a.Unpack.Strategy() == manifest.StrategyFile {
-		rel := a.ExpectedPaths(platform)[0]
-		if err := os.Remove(filepath.Join(binDir, rel)); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-		return nil
-	}
-	return os.RemoveAll(filepath.Join(binDir, a.Dir()))
 }
 
 // writePins 串行回填所有未固定的 sha256/size（避免并发读改写丢更新）。

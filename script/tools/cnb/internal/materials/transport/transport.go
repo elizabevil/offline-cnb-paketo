@@ -1,4 +1,8 @@
-package materials
+// Package transport downloads material archives over HTTP.
+//
+// It knows nothing about manifests, locks, bundle layout or unpacking: callers
+// supply a URL and a destination path.
+package transport
 
 import (
 	"context"
@@ -13,8 +17,8 @@ import (
 // defaultBackoff 是物料下载重试的退避间隔。
 const defaultBackoff = 2 * time.Second
 
-// FetchConfig 控制物料下载行为；零值使用 DefaultFetchConfig。
-type FetchConfig struct {
+// Config controls HTTP downloads; the zero value falls back to DefaultConfig.
+type Config struct {
 	// Timeout 是单次请求的超时（含传输）。
 	Timeout time.Duration
 	// Retries 是可重试错误的最大尝试次数。
@@ -29,9 +33,9 @@ type FetchConfig struct {
 	UserAgent string
 }
 
-// DefaultFetchConfig 返回推荐默认值。
-func DefaultFetchConfig() FetchConfig {
-	return FetchConfig{
+// DefaultConfig returns the recommended defaults.
+func DefaultConfig() Config {
+	return Config{
 		Timeout:   2 * time.Minute,
 		Retries:   3,
 		Backoff:   defaultBackoff,
@@ -40,8 +44,8 @@ func DefaultFetchConfig() FetchConfig {
 }
 
 // normalize 填充零值。
-func (c FetchConfig) normalize() FetchConfig {
-	d := DefaultFetchConfig()
+func (c Config) normalize() Config {
+	d := DefaultConfig()
 	if c.Timeout <= 0 {
 		c.Timeout = d.Timeout
 	}
@@ -58,7 +62,7 @@ func (c FetchConfig) normalize() FetchConfig {
 }
 
 // client 构造 http.Client；显式 Proxy 优先于环境变量。
-func (c FetchConfig) client() (*http.Client, error) {
+func (c Config) client() (*http.Client, error) {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	if c.Proxy != "" {
 		u, err := url.Parse(c.Proxy)
@@ -70,9 +74,9 @@ func (c FetchConfig) client() (*http.Client, error) {
 	return &http.Client{Timeout: c.Timeout, Transport: transport}, nil
 }
 
-// download 下载 url 到 dest，失败时保留 .part 供诊断。
+// Download downloads src to dest; a failed attempt leaves no .part behind.
 // 仅对网络错误与 5xx 重试；4xx 直接失败。
-func (c FetchConfig) download(ctx context.Context, src, dest string) error {
+func (c Config) Download(ctx context.Context, src, dest string) error {
 	c = c.normalize()
 	client, err := c.client()
 	if err != nil {
@@ -102,7 +106,7 @@ func (c FetchConfig) download(ctx context.Context, src, dest string) error {
 }
 
 // fetchOnce 单次下载；返回是否可重试。
-func (c FetchConfig) fetchOnce(ctx context.Context, client *http.Client, src, dest string) (bool, error) {
+func (c Config) fetchOnce(ctx context.Context, client *http.Client, src, dest string) (bool, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
 	if err != nil {
 		return false, err

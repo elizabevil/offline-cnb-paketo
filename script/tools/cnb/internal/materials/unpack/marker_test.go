@@ -1,4 +1,4 @@
-package materials
+package unpack
 
 import (
 	"os"
@@ -37,7 +37,7 @@ func TestCleanTargetRemovesPreviousExtraction(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := &manifest.Asset{Unpack: manifest.Unpack{Kind: "tgz", Dir: "x/1"}}
-	if err := cleanTarget(a, bin, "linux-amd64"); err != nil {
+	if err := CleanTarget(a, bin, "linux-amd64"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {

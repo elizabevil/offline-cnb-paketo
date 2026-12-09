@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"learn-cnb-paketo/tools/cnb/internal/container"
+	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"learn-cnb-paketo/tools/cnb/internal/spec/imagefmt"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
@@ -39,7 +40,7 @@ func (ociResolver) Resolve(ctx context.Context, a *manifest.Asset, opts Options)
 			return artifact{}, err
 		}
 	}
-	sha, size, err := fileDigest(dest)
+	sha, size, err := fsutil.SHA256Size(dest)
 	if err != nil {
 		return artifact{}, err
 	}

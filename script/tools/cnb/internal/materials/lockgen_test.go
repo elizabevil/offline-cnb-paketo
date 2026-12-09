@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"learn-cnb-paketo/tools/cnb/internal/materials/transport"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 )
 
@@ -44,7 +45,7 @@ func TestLockedSourceForUsesPlatform(t *testing.T) {
 	opts := Options{
 		BundleDir:    t.TempDir(),
 		ManifestPath: "assets.toml", // 清单路径非空 → 允许回填校验信息
-		Fetch:        FetchConfig{},
+		Fetch:        transport.Config{},
 		// 故意传错：请求锁定 amd64，但 opts.Platform 是 arm64。
 		Platform: manifest.PlatformARM64,
 	}

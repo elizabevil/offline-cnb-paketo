@@ -8,6 +8,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"learn-cnb-paketo/tools/cnb/internal/materials"
+	"learn-cnb-paketo/tools/cnb/internal/materials/transport"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
 )
@@ -37,7 +38,7 @@ func newMaterialsFetchCmd() *cobra.Command {
 			if err != nil {
 				return failExecution(err)
 			}
-			fetch := materials.FetchConfig{
+			fetch := transport.Config{
 				Proxy:     proxy,
 				Timeout:   timeout,
 				Retries:   retries,

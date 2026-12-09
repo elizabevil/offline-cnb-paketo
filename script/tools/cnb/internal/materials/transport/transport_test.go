@@ -1,4 +1,4 @@
-package materials
+package transport
 
 import (
 	"context"
@@ -22,9 +22,9 @@ func TestFetchRetriesTransient(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	cfg := FetchConfig{Retries: 3, Backoff: time.Millisecond}
+	cfg := Config{Retries: 3, Backoff: time.Millisecond}
 	dst := filepath.Join(t.TempDir(), "a.bin")
-	if err := cfg.download(context.Background(), srv.URL, dst); err != nil {
+	if err := cfg.Download(context.Background(), srv.URL, dst); err != nil {
 		t.Fatalf("应重试后成功: %v", err)
 	}
 	got, err := os.ReadFile(dst)
@@ -44,9 +44,9 @@ func TestFetchDoesNotRetry4xx(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	cfg := FetchConfig{Retries: 5, Backoff: time.Millisecond}
+	cfg := Config{Retries: 5, Backoff: time.Millisecond}
 	dst := filepath.Join(t.TempDir(), "a.bin")
-	if err := cfg.download(context.Background(), srv.URL, dst); err == nil {
+	if err := cfg.Download(context.Background(), srv.URL, dst); err == nil {
 		t.Fatal("404 应直接失败")
 	}
 	if tries != 1 {
@@ -55,9 +55,9 @@ func TestFetchDoesNotRetry4xx(t *testing.T) {
 }
 
 func TestSourceErrorsFormat(t *testing.T) {
-	var e sourceErrors
-	e.add("https://a", os.ErrNotExist)
-	e.add("https://b", os.ErrPermission)
+	var e SourceErrors
+	e.Add("https://a", os.ErrNotExist)
+	e.Add("https://b", os.ErrPermission)
 	got := e.String()
 	for _, want := range []string{"https://a", "https://b", "not exist", "permission"} {
 		if !contains(got, want) {
