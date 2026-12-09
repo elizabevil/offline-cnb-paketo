@@ -64,6 +64,10 @@ DBQueryTimeout = 5 * time.Second
 
 - 新增环境变量先登记 `internal/env` 或 `pkg/env/keys.go`，再在业务代码用常量。
 - 环境变量名类型使用别名 `type Key = string`，禁止在各功能包重复定义。
+- 协议里的**枚举字符串**（`kind`、`apiVersion`、`mode`、`libc`）用**定义类型** +
+  常量（`type StageKind string`，`const KindImage StageKind = "image"`）：
+  字段只能赋常量，拼错在编译期暴露，`switch` 也按类型分派。
+  别名（`type X = string`）只作文档、不提供约束，只用于纯标识符（环境变量名）。
 - 环境变量常量按功能分组，不集中成单个大 const 块。
 - `CNB_` 只用于 CNB / lifecycle 协议；bksmartpacker 自有变量使用 `BKS_`。
 - 协议解析用 `net/url`，不用字符串截断。
