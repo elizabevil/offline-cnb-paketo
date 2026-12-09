@@ -620,11 +620,31 @@ func (f *File) validateVariants() []error {
 	}
 	// target 引用的变体必须已声明
 	for _, t := range f.Project.Targets {
-		if t.Variant != "" && !seen[t.Variant] {
-			out = append(out, &errs.NotFound{
-				Kind:  "variant",
-				Ref:   t.Variant,
-				Known: variantNames(f.Variants),
+		if !seen[t.Variant] {
+			continue
+		}
+		if t.Variant == "" {
+			continue
+		}
+		v := f.Variants[t.Variant]
+		// 变体引用的基础镜像（base / prep）必须覆盖该 target 的平台：
+		// 非 multi_arch 的 base 缺平台值时，${variant.base} 会解析成空串，
+		// 空着进构建比直接报错难查得多。
+		for _, ref := range []struct{ field, name string }{
+			{"base", v.Base},
+			{"prep", v.Prep},
+		} {
+			if ref.name == "" {
+				continue
+			}
+			b, ok := f.Base[ref.name]
+			if !ok || b.MultiArch || b.Platforms[t.Platform] != "" {
+				continue
+			}
+			out = append(out, &errs.Invalid{
+				Field:  fmt.Sprintf("%s.%s.platforms", FieldBase, ref.name),
+				Value:  t.Platform,
+				Reason: "missing platform for target " + t.ID + " (variant " + t.Variant + " uses it as " + ref.field + ")",
 			})
 		}
 	}

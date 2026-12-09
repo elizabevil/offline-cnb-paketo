@@ -560,3 +560,47 @@ dockerfile = "a.dockerfile"
 `)
 	wantErr(t, badRef.Validate(), "artifact names may only use ${target.variant}")
 }
+
+func TestValidateBaseCoversTargetPlatforms(t *testing.T) {
+	// target 用了 arm64，但非 multi_arch 的 base 只声明了 amd64
+	missing := strings.Replace(head, "[base.debian.platforms]", `[base.debian.platforms]`, 1)
+	missing = strings.Replace(missing, `linux-amd64 = "debian:trixie-slim"`,
+		`linux-amd64 = "debian:trixie-slim"`, 1)
+	missing += `
+[[project.targets]]
+id = "arm64-debian-gnu"
+platform = "linux-arm64"
+variant = "debian"
+libc = "gnu"
+
+[[stages.shell]]
+name = "s"
+run = ["true"]
+requires = ["pipeline.toml"]
+`
+	wantErr(t, parse(t, missing).Validate(), "missing platform for target arm64-debian-gnu")
+
+	// multi_arch 的 base 不需要逐平台声明
+	multi := strings.Replace(head, `[base.debian]
+multi_arch = false
+
+[base.debian.platforms]
+linux-amd64 = "debian:trixie-slim"`, `[base.debian]
+multi_arch = true
+image = "gcr.io/distroless/base-debian13"`, 1)
+	multi += `
+[[project.targets]]
+id = "arm64-debian-gnu"
+platform = "linux-arm64"
+variant = "debian"
+libc = "gnu"
+
+[[stages.shell]]
+name = "s"
+run = ["true"]
+requires = ["pipeline.toml"]
+`
+	if errsOut := parse(t, multi).Validate(); len(errsOut) > 0 {
+		t.Fatalf("Validate: %v", errsOut)
+	}
+}
