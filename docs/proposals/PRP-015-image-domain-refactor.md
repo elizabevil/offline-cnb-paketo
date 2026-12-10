@@ -53,31 +53,40 @@ P5 的性质与前四条不同：它是**两个项目之间的重复**。协议�
 
 ## 三、方案
 
-### 3.1 契约的两种形态：产出型与引用型
+### 3.1 契约按角色分段：produced / consumed
 
-现状：归档目录由协议写死（`protocol.DirImages = "images"` → `bundle/<platform>/images/`）。
-问题：协议一改，所有配置都得跟着改；项目迁移时"哪个目录"也不由配置掌控。
+契约要回答三个问题：**这是什么镜像**（id + description）、**谁产出**、
+**产物在哪**。
 
-方案：契约显式声明产物位置，分两种互斥形态。
-
-**产出型**——本项目构建这个镜像，并产出归档：
-
-```toml
-[[images.contracts]]
-id = "runtime-pind"
-outdir   = "${runtime.bundle}/${target.platform}/images"   # 目录
-artifact = "runtime-pind-${target.variant}.tar"             # 文件名
-```
-
-**引用型**——产物由别处提供，本项目只消费：
+"谁产出"不能靠推断：同一个 `id`，在生产方是"本项目构建的镜像"，在消费方是
+"上游产出的归档"。同一字段两种含义，配置就自相矛盾了——读者只能靠协议文档猜。
+所以按角色**分段**：
 
 ```toml
-[[images.contracts]]
-id   = "runtime-pind"
-from = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target.variant}.tar"
+[[images.produced]]
+id          = "base"
+description = "基础镜像：证书、locale、工作目录"
+outdir      = "${runtime.bundle}/${target.platform}/images"   # 可选：产出归档时
+artifact    = "base-${target.variant}.tar"                    # 可选：与 outdir 成对
+
+[[images.consumed]]
+id          = "runtime-pind"
+description = "上游 offline-paketo 产出的 runtime sidecar（pind）归档"
+from        = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target.variant}.tar"
 ```
 
-两者互斥（不能既声明产出位置又声明外部来源）。
+| 段 | id 的含义 | 必填 | 可选 | 谁构建 |
+|---|---|---|---|---|
+| `produced` | 本项目构建的镜像 id | `id`、`description` | `outdir` + `artifact`（成对） | 本项目的 `[[stages.image]]`（按 id 关联） |
+| `consumed` | 被消费产物的名字（`${artifact.<id>}` 用它引用） | `id`、`description`、`from` | — | 别处；本项目只加载 |
+
+- 形态即角色：不需要额外的 `role` 字段，也不会出现"既声明产出位置又声明外部来源"
+  这种自相矛盾的条目；
+- `produced` 不写 `outdir`/`artifact` = 只产出镜像引用，不产出归档（base / builder）；
+- `produced` 写了 `outdir`/`artifact` = 额外产出归档（runtime-pind / runtime-dind）。
+
+现状问题一并解决：归档目录由协议写死（`protocol.DirImages = "images"`），
+协议一改所有配置都得跟着改；现在目录由 `outdir` 决定。
 
 路径解析规则（`outdir` 与 `from` 通用）：
 
@@ -102,9 +111,10 @@ from = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target.varian
 
 ```toml
 # 消费方 offline-paketo-bk
-[[images.contracts]]
-id   = "runtime-pind"
-from = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target.variant}.tar"
+[[images.consumed]]
+id          = "runtime-pind"
+description = "上游 offline-paketo 产出的 runtime sidecar（pind）归档"
+from        = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target.variant}.tar"
 ```
 
 校验随之变成**可执行的**：
@@ -172,14 +182,20 @@ artifact    = "runtime-pind-${target.variant}.tar"
 - `cnb pipeline plan` 输出 image stage 时展示**契约的** description，接手的人看
   plan 也能知道每个镜像是什么。
 
-契约段的表头注释再补一句模型说明，避免只看到字段名：
+契约段的表头注释再补模型说明，避免只看到字段名：
 
 ```toml
-# ── 镜像契约：镜像身份 + 产物位置 ────────────────────────────────────────
-#   产出型：outdir + artifact —— 本项目构建该镜像，并在此位置产出归档
-#   引用型：from —— 产物由别处提供，本项目只消费（文件必须存在）
-# 本项目构建的镜像，由 [[stages.image]] 的 image 字段按 id 关联。
+# ── 镜像契约：身份 + 产物位置 ────────────────────────────────────────────
+# 契约回答三个问题：这是什么镜像（id / description）、谁产出（produced =
+# 本项目 / consumed = 别处）、产物在哪（outdir + artifact / from）。
+#   ${output.<id>}   该镜像的引用（registry / 名字 / tag 由 images 域决定）
+#   ${artifact.<id>} 该镜像的归档文件路径
+# 本项目构建的镜像由 [[stages.image]] 的 image 字段按 id 关联；consumed 的
+# 产物由 [[stages.script]] 等阶段用 ${artifact.<id>} 加载。
 ```
+
+工具侧也要能自答：`cnb pipeline plan` / `cnb pipeline variables` 输出每个契约的
+角色、说明与产物路径（谁构建、产物在哪），接手的人不必先读协议文档。
 
 ### 3.6 `variants` 一词两义：stage 侧改名
 
@@ -236,15 +252,15 @@ linux-arm64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian
 id   = "debian"
 base = "upstreams.debian"
 
-[[images.contracts]]
+[[images.produced]]
 id          = "base"
 description = "基础镜像：证书、locale、工作目录"
 
-[[images.contracts]]
+[[images.produced]]
 id          = "builder"
 description = "builder 镜像：lifecycle + buildpacks"
 
-[[images.contracts]]
+[[images.produced]]
 id          = "runtime-pind"
 description = "runtime sidecar（pind）：由本项目产出"
 outdir      = "${runtime.bundle}/${target.platform}/images"
@@ -259,21 +275,21 @@ dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 ### 4.2 消费方 offline-paketo-bk
 
 ```toml
-[[images.contracts]]
+[[images.produced]]
 id          = "base"
 description = "基础镜像：证书、locale、工作目录"
 
-[[images.contracts]]
+[[images.produced]]
 id          = "builder"
 description = "bk builder 镜像：lifecycle + buildpacks"
 
 # 消费上游已产出的归档：直接引用产物文件，不重复声明上游的配置
-[[images.contracts]]
+[[images.consumed]]
 id          = "runtime-pind"
 description = "上游 offline-paketo 产出的 runtime sidecar（pind）归档"
 from        = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target.variant}.tar"
 
-[[images.contracts]]
+[[images.consumed]]
 id          = "runtime-dind"
 description = "上游 offline-paketo 产出的 runtime sidecar（dind）归档"
 from        = "${runtime.bundle}/${target.platform}/images/runtime-dind-${target.variant}.tar"
@@ -293,13 +309,15 @@ args = ["pind", "${artifact.runtime-pind}"]
 
 | 规则 | 错误信息（示意） |
 |---|---|
-| 产出型与引用型互斥 | `images.contracts[2]: outdir/artifact and from are mutually exclusive` |
-| 引用型缺 `from`、产出型缺 `artifact` | `images.contracts[2]: missing artifact or from` |
-| `from` 指向的文件不存在 | `images.contracts[2].from: no such file: …/runtime-pind-debian.tar` |
-| `from` 的校验和不符 | `images.contracts[2].from: checksum mismatch: …` |
-| 同 target 下产物路径重复 | `images.contracts[1]: duplicate artifact path …/runtime-pind-debian.tar` |
+| `consumed` 缺 `from` | `images.consumed[0].from: missing` |
+| `produced` 只写了 `outdir` 或只写了 `artifact` | `images.produced[2].artifact: outdir and artifact must be declared together` |
+| 契约缺 `description` | `images.produced[0].description: missing` |
+| `produced` 没有 image 阶段构建、也不产出归档 | `images.produced[0]: dead contract: no [[stages.image]] builds it and it declares no artifact` |
+| `from` 指向的文件不存在 | `images.consumed[0].from: no such file: …/runtime-pind-debian.tar` |
+| `from` 的校验和不符 | `images.consumed[0].from: checksum mismatch: …` |
+| 同 target 下产物路径重复 | `images.produced[2]: duplicate artifact path …/runtime-pind-debian.tar` |
 | 同 target 下输出引用重复 | `images.targets[1]: duplicate output reference registry/…:tag` |
-| `artifact` 含路径分隔符 | `images.contracts[2].artifact: expect a file name, not a path` |
+| `artifact` 含路径分隔符 | `images.produced[2].artifact: expect a file name, not a path` |
 | 契约缺 `description` | `images.contracts[2].description: missing` |
 | `tag` 非法 | `images.targets[1].tag: expect [A-Za-z0-9_.-]{1,128}, no ":"` |
 | `registry` 非法 | `images.targets[1].output_registry: expect host[:port][/path], no scheme` |
@@ -311,7 +329,7 @@ args = ["pind", "${artifact.runtime-pind}"]
 
 | 位置 | 改动 |
 |---|---|
-| `spec/pipeline/types.go` | `Image` 增 `Outdir` / `From`，`Description` 改为必填；`Target` 增 `OutputRegistry` / `Tag`；`Images.Registry` → `OutputRegistry`；`ImageStage.Image` 可选 |
+| `spec/pipeline/types.go` | `Images.Contracts` 拆为 `Produced` / `Consumed` 两段（各带 `Description` 必填）；`Target` 增 `OutputRegistry` / `Tag`；`Images.Registry` → `OutputRegistry`；`ImageStage.Image` 可选 |
 | `spec/pipeline/placeholders.go` | target 维度前缀：`base.` → `upstreams.` |
 | `spec/protocol/image.go` | `ArtifactPath(bundleDir, platform, fileName)` → 按契约位置解析；`Parts` 支持自定义 name / tag |
 | `spec/protocol/config.go` | 字段路径常量：`images.registry` → `images.output_registry` 等 |
@@ -329,7 +347,7 @@ args = ["pind", "${artifact.runtime-pind}"]
 - `${image.registry}` → `${image.output_registry}`；`[images].registry` → `[images].output_registry`
 - `${base.<name>}` → `${upstreams.<id>}`
 - `[stages.image.variants.<v>]` → `[stages.image.variant_args.<v>]`
-- 契约 `description` 改为必填；image stage 的 description 不再重复镜像说明（生产方两处删除）
+- `[[images.contracts]]` 拆为 `[[images.produced]]` / `[[images.consumed]]`；契约 `description` 必填；image stage 的 description 不再重复镜像说明
 - 契约新增 `outdir`（产出型必填）与 `from`（引用型必填），二者互斥
 
 ## 七、被否的选项
@@ -342,6 +360,8 @@ args = ["pind", "${artifact.runtime-pind}"]
 | 契约里写相对 bundle 的完整路径（`images/x.tar`） | 目录是协议布局（现为 `images/`），写进配置等于把协议抄一遍，布局一改所有配置都得改 |
 | 消费方直接写绝对路径 | 换机器/换目录即失效 |
 | 跨项目比较（扫描所有项目比对契约） | 成本高、耦合大；引用具体文件已能覆盖真实需求 |
+| 契约用单个 `[[images.contracts]]` + `role` 字段区分产出/消费 | 角色要靠字段推断；分段后形态自带角色，少一个可写错的字段 |
+| 契约 `id` 统一表示"镜像在生态里的名字"，靠有无 image stage 区分角色 | 同一 `id` 在两段含义不同，读者要回查 stage 才能确定是谁的镜像 |
 
 ## 八、待拍板
 
