@@ -122,7 +122,6 @@ builder *args: (_noargs "builder" args)
 # BKS_EXTRA_BUILD_ENV 追加额外的构建期变量（矩阵用来注入 BP_* 开关；默认空，行为不变）
 #   just src=<应用目录> wheels=<wheel 目录> out=<输出目录> build-offline
 build-offline *args: (_noargs "build-offline" args)
-    @test -n "{{wheels}}" || { echo "  ✗ 缺少 wheels=<本地 wheel 目录>"; exit 2; }
     @cd {{_dir}} && BKS_WHEELS_DIR="{{wheels}}" BKS_BUILD_ENV="UV_NO_INDEX=1${BKS_EXTRA_BUILD_ENV:+ ${BKS_EXTRA_BUILD_ENV}}" \
       BKS_CONTAINER_NETWORK=none BKS_CACHE_HOST_DIR="{{_test_cache}}" \
       S_MART_OUT="{{out}}" S_MART_SRC="{{src}}" \
