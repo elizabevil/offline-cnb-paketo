@@ -28,24 +28,15 @@ kind       = "Pipeline"
 [metadata]
 name = "offline-paketo"
 
-# ── 构建矩阵：显式列出，不做矩阵展开 ──
-[[targets]]
+# ── 镜像：输出矩阵 + 前缀 + 上游 + 变体 + 契约 ──
+[images]
+registry = "localhost"                # 可省略（默认 localhost）
+
+[[images.targets]]                    # 镜像输出矩阵：显式列出，不做矩阵展开
 id       = "amd64-debian-gnu"
 platform = "linux-amd64"
 variant  = "debian"
 libc     = "gnu"
-
-# ── 物料：每个平台需要哪些（版本统一取清单）──
-[materials]
-manifest = "../assets.toml"           # 物料清单，相对本文件
-
-[materials.use]
-linux-amd64 = ["uv"]
-linux-arm64 = ["uv"]
-
-# ── 镜像：前缀 + 上游 + 变体 + 契约 ──
-[images]
-registry = "localhost"                # 可省略（默认 localhost）
 
 [[images.upstreams]]                  # 上游基础镜像，按平台区分
 id         = "debian"
@@ -63,6 +54,14 @@ base = "upstreams.debian"
 id       = "runtime-pind"
 artifact = "runtime-pind-${target.variant}.tar"
 
+# ── 物料：每个平台需要哪些（版本统一取清单）──
+[materials]
+manifest = "../assets.toml"           # 物料清单，相对本文件
+
+[materials.use]
+linux-amd64 = ["uv"]
+linux-arm64 = ["uv"]
+
 # ── 执行：执行器 + 阶段 ──
 [stages]
 host = "script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"   # 可省略（默认值即此）
@@ -75,7 +74,7 @@ image    = "builder"
 
 ## 规则
 
-- target 的 `variant` 引用 `[[images.variants]].id`；变体只支持部分平台时不建
+- `[[images.targets]]` 是镜像输出矩阵；target 的 `variant` 引用 `[[images.variants]].id`；变体只支持部分平台时不建
   对应 target，变体本身没有架构字段
 - `[[images.variants]].base` / `.prep` 是带命名空间的引用：`upstreams.<id>`，
   id 不存在或前缀写错都在 Validate 阶段报错

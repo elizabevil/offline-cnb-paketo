@@ -42,12 +42,12 @@ fix(test): 统一 builder 镜像命名
 
 | 长期痛点 | 现状证据 | v2 对策 |
 |---|---|---|
-| 同一事实多处解释 | variant 有 6 处表达：目录名 / stage 名 / images.toml id / justfile 参数 / runtime-build.sh 变量 / `Entry.Variant` 字段 | variant 由 `[[targets]].variant` 唯一派生；`images.toml` 契约并入协议（§四） |
+| 同一事实多处解释 | variant 有 6 处表达：目录名 / stage 名 / images.toml id / justfile 参数 / runtime-build.sh 变量 / `Entry.Variant` 字段 | variant 由 `[[images.targets]].variant` 唯一派生；`images.toml` 契约并入协议（§四） |
 | 命名规则散落 | `runtime-pind` 等命名散在 12 个文件、60 处 | 引用与归档名由协议统一生成（§六） |
 | 声明了但不接线 | `CheckDockerfiles` / `project.Compare` / `Entry.Variant` / `Entry.Requires` / `Entry.Tests` 全是死的 | `CheckDockerfiles` 接线到 pipeline scope；`project.Compare` 判定不做、直接删除；其余死字段随 v2 删除 |
 | 版本多处钉 | pipeline / assets.toml / assets.lock.toml 三处 | pipeline 禁写版本；清单（`assets.toml`）是版本的**唯一**来源，lock 只固定哈希 |
 | 层级倒挂 | pipeline 调 just | stage 不再调 just；脚本由 `[[stages.script]]` 直接执行 |
-| 平台写死 | `--platform` 只能切一个 | `[[targets]]` 显式列出全部 target |
+| 平台写死 | `--platform` 只能切一个 | `[[images.targets]]` 显式列出全部 target |
 
 ### 1.3 v1 的第二套协议：`images.toml` 必须并入
 
@@ -76,7 +76,7 @@ tests = ["tests/images/runtime-pind-debian.sh"]
 
 **v2 的做法**：images.toml 的**契约语义**并入协议，成为 §四 的「镜像契约」段；
 `docker/variants/<variant>/` 目录保留（Dockerfile 仍按变体分目录），但
-**不再有 images.toml 文件**。变体（`[[targets]].variant`）与归档名
+**不再有 images.toml 文件**。变体（`[[images.targets]].variant`）与归档名
 （`[[images.contracts]].artifact`）在 pipeline.toml 里各声明一次；`component` / `mode` /
 `requires` / `tests` 这些没有消费者的字段不再保留（§4.2、§4.3）。
 
@@ -112,7 +112,7 @@ tests = ["tests/images/runtime-pind-debian.sh"]
 
 **目标**
 
-1. 平台 × 变体 × libc 是**维度**，由 `[[targets]]` 显式列出，一次 plan 展开全部 target。
+1. 平台 × 变体 × libc 是**维度**，由 `[[images.targets]]` 显式列出，一次 plan 展开全部 target。
 2. stage 之间有**依赖边**，不是线性列表；`--until` 降级为调试糖。
 3. 每个 stage **类型化**，静态校验在 plan 阶段就报错。
 4. **引用**（镜像 tag、归档路径）由协议生成，下游按名引用，不手拼。
@@ -141,14 +141,18 @@ kind       = "Pipeline"
 name = "offline-paketo-bk"
 ```
 
-顶层只有四个域，各占一个命名空间：
+顶层只有 metadata / materials / images / stages 四段：
 
 ```text
-targets     构建矩阵（platform × variant × libc 的显式列表）
+metadata    资源身份
 materials   物料清单路径 + 每个平台需要哪些物料
-images      仓库前缀、上游镜像、变体、镜像契约
+images      镜像输出矩阵 + 仓库前缀 + 上游镜像 + 变体 + 契约
 stages      阶段声明 + 执行器
 ```
+
+`[[images.targets]]`（platform × variant × libc 的显式列表）不是独立域，
+它是**镜像输出矩阵**：决定产出哪些 (平台, 变体, libc) 组合的镜像，
+所以放在 `[images]` 下。
 
 v1 的 `[project]` 不再存在。它曾把「矩阵（targets）、物料（assets/materials）、
 镜像（registry）、执行（host_tool）」四个域塞在同一张表里，而 base/variants
@@ -162,13 +166,15 @@ v1 的 `[project]` 不再存在。它曾把「矩阵（targets）、物料（ass
 显式列表没有这个问题——**每个 target 是什么就是什么**。
 
 ```toml
-[[targets]]
+[images]
+
+[[images.targets]]
 id       = "amd64-debian-gnu"
 platform = "linux-amd64"
 variant  = "debian"
 libc     = "gnu"
 
-[[targets]]
+[[images.targets]]
 id       = "arm64-distroless-gnu"
 platform = "linux-arm64"
 variant  = "distroless"
@@ -264,7 +270,7 @@ artifact = "runtime-pind-${target.variant}.tar"
 
 **变体（`images.variants`）**
 
-1. `id` 是变体名，`[[targets]].variant` 引用它；`id` 唯一。
+1. `id` 是变体名，`[[images.targets]].variant` 引用它；`id` 唯一。
 2. `base` / `prep` 是**带命名空间的引用**：必须是 `upstreams.<id>`，
    解析器只接受这个前缀，id 必须存在。
    - 引用写成路径而不是裸名，是为了让「代码 = 关系」：不需要注释解释
@@ -277,7 +283,7 @@ artifact = "runtime-pind-${target.variant}.tar"
 两者同名（`debian`）也互不影响，因为命名空间不同、引用带前缀。
 
 **为什么变体没有架构字段**：`multi_arch` 是**上游镜像的属性**（一份 manifest
-list 还是每架构一个 tag）；变体支持哪些平台由 `[[targets]]` 决定。
+list 还是每架构一个 tag）；变体支持哪些平台由 `[[images.targets]]` 决定。
 在上游 multi_arch、但变体只建 amd64 target 的情况下，不写任何额外字段。
 
 #### 3.4.0 `prep` 的语义与扩展路径
@@ -353,7 +359,7 @@ name = "base"
 ```toml
 # ── 镜像契约 ────────────────────────────────────────────────
 # 每个镜像条目声明：id 与归档名。
-# 变体由 `[[targets]].variant` 决定，同一条目在每个 variant 下各有一个实例。
+# 变体由 `[[images.targets]].variant` 决定，同一条目在每个 variant 下各有一个实例。
 
 [[images.contracts]]
 id = "base"
@@ -910,7 +916,7 @@ v1 的 `cnb pipeline profile validate` / `cnb pipeline checks` **实际不存在
 ```text
 pipeline: apiVersion "cnb/v1" is not supported by this build
   → cnb/v2 protocol required (see docs/design/base/protocol/PRT-004-pipeline-protocol.md)
-  → migration: platform → [[targets]], stage name suffixes → [[targets]].variant,
+  → migration: platform → [[images.targets]], stage name suffixes → [[images.targets]].variant,
     [[spec.checks.dockerfiles]] → built into stage kinds
 ```
 
@@ -918,8 +924,8 @@ pipeline: apiVersion "cnb/v1" is not supported by this build
 
 | v1 | v2 |
 |---|---|
-| `[spec.project].platform`（单值） | `[[targets]].platform`（列表，每项一个 target） |
-| stage 名后缀 `-distroless` 表达变体 | `[[targets]].variant` + `[[images.variants]]` |
+| `[spec.project].platform`（单值） | `[[images.targets]].platform`（列表，每项一个 target） |
+| stage 名后缀 `-distroless` 表达变体 | `[[images.targets]].variant` + `[[images.variants]]` |
 | `[spec.project].base` / `.prep` / `.base_distroless` | `[[images.upstreams]]`（按平台区分 + `multi_arch`）+ `[[images.variants]].base = "upstreams.<id>"` |
 | `[[spec.stages]].run`（自由 argv） | `[[stages.<kind>]]` + 该 kind 的专属字段 |
 | 线性顺序（`--until` 选择） | `[[stages.<kind>]].needs` 依赖图 |
@@ -1006,7 +1012,7 @@ kind       = "Pipeline"
 name = "offline-paketo"
 
 # 构建矩阵：显式列出，不做矩阵展开
-[[targets]]
+[[images.targets]]
 id       = "amd64-debian-gnu"
 platform = "linux-amd64"
 variant  = "debian"
@@ -1083,7 +1089,7 @@ build_args = { BASE_IMAGE = "${variant.base}" }
 | 4 | **images.toml 契约并入协议** | §四；实施时删除 4 个 `docker/variants/*/images.toml` |
 | 5 | **build_args 与 Dockerfile ARG 必须对应** | §5.1.2：多传报错；无默认值的 ARG 漏传报错；B 类镜像源不再由 pipeline 传（默认值只留 Dockerfile 一处） |
 | 6 | **保留 shell 阶段** | 保留，但强制 `requires` 列文件、argv 不允许字面量路径（§5.1） |
-| 7 | **target 用显式 `[[targets]]` 列表** | v2 首版不做矩阵展开；矩阵作为后续可选糖（§3.3、§3.3.1） |
+| 7 | **target 用显式 `[[images.targets]]` 列表** | v2 首版不做矩阵展开；矩阵作为后续可选糖（§3.3、§3.3.1） |
 | 8 | **不兼容 v1，破坏性切换** | `apiVersion = "cnb/v1"` 直接报错并给迁移指引；不做双版本共存（§7.1、§7.2） |
 | 9 | **ENV 与 ARG 的关系写进协议** | §5.1.3：ENV 是 ARG 的运行时投影；四类规则；改名必须登记；deprecated 变量不得写入新镜像 |
 

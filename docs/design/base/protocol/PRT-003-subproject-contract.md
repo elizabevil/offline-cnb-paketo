@@ -46,7 +46,7 @@ variant: platform=linux-arm64`，根因是 `variant` 被绑成了那个字符串
 
 阶段名带 target 后缀（`builder@amd64-debian-gnu`），所以入口 recipe 必须先把
 具名参数折算成 target id 再传给 `--target`；target id 的形状是 `<arch>-<variant>-<libc>`，
-与 `pipeline.toml` 的 `[[targets]].id` 一一对应。
+与 `pipeline.toml` 的 `[[images.targets]].id` 一一对应。
 
 常用具名参数（`offline-paketo-bk` 与 `offline-paketo` 同名同义）：
 

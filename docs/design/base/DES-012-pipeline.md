@@ -55,10 +55,10 @@ flowchart LR
 
 ## 3. target：平台 × 变体 × libc
 
-`[[targets]]` 显式列出每个组合，**不做矩阵展开**：
+`[[images.targets]]`（镜像输出矩阵）显式列出每个组合，**不做矩阵展开**：
 
 ```toml
-[[targets]]
+[[images.targets]]
 id       = "arm64-distroless-gnu"   # 稳定标识：进 tag、归档名、--target
 platform = "linux-arm64"
 variant  = "distroless"
@@ -208,7 +208,7 @@ COPY 源检查会跳过流水线自己生成的暂存目录（`.build/…`），
 | 换基础镜像 | `[[images.upstreams]]`（按平台）或 `[[images.variants]]` |
 | 加一个构建步骤 | 加一条 `[[stages]]`，用 `needs` 接进依赖图 |
 | 调顺序 | 改 `needs`，不要靠移动位置 |
-| 加一个平台/变体组合 | 加一条 `[[targets]]` |
+| 加一个平台/变体组合 | 加一条 `[[images.targets]]` |
 | 换执行器 | `[stages] host` |
 
 ## 10. 约定
