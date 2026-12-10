@@ -10,8 +10,22 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
+	"learn-cnb-paketo/tools/cnb/internal/version"
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
 )
+
+// copySidecar copies <src>.buildinfo.json to <dst>.buildinfo.json, if present.
+func copySidecar(src, dst string) error {
+	side := src + version.SidecarSuffix
+	if _, err := os.Stat(side); err != nil {
+		return nil
+	}
+	data, err := os.ReadFile(side)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(dst+version.SidecarSuffix, data, fsutil.FileMode)
+}
 
 // newStageCmd stages a local build artifact as a material (copy + pin sha256).
 func newStageCmd() *cobra.Command {
@@ -60,6 +74,11 @@ func newStageCmd() *cobra.Command {
 				return err
 			}
 			if err := fsutil.CopyExec(src, dst); err != nil {
+				return err
+			}
+			// Publish the build-info sidecar next to the binary so the
+			// staged copy reports the same git information.
+			if err := copySidecar(src, dst); err != nil {
 				return err
 			}
 			sum, err := fsutil.SHA256(dst)

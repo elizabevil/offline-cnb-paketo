@@ -54,6 +54,7 @@ RUN mkdir -p /cnb/share/go && \
 # cnb CLI（本地构建物料）：作为 lifecycle 执行器
 ARG CNB_VERSION
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/cnb/${CNB_VERSION}/cnb /cnb/tools/cnb
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/cnb/${CNB_VERSION}/cnb.buildinfo.json /cnb/tools/cnb.buildinfo.json
 RUN chmod +x /cnb/tools/cnb
 
 # ═══════════════════════════════════════════════════════════
