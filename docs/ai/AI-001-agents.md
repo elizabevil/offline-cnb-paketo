@@ -60,8 +60,10 @@ golangci-lint run --config ../.golangci.yml ./...
    - 布尔表达「开启什么」，不用双重否定
    - 时间/大小单位写在值里或后缀里
    - 字段名 = Go 字段 = 占位符路径，改一处必须同步三处
-2. **路径双根**：项目内路径相对 `pipeline.toml` 目录；物料路径相对 `assets.toml` 目录；
-   跨项目共享只用 `${runtime.repo}` / `${runtime.bundle}` 绝对占位符。
+2. **路径锚点只有一个**：配置里的路径一律相对 `pipeline.toml` 目录（协议展开成绝对
+   路径写进 argv）；物料路径相对 `assets.toml` 目录；跨项目共享只用
+   `${runtime.bundle}`（来自清单）这类**有出处**的绝对根——不要引入靠"猜仓库在哪"
+   的占位符。
 3. **只做展开与执行**：stage 的 `run` 是 argv，原样交给 execve，不解析命令行语义。
 4. **单一事实来源**：物料版本只写在 `project/assets.toml`；`cnb` 二进制变化后
    必须 `just tools` 回填 `assets.lock.toml` 并一起提交。

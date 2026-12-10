@@ -155,25 +155,25 @@ from        = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target
 ```toml
 [[stages.cnb]]
 name    = "order"
-command = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
-args    = ["generate", "buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo"]
+command = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+args    = ["generate", "buildpack-order", "--dir", "../../buildpacks/paketo"]
 ```
 
 `command` 的取值有两种形态（k8s 同款：带斜杠是路径，不带是 PATH 上的命令）：
 
 | 形态 | 例子 | 解析 |
 |---|---|---|
-| 路径（含 `/`） | `${runtime.repo}/script/bin/cnb-linux-amd64`、`docker/runtime/load.sh` | 绝对路径直接用；相对路径**锚在 pipeline.toml 目录** |
+| 路径（含 `/`） | `../../script/bin/cnb-linux-amd64`、`docker/runtime/load.sh` | 绝对路径直接用；相对路径**锚在 pipeline.toml 目录** |
 | PATH 命令名（不含 `/`） | `cnb`、`podman` | 运行时按 PATH 查找；plan 期用 `exec.LookPath` 查一次，查不到直接报错 |
 
 - 必填：省略就等于把"实际执行什么"重新藏起来；
-- 仓库根相对路径走 `${runtime.repo}`，**不新造路径锚点**；
+- 路径只锚配置目录：仓库级资源用 `../../` 表达，**不引入第二个锚点**；
 - 镜像阶段同样要写（它执行的也是 cnb），协议在其后拼 `image build …`：
 
 ```toml
 [[images.outputs]]
 id      = "base"
-command = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+command = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 ```
 
@@ -204,7 +204,7 @@ name = "order"
 per_target = false
 description = "同步 order.toml 里的 buildpack 版本"
 command = "generate"
-args = ["buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo"]
+args = ["buildpack-order", "--dir", "../../buildpacks/paketo"]
 
 [[stages.script]]
 name = "runtime-pind"
@@ -270,7 +270,7 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | `${metadata.name}` | `${metadata.name}` | `[metadata].name` | — |
 | `${image.output_registry}` | 同名 | `[images].output_registry`（全局默认） | — |
 | `${target.output_registry}` | 同名 | 当前 target 的生效值 | target |
-| `${runtime.*}` | `${runtime.repo}`、`${runtime.bundle}`、`${runtime.project}` | 解析出的根（仓库根相对路径走 `${runtime.repo}`） | — |
+| `${runtime.bundle}` | `${runtime.bundle}` | 物料目录（清单 `[bundle].path`） | — |
 | `${runtime.host.*}` | `${runtime.host.os}`、`${runtime.host.arch}`、`${runtime.host.platform}` | 宿主（执行器所在机器）——用于拼各阶段声明的 `command` |
 | `${asset.<id>.*}` | `${asset.uv.version}`、`${asset.uv.path}` | 清单 | version 全局；path/image 是 target |
 | `${output.<id>}` | `${output.builder}` | `images.outputs` | target |

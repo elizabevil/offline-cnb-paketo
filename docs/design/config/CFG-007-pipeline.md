@@ -60,7 +60,7 @@ base = "upstreams.debian"
 [[images.outputs]]                    # 产出：身份 + 配方 + 产物位置
 id          = "runtime-pind"
 description = "runtime sidecar（pind）：本项目产出"
-command     = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+command     = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 dockerfile  = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 outdir      = "${runtime.bundle}/${target.platform}/images"
 artifact    = "runtime-pind-${target.variant}.tar"
@@ -73,8 +73,8 @@ from        = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target
 # ── 步骤：纯执行 ──
 [[stages.cnb]]                         # 阶段按 kind 分表：cnb | script | shell
 name    = "order"
-command = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
-args    = ["generate", "buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo"]
+command = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+args    = ["generate", "buildpack-order", "--dir", "../../buildpacks/paketo"]
 ```
 
 ## 规则
@@ -84,6 +84,7 @@ args    = ["generate", "buildpack-order", "--dir", "${runtime.repo}/buildpacks/p
 - `[[images.variants]].base` / `.prep` 是带命名空间的引用：`upstreams.<id>`，
   id 不存在或前缀写错都在 Validate 阶段报错
 - `[[images.outputs]]` 的 `command` 是可执行文件（必填）；cnb 子命令在 `args[0]`
+- 配置里的路径一律相对 pipeline.toml 目录；协议展开成绝对路径写进 argv
 - `[[images.outputs]].outdir` + `artifact` 成对出现；不写 = 只产出镜像引用
 - `[materials.use]` 的键必须是 target 用到的平台；没有「默认所有平台」
 

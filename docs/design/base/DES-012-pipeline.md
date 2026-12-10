@@ -22,16 +22,18 @@ flowchart LR
 
 只有落地后才变绝对路径。因此项目目录可整体搬移，物料清单也可单独搬移。
 
-**两个根，界线明确**：
+**路径锚点只有一个**：配置目录。
 
-| 根 | 定义 | 谁相对它解析 |
+| 锚点 | 定义 | 谁相对它解析 |
 |---|---|---|
-| 配置目录 | `pipeline.toml` 所在目录 | `dockerfile`、`context`、`contexts`、`workdir`、`script` |
-| 物料根 | `assets.toml` 所在目录 | `[bundle].path` |
-| 仓库根 | `--repo` > `CNB_REPO_ROOT` > 当前目录含 `assets.toml` > 从可执行文件/当前目录向上找标记文件（`assets.lock.toml`、`.git`；`CNB_ROOT_MARKERS` 可覆盖） | 仓库级共享资源：`buildpacks/`、cnb 二进制（`${runtime.repo}`） |
+| 配置目录 | `pipeline.toml` 所在目录 | `command`、`dockerfile`、`context`、`contexts`、脚本路径、`workdir` |
+| 物料根 | `assets.toml` 所在目录 | `[bundle].path`（唯一例外：它来自另一个文件，不是猜的） |
 
-跨项目的共享资源（`bundle/`、`buildpacks/`）只用 `${runtime.bundle}` /
-`${runtime.repo}` 引用，不写相对路径。
+仓库级共享资源（`buildpacks/`、cnb 二进制）用**相对配置目录的路径**表达
+（`../../buildpacks/paketo`、`../../script/bin/cnb-…`），不再有"仓库根"这个
+占位符——目录层级就是事实，不需要从运行位置反推仓库在哪。
+
+跨项目的共享资源用 `${runtime.bundle}` 引用（来自清单）。
 
 **路径锚点与 `workdir` 的关系**：`dockerfile`、`context`、`contexts`、`script`
 一律锚定 **pipeline 配置文件所在目录**（配置目录），plan 阶段就展开成**绝对路径**
@@ -104,11 +106,11 @@ base = "debian"        # 基础镜像名 → ${variant.base}
 [[images.outputs]]
 id          = "builder"
 description = "builder 镜像：lifecycle + buildpacks"
-command     = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+command     = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 needs       = ["base", "layout"]
 dockerfile  = "docker/variants/${target.variant}/builder.dockerfile"
 context     = "."
-contexts    = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks" }
+contexts    = { bundle = "${runtime.bundle}", buildpacks = ".build/buildpacks" }
 build_args  = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}" }
 ```
 
@@ -160,7 +162,8 @@ ENV 侧只校验「引用成立」：`ENV X=${Y}` 的 `Y` 必须是同文件的 
 | `${metadata.name}` | `${metadata.name}` | `[metadata].name` |
 | `${image.output_registry}` | `${image.output_registry}` | `[images].output_registry`（全局默认） |
 | `${target.output_registry}` | `${target.output_registry}` | 当前 target 的生效值（局部覆盖优先） |
-| `${runtime.*}` | `${runtime.repo}` `${runtime.bundle}` `${runtime.host.arch}` | 解析出的根与宿主 |
+| `${runtime.bundle}` | `${runtime.bundle}` | 物料目录（清单 `[bundle].path`） |
+| `${runtime.host.*}` | `${runtime.host.arch}` | 宿主 |
 | `${asset.<id>.*}` | `${asset.uv.version}` `${asset.uv.path}` | 物料清单 |
 | `${output.<id>}` | `${output.base}` | `[[images.outputs]]`，协议派生（§六） |
 | `${artifact.<id>}` | `${artifact.runtime-pind}` | 归档路径，协议派生（§5.5） |
