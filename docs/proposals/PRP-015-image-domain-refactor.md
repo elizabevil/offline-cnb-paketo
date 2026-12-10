@@ -215,6 +215,24 @@ artifact    = "runtime-pind-${target.variant}.tar"
 build_args = { PREP_IMAGE = "${variant.prep}" }
 ```
 
+### 3.7 构建配方与镜像身份的关系（待拍板）
+
+`[[images.outputs]]` 只声明"这个镜像是什么、产物在哪"，**怎么建**在
+`[[stages.image]]`（dockerfile / context / build_args）。两段靠 id 关联，
+读 outputs 的人要跳到 stages 才知道这个镜像怎么构建出来——"来源"仍然是隐式的。
+
+三条路：
+
+| 方案 | 做法 | 代价 |
+|---|---|---|
+| **A 配方并入 outputs** | outputs 增 `dockerfile` / `context` / `build_args` / `needs`；`[[stages.image]]` 取消 | 破坏性大：stage 少一种 kind；`needs` 出现在 outputs（跨类型图边）；镜像天然 per-target，`per_target` 对镜像失去意义 |
+| **B 配置里给指针** | outputs 的 description 注明"构建方式见 [[stages.image]] name = \"<id>\"" | 仍要跳到 stages 才看到 dockerfile；指针有效性由"死契约"校验保证（stage 改名 → 无人构建 → 报错），不会静默漂移 |
+| **C 工具侧回答** | `cnb check --scope pipeline` / `plan` 输出每个 output 的构建方式、产物路径 | 仍要读两处，但不必猜 |
+
+B 的指针不会静默漂移：`outputs.id` 与 `[[stages.image]].name`（省略 `image` 时）
+必须相等，否则校验报"死契约"。因此注释里的名字一旦过期，配置会**报错**而不是
+悄悄指错。
+
 ### 3.7 shell 侧改为问协议
 
 `lib.sh`（两份）与 `deliver.sh` 里硬编码的归档路径与镜像引用，改用
@@ -381,3 +399,4 @@ args = ["pind", "${artifact.runtime-pind}"]
 | 3 | `protocol.DirImages` 删除还是保留为"建议默认值" | 删除；脚手架生成配置时再填具体目录 |
 | 4 | `outdir` / `from` 允许绝对路径（产物可落在 bundle 外） | 允许 |
 | 5 | 引用型契约的文件存在性检查放在哪个 scope | `check --scope pipeline`（随路径校验开关） |
+| 6 | 构建配方与镜像身份的关系：A（并入 outputs）/ B（配置指针）/ C（工具回答）/ B+C | 待定，见 §3.7 |
