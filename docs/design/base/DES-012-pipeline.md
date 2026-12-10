@@ -30,7 +30,7 @@ flowchart LR
 | 物料根 | `assets.toml` 所在目录 | `[bundle].path`（唯一例外：它来自另一个文件，不是猜的） |
 
 仓库级共享资源（`buildpacks/`、cnb 二进制）用**相对配置目录的路径**表达
-（`../../buildpacks/paketo`、`../../script/bin/cnb-…`），不再有"仓库根"这个
+（`../../buildpacks/paketo`、`../../script/bin/cnb-${target.platform}`），不再有"仓库根"这个
 占位符——目录层级就是事实，不需要从运行位置反推仓库在哪。
 
 跨项目的共享资源（bundle、buildpacks、cnb 二进制）同样用相对配置目录的路径表达。
@@ -106,7 +106,7 @@ base = "debian"        # 基础镜像名 → ${variant.base}
 [[images.outputs]]
 id          = "builder"
 description = "builder 镜像：lifecycle + buildpacks"
-command     = "../../script/bin/cnb"
+command     = "../../script/bin/cnb-${target.platform}"
 needs       = ["base", "layout"]
 dockerfile  = "docker/variants/${target.variant}/builder.dockerfile"
 context     = "."
@@ -163,7 +163,7 @@ ENV 侧只校验「引用成立」：`ENV X=${Y}` 的 `Y` 必须是同文件的 
 | `${image.output_registry}` | `${image.output_registry}` | `[images].output_registry`（全局默认） |
 | `${target.output_registry}` | `${target.output_registry}` | 当前 target 的生效值（局部覆盖优先） |
 | ~~`${runtime.bundle}`~~ | — | 已删除：bundle 目录用相对配置目录的路径表达 |
-| ~~`${runtime.host.arch}`~~ | — | 已删除：执行器用稳定入口 `script/bin/cnb` |
+| ~~`${runtime.host.arch}`~~ | — | 已删除：执行器按目标平台取（`cnb-${target.platform}`） |
 | `${asset.<id>.*}` | `${asset.uv.version}` `${asset.uv.path}` | 物料清单 |
 | `${output.<id>}` | `${output.base}` | `[[images.outputs]]`，协议派生（§六） |
 | `${artifact.<id>}` | `${artifact.runtime-pind}` | 归档路径，协议派生（§5.5） |

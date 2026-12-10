@@ -11,6 +11,6 @@ PLATFORM="linux-amd64"
 [ -n "${CNB_PLATFORM:-}" ] && PLATFORM="$CNB_PLATFORM"
 
 test -e "$APP" || { echo "app not found: $APP" >&2; exit 1; }
-"$ROOT/script/bin/cnb" pipeline plan \
+"$ROOT/script/bin/cnb-linux-amd64" pipeline plan \
   "$PB/pipeline.toml" --platform "$PLATFORM" >/dev/null
 echo "✓ offline-paketo plan smoke (${PLATFORM})"

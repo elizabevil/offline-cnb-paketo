@@ -19,21 +19,21 @@ archive=$(cnb_placeholder "$project/pipeline.toml" "$coord" "artifact.runtime-$c
 image=$(cnb_placeholder "$root/project/offline-paketo/pipeline.toml" "$coord" "output.runtime-$component") || {
   echo "upstream protocol has no output.runtime-$component for $coord" >&2; exit 1; }
 sh "$project/docker/runtime/load.sh" "$component" "$archive"
-"${CNB_BIN:-$root/script/bin/cnb}" image exists --cli "${CONTAINER_CLI:-auto}" --image "$image" || { echo "missing image: $image" >&2; exit 1; }
+"${CNB_BIN:-$root/script/bin/cnb-linux-amd64}" image exists --cli "${CONTAINER_CLI:-auto}" --image "$image" || { echo "missing image: $image" >&2; exit 1; }
 
 ws=$(mktemp -d)
 name="cnb-image-test-$component-$variant-$$"
-cleanup() { "${CNB_BIN:-$root/script/bin/cnb}" image rm --cli "${CONTAINER_CLI:-auto}" --name "$name" >/dev/null 2>&1 || true; rm -rf "$ws"; }
+cleanup() { "${CNB_BIN:-$root/script/bin/cnb-linux-amd64}" image rm --cli "${CONTAINER_CLI:-auto}" --name "$name" >/dev/null 2>&1 || true; rm -rf "$ws"; }
 trap cleanup EXIT INT TERM
 
-"${CNB_BIN:-$root/script/bin/cnb}" image run --cli "${CONTAINER_CLI:-auto}" --detach --name "$name" --privileged --mount "$ws:/cnb/work" --image "$image" >/dev/null
+"${CNB_BIN:-$root/script/bin/cnb-linux-amd64}" image run --cli "${CONTAINER_CLI:-auto}" --detach --name "$name" --privileged --mount "$ws:/cnb/work" --image "$image" >/dev/null
 
 socket="$ws/run/podman.sock"
 [ "$component" = dind ] && socket="$ws/run/docker.sock"
 i=0
 while [ ! -S "$socket" ]; do
   i=$((i + 1))
-  [ "$i" -le 30 ] || { echo "socket timeout: $socket" >&2; "${CNB_BIN:-$root/script/bin/cnb}" image logs --cli "${CONTAINER_CLI:-auto}" --name "$name" >&2; exit 1; }
+  [ "$i" -le 30 ] || { echo "socket timeout: $socket" >&2; "${CNB_BIN:-$root/script/bin/cnb-linux-amd64}" image logs --cli "${CONTAINER_CLI:-auto}" --name "$name" >&2; exit 1; }
   sleep 1
 done
 

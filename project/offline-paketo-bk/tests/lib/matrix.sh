@@ -94,7 +94,7 @@ matrix_builder_name() {
 # 校验 builder 存在；不存在直接退出（缺失时跑矩阵没有意义）
 matrix_require_builder() {
   _builder_image="${BUILDER_IMAGE:-$(matrix_builder_name)}"
-  "$ROOT/script/bin/cnb" image exists --cli auto \
+  "$ROOT/script/bin/cnb-linux-amd64" image exists --cli auto \
     --image "$_builder_image" >/dev/null 2>&1 \
     && ok "builder 镜像存在（${_builder_image}）" \
     || { echo "  ✗ 缺少 builder: ${_builder_image}"; echo "    先执行 just builder"; exit 1; }

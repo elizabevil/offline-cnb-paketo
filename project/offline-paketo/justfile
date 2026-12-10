@@ -12,7 +12,7 @@ import "../common.just"
 
 _dir := justfile_directory()
 _root := _dir / ".." / ".."
-_cnb := env_var_or_default("CNB_BIN", _root / "script" / "bin" / "cnb")
+_cnb := env_var_or_default("CNB_BIN", _root / "script" / "bin" / "cnb-linux-amd64")
 # 被测配置：默认本项目；CNB_PROFILE 可指向任意项目（相对仓库根或绝对路径）
 _profile_env := env_var_or_default("CNB_PROFILE", "")
 # 物料清单：仓库级 project/assets.toml（脚手架生成的项目会改写为本地 assets.toml）

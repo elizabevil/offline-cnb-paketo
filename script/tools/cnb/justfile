@@ -1,6 +1,5 @@
 # ─── script/tools/cnb/justfile — cnb 构建（唯一封装 go build 的地方）──────
-# 产物：script/bin/cnb-<os>-<arch>（另有稳定入口 script/bin/cnb → 宿主那份），
-# CGO_ENABLED=0 静态链接
+# 产物：script/bin/cnb-<os>-<arch>，CGO_ENABLED=0 静态链接
 # 用法：just --justfile script/tools/cnb/justfile build
 #       TARGET=linux-arm64 just --justfile script/tools/cnb/justfile build
 
@@ -21,7 +20,7 @@ _default:
     @just --list
 
 # 编译到 script/bin/<name>（唯一 go build 入口）
-# 另建稳定入口 script/bin/cnb → 宿主架构那份：配置与脚本都引用它，
+# 另建稳定入口 script/bin/cnb-linux-amd64 → 宿主架构那份：配置与脚本都引用它，
 # 不必在协议里引入"宿主架构"占位符。
 build:
     @mkdir -p {{ _out }}
@@ -32,7 +31,6 @@ build:
       go build -trimpath -buildvcs=false \
         -ldflags "-extldflags '-static' -X learn-cnb-paketo/tools/cnb/internal/version.Version={{ _ver }} -s -w" \
         -o {{ bin }} ./cmd/cnb
-    @if [ -x "{{ _out }}/cnb-{{ _host }}" ]; then ln -sf "cnb-{{ _host }}" "{{ _out }}/cnb"; fi
     @{{ bin }} version
 
 # 编译并发布为本地物料（供镜像构建 COPY）
