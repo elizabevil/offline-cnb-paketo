@@ -69,7 +69,7 @@ func applyPipelineOverrides(f *specpipeline.Config) {
 		return
 	}
 	if opts.registry != "" {
-		f.Project.Registry = opts.registry
+		f.Images.Registry = opts.registry
 	}
 }
 

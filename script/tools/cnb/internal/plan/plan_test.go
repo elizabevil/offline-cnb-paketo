@@ -17,41 +17,46 @@ kind = "Pipeline"
 [metadata]
 name = "demo"
 
-[project]
-assets = "assets.toml"
+[images]
 registry = "localhost"
 
-[[project.targets]]
+[[targets]]
 id = "amd64-debian-gnu"
 platform = "linux-amd64"
 variant = "debian"
 libc = "gnu"
 
-[[project.targets]]
+[[targets]]
 id = "arm64-debian-gnu"
 platform = "linux-arm64"
 variant = "debian"
 libc = "gnu"
 
-[base.debian]
+[[images.upstreams]]
+id = "debian"
 multi_arch = false
 
-[base.debian.platforms]
+[images.upstreams.platforms]
 linux-amd64 = "debian:amd64"
 linux-arm64 = "debian:arm64"
 
-[variants.debian]
-base = "debian"
+[[images.variants]]
+id = "debian"
+base = "upstreams.debian"
 
-[project.materials]
-uv = {}
-
-[[images]]
+[[images.contracts]]
 id = "base"
 
-[[images]]
+[[images.contracts]]
 id = "runtime-pind"
 artifact = "runtime-pind-${target.variant}.tar"
+
+[materials]
+manifest = "assets.toml"
+
+[materials.use]
+linux-amd64 = ["uv"]
+linux-arm64 = ["uv"]
 
 [[stages.cnb]]
 name = "order"
@@ -222,7 +227,7 @@ func TestOutputReferenceRule(t *testing.T) {
 		t.Fatal(err)
 	}
 	lock := testManifest(t)
-	vars, err := newVars(f, lock, testOptions(t), f.Project.Targets[0])
+	vars, err := newVars(f, lock, testOptions(t), f.Targets[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -241,7 +246,7 @@ func TestArtifactPathRule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	vars, err := newVars(f, testManifest(t), testOptions(t), f.Project.Targets[0])
+	vars, err := newVars(f, testManifest(t), testOptions(t), f.Targets[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -260,7 +265,7 @@ func TestUnknownPlaceholderFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	vars, err := newVars(f, testManifest(t), testOptions(t), f.Project.Targets[0])
+	vars, err := newVars(f, testManifest(t), testOptions(t), f.Targets[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -306,7 +311,7 @@ func TestMissingArgWithoutDefaultRejected(t *testing.T) {
 	config := strings.Replace(demoConfig,
 		`build_args = { BASE_IMAGE = "${variant.base}", UV_VERSION = "${asset.uv.version}" }`, ``, 1)
 	// 去掉这组参数后 uv 物料也没人引用了，一并删掉，避免先撞上「声明即引用」校验。
-	config = strings.Replace(config, "[project.materials]\nuv = {}\n", "", 1)
+	config = strings.Replace(config, "[materials.use]\nlinux-amd64 = [\"uv\"]\nlinux-arm64 = [\"uv\"]\n", "", 1)
 	err := buildFrom(t, config, opts)
 	if err == nil || !strings.Contains(err.Error(), "does not pass it") {
 		t.Fatalf("err = %v, want missing ARG rejection", err)
@@ -394,7 +399,7 @@ func TestStagesUseHostTool(t *testing.T) {
 }
 
 func TestCustomHostTool(t *testing.T) {
-	config := strings.Replace(demoConfig, `registry = "localhost"`, `registry = "localhost"`+"\n"+`host_tool = "script/bin/other-cnb"`, 1)
+	config := strings.Replace(demoConfig, "[[stages.cnb]]", "[stages]\nhost = \"script/bin/other-cnb\"\n\n[[stages.cnb]]", 1)
 	f, err := specpipeline.Parse([]byte(config))
 	if err != nil {
 		t.Fatal(err)
@@ -475,7 +480,7 @@ func TestPlaceholderEscape(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	vars, err := newVars(f, testManifest(t), testOptions(t), f.Project.Targets[0])
+	vars, err := newVars(f, testManifest(t), testOptions(t), f.Targets[0])
 	if err != nil {
 		t.Fatal(err)
 	}

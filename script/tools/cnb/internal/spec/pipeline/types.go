@@ -57,13 +57,19 @@ const (
 	FieldAPIVersion = protocol.FieldAPIVersion
 	FieldKind       = protocol.FieldKind
 	FieldMetadata   = protocol.FieldMetadata
-	FieldProject    = protocol.FieldProject
 	FieldTargets    = protocol.FieldTargets
-	FieldVariants   = protocol.FieldVariants
-	FieldBase       = protocol.FieldBase
-	FieldAssets     = protocol.FieldAssets
-	FieldImages     = protocol.FieldImages
-	FieldStages     = protocol.FieldStages
+
+	FieldMaterials         = protocol.FieldMaterials
+	FieldMaterialsManifest = protocol.FieldMaterialsManifest
+	FieldMaterialsUse      = protocol.FieldMaterialsUse
+
+	FieldImages         = protocol.FieldImages
+	FieldImagesRegistry = protocol.FieldImagesRegistry
+	FieldUpstreams      = protocol.FieldUpstreams
+	FieldVariants       = protocol.FieldVariants
+	FieldContracts      = protocol.FieldContracts
+
+	FieldStages = protocol.FieldStages
 )
 
 // Config 是流水线配置的根结构。
@@ -71,39 +77,87 @@ type Config struct {
 	APIVersion APIVersion   `toml:"apiVersion"`
 	Kind       ResourceKind `toml:"kind"`
 	Metadata   Metadata     `toml:"metadata"`
-	Project    Project      `toml:"project"`
-	// Base 是基础镜像声明：<名称> → 声明。
-	Base map[string]Base `toml:"base"`
-	// Variants 是变体声明：<名称> → 声明。
-	Variants map[string]Variant `toml:"variants"`
-	Images   []Image            `toml:"images"`
-	Stages   Stages             `toml:"stages"`
+	// Targets 是显式列出的构建目标；不做矩阵展开。
+	Targets []Target `toml:"targets"`
+	// Materials 声明物料清单路径，以及每个平台用到的物料 id。
+	Materials Materials `toml:"materials"`
+	// Images 收集镜像相关的一切：仓库前缀、上游镜像、变体、镜像契约。
+	Images Images `toml:"images"`
+	Stages Stages `toml:"stages"`
 }
 
 // Metadata 是资源元信息。
 type Metadata struct {
+	// Name 是资源名，同时作为镜像路径的第二段与 ${metadata.name}。
 	Name string `toml:"name"`
 }
 
-// Project 是项目标识、target 清单与物料声明。
-type Project struct {
-	// Assets 是物料清单路径，相对本配置文件。
-	Assets string `toml:"assets,omitempty"`
-	// Registry 是推送镜像的仓库前缀（默认 localhost）。
+// Materials 是物料段：清单路径 + 每个平台需要哪些物料。
+type Materials struct {
+	// Manifest 是物料清单路径，相对本配置文件；留空时调用方回退到 assets.toml。
+	Manifest string `toml:"manifest,omitempty"`
+	// Use 声明每个目标平台需要的物料 id。
+	//
+	// 不提供「默认所有平台」：需要哪些平台就列哪些平台；只在部分平台可用的
+	// 物料，只出现在那些平台的列表里。
+	Use map[string][]string `toml:"use"`
+}
+
+// UpstreamRefPrefix 是变体引用上游镜像的前缀：upstreams.<id>。
+const UpstreamRefPrefix = "upstreams."
+
+// ParseUpstreamRef 解析 "upstreams.<id>"，返回 id 与是否合法。
+func ParseUpstreamRef(ref string) (string, bool) {
+	id, ok := strings.CutPrefix(ref, UpstreamRefPrefix)
+	if !ok || id == "" || strings.Contains(id, ".") {
+		return "", false
+	}
+	return id, true
+}
+
+// Upstream 是一个上游基础镜像。
+//
+// 上游不保证提供 multi-arch manifest，所以架构差异必须显式声明：
+// MultiArch 为真时所有平台共用 Image，否则必须逐平台给出 Platforms。
+type Upstream struct {
+	// ID 是上游镜像的逻辑名，变体通过 "upstreams.<id>" 引用。
+	ID string `toml:"id"`
+	// MultiArch 为真表示 Image 是 manifest list，各平台通用。
+	MultiArch bool `toml:"multi_arch,omitempty"`
+	// Image 是 multi-arch 上游的镜像引用。
+	Image string `toml:"image,omitempty"`
+	// Platforms 是逐平台的上游镜像引用，键是平台名（linux-amd64）。
+	Platforms map[string]string `toml:"platforms,omitempty"`
+}
+
+// ImageFor 返回该上游在指定平台的镜像引用。
+func (u Upstream) ImageFor(platform string) string {
+	if u.MultiArch {
+		return u.Image
+	}
+	return u.Platforms[platform]
+}
+
+// Variant 是变体维度：base 镜像是 (platform, variant) 的函数。
+type Variant struct {
+	// ID 是变体名，target 的 variant 字段引用它。
+	ID string `toml:"id"`
+	// Base 是上游引用，格式 "upstreams.<id>"。
+	Base string `toml:"base"`
+	// Prep 是 prep 阶段的上游引用，格式同 Base；留空表示没有 prep 阶段。
+	Prep string `toml:"prep,omitempty"`
+}
+
+// Images 是镜像段：仓库前缀、上游镜像定义、变体、镜像契约。
+type Images struct {
+	// Registry 是镜像 tag 的仓库前缀（默认 localhost）。
 	Registry string `toml:"registry,omitempty"`
-	// HostTool 是执行各阶段的 cnb 二进制路径，相对仓库根。
-	//
-	// 它是**执行器**，与 target 描述的目标不是一回事：arm64 目标可以由
-	// amd64 宿主上的 amd64 二进制驱动。默认取
-	// script/bin/cnb-${runtime.host.os}-${runtime.host.arch}。
-	HostTool string `toml:"host_tool,omitempty"`
-	// Targets 是显式列出的构建目标；不做矩阵展开。
-	Targets []Target `toml:"targets"`
-	// Materials 声明本项目用到的物料 id；版本统一取清单，不在此声明。
-	//
-	// 键名与 [project.assets] 的路径字段同名会与 TOML 冲突，故放在
-	// [project.materials] 下。
-	Materials map[string]Asset `toml:"materials,omitempty"`
+	// Upstreams 是上游基础镜像定义，按 id 被变体引用。
+	Upstreams []Upstream `toml:"upstreams"`
+	// Variants 是变体定义，target 通过 id 引用。
+	Variants []Variant `toml:"variants"`
+	// Contracts 是镜像契约条目。
+	Contracts []Image `toml:"contracts"`
 }
 
 // Target 是一个构建目标：平台 × 变体 × libc 的一个具体组合。
@@ -112,7 +166,7 @@ type Target struct {
 	ID string `toml:"id"`
 	// Platform 是目标平台，如 linux-amd64。
 	Platform string `toml:"platform"`
-	// Variant 是变体名，对应 [project.variants] 的一段。
+	// Variant 是变体 id，对应 [[images.variants]] 的 id。
 	Variant string `toml:"variant"`
 	// Libc 是 C 运行库：gnu | musl。
 	Libc string `toml:"libc"`
@@ -125,35 +179,6 @@ func (t Target) Arch() string { return manifest.Platform(t.Platform).Arch() }
 //
 // 这是平台命名的唯一转换点：协议里一律用 <os>-<arch>，只在拼 --platform 时转换。
 func (t Target) ContainerPlatform() string { return strings.Replace(t.Platform, "-", "/", 1) }
-
-// Base 是一个上游基础镜像。
-//
-// 上游不保证提供 multi-arch manifest，所以架构差异必须显式声明：
-// MultiArch 为真时所有平台共用 Image，否则必须逐平台给出 Platforms。
-type Base struct {
-	// MultiArch 为真表示 Image 是 manifest list，各平台通用。
-	MultiArch bool `toml:"multi_arch,omitempty"`
-	// Image 是 multi-arch 上游的镜像引用。
-	Image string `toml:"image,omitempty"`
-	// Platforms 是逐平台的上游镜像引用，键是平台名（linux-amd64）。
-	//
-	// 用标准 TOML 子表承载：
-	//
-	//	[base.debian.platforms]
-	//	linux-amd64 = "…debian:trixie-slim"
-	Platforms map[string]string `toml:"platforms,omitempty"`
-}
-
-// Variant 是变体维度：base 镜像是 (platform, variant) 的函数。
-type Variant struct {
-	// Base 是该变体的基础镜像名（对应 [base] 的一段）。
-	Base string `toml:"base,omitempty"`
-	// Prep 是 prep 阶段用的基础镜像名；留空表示该变体没有 prep 阶段。
-	Prep string `toml:"prep,omitempty"`
-}
-
-// Asset 声明本项目用到的物料 id。版本不在此声明，唯一来源是清单。
-type Asset struct{}
 
 // Image 是镜像契约条目（取代 v1 的 docker/variants/*/images.toml）。
 type Image struct {
@@ -179,6 +204,12 @@ func (im Image) ArtifactFor(variant string) string {
 // 每个 kind 一个数组：字段组由类型承载，配置里不会出现「kind 与字段组不一致」
 // 这种非法状态——表名就是 kind，没有多余的 kind 字段。
 type Stages struct {
+	// Host 是执行各阶段的 cnb 二进制路径，相对仓库根。
+	//
+	// 它是**执行器**，与 target 描述的目标不是一回事：arm64 目标可以由
+	// amd64 宿主上的 amd64 二进制驱动。默认取
+	// script/bin/cnb-${runtime.host.os}-${runtime.host.arch}。
+	Host string `toml:"host,omitempty"`
 	// Image 是 [[stages.image]]：构建镜像。
 	Image []ImageStage `toml:"image,omitempty"`
 	// Script 是 [[stages.script]]：执行仓库内脚本。
@@ -395,16 +426,16 @@ type VariantArgs struct {
 	BuildArgs map[string]string `toml:"build_args,omitempty"`
 }
 
-// DefaultRegistry 是 [project] 未声明 registry 时的默认前缀。
+// DefaultRegistry 是 [images] 未声明 registry 时的默认前缀。
 const DefaultRegistry = "localhost"
 
 // Validate 校验配置的结构性问题（不涉及文件系统与清单）。
 //
-// 校验同时补全可推导的默认值（目前只有 registry）：下游 plan / variables
-// 读到的永远是补全后的值，不会出现空前缀的镜像引用。
+// 校验同时补全可推导的默认值（registry）：下游 plan / variables 读到的
+// 永远是补全后的值，不会出现空前缀的镜像引用。
 func (f *Config) Validate() []error {
-	if f.Project.Registry == "" {
-		f.Project.Registry = DefaultRegistry
+	if f.Images.Registry == "" {
+		f.Images.Registry = DefaultRegistry
 	}
 	var out []error
 	if f.APIVersion != APIVersionV2 {
@@ -421,28 +452,49 @@ func (f *Config) Validate() []error {
 		out = append(out, &errs.Missing{What: FieldMetadata})
 	}
 	out = append(out, f.validateTargets()...)
-	out = append(out, f.validateBases()...)
-	out = append(out, f.validateVariants()...)
-	out = append(out, f.validateImages()...)
-	out = append(out, f.validateStages()...)
-	out = append(out, f.validateImageContracts()...)
-	out = append(out, f.validateArtifacts()...)
 	out = append(out, f.validateMaterials()...)
+	out = append(out, f.validateUpstreams()...)
+	out = append(out, f.validateVariants()...)
+	out = append(out, f.validateContracts()...)
+	out = append(out, f.validateStages()...)
+	out = append(out, f.validateContractStages()...)
+	out = append(out, f.validateArtifacts()...)
 	return out
+}
+
+// reasonIDFormat 是 id 语法错误的统一原因。
+const reasonIDFormat = "expect lower-case letters, digits and hyphens"
+
+// validID 判断 id 是否合法：小写字母/数字开头，只含小写字母、数字与连字符。
+func validID(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i, r := range s {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
+		case r == '-' && i > 0:
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // validateTargets 校验 target 清单。
 func (f *Config) validateTargets() []error {
 	var out []error
-	if len(f.Project.Targets) == 0 {
+	if len(f.Targets) == 0 {
 		return append(out, &errs.Missing{What: FieldTargets})
 	}
 	seen := map[string]bool{}
-	for i, t := range f.Project.Targets {
+	for i, t := range f.Targets {
 		path := protocol.ElementPath(FieldTargets, i)
 		switch {
 		case t.ID == "":
 			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "id")})
+		case !validID(t.ID):
+			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "id"), Value: t.ID, Reason: reasonIDFormat})
 		case seen[t.ID]:
 			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "id"), Value: t.ID, Reason: "duplicate target id"})
 		default:
@@ -471,35 +523,219 @@ func (f *Config) validateTargets() []error {
 	return out
 }
 
-// validateBases 校验基础镜像声明。
-func (f *Config) validateBases() []error {
+// validateMaterials 校验 [materials]：平台 key 必须被 target 使用、id 有引用。
+//
+// 声明一个物料 id 只是为了让 ${asset.<id>.*} 可用；没有任何引用就是死配置。
+// 平台覆盖由 plan 的占位符展开兜底：某个 target 的平台不在 [materials.use]
+// 里时，plan 会报未知占位符。
+func (f *Config) validateMaterials() []error {
+	platforms := targetPlatforms(f)
+	used := materialRefs(f)
 	var out []error
-	for name, b := range f.Base {
-		path := protocol.TablePath(FieldBase, name)
-		switch {
-		case b.MultiArch && b.Image == "":
-			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "image")})
-		case b.MultiArch && len(b.Platforms) > 0:
-			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "platforms"), Value: "set", Reason: "multi_arch base must not declare per-platform values"})
-		case !b.MultiArch && b.Image != "":
-			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "image"), Value: b.Image, Reason: "non-multi_arch base must declare per-platform values"})
-		case !b.MultiArch && len(b.Platforms) == 0:
-			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "platforms")})
+	for _, platform := range slices.Sorted(maps.Keys(f.Materials.Use)) {
+		path := protocol.FieldPath(FieldMaterialsUse, platform)
+		ids := f.Materials.Use[platform]
+		if !slices.Contains(platforms, platform) {
+			out = append(out, &errs.Invalid{
+				Field:  path,
+				Value:  platform,
+				Reason: "no target uses this platform (targets: " + strings.Join(targetIDs(f), ", ") + ")",
+			})
+		}
+		if len(ids) == 0 {
+			out = append(out, &errs.Invalid{Field: path, Value: "empty", Reason: "expect at least one material id"})
+		}
+		seen := map[string]bool{}
+		for i, id := range ids {
+			itemPath := fmt.Sprintf("%s[%d]", path, i)
+			switch {
+			case id == "":
+				out = append(out, &errs.Missing{What: itemPath})
+				continue
+			case seen[id]:
+				out = append(out, &errs.Invalid{Field: itemPath, Value: id, Reason: "duplicate material id"})
+				continue
+			}
+			seen[id] = true
+			if !used[id] {
+				out = append(out, &errs.Invalid{
+					Field:  itemPath,
+					Value:  id,
+					Reason: "declared but never referenced as " + protocol.Placeholder(protocol.AssetName(id, "*")),
+				})
+			}
 		}
 	}
 	return out
 }
 
-// validateImageContracts 校验镜像契约与构建阶段的对应关系。
+// validateUpstreams 校验上游镜像声明。
+func (f *Config) validateUpstreams() []error {
+	var out []error
+	seen := map[string]bool{}
+	for i, u := range f.Images.Upstreams {
+		path := protocol.ElementPath(FieldUpstreams, i)
+		switch {
+		case u.ID == "":
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "id")})
+			continue
+		case !validID(u.ID):
+			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "id"), Value: u.ID, Reason: reasonIDFormat})
+		case seen[u.ID]:
+			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "id"), Value: u.ID, Reason: "duplicate upstream id"})
+		}
+		seen[u.ID] = true
+		switch {
+		case u.MultiArch && u.Image == "":
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "image")})
+		case u.MultiArch && len(u.Platforms) > 0:
+			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "platforms"), Value: "set", Reason: "multi_arch upstream must not declare per-platform values"})
+		case !u.MultiArch && u.Image != "":
+			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "image"), Value: u.Image, Reason: "non-multi_arch upstream must declare per-platform values"})
+		case !u.MultiArch && len(u.Platforms) == 0:
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "platforms")})
+		}
+		for _, p := range slices.Sorted(maps.Keys(u.Platforms)) {
+			if _, err := manifest.ParsePlatform(p); err != nil {
+				out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "platforms."+p), Value: p, Reason: "expect <os>-<arch>, e.g. linux-amd64"})
+			}
+		}
+	}
+	return out
+}
+
+// validateVariants 校验变体：声明本身 + target 引用的覆盖关系。
+func (f *Config) validateVariants() []error {
+	out := f.validateVariantEntries()
+	out = append(out, f.validateVariantCoverage()...)
+	return out
+}
+
+// validateVariantEntries 校验变体声明：id、引用格式、上游存在性、是否被使用。
+func (f *Config) validateVariantEntries() []error {
+	const (
+		refBase = "base"
+		refPrep = "prep"
+	)
+	knownUpstreams := upstreamNames(f)
+	hasUpstream := map[string]bool{}
+	for _, u := range f.Images.Upstreams {
+		if u.ID != "" {
+			hasUpstream[u.ID] = true
+		}
+	}
+	usedByTargets := map[string]bool{}
+	for _, t := range f.Targets {
+		if t.Variant != "" {
+			usedByTargets[t.Variant] = true
+		}
+	}
+	var out []error
+	seen := map[string]bool{}
+	for i, v := range f.Images.Variants {
+		path := protocol.ElementPath(FieldVariants, i)
+		switch {
+		case v.ID == "":
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "id")})
+			continue
+		case !validID(v.ID):
+			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "id"), Value: v.ID, Reason: reasonIDFormat})
+		case seen[v.ID]:
+			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "id"), Value: v.ID, Reason: "duplicate variant id"})
+		}
+		seen[v.ID] = true
+		if !usedByTargets[v.ID] {
+			out = append(out, &errs.Invalid{Field: path, Value: v.ID, Reason: "declared but not used by any target"})
+		}
+		for _, ref := range []struct {
+			field string
+			value string
+		}{{refBase, v.Base}, {refPrep, v.Prep}} {
+			if ref.value == "" {
+				if ref.field == refBase {
+					out = append(out, &errs.Missing{What: protocol.FieldPath(path, ref.field)})
+				}
+				continue
+			}
+			id, ok := ParseUpstreamRef(ref.value)
+			if !ok {
+				out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, ref.field), Value: ref.value, Reason: "expect upstreams.<id>"})
+				continue
+			}
+			if !hasUpstream[id] {
+				out = append(out, &errs.NotFound{Kind: FieldUpstreams, Ref: id, Known: knownUpstreams})
+			}
+		}
+	}
+	return out
+}
+
+// validateVariantCoverage 校验 target 引用的变体存在，且其上游覆盖 target 的平台。
+//
+// 非 multi_arch 的上游缺平台值时，${variant.base} 会解析成空串；空着进构建
+// 比直接报错难查得多。
+func (f *Config) validateVariantCoverage() []error {
+	var out []error
+	for _, t := range f.Targets {
+		if t.Variant == "" {
+			continue
+		}
+		v, ok := f.FindVariant(t.Variant)
+		if !ok {
+			out = append(out, &errs.NotFound{Kind: "variant", Ref: t.Variant, Known: variantNames(f)})
+			continue
+		}
+		for _, ref := range []struct {
+			field string
+			value string
+		}{{"base", v.Base}, {"prep", v.Prep}} {
+			if ref.value == "" {
+				continue
+			}
+			u, ok := f.VariantUpstream(ref.value)
+			if !ok || u.MultiArch || u.Platforms[t.Platform] != "" {
+				continue
+			}
+			out = append(out, &errs.Invalid{
+				Field:  protocol.FieldPath(protocol.ElementPath(FieldUpstreams, f.upstreamIndex(u.ID)), "platforms"),
+				Value:  t.Platform,
+				Reason: "missing platform for target " + t.ID + " (variant " + t.Variant + " uses upstream " + u.ID + " as " + ref.field + ")",
+			})
+		}
+	}
+	return out
+}
+
+// validateContracts 校验镜像契约条目。
+func (f *Config) validateContracts() []error {
+	var out []error
+	seen := map[string]bool{}
+	for i, im := range f.Images.Contracts {
+		path := protocol.ElementPath(FieldContracts, i)
+		switch {
+		case im.ID == "":
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "id")})
+			continue
+		case !validID(im.ID):
+			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "id"), Value: im.ID, Reason: reasonIDFormat})
+		case seen[im.ID]:
+			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "id"), Value: im.ID, Reason: "duplicate contract id"})
+		}
+		seen[im.ID] = true
+	}
+	return out
+}
+
+// validateContractStages 校验镜像契约与构建阶段的对应关系。
 //
 // 两条规则：
-//  1. [[stages.image]].image 必须命中一个 [[images]] 条目（否则 ${output.*} /
-//     ${artifact.*} 会在 plan 阶段以「未知占位符」的形式报错，指不到字段）；
-//  2. [[images]] 条目必须"有用"：要么被某个 image 阶段构建，要么声明了
-//     artifact（消费方要加载的归档）。两者都没有就是死契约。
-func (f *Config) validateImageContracts() []error {
+//  1. [[stages.image]].image 必须命中一个 [[images.contracts]] 条目（否则
+//     ${output.*} / ${artifact.*} 会以「未知占位符」的形式报错，指不到字段）；
+//  2. [[images.contracts]] 条目必须"有用"：要么被某个 image 阶段构建，要么
+//     声明了 artifact（消费方要加载的归档）。两者都没有就是死契约。
+func (f *Config) validateContractStages() []error {
 	known := map[string]bool{}
-	for _, im := range f.Images {
+	for _, im := range f.Images.Contracts {
 		if im.ID != "" {
 			known[im.ID] = true
 		}
@@ -523,16 +759,16 @@ func (f *Config) validateImageContracts() []error {
 			out = append(out, &errs.Invalid{
 				Field:  protocol.StageKindField(string(KindImage), i, "image"),
 				Value:  img.Image,
-				Reason: "no [[images]] entry with this id (known: " + strings.Join(knownIDs, ", ") + ")",
+				Reason: "no contract with this id (known: " + strings.Join(knownIDs, ", ") + ")",
 			})
 		}
 	}
-	for i, im := range f.Images {
+	for i, im := range f.Images.Contracts {
 		if im.ID == "" || built[im.ID] || im.Artifact != "" {
 			continue
 		}
 		out = append(out, &errs.Invalid{
-			Field:  protocol.ElementPath(FieldImages, i),
+			Field:  protocol.ElementPath(FieldContracts, i),
 			Value:  im.ID,
 			Reason: "dead contract: no [[stages.image]] builds it and it declares no artifact",
 		})
@@ -548,11 +784,11 @@ func (f *Config) validateArtifacts() []error {
 	variants := targetVariantNames(f)
 	owner := map[string]string{}
 	var out []error
-	for i, im := range f.Images {
+	for i, im := range f.Images.Contracts {
 		if im.Artifact == "" {
 			continue
 		}
-		path := protocol.FieldPath(protocol.ElementPath(FieldImages, i), "artifact")
+		path := protocol.FieldPath(protocol.ElementPath(FieldContracts, i), "artifact")
 		for _, ref := range placeholderNames(im.Artifact) {
 			if ref != "target.variant" {
 				out = append(out, &errs.Invalid{
@@ -578,115 +814,6 @@ func (f *Config) validateArtifacts() []error {
 	return out
 }
 
-// validateMaterials 校验 [project.materials] 声明的物料都被真正引用。
-//
-// 声明一个物料 id 只是为了让 ${asset.<id>.*} 可用；如果配置里没有任何引用，
-// 这条声明就是死配置（例如 runtime-build.sh 删除后遗留的 distroless-static）。
-func (f *Config) validateMaterials() []error {
-	if len(f.Project.Materials) == 0 {
-		return nil
-	}
-	used := map[string]bool{}
-	for _, st := range f.Stages.All() {
-		for _, ref := range stagePlaceholders(st) {
-			rest, ok := strings.CutPrefix(ref.Name, "asset.")
-			if !ok {
-				continue
-			}
-			id, _, _ := strings.Cut(rest, ".")
-			used[id] = true
-		}
-	}
-	var out []error
-	for _, id := range slices.Sorted(maps.Keys(f.Project.Materials)) {
-		if used[id] {
-			continue
-		}
-		out = append(out, &errs.Invalid{
-			Field:  "project.materials." + id,
-			Value:  id,
-			Reason: "declared but never referenced as " + protocol.Placeholder(protocol.AssetName(id, "*")),
-		})
-	}
-	return out
-}
-
-// validateVariants 校验变体声明，并检查引用的基础镜像存在。
-func (f *Config) validateVariants() []error {
-	var out []error
-	bases := map[string]bool{}
-	for name := range f.Base {
-		bases[name] = true
-	}
-	seen := map[string]bool{}
-	for name, v := range f.Variants {
-		path := protocol.TablePath(FieldVariants, name)
-		seen[name] = true
-		if v.Base == "" {
-			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "base")})
-		} else if !bases[v.Base] {
-			out = append(out, &errs.NotFound{Kind: FieldBase, Ref: v.Base, Known: baseNames(f.Base)})
-		}
-		if v.Prep != "" && !bases[v.Prep] {
-			out = append(out, &errs.NotFound{Kind: FieldBase, Ref: v.Prep, Known: baseNames(f.Base)})
-		}
-	}
-	// target 引用的变体必须已声明；变体引用的 base/prep 必须覆盖该 target 的平台
-	for _, t := range f.Project.Targets {
-		if t.Variant == "" {
-			continue
-		}
-		if !seen[t.Variant] {
-			out = append(out, &errs.NotFound{
-				Kind:  "variant",
-				Ref:   t.Variant,
-				Known: variantNames(f.Variants),
-			})
-			continue
-		}
-		v := f.Variants[t.Variant]
-		// 变体引用的基础镜像（base / prep）必须覆盖该 target 的平台：
-		// 非 multi_arch 的 base 缺平台值时，${variant.base} 会解析成空串，
-		// 空着进构建比直接报错难查得多。
-		for _, ref := range []struct{ field, name string }{
-			{"base", v.Base},
-			{"prep", v.Prep},
-		} {
-			if ref.name == "" {
-				continue
-			}
-			b, ok := f.Base[ref.name]
-			if !ok || b.MultiArch || b.Platforms[t.Platform] != "" {
-				continue
-			}
-			out = append(out, &errs.Invalid{
-				Field:  protocol.FieldPath(protocol.TablePath(FieldBase, ref.name), "platforms"),
-				Value:  t.Platform,
-				Reason: "missing platform for target " + t.ID + " (variant " + t.Variant + " uses it as " + ref.field + ")",
-			})
-		}
-	}
-	return out
-}
-
-// validateImages 校验镜像契约。
-func (f *Config) validateImages() []error {
-	var out []error
-	seen := map[string]bool{}
-	for i, im := range f.Images {
-		path := protocol.ElementPath(FieldImages, i)
-		if im.ID == "" {
-			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "id")})
-			continue
-		}
-		if seen[im.ID] {
-			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "id"), Value: im.ID, Reason: "duplicate image id"})
-		}
-		seen[im.ID] = true
-	}
-	return out
-}
-
 // validateStages 校验 stage 的结构与依赖图。
 func (f *Config) validateStages() []error {
 	all := f.Stages.All()
@@ -696,7 +823,7 @@ func (f *Config) validateStages() []error {
 	var out []error
 	seen := map[string]bool{}
 	targetVariants := map[string]bool{}
-	for _, t := range f.Project.Targets {
+	for _, t := range f.Targets {
 		targetVariants[t.Variant] = true
 	}
 	for _, g := range f.Stages.groups() {
@@ -723,7 +850,7 @@ func (f *Config) validateStages() []error {
 					out = append(out, &errs.Invalid{
 						Field:  protocol.FieldPath(path, "variants."+name),
 						Value:  name,
-						Reason: "no [[project.targets]] uses this variant (targets: " + strings.Join(targetVariantNames(f), ", ") + ")",
+						Reason: "no [[targets]] uses this variant (targets: " + strings.Join(targetIDs(f), ", ") + ")",
 					})
 				}
 			}
@@ -781,65 +908,128 @@ func (f *Config) validateCycles() []error {
 	return out
 }
 
-// FindImage 按 id 查找镜像契约条目。
-func (f *Config) FindImage(id string) (*Image, bool) {
-	for i := range f.Images {
-		if f.Images[i].ID == id {
-			return &f.Images[i], true
-		}
-	}
-	return nil, false
-}
-
-// FindBase 按名字查找基础镜像声明。
-func (f *Config) FindBase(name string) (*Base, bool) {
-	b, ok := f.Base[name]
-	return &b, ok
-}
-
-// FindVariant 按名字查找变体声明。
-func (f *Config) FindVariant(name string) (*Variant, bool) {
-	v, ok := f.Variants[name]
-	return &v, ok
-}
-
 // FindTarget 按 id 查找 target。
 func (f *Config) FindTarget(id string) (*Target, bool) {
-	for i := range f.Project.Targets {
-		if f.Project.Targets[i].ID == id {
-			return &f.Project.Targets[i], true
+	for i := range f.Targets {
+		if f.Targets[i].ID == id {
+			return &f.Targets[i], true
 		}
 	}
 	return nil, false
 }
 
-// baseNames 返回全部基础镜像名（错误信息用）。
-func baseNames(bases map[string]Base) []string {
-	out := make([]string, 0, len(bases))
-	for name := range bases {
-		out = append(out, name)
+// FindContract 按 id 查找镜像契约条目。
+func (f *Config) FindContract(id string) (*Image, bool) {
+	for i := range f.Images.Contracts {
+		if f.Images.Contracts[i].ID == id {
+			return &f.Images.Contracts[i], true
+		}
 	}
-	slices.Sort(out)
+	return nil, false
+}
+
+// FindUpstream 按 id 查找上游镜像。
+func (f *Config) FindUpstream(id string) (*Upstream, bool) {
+	for i := range f.Images.Upstreams {
+		if f.Images.Upstreams[i].ID == id {
+			return &f.Images.Upstreams[i], true
+		}
+	}
+	return nil, false
+}
+
+// FindVariant 按 id 查找变体。
+func (f *Config) FindVariant(id string) (*Variant, bool) {
+	for i := range f.Images.Variants {
+		if f.Images.Variants[i].ID == id {
+			return &f.Images.Variants[i], true
+		}
+	}
+	return nil, false
+}
+
+// VariantUpstream 解析变体里的上游引用（"upstreams.<id>"）。
+func (f *Config) VariantUpstream(ref string) (*Upstream, bool) {
+	id, ok := ParseUpstreamRef(ref)
+	if !ok {
+		return nil, false
+	}
+	return f.FindUpstream(id)
+}
+
+// upstreamIndex 返回上游在数组里的下标，找不到时 -1。
+func (f *Config) upstreamIndex(id string) int {
+	for i := range f.Images.Upstreams {
+		if f.Images.Upstreams[i].ID == id {
+			return i
+		}
+	}
+	return -1
+}
+
+// materialRefs 收集阶段里引用到的物料 id（${asset.<id>.*}）。
+func materialRefs(f *Config) map[string]bool {
+	out := map[string]bool{}
+	for _, st := range f.Stages.All() {
+		for _, ref := range stagePlaceholders(st) {
+			rest, ok := strings.CutPrefix(ref.Name, "asset.")
+			if !ok {
+				continue
+			}
+			id, _, _ := strings.Cut(rest, ".")
+			out[id] = true
+		}
+	}
 	return out
 }
 
-// variantNames 返回全部变体名（错误信息用）。
-func variantNames(variants map[string]Variant) []string {
-	out := make([]string, 0, len(variants))
-	for name := range variants {
-		out = append(out, name)
+// targetPlatforms 返回 target 用到的全部平台（去重排序）。
+func targetPlatforms(f *Config) []string {
+	seen := map[string]bool{}
+	for _, t := range f.Targets {
+		if t.Platform != "" {
+			seen[t.Platform] = true
+		}
 	}
-	slices.Sort(out)
+	return slices.Sorted(maps.Keys(seen))
+}
+
+// targetIDs 返回全部 target id（错误信息用）。
+func targetIDs(f *Config) []string {
+	out := make([]string, 0, len(f.Targets))
+	for _, t := range f.Targets {
+		out = append(out, t.ID)
+	}
 	return out
 }
 
 // targetVariantNames 返回 target 用到的变体名（错误信息用）。
 func targetVariantNames(f *Config) []string {
 	seen := map[string]bool{}
-	for _, t := range f.Project.Targets {
+	for _, t := range f.Targets {
 		seen[t.Variant] = true
 	}
 	return slices.Sorted(maps.Keys(seen))
+}
+
+// upstreamNames 返回全部上游 id（错误信息用）。
+func upstreamNames(f *Config) []string {
+	out := make([]string, 0, len(f.Images.Upstreams))
+	for _, u := range f.Images.Upstreams {
+		out = append(out, u.ID)
+	}
+	slices.Sort(out)
+	return out
+}
+
+// variantNames 返回全部变体 id（错误信息用）。
+func variantNames(f *Config) []string {
+	out := make([]string, 0, len(f.Images.Variants))
+	for _, v := range f.Images.Variants {
+		out = append(out, v.ID)
+	}
+	slices.Sort(out)
+	return out
 }
 
 // stageNames 返回全部阶段名（错误信息用）。

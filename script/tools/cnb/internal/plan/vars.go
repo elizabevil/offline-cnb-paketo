@@ -51,12 +51,13 @@ func (v vars) Table() []Placeholder { return v.entries }
 // 命名空间见 PRT-004 §5.7：
 //
 //	${target.*}      当前 target 的平台/架构/变体/libc
-//	${base.*}        基础镜像（按平台解析）
-//	${variant.*}     变体声明
-//	${project.*}     项目标识
+//	${upstreams.*}   上游基础镜像（按平台解析）
+//	${variant.*}     当前变体的 base/prep（引用 upstreams.<id>）
+//	${metadata.name} 资源名
+//	${image.registry} 镜像仓库前缀
 //	${runtime.*}     解析出的根
 //	${runtime.host.*} 宿主（执行器），与目标分离
-//	${asset.<id>.*}  物料清单
+//	${asset.<id>.*}  物料清单（按 target 平台声明）
 //	${output.<id>}   镜像契约条目
 //	${artifact.<id>} 镜像的归档路径
 func newVars(f *pipeline.Config, lock *manifest.Manifest, opts Options, t pipeline.Target) (vars, error) {
@@ -72,14 +73,14 @@ func newVars(f *pipeline.Config, lock *manifest.Manifest, opts Options, t pipeli
 	arch := t.Arch()
 	v.platformFlag = t.ContainerPlatform()
 	entries := []Placeholder{
-		{"target.id", t.ID, "project.targets.id"},
-		{"target.platform", t.Platform, "project.targets.platform"},
+		{"target.id", t.ID, "targets.id"},
+		{"target.platform", t.Platform, "targets.platform"},
 		{"target.arch", arch, "derived from target.platform"},
-		{"target.variant", t.Variant, "project.targets.variant"},
-		{"target.libc", t.Libc, "project.targets.libc"},
+		{"target.variant", t.Variant, "targets.variant"},
+		{"target.libc", t.Libc, "targets.libc"},
 		{"target.container_platform", v.platformFlag, `derived from target.platform, "/" instead of "-" (for --platform)`},
-		{"project.registry", f.Project.Registry, "project.registry"},
-		{"project.name", f.Metadata.Name, "metadata.name"},
+		{"image.registry", f.Images.Registry, "images.registry"},
+		{"metadata.name", f.Metadata.Name, "metadata.name"},
 		{"runtime.project", opts.ConfigDir, "pipeline config directory"},
 		{"runtime.repo", opts.Repo, "workspace root"},
 		{"runtime.materials", opts.Materials, "material manifest directory"},
@@ -92,24 +93,22 @@ func newVars(f *pipeline.Config, lock *manifest.Manifest, opts Options, t pipeli
 		Placeholder{"runtime.host.arch", hostArch, "host arch"},
 		Placeholder{"runtime.host.platform", host, "host platform"},
 	)
-	// 基础镜像与变体。
-	for name, b := range f.Base {
-		value := b.Image
-		if !b.MultiArch {
-			value = b.Platforms[t.Platform]
-		}
-		entries = append(entries, Placeholder{"base." + name, value, "base." + name})
+	// 上游镜像：按平台解析（multi_arch 直接取 Image）。
+	for _, u := range f.Images.Upstreams {
+		entries = append(entries, Placeholder{
+			"upstreams." + u.ID, u.ImageFor(t.Platform), protocol.FieldPath(protocol.FieldUpstreams, u.ID),
+		})
 	}
 	// 变体占位符按当前 target 的变体解析：${variant.base} / ${variant.prep}。
 	// 变体名本身由 ${target.variant} 给出。
 	if va, ok := f.FindVariant(t.Variant); ok {
 		entries = append(entries,
-			Placeholder{"variant.base", resolveBaseRef(f, va.Base, t), "variants." + t.Variant + ".base"},
-			Placeholder{"variant.prep", resolveBaseRef(f, va.Prep, t), "variants." + t.Variant + ".prep"},
+			Placeholder{"variant.base", upstreamImage(f, va.Base, t), protocol.FieldPath(protocol.FieldVariants, t.Variant+".base")},
+			Placeholder{"variant.prep", upstreamImage(f, va.Prep, t), protocol.FieldPath(protocol.FieldVariants, t.Variant+".prep")},
 		)
 	}
-	// 物料：只声明 id 的才有占位符；版本取清单。
-	for _, id := range slices.Sorted(maps.Keys(f.Project.Materials)) {
+	// 物料：只声明了该平台的 id 才有占位符；版本取清单。
+	for _, id := range slices.Sorted(slices.Values(f.Materials.Use[t.Platform])) {
 		a, err := lock.FindByID(id)
 		if err != nil {
 			return vars{}, err
@@ -123,7 +122,7 @@ func newVars(f *pipeline.Config, lock *manifest.Manifest, opts Options, t pipeli
 		}
 	}
 	// 产出与归档。
-	for _, im := range f.Images {
+	for _, im := range f.Images.Contracts {
 		entries = append(entries,
 			Placeholder{protocol.OutputName(im.ID), imageRefFor(f, t, im.ID), "derived image reference"},
 		)
@@ -141,7 +140,7 @@ func newVars(f *pipeline.Config, lock *manifest.Manifest, opts Options, t pipeli
 	return v, nil
 }
 
-// DefaultHostTool 是未声明 project.host_tool 时的执行器路径。
+// DefaultHostTool 是未声明 stages.host 时的执行器路径。
 const DefaultHostTool = "script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 
 // hostArch 是宿主架构。它是**执行器**的架构，不是 target 的架构：
@@ -153,30 +152,24 @@ func hostPlatform() string { return "linux-" + hostArch }
 
 // hostTool 返回执行各阶段的 cnb 二进制绝对路径（PRT-004 §3.5）。
 func (v vars) hostTool() (string, error) {
-	ref := v.file.Project.HostTool
+	ref := v.file.Stages.Host
 	if ref == "" {
 		ref = DefaultHostTool
 	}
 	expanded, err := v.expand(ref)
 	if err != nil {
-		return "", &errs.Invalid{Field: "project.host_tool", Value: ref, Reason: err.Error()}
+		return "", &errs.Invalid{Field: "stages.host", Value: ref, Reason: err.Error()}
 	}
 	return filepath.Join(v.repo, expanded), nil
 }
 
-// resolveBaseRef 解析变体引用的基础镜像（按平台）。
-func resolveBaseRef(f *pipeline.Config, name string, t pipeline.Target) string {
-	if name == "" {
-		return ""
-	}
-	b, ok := f.FindBase(name)
+// upstreamImage 解析变体里的上游引用（按目标平台）。
+func upstreamImage(f *pipeline.Config, ref string, t pipeline.Target) string {
+	u, ok := f.VariantUpstream(ref)
 	if !ok {
 		return ""
 	}
-	if b.MultiArch {
-		return b.Image
-	}
-	return b.Platforms[t.Platform]
+	return u.ImageFor(t.Platform)
 }
 
 // expandPlain 展开 target 维度的简单占位符（归档名、测试脚本用）。

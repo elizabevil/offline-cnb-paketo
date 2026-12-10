@@ -74,7 +74,7 @@ func (r *Report) checkPipelineDockerfiles(projectDir, pipelinePath, repo string)
 
 // manifestPathOf resolves the material manifest a project points at.
 func manifestPathOf(f *specpipeline.Config, projectDir string) string {
-	manifest := f.Project.Assets
+	manifest := f.Materials.Manifest
 	if manifest == "" {
 		manifest = assetsFile
 	}

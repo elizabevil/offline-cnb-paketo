@@ -59,12 +59,12 @@ func loadPipeline(path string) (*specpipeline.Config, *plan.Plan, error) {
 //   - config directory: the directory holding the pipeline file; every declared
 //     path (dockerfile / context / contexts / workdir / script) is anchored
 //     there, so the config can be moved together with its directory.
-//   - material manifest: project.assets (relative to the config directory),
+//   - material manifest: materials.manifest (relative to the config directory),
 //     defaulting to <config>/assets.toml.
 func configRoots(f *specpipeline.Config, pipelinePath string) (configDir, manifest string) {
 	absProfile := mustAbs(pipelinePath)
 	configDir = filepath.Dir(absProfile)
-	manifest = f.Project.Assets
+	manifest = f.Materials.Manifest
 	if manifest == "" {
 		manifest = "assets.toml"
 	}

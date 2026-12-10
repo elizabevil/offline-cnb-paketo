@@ -12,25 +12,29 @@ kind = "Pipeline"
 [metadata]
 name = "bad"
 
-[project]
-assets = "${REPO_ROOT}/project/assets.toml"
-registry = "localhost"
+[materials]
+manifest = "${REPO_ROOT}/project/assets.toml"
 
-[[project.targets]]
+[[targets]]
 id = "amd64-debian-gnu"
 platform = "linux-amd64"
 variant = "debian"
 libc = "gnu"
 
-[variants.debian]
-base = "debian"
+[images]
+registry = "localhost"
 
-[base.debian]
+[[images.upstreams]]
+id = "debian"
 multi_arch = false
 
-[base.debian.platforms]
+[images.upstreams.platforms]
 linux-amd64 = "debian:trixie-slim"
 linux-arm64 = "debian:trixie-slim-linuxarm64"
+
+[[images.variants]]
+id = "debian"
+base = "upstreams.debian"
 
 [[stages.shell]]
 name = "noop"
@@ -72,7 +76,7 @@ EOF
 assert_fail "\"${CNB}\" pipeline plan '${tmp}/cycle.toml'" "needs 成环应失败"
 
 # 引用不存在的镜像契约条目
-sed 's|\[\[stages.shell\]\]|[[stages.image]]\nimage_id = "ghost"\ndockerfile = "x.dockerfile"|' "${tmp}/base.toml" > "${tmp}/image.toml"
+sed 's|\[\[stages.shell\]\]|[[stages.image]]\nimage = "ghost"\ndockerfile = "x.dockerfile"|' "${tmp}/base.toml" > "${tmp}/image.toml"
 assert_fail "\"${CNB}\" pipeline plan '${tmp}/image.toml'" "引用不存在的 image_id 应失败"
 
 # 不存在的 target

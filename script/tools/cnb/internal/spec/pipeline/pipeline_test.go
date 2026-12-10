@@ -22,24 +22,26 @@ kind = "Pipeline"
 [metadata]
 name = "demo"
 
-[[project.targets]]
+[[targets]]
 id = "amd64-debian-gnu"
 platform = "linux-amd64"
 variant = "debian"
 libc = "gnu"
 
-[base.debian]
+[[images.upstreams]]
+id = "debian"
 multi_arch = false
 
-[base.debian.platforms]
+[images.upstreams.platforms]
 linux-amd64 = "debian:trixie-slim"
 
-[variants.debian]
-base = "debian"
+[[images.variants]]
+id = "debian"
+base = "upstreams.debian"
 `
 
 const minimalConfig = head + `
-[[images]]
+[[images.contracts]]
 id = "base"
 
 [[stages.image]]
@@ -82,43 +84,48 @@ name = "demo"
 	wantErr(t, f.Validate(), "cnb/v1 is not supported")
 }
 
-func TestBasePlatformKeys(t *testing.T) {
+func TestUpstreamPlatformKeys(t *testing.T) {
 	f := parse(t, minimalConfig)
-	b, ok := f.FindBase("debian")
+	u, ok := f.FindUpstream("debian")
 	if !ok {
-		t.Fatal("base debian not found")
+		t.Fatal("upstream debian not found")
 	}
-	if b.MultiArch {
+	if u.MultiArch {
 		t.Error("MultiArch should be false")
 	}
-	if got := b.Platforms["linux-amd64"]; got != "debian:trixie-slim" {
+	if got := u.Platforms["linux-amd64"]; got != "debian:trixie-slim" {
 		t.Errorf("platform value = %q", got)
 	}
 }
 
-func TestBaseMultiArch(t *testing.T) {
+func TestUpstreamMultiArch(t *testing.T) {
 	f := parse(t, `
 apiVersion = "cnb/v2"
 kind = "Pipeline"
 [metadata]
 name = "demo"
-[[project.targets]]
+[[targets]]
 id = "t"
 platform = "linux-amd64"
 variant = "distroless"
 libc = "gnu"
-[base.distroless]
+[[images.upstreams]]
+id = "distroless"
 multi_arch = true
 image = "gcr.io/distroless/base-debian13"
-[variants.distroless]
-base = "distroless"
+[[images.variants]]
+id = "distroless"
+base = "upstreams.distroless"
 `)
-	b, ok := f.FindBase("distroless")
+	u, ok := f.FindUpstream("distroless")
 	if !ok {
-		t.Fatal("base not found")
+		t.Fatal("upstream not found")
 	}
-	if b.Image != "gcr.io/distroless/base-debian13" {
-		t.Errorf("image = %q", b.Image)
+	if u.Image != "gcr.io/distroless/base-debian13" {
+		t.Errorf("image = %q", u.Image)
+	}
+	if got := u.ImageFor("linux-arm64"); got != "gcr.io/distroless/base-debian13" {
+		t.Errorf("ImageFor(multi_arch) = %q", got)
 	}
 }
 
@@ -128,12 +135,12 @@ apiVersion = "cnb/v2"
 kind = "Pipeline"
 [metadata]
 name = "demo"
-[[project.targets]]
+[[targets]]
 id = "same"
 platform = "linux-amd64"
 variant = "debian"
 libc = "gnu"
-[[project.targets]]
+[[targets]]
 id = "same"
 platform = "linux-arm64"
 variant = "debian"
@@ -222,7 +229,7 @@ command = "generate"
 
 func TestTypedStages(t *testing.T) {
 	f := configWith(t, `
-[[images]]
+[[images.contracts]]
 id = "base"
 
 [[stages.cnb]]
@@ -300,9 +307,9 @@ func TestParseRejectsUnknownKeys(t *testing.T) {
 }
 
 func TestValidateImageVariantOverrides(t *testing.T) {
-	// 键必须是某个 [[project.targets]] 用到的变体，否则 build_args 永不生效。
+	// 键必须是某个 [[targets]] 用到的变体，否则 build_args 永不生效。
 	f := configWith(t, `
-[[images]]
+[[images.contracts]]
 id = "base"
 
 [[stages.image]]
@@ -316,7 +323,7 @@ build_args = { X = "${variant.base}" }
 	wantErr(t, f.Validate(), `stages.image[0].variants.ghost`)
 
 	ok := configWith(t, `
-[[images]]
+[[images.contracts]]
 id = "base"
 
 [[stages.image]]
@@ -353,13 +360,23 @@ args = ["--path", "${asset.uv.path}"]
 `)
 	wantErr(t, badAsset.Validate(), "must not use target-scoped placeholders")
 
+	// 上游镜像同样按平台解析。
+	badUpstream := configWith(t, `
+[[stages.cnb]]
+name = "order"
+per_target = false
+command = "generate"
+args = ["--base", "${upstreams.debian}"]
+`)
+	wantErr(t, badUpstream.Validate(), "must not use target-scoped placeholders")
+
 	// 与 target 无关的占位符、以及 per-target 阶段用 target 占位符都合法。
 	good := configWith(t, `
 [[stages.cnb]]
 name = "order"
 per_target = false
 command = "generate"
-args = ["--repo", "${runtime.repo}", "--version", "${asset.uv.version}"]
+args = ["--repo", "${runtime.repo}", "--registry", "${image.registry}", "--version", "${asset.uv.version}"]
 
 [[stages.cnb]]
 name = "per-target"
@@ -373,23 +390,31 @@ args = ["--arch", "${target.arch}"]
 
 func TestValidateMaterialsMustBeReferenced(t *testing.T) {
 	// 声明了物料却没有任何 ${asset.<id>.*} 引用 = 死配置。
-	unused := strings.Replace(head, "[variants.debian]", `[project.materials]
-distroless-static = {}
+	unused := strings.Replace(head, `[[images.variants]]
+id = "debian"
+base = "upstreams.debian"`, `[[images.variants]]
+id = "debian"
+base = "upstreams.debian"
 
-[variants.debian]`, 1) + `
+[materials.use]
+linux-amd64 = ["distroless-static"]`, 1) + `
 [[stages.shell]]
 name = "s"
 run = ["true"]
 requires = ["pipeline.toml"]
 `
-	wantErr(t, parse(t, unused).Validate(), "project.materials.distroless-static")
+	wantErr(t, parse(t, unused).Validate(), "materials.use.linux-amd64[0]")
 
 	// 引用到了就合法。
-	usedConfig := strings.Replace(head, "[variants.debian]", `[project.materials]
-uv = {}
+	usedConfig := strings.Replace(head, `[[images.variants]]
+id = "debian"
+base = "upstreams.debian"`, `[[images.variants]]
+id = "debian"
+base = "upstreams.debian"
 
-[variants.debian]`, 1) + `
-[[images]]
+[materials.use]
+linux-amd64 = ["uv"]`, 1) + `
+[[images.contracts]]
 id = "base"
 
 [[stages.image]]
@@ -401,6 +426,24 @@ build_args = { UV_VERSION = "${asset.uv.version}" }
 	if errsOut := parse(t, usedConfig).Validate(); len(errsOut) > 0 {
 		t.Fatalf("Validate: %v", errsOut)
 	}
+}
+
+func TestValidateMaterialPlatformMustBeTarget(t *testing.T) {
+	// 平台 key 必须是某个 target 用到的平台，否则这组声明永远不生效。
+	cfg := strings.Replace(head, `[[images.variants]]
+id = "debian"
+base = "upstreams.debian"`, `[[images.variants]]
+id = "debian"
+base = "upstreams.debian"
+
+[materials.use]
+linux-arm64 = ["uv"]`, 1) + `
+[[stages.shell]]
+name = "s"
+run = ["true"]
+requires = ["pipeline.toml"]
+`
+	wantErr(t, parse(t, cfg).Validate(), "no target uses this platform")
 }
 
 func TestValidateCNBStageCommand(t *testing.T) {
@@ -457,7 +500,7 @@ dockerfile = "base.dockerfile"
 
 	// 孤儿契约：既没有 image 阶段构建它，也没声明 artifact
 	orphan := configWith(t, `
-[[images]]
+[[images.contracts]]
 id = "orphan"
 
 [[stages.shell]]
@@ -469,7 +512,7 @@ requires = ["pipeline.toml"]
 
 	// 消费方契约（有 artifact、没有 image 阶段）合法
 	consume := configWith(t, `
-[[images]]
+[[images.contracts]]
 id = "upstream"
 artifact = "upstream-${target.variant}.tar"
 
@@ -487,11 +530,11 @@ func TestValidateArtifacts(t *testing.T) {
 	// 两个产出契约用同一个归档名 → Validate 直接报（plan 会生成两个 save 阶段
 	// 写同一个文件，后者覆盖前者）。
 	dup := configWith(t, `
-[[images]]
+[[images.contracts]]
 id = "a"
 artifact = "same.tar"
 
-[[images]]
+[[images.contracts]]
 id = "b"
 artifact = "same.tar"
 
@@ -509,11 +552,11 @@ dockerfile = "a.dockerfile"
 
 	// 含变体占位符的名字在不同变体下不冲突
 	perVariant := configWith(t, `
-[[images]]
+[[images.contracts]]
 id = "a"
 artifact = "a-${target.variant}.tar"
 
-[[images]]
+[[images.contracts]]
 id = "b"
 artifact = "b-${target.variant}.tar"
 
@@ -533,7 +576,7 @@ dockerfile = "a.dockerfile"
 
 	// 只允许 ${target.variant}
 	badRef := configWith(t, `
-[[images]]
+[[images.contracts]]
 id = "a"
 artifact = "a-${variant.base}.tar"
 
@@ -545,10 +588,10 @@ dockerfile = "a.dockerfile"
 	wantErr(t, badRef.Validate(), "artifact names may only use ${target.variant}")
 }
 
-func TestValidateBaseCoversTargetPlatforms(t *testing.T) {
-	// target 用了 arm64，但非 multi_arch 的 base 只声明了 amd64
+func TestValidateUpstreamCoversTargetPlatforms(t *testing.T) {
+	// target 用了 arm64，但非 multi_arch 的上游只声明了 amd64
 	missing := head + `
-[[project.targets]]
+[[targets]]
 id = "arm64-debian-gnu"
 platform = "linux-arm64"
 variant = "debian"
@@ -561,16 +604,18 @@ requires = ["pipeline.toml"]
 `
 	wantErr(t, parse(t, missing).Validate(), "missing platform for target arm64-debian-gnu")
 
-	// multi_arch 的 base 不需要逐平台声明
-	multi := strings.Replace(head, `[base.debian]
+	// multi_arch 的上游不需要逐平台声明
+	multi := strings.Replace(head, `[[images.upstreams]]
+id = "debian"
 multi_arch = false
 
-[base.debian.platforms]
-linux-amd64 = "debian:trixie-slim"`, `[base.debian]
+[images.upstreams.platforms]
+linux-amd64 = "debian:trixie-slim"`, `[[images.upstreams]]
+id = "debian"
 multi_arch = true
 image = "gcr.io/distroless/base-debian13"`, 1)
 	multi += `
-[[project.targets]]
+[[targets]]
 id = "arm64-debian-gnu"
 platform = "linux-arm64"
 variant = "debian"
@@ -586,10 +631,47 @@ requires = ["pipeline.toml"]
 	}
 }
 
+func TestValidateUpstreamRef(t *testing.T) {
+	// 引用必须带 upstreams. 前缀，避免与变体/镜像名混淆。
+	bad := strings.Replace(head, `base = "upstreams.debian"`, `base = "debian"`, 1) + `
+[[stages.shell]]
+name = "s"
+run = ["true"]
+requires = ["pipeline.toml"]
+`
+	wantErr(t, parse(t, bad).Validate(), "expect upstreams.<id>")
+
+	// 前缀对但 id 不存在。
+	ghost := strings.Replace(head, `base = "upstreams.debian"`, `base = "upstreams.ghost"`, 1) + `
+[[stages.shell]]
+name = "s"
+run = ["true"]
+requires = ["pipeline.toml"]
+`
+	wantErr(t, parse(t, ghost).Validate(), `"ghost" not found`)
+
+	// 变体声明了却没有任何 target 使用 = 死变体。
+	dead := strings.Replace(head, `[[images.variants]]
+id = "debian"
+base = "upstreams.debian"`, `[[images.variants]]
+id = "debian"
+base = "upstreams.debian"
+
+[[images.variants]]
+id = "musl"
+base = "upstreams.debian"`, 1) + `
+[[stages.shell]]
+name = "s"
+run = ["true"]
+requires = ["pipeline.toml"]
+`
+	wantErr(t, parse(t, dead).Validate(), "declared but not used by any target")
+}
+
 func TestValidateUndeclaredVariantStillReported(t *testing.T) {
-	// A3 的覆盖检查不能顺手吞掉「target 引用了未声明的变体」这条错误。
+	// 覆盖检查不能顺手吞掉「target 引用了未声明的变体」这条错误。
 	bad := head + `
-[[project.targets]]
+[[targets]]
 id = "ghost"
 platform = "linux-amd64"
 variant = "ghost"
@@ -641,14 +723,14 @@ name = "s"
 run = ["true"]
 requires = ["pipeline.toml"]
 `)
-	if f.Project.Registry != "" {
-		t.Fatalf("precondition: registry = %q, want empty", f.Project.Registry)
+	if f.Images.Registry != "" {
+		t.Fatalf("precondition: registry = %q, want empty", f.Images.Registry)
 	}
 	if errsOut := f.Validate(); len(errsOut) > 0 {
 		t.Fatalf("Validate: %v", errsOut)
 	}
-	if f.Project.Registry != DefaultRegistry {
-		t.Errorf("registry = %q, want %q", f.Project.Registry, DefaultRegistry)
+	if f.Images.Registry != DefaultRegistry {
+		t.Errorf("registry = %q, want %q", f.Images.Registry, DefaultRegistry)
 	}
 
 	// 显式声明时不覆盖
@@ -658,11 +740,11 @@ name = "s"
 run = ["true"]
 requires = ["pipeline.toml"]
 `)
-	explicit.Project.Registry = "registry.example.com"
+	explicit.Images.Registry = "registry.example.com"
 	if errsOut := explicit.Validate(); len(errsOut) > 0 {
 		t.Fatalf("Validate: %v", errsOut)
 	}
-	if explicit.Project.Registry != "registry.example.com" {
-		t.Errorf("registry = %q, want explicit value", explicit.Project.Registry)
+	if explicit.Images.Registry != "registry.example.com" {
+		t.Errorf("registry = %q, want explicit value", explicit.Images.Registry)
 	}
 }

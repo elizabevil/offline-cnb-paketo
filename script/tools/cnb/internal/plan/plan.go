@@ -182,10 +182,10 @@ func expandGlobal(f *pipeline.Config, lock *manifest.Manifest, opts Options) ([]
 			continue
 		}
 		// 全局阶段不绑定 target；用第一个 target 展开占位符（平台相关值取它）。
-		if len(f.Project.Targets) == 0 {
+		if len(f.Targets) == 0 {
 			continue
 		}
-		vars, err := newVars(f, lock, opts, f.Project.Targets[0])
+		vars, err := newVars(f, lock, opts, f.Targets[0])
 		if err != nil {
 			return nil, err
 		}
@@ -209,7 +209,7 @@ func isGlobal(st pipeline.Stage) bool {
 // selectTargets picks the targets a plan covers. An empty id means all.
 func selectTargets(f *pipeline.Config, only string) ([]pipeline.Target, error) {
 	if only == "" {
-		return f.Project.Targets, nil
+		return f.Targets, nil
 	}
 	t, ok := f.FindTarget(only)
 	if !ok {
@@ -603,7 +603,7 @@ func DockerfileTargets(f *pipeline.Config, lock *manifest.Manifest, opts Options
 // hand-written script.
 func archiveStage(v vars, st pipeline.ImageStage, targetID, configDir string) (Stage, bool, error) {
 	c := st.Common()
-	image, ok := v.file.FindImage(st.Image)
+	image, ok := v.file.FindContract(st.Image)
 	if !ok || image.Artifact == "" {
 		return Stage{}, false, nil
 	}
@@ -652,8 +652,8 @@ func absPath(repo, p string) (string, error) {
 
 // targetIDs 返回全部 target id（错误信息用）。
 func targetIDs(f *pipeline.Config) []string {
-	out := make([]string, 0, len(f.Project.Targets))
-	for _, t := range f.Project.Targets {
+	out := make([]string, 0, len(f.Targets))
+	for _, t := range f.Targets {
 		out = append(out, t.ID)
 	}
 	return out
@@ -662,7 +662,7 @@ func targetIDs(f *pipeline.Config) []string {
 // imageRefFor 拼出某个 target 下某镜像的引用。
 func imageRefFor(f *pipeline.Config, t pipeline.Target, id string) string {
 	return protocol.Parts{
-		Registry: f.Project.Registry,
+		Registry: f.Images.Registry,
 		Project:  f.Metadata.Name,
 		ID:       id,
 		Arch:     t.Arch(),

@@ -7,11 +7,18 @@ const (
 	FieldAPIVersion = "apiVersion"
 	FieldKind       = "kind"
 	FieldMetadata   = "metadata.name"
-	FieldProject    = "project"
-	FieldTargets    = "project.targets"
-	FieldVariants   = "project.variants"
-	FieldBase       = "base"
-	FieldAssets     = "project.assets"
-	FieldImages     = "images"
-	FieldStages     = "stages"
+
+	FieldTargets = "targets"
+
+	FieldMaterials         = "materials"
+	FieldMaterialsManifest = "materials.manifest"
+	FieldMaterialsUse      = "materials.use"
+
+	FieldImages         = "images"
+	FieldImagesRegistry = "images.registry"
+	FieldUpstreams      = "images.upstreams"
+	FieldVariants       = "images.variants"
+	FieldContracts      = "images.contracts"
+
+	FieldStages = "stages"
 )

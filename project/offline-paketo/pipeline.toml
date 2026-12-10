@@ -8,6 +8,9 @@
 #
 # 本项目是 runtime sidecar 的生产方：base / builder / runtime-pind / runtime-dind。
 # offline-paketo-bk 从本项目产出的 bundle 消费 runtime。
+#
+# 顶层四段：targets / materials / images / stages，一个域一个命名空间；
+# target 显式列出，不做矩阵展开；物料按平台声明；变体通过 upstreams.<id> 引用上游。
 
 # ── 占位符 ────────────────────────────────────────────────────────────────
 #   ${target.id}                 target 标识，如 amd64-debian-gnu
@@ -16,11 +19,11 @@
 #   ${target.variant}            变体名，如 debian
 #   ${target.libc}               C 运行库，如 gnu
 #   ${target.container_platform} linux/amd64，供 docker build --platform
-#   ${base.<name>}               基础镜像（按 target 平台解析）
-#   ${variant.base}              当前变体的基础镜像
-#   ${variant.prep}              当前变体的 prep 阶段镜像
-#   ${project.registry}          镜像仓库前缀
-#   ${project.name}              项目名
+#   ${upstreams.<id>}            上游基础镜像（按 target 平台解析）
+#   ${variant.base}              当前变体引用的上游镜像
+#   ${variant.prep}              当前变体的 prep 阶段上游镜像
+#   ${metadata.name}             资源名（[metadata].name）
+#   ${image.registry}            镜像仓库前缀
 #   ${runtime.project}           项目目录（本文件所在目录）
 #   ${runtime.repo}              仓库根绝对路径
 #   ${runtime.materials}         物料清单目录
@@ -42,78 +45,85 @@ kind = "Pipeline"
 [metadata]
 name = "offline-paketo"
 
-[project]
-assets = "../assets.toml"
-registry = "localhost"
-
 # ── targets ───────────────────────────────────────────────────────────────
-[[project.targets]]
+[[targets]]
 id = "amd64-debian-gnu"
 platform = "linux-amd64"
 variant = "debian"
 libc = "gnu"
 
-[[project.targets]]
+[[targets]]
 id = "amd64-distroless-gnu"
 platform = "linux-amd64"
 variant = "distroless"
 libc = "gnu"
 
-[[project.targets]]
+[[targets]]
 id = "arm64-debian-gnu"
 platform = "linux-arm64"
 variant = "debian"
 libc = "gnu"
 
-[[project.targets]]
+[[targets]]
 id = "arm64-distroless-gnu"
 platform = "linux-arm64"
 variant = "distroless"
 libc = "gnu"
 
-# ── 基础镜像 ──────────────────────────────────────────────────────────────
-[base.debian]
+# ── 物料：每个平台需要哪些（版本取清单，不在此声明）──────────────────────
+[materials]
+manifest = "../assets.toml"
+
+[materials.use]
+linux-amd64 = [
+  "busybox-static", "cnb", "docker", "fnm",
+  "lifecycle", "podman-static", "procfile", "uv",
+]
+linux-arm64 = [
+  "busybox-static", "cnb", "docker", "fnm",
+  "lifecycle", "podman-static", "procfile", "uv",
+]
+
+# ── 镜像：仓库前缀 + 上游镜像 + 变体 + 契约 ──────────────────────────────
+[images]
+registry = "localhost"
+
+# 上游基础镜像（不保证 multi-arch，逐平台声明）
+[[images.upstreams]]
+id = "debian"
 multi_arch = false
 
-[base.debian.platforms]
+[images.upstreams.platforms]
 linux-amd64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim"
 linux-arm64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian:trixie-slim-linuxarm64"
 
-[base.distroless]
+[[images.upstreams]]
+id = "distroless"
 multi_arch = true
 image = "gcr.io/distroless/base-debian13"
 
-# ── 变体 ──────────────────────────────────────────────────────────────────
-[variants.debian]
-base = "debian"
+# 变体：只声明用哪个上游（upstreams.<id>）
+[[images.variants]]
+id = "debian"
+base = "upstreams.debian"
 
-[variants.distroless]
-base = "distroless"
-prep = "debian"
+[[images.variants]]
+id = "distroless"
+base = "upstreams.distroless"
+prep = "upstreams.debian"
 
-# ── 物料（版本取清单）─────────────────────────────────────────────────────
-[project.materials]
-lifecycle = {}
-uv = {}
-fnm = {}
-cnb = {}
-procfile = {}
-podman-static = {}
-docker = {}
-busybox-static = {}
-
-# ── 镜像契约 ──────────────────────────────────────────────────────────────
-[[images]]
+# 镜像契约：id + 可选归档名
+[[images.contracts]]
 id = "base"
 
-[[images]]
+[[images.contracts]]
 id = "builder"
 
-[[images]]
+[[images.contracts]]
 id = "runtime-pind"
 artifact = "runtime-pind-${target.variant}.tar"
 
-[[images]]
+[[images.contracts]]
 id = "runtime-dind"
 artifact = "runtime-dind-${target.variant}.tar"
 

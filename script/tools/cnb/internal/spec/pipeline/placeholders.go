@@ -10,7 +10,7 @@ import (
 )
 
 // targetScopedPrefixes 是只有在具体 target 下才有确定值的占位符命名空间。
-var targetScopedPrefixes = []string{"target.", "base.", "variant.", "output.", "artifact."}
+var targetScopedPrefixes = []string{"target.", "upstreams.", "variant.", "output.", "artifact."}
 
 // isTargetScoped 判断占位符是否依赖具体 target。
 //

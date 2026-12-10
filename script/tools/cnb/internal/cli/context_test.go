@@ -11,19 +11,19 @@ func TestApplyPipelineOverrides(t *testing.T) {
 	t.Cleanup(func() { opts.registry = prev })
 
 	f := &specpipeline.Config{}
-	f.Project.Registry = "localhost"
+	f.Images.Registry = "localhost"
 
 	// no --registry: the config value wins
 	opts.registry = ""
 	applyPipelineOverrides(f)
-	if f.Project.Registry != "localhost" {
-		t.Errorf("registry = %q, want config value", f.Project.Registry)
+	if f.Images.Registry != "localhost" {
+		t.Errorf("registry = %q, want config value", f.Images.Registry)
 	}
 
 	// explicit --registry overrides
 	opts.registry = "registry.example.com"
 	applyPipelineOverrides(f)
-	if f.Project.Registry != "registry.example.com" {
-		t.Errorf("registry = %q, want override", f.Project.Registry)
+	if f.Images.Registry != "registry.example.com" {
+		t.Errorf("registry = %q, want override", f.Images.Registry)
 	}
 }
