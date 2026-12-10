@@ -70,6 +70,6 @@ func newVariablesCmd() *cobra.Command {
 			return w.Flush()
 		},
 	}
-	cmd.Flags().StringVar(&target, "target", "", "show placeholders for this target id (default: first)")
+	cmd.Flags().StringVar(&target, "target", "", "show placeholders for this target (id or <platform>/<variant>/<libc>; default: first)")
 	return cmd
 }

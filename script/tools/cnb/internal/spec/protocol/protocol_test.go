@@ -25,8 +25,16 @@ func TestImageRefWithoutRegistry(t *testing.T) {
 	}
 }
 
+func TestImageRefWithNameAndTagOverride(t *testing.T) {
+	got := Parts{Registry: "r", Name: "paketo/offline", ID: "i", Tag: "custom"}.Image()
+	want := "r/paketo/offline:custom"
+	if got != want {
+		t.Fatalf("Image = %q, want %q", got, want)
+	}
+}
+
 func TestArtifactAndChecksumPaths(t *testing.T) {
-	got := ArtifactPath("/repo/bundle", "linux-arm64", "runtime-pind-distroless.tar")
+	got := ArtifactPath("/repo/bundle/linux-arm64/images", "runtime-pind-distroless.tar")
 	want := "/repo/bundle/linux-arm64/images/runtime-pind-distroless.tar"
 	if got != want {
 		t.Fatalf("ArtifactPath = %q, want %q", got, want)

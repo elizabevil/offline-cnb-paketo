@@ -8,7 +8,7 @@ import (
 // 镜像引用与归档命名规则（PRT-004 §六）：
 //
 //	镜像引用   <registry>/<project>/<image-id>:<arch>-<variant>-<libc>
-//	归档路径   bundle/<platform>/images/<[[images]].artifact 展开值>
+//	归档路径   <outdir>/<artifact>（outdir 由配置给出）
 //	归档校验   同上 + .sha256
 //
 // 配置里不出现这些字面量；下游按名引用。
@@ -19,6 +19,8 @@ type Parts struct {
 	Registry string
 	// Project 是项目名（镜像路径的第一段）。
 	Project string
+	// Name 是可选的完整仓库路径（含命名空间）；留空时用 Project/ID。
+	Name string
 	// ID 是逻辑镜像 id。
 	ID string
 	// Arch 是架构，如 amd64 / arm64。
@@ -27,6 +29,8 @@ type Parts struct {
 	Variant string
 	// Libc 是 C 运行库。
 	Libc string
+	// Tag 是可选的 tag 覆盖；留空时用 <arch>-<variant>-<libc>。
+	Tag string
 }
 
 // Image 返回该 Parts 对应的完整镜像引用。
@@ -36,11 +40,19 @@ func (r Parts) Image() string {
 		b.WriteString(r.Registry)
 		b.WriteByte('/')
 	}
-	b.WriteString(r.Project)
-	b.WriteByte('/')
-	b.WriteString(r.ID)
+	if r.Name != "" {
+		b.WriteString(r.Name)
+	} else {
+		b.WriteString(r.Project)
+		b.WriteByte('/')
+		b.WriteString(r.ID)
+	}
 	b.WriteByte(':')
-	b.WriteString(Tag(r.Arch, r.Variant, r.Libc))
+	if r.Tag != "" {
+		b.WriteString(r.Tag)
+	} else {
+		b.WriteString(Tag(r.Arch, r.Variant, r.Libc))
+	}
 	return b.String()
 }
 
@@ -49,12 +61,11 @@ func Tag(arch, variant, libc string) string {
 	return arch + "-" + variant + "-" + libc
 }
 
-// ArtifactPath 返回归档在 bundle 内的完整路径。
+// ArtifactPath 返回归档文件的完整路径：<outdir>/<fileName>。
 //
-// 归档名来自契约的 [[images]].artifact（展开变体占位符后），这里只负责
-// bundle/<platform>/images/ 这一段目录，不再从 id 重新推导名字。
-func ArtifactPath(bundleDir, platform, fileName string) string {
-	return filepath.Join(bundleDir, platform, DirImages, fileName)
+// 目录由配置的 outdir 决定（协议不写死位置），这里只负责拼接文件名。
+func ArtifactPath(outDir, fileName string) string {
+	return filepath.Join(outDir, fileName)
 }
 
 // ChecksumPath 返回归档校验和文件的路径。

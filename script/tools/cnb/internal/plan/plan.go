@@ -1,4 +1,7 @@
-// Package plan 把 v2 流水线配置展开为可执行的阶段计划（绝对路径 + 最终 argv）。
+// Package plan 把流水线配置展开成可执行的阶段计划。
+//
+// 一个 plan 覆盖若干 target：每个 target 展开一遍产出镜像与步骤，按 needs
+// 拓扑排序；占位符在展开时求值，路径全部绝对化。
 package plan
 
 import (
@@ -6,6 +9,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -18,18 +22,27 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
-// DefaultTimeout 是未声明 timeout 时的默认值。
-const DefaultTimeout = 10 * time.Minute
+// Plan 是一个流水线在选定 target 上的执行计划。
+type Plan struct {
+	// Project 是 [metadata].name。
+	Project string
+	// Bundle 是物料目录（绝对）。
+	Bundle string
+	// Targets 是计划覆盖的 target id。
+	Targets []string
+	// Stages 是展开后的阶段，按执行顺序。
+	Stages []Stage
+}
 
-// Stage is one resolved step.
+// Stage 是一个可执行的阶段。
 type Stage struct {
-	// Name 是阶段名。
+	// Name 是阶段名：<节点名>@<target>（全局阶段没有后缀）。
 	Name string
-	// Target 是该阶段所属的 target id；per_target = false 时为空。
+	// Target 是该阶段所属的 target（全局阶段为空）。
 	Target string
-	// Description is informational only.
+	// Description 是阶段说明。
 	Description string
-	// Argv 是最终命令。
+	// Argv 是执行命令。
 	Argv []string
 	// Workdir 是工作目录（绝对）。
 	Workdir string
@@ -41,46 +54,41 @@ type Stage struct {
 	ContinueOnError bool
 }
 
-// Plan is a full execution plan.
-type Plan struct {
-	// Project 是项目名。
-	Project string
-	// Platform 是计划覆盖的平台；多 target 时为目标平台的集合。
-	Platform string
+// DefaultTimeout 是阶段未声明 timeout 时的默认上限。
+const DefaultTimeout = 30 * time.Minute
+
+// Options 是生成计划所需的上下文。
+type Options struct {
+	// Target 只生成该 target 的计划；空表示全部。
+	Target string
+	// ConfigDir 是 pipeline 配置文件所在目录（路径锚点）。
+	ConfigDir string
+	// Materials 是物料清单目录。
+	Materials string
+	// Repo 是仓库根（绝对）。
+	Repo string
 	// Bundle 是物料目录（绝对）。
 	Bundle string
-	// Targets 是本计划覆盖的 target id。
-	Targets []string
-	// Stages 是按依赖拓扑排序的阶段。
-	Stages []Stage
-}
-
-// Options are the resolved roots a plan is built from.
-type Options struct {
-	// ConfigDir is the directory holding the pipeline config (absolute).
-	//
-	// 配置里的相对路径（dockerfile / context / contexts / workdir / script）
-	// 都以它为锚点：观察者读的是 pipeline 文件，路径就从该文件所在目录起算。
-	ConfigDir string
-	// Materials is the directory holding the manifest (absolute).
-	Materials string
-	// Repo is the workspace root (absolute).
-	Repo string
-	// Bundle is the material directory (absolute).
-	Bundle string
-	// Target selects a single target by id; empty means all targets.
-	Target string
-	// ValidatePaths makes Build stat the paths the pipeline declares
-	// (context/contexts, script, shell requires).
-	//
-	// It is opt-in: plan must work before materials are staged, so
-	// `pipeline plan/run` leave it false and `cnb check --scope pipeline`
-	// turns it on.
+	// ValidatePaths 为真时 stat 配置声明的路径（check 用）。
 	ValidatePaths bool
 }
 
-// Placeholders returns the supported variables and their resolved values for
-// one target. With no target selected the first target is used.
+// normalize 让 root 解析为绝对路径，保证同一份配置在任何工作目录下等价。
+func (o Options) normalize() (Options, error) {
+	for _, p := range []*string{&o.ConfigDir, &o.Materials, &o.Repo, &o.Bundle} {
+		if *p == "" {
+			continue
+		}
+		abs, err := filepath.Abs(*p)
+		if err != nil {
+			return o, errs.Wrap("resolve "+*p, err)
+		}
+		*p = abs
+	}
+	return o, nil
+}
+
+// Placeholders 返回某个 target 下全部受控占位符及其取值（自省用）。
 func Placeholders(f *pipeline.Config, lock *manifest.Manifest, opts Options) ([]Placeholder, error) {
 	opts, err := opts.normalize()
 	if err != nil {
@@ -91,7 +99,7 @@ func Placeholders(f *pipeline.Config, lock *manifest.Manifest, opts Options) ([]
 		return nil, err
 	}
 	if len(targets) == 0 {
-		return nil, &errs.Missing{What: "project.targets"}
+		return nil, &errs.Missing{What: pipeline.FieldTargets}
 	}
 	v, err := newVars(f, lock, opts, targets[0])
 	if err != nil {
@@ -100,19 +108,27 @@ func Placeholders(f *pipeline.Config, lock *manifest.Manifest, opts Options) ([]
 	return v.Table(), nil
 }
 
-// normalize 把相对根解析成绝对路径，保证同一份配置在任何工作目录下等价。
-func (o Options) normalize() (Options, error) {
-	for _, p := range []*string{&o.ConfigDir, &o.Materials, &o.Repo, &o.Bundle} {
-		if *p == "" {
-			continue
-		}
-		abs, err := filepath.Abs(*p)
-		if err != nil {
-			return Options{}, errs.Wrap("resolve "+*p, err)
-		}
-		*p = abs
+// kindTarget 是 target 维度在错误信息里的名字。
+const kindTarget = "target"
+
+// node 是执行图里的一个节点：产出镜像或步骤。
+//
+// 两类节点共用一个命名空间（镜像 id 与步骤名互斥），needs 才能统一引用。
+type node struct {
+	name string
+	// output 非空表示这是产出镜像节点。
+	output *pipeline.Output
+	// stage 非空表示这是步骤节点。
+	stage pipeline.Stage
+}
+
+// global 表示该节点是全局步骤（per_target = false），只跑一次。
+func (n node) global() bool {
+	if n.stage == nil {
+		return false
 	}
-	return o, nil
+	c := n.stage.Common()
+	return c.PerTarget != nil && !*c.PerTarget
 }
 
 // Build 展开占位符、绝对化路径，按依赖拓扑排序生成执行计划。
@@ -128,18 +144,38 @@ func Build(f *pipeline.Config, lock *manifest.Manifest, opts Options) (*Plan, er
 	if err != nil {
 		return nil, err
 	}
+	nodes, err := graphNodes(f)
+	if err != nil {
+		return nil, err
+	}
+	ordered, err := topoSort(nodes)
+	if err != nil {
+		return nil, err
+	}
 	p := &Plan{Project: f.Metadata.Name, Bundle: opts.Bundle}
 	for _, t := range targets {
 		p.Targets = append(p.Targets, t.ID)
 	}
-	// 全局阶段（per_target = false）只展开一次，放在所有 target 之前。
-	global, err := expandGlobal(f, lock, opts)
-	if err != nil {
-		return nil, err
+	// 全局步骤只展开一次，放在所有 target 之前。
+	for _, n := range ordered {
+		if !n.global() {
+			continue
+		}
+		if len(f.Images.Targets) == 0 {
+			continue
+		}
+		vars, err := newVars(f, lock, opts, f.Images.Targets[0])
+		if err != nil {
+			return nil, err
+		}
+		expanded, err := expandStage(n.stage, vars, opts.ConfigDir, "")
+		if err != nil {
+			return nil, err
+		}
+		p.Stages = append(p.Stages, expanded)
 	}
-	p.Stages = append(p.Stages, global...)
 	for _, t := range targets {
-		stages, err := expandTarget(f, lock, opts, t)
+		stages, err := expandTarget(f, lock, opts, t, ordered)
 		if err != nil {
 			return nil, err
 		}
@@ -170,115 +206,144 @@ func checkStageNames(stages []Stage) error {
 	return nil
 }
 
-// expandGlobal expands the stages that run once for the whole pipeline.
-func expandGlobal(f *pipeline.Config, lock *manifest.Manifest, opts Options) ([]Stage, error) {
-	ordered, err := topoSort(f.Stages.All())
-	if err != nil {
-		return nil, err
+// graphNodes 收集执行图的所有节点（产出镜像 + 步骤）。
+func graphNodes(f *pipeline.Config) ([]node, error) {
+	var out []node
+	for i := range f.Images.Outputs {
+		o := f.Images.Outputs[i]
+		out = append(out, node{name: o.ID, output: &o})
 	}
-	var out []Stage
-	for _, st := range ordered {
-		if !isGlobal(st) {
-			continue
-		}
-		// 全局阶段不绑定 target；用第一个 target 展开占位符（平台相关值取它）。
-		if len(f.Images.Targets) == 0 {
-			continue
-		}
-		vars, err := newVars(f, lock, opts, f.Images.Targets[0])
-		if err != nil {
-			return nil, err
-		}
-		expanded, err := expandStage(st, vars, opts.ConfigDir, "")
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, expanded)
+	for _, st := range f.Stages.All() {
+		out = append(out, node{name: st.Common().Name, stage: st})
 	}
 	return out, nil
 }
 
-// isGlobal reports whether the stage runs once for the whole pipeline.
-//
-// per_target defaults to true, so only an explicit false makes a stage global.
-func isGlobal(st pipeline.Stage) bool {
-	c := st.Common()
-	return c.PerTarget != nil && !*c.PerTarget
-}
-
 // selectTargets picks the targets a plan covers. An empty id means all.
+//
+// only 可以是 target id，也可以是坐标 "<platform>/<variant>/<libc>"——坐标是
+// target 的三个字段，脚本只知道坐标时不必知道 id 怎么拼。
 func selectTargets(f *pipeline.Config, only string) ([]pipeline.Target, error) {
 	if only == "" {
 		return f.Images.Targets, nil
 	}
-	t, ok := f.FindTarget(only)
-	if !ok {
-		return nil, &errs.NotFound{Kind: "target", Ref: only, Known: targetIDs(f)}
+	if t, ok := f.FindTarget(only); ok {
+		return []pipeline.Target{*t}, nil
 	}
-	return []pipeline.Target{*t}, nil
+	if coord, ok := parseCoordinate(only); ok {
+		var hits []pipeline.Target
+		for _, t := range f.Images.Targets {
+			if t.Platform == coord.platform && t.Variant == coord.variant && t.Libc == coord.libc {
+				hits = append(hits, t)
+			}
+		}
+		switch len(hits) {
+		case 1:
+			return hits, nil
+		case 0:
+			return nil, &errs.NotFound{Kind: kindTarget, Ref: only, Known: targetIDs(f)}
+		default:
+			ids := make([]string, 0, len(hits))
+			for _, t := range hits {
+				ids = append(ids, t.ID)
+			}
+			return nil, &errs.Invalid{
+				Field:  kindTarget,
+				Value:  only,
+				Reason: "coordinate matches several targets: " + strings.Join(ids, ", "),
+			}
+		}
+	}
+	return nil, &errs.NotFound{Kind: "target", Ref: only, Known: targetIDs(f)}
 }
 
-// expandTarget expands every stage for one target, in topological order.
-func expandTarget(f *pipeline.Config, lock *manifest.Manifest, opts Options, t pipeline.Target) ([]Stage, error) {
+// coordinate 是 target 的坐标：平台 / 变体 / libc。
+type coordinate struct {
+	platform string
+	variant  string
+	libc     string
+}
+
+// parseCoordinate 解析 "<platform>/<variant>/<libc>"。
+func parseCoordinate(s string) (coordinate, bool) {
+	parts := strings.Split(s, "/")
+	if len(parts) != 3 {
+		return coordinate{}, false
+	}
+	if slices.Contains(parts, "") {
+		return coordinate{}, false
+	}
+	return coordinate{platform: parts[0], variant: parts[1], libc: parts[2]}, true
+}
+
+// expandTarget expands every node for one target, in topological order.
+func expandTarget(f *pipeline.Config, lock *manifest.Manifest, opts Options, t pipeline.Target, ordered []node) ([]Stage, error) {
 	vars, err := newVars(f, lock, opts, t)
 	if err != nil {
 		return nil, err
 	}
-	ordered, err := topoSort(f.Stages.All())
-	if err != nil {
-		return nil, err
-	}
 	out := make([]Stage, 0, len(ordered))
-	for _, st := range ordered {
-		if isGlobal(st) {
-			// Global stage: expanded once by expandGlobal.
+	for _, n := range ordered {
+		if n.global() {
+			// 全局步骤由 Build 展开一次。
 			continue
 		}
-		expanded, err := expandStage(st, vars, opts.ConfigDir, t.ID)
+		if n.output != nil {
+			expanded, err := expandOutput(vars, *n.output, opts.ConfigDir, t.ID)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, expanded)
+			archive, ok, err := archiveStage(vars, *n.output, t.ID, opts.ConfigDir)
+			if err != nil {
+				return nil, err
+			}
+			if ok {
+				out = append(out, archive)
+			}
+			continue
+		}
+		expanded, err := expandStage(n.stage, vars, opts.ConfigDir, t.ID)
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, expanded)
-		if img, ok := st.(pipeline.ImageStage); ok {
-			if archive, ok, err := archiveStage(vars, img, t.ID, opts.ConfigDir); err != nil {
-				return nil, err
-			} else if ok {
-				out = append(out, archive)
-			}
-		}
 	}
 	return out, nil
 }
 
-// topoSort orders stages so every stage comes after its needs.
-func topoSort(stages []pipeline.Stage) ([]pipeline.Stage, error) {
-	byName := map[string]pipeline.Stage{}
-	for _, st := range stages {
-		byName[st.Common().Name] = st
+// topoSort orders nodes so every node comes after its needs.
+func topoSort(nodes []node) ([]node, error) {
+	byName := map[string]node{}
+	for _, n := range nodes {
+		byName[n.name] = n
 	}
 	indeg := map[string]int{}
 	dependents := map[string][]string{}
-	for _, st := range stages {
-		indeg[st.Common().Name] = 0
+	names := make([]string, 0, len(byName))
+	for name := range byName {
+		names = append(names, name)
 	}
-	for _, st := range stages {
-		c := st.Common()
-		for _, n := range c.Needs {
-			if _, ok := byName[n]; !ok {
+	for _, n := range nodes {
+		indeg[n.name] = 0
+	}
+	for _, n := range nodes {
+		for _, dep := range nodeNeeds(n) {
+			if !slices.Contains(names, dep) {
 				continue
 			}
-			indeg[c.Name]++
-			dependents[n] = append(dependents[n], c.Name)
+			indeg[n.name]++
+			dependents[dep] = append(dependents[dep], n.name)
 		}
 	}
-	ready := make([]string, 0, len(stages))
-	for _, st := range stages {
-		if name := st.Common().Name; indeg[name] == 0 {
-			ready = append(ready, name)
+	ready := make([]string, 0, len(nodes))
+	for _, n := range nodes {
+		if indeg[n.name] == 0 {
+			ready = append(ready, n.name)
 		}
 	}
 	slices.Sort(ready)
-	out := make([]pipeline.Stage, 0, len(stages))
+	out := make([]node, 0, len(nodes))
 	for len(ready) > 0 {
 		name := ready[0]
 		ready = ready[1:]
@@ -292,10 +357,18 @@ func topoSort(stages []pipeline.Stage) ([]pipeline.Stage, error) {
 			}
 		}
 	}
-	if len(out) != len(stages) {
+	if len(out) != len(nodes) {
 		return nil, &errs.Invalid{Field: "stages.needs", Value: "cycle", Reason: "dependency cycle detected"}
 	}
 	return out, nil
+}
+
+// nodeNeeds 返回节点的依赖（镜像的 needs 或步骤的 needs）。
+func nodeNeeds(n node) []string {
+	if n.output != nil {
+		return n.output.Needs
+	}
+	return n.stage.Common().Needs
 }
 
 // insertSorted inserts a name into a sorted slice.
@@ -307,7 +380,7 @@ func insertSorted(list []string, name string) []string {
 	return list
 }
 
-// expandStage expands one stage into a runnable step.
+// expandStage expands one step into a runnable stage.
 func expandStage(st pipeline.Stage, vars vars, configDir, targetID string) (Stage, error) {
 	c := st.Common()
 	argv, err := expandAll(vars, st, configDir)
@@ -342,23 +415,21 @@ func expandStage(st pipeline.Stage, vars vars, configDir, targetID string) (Stag
 	}, nil
 }
 
-// expandAll builds the argv of a stage, by kind.
+// expandAll builds the argv of a step, by kind.
 func expandAll(v vars, st pipeline.Stage, configDir string) ([]string, error) {
 	c := st.Common()
 	switch s := st.(type) {
-	case pipeline.ImageStage:
-		return expandImage(v, s, configDir)
 	case pipeline.ScriptStage:
 		args, err := expandList(v, s.Args, protocol.StageField(c.Name, "script.args"))
 		if err != nil {
 			return nil, err
 		}
-		script, err := expandPath(v, s.Script, configDir, protocol.StageField(c.Name, "script"))
+		script, err := expandPath(v, s.Command, configDir, protocol.StageField(c.Name, "script.command"))
 		if err != nil {
 			return nil, err
 		}
 		if v.validatePaths {
-			if err := v.requirePath(protocol.StageField(c.Name, "script"), s.Script, script, false); err != nil {
+			if err := v.requirePath(protocol.StageField(c.Name, "script.command"), s.Command, script, false); err != nil {
 				return nil, err
 			}
 		}
@@ -368,11 +439,11 @@ func expandAll(v vars, st pipeline.Stage, configDir string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		tool, err := v.hostTool()
+		tool, err := resolveCommand(v, s.Command, configDir, protocol.StageField(c.Name, "cnb.command"))
 		if err != nil {
 			return nil, err
 		}
-		return append([]string{tool, s.Command}, args...), nil
+		return append([]string{tool}, args...), nil
 	case pipeline.ShellStage:
 		argv, err := expandList(v, s.Run, protocol.StageField(c.Name, "shell.run"))
 		if err != nil {
@@ -408,11 +479,29 @@ func expandList(v vars, list []string, field string) ([]string, error) {
 	return out, nil
 }
 
-// resolvedImage is one image stage with every placeholder expanded.
+// resolveCommand 解析可执行文件：含 "/" 视为路径，否则按 PATH 查找。
+func resolveCommand(v vars, raw, configDir, field string) (string, error) {
+	expanded, err := v.expand(raw)
+	if err != nil {
+		return "", &errs.Invalid{Field: field, Value: raw, Reason: err.Error()}
+	}
+	if !strings.Contains(expanded, "/") {
+		path, err := exec.LookPath(expanded)
+		if err != nil {
+			return "", &errs.Invalid{Field: field, Value: expanded, Reason: "not found in PATH"}
+		}
+		return path, nil
+	}
+	return absPath(configDir, expanded)
+}
+
+// resolvedImage 是产出镜像在当前 target 下解析后的配方。
 //
 // 所有路径都是绝对路径：配置里的路径锚定 pipeline 配置文件所在目录，而 argv 会在 stage 的
 // workdir 下执行，只有绝对化才能让"校验看的文件"和"构建用的文件"是同一个。
 type resolvedImage struct {
+	// Command 是可执行文件的绝对路径。
+	Command string
 	// File 是 Dockerfile 的绝对路径。
 	File string
 	// Context 是构建上下文的绝对路径。
@@ -423,33 +512,37 @@ type resolvedImage struct {
 	BuildArgs map[string]string
 }
 
-// resolveImage expands the Dockerfile path, contexts and build args of an image
-// stage for the current target.
-func resolveImage(v vars, st pipeline.ImageStage, configDir string) (resolvedImage, error) {
-	c := st.Common()
-	buildArgs, err := v.buildArgs(st, c.Name)
+// resolveImage 解析产出镜像的可执行文件、Dockerfile、上下文与构建参数。
+func resolveImage(v vars, o pipeline.Output, configDir string) (resolvedImage, error) {
+	r := recipeFor(v, o)
+	field := protocol.FieldPath(protocol.FieldOutputs, o.ID)
+	command, err := resolveCommand(v, r.Command, configDir, protocol.FieldPath(field, "command"))
 	if err != nil {
 		return resolvedImage{}, err
 	}
-	file, err := expandPath(v, st.Dockerfile, configDir, protocol.StageField(c.Name, "dockerfile"))
+	buildArgs, err := v.buildArgs(o, protocol.FieldPath(field, ""))
+	if err != nil {
+		return resolvedImage{}, err
+	}
+	file, err := expandPath(v, r.Dockerfile, configDir, protocol.FieldPath(field, "dockerfile"))
 	if err != nil {
 		return resolvedImage{}, err
 	}
 	context := configDir // 未声明 context 时默认配置目录（"."）
-	if st.Context != "" {
-		if context, err = expandPath(v, st.Context, configDir, protocol.StageField(c.Name, "context")); err != nil {
+	if r.Context != "" {
+		if context, err = expandPath(v, r.Context, configDir, protocol.FieldPath(field, "context")); err != nil {
 			return resolvedImage{}, err
 		}
 	}
-	contexts := make(map[string]string, len(st.Contexts))
-	for name, raw := range st.Contexts {
-		value, err := expandPath(v, raw, configDir, protocol.StageField(c.Name, "contexts."+name))
+	contexts := make(map[string]string, len(r.Contexts))
+	for name, raw := range r.Contexts {
+		value, err := expandPath(v, raw, configDir, protocol.FieldPath(field, "contexts."+name))
 		if err != nil {
 			return resolvedImage{}, err
 		}
 		contexts[name] = value
 	}
-	return resolvedImage{File: file, Context: context, Contexts: contexts, BuildArgs: buildArgs}, nil
+	return resolvedImage{Command: command, File: file, Context: context, Contexts: contexts, BuildArgs: buildArgs}, nil
 }
 
 // expandPath 展开占位符并把路径绝对化（路径锚定 pipeline 配置文件所在目录）。
@@ -461,42 +554,34 @@ func expandPath(v vars, raw, configDir, field string) (string, error) {
 	return absPath(configDir, expanded)
 }
 
-// expandImage builds the argv of an image stage and validates its build args
+// expandOutput builds the argv of an image output and validates its build args
 // against the Dockerfile (PRT-004 sections 5.1.2 and 5.1.3).
-func expandImage(v vars, st pipeline.ImageStage, configDir string) ([]string, error) {
-	c := st.Common()
-	ri, err := resolveImage(v, st, configDir)
+func expandOutput(v vars, o pipeline.Output, configDir, targetID string) (Stage, error) {
+	ri, err := resolveImage(v, o, configDir)
 	if err != nil {
-		return nil, err
+		return Stage{}, err
 	}
-	if err := validateImageArgs(c.Name, v.rawBuildArgs(st), ri); err != nil {
-		return nil, err
+	field := protocol.FieldPath(protocol.FieldOutputs, o.ID)
+	if err := validateImageArgs(o.ID, v.rawBuildArgs(o), ri); err != nil {
+		return Stage{}, err
 	}
 	if v.validatePaths {
-		if err := v.requirePath(protocol.StageField(c.Name, "context"), st.Context, ri.Context, true); err != nil {
-			return nil, err
+		if err := v.requirePath(protocol.FieldPath(field, "context"), o.Context, ri.Context, true); err != nil {
+			return Stage{}, err
 		}
 		for _, name := range slices.Sorted(maps.Keys(ri.Contexts)) {
-			if err := v.requirePath(protocol.StageField(c.Name, "contexts."+name), st.Contexts[name], ri.Contexts[name], true); err != nil {
-				return nil, err
+			if err := v.requirePath(protocol.FieldPath(field, "contexts."+name), o.Context, ri.Contexts[name], true); err != nil {
+				return Stage{}, err
 			}
 		}
 	}
-	tool, err := v.hostTool()
+	ref, err := v.expand(protocol.OutputRef(o.ID))
 	if err != nil {
-		return nil, err
+		return Stage{}, &errs.Invalid{Field: protocol.FieldPath(field, "id"), Value: o.ID, Reason: err.Error()}
 	}
-	argv := []string{tool, "image", "build", "--cli", "auto"}
+	argv := []string{ri.Command, "image", "build", "--cli", "auto"}
 	argv = append(argv, "--file", ri.File)
-	if st.Image != "" {
-		// 镜像契约的引用就是镜像的 tag；${output.*} 被下游用作 BASE_IMAGE_TAG，
-		// 不打 tag 会让下游拉不到镜像。
-		ref, err := v.expand(protocol.OutputRef(st.Image))
-		if err != nil {
-			return nil, &errs.Invalid{Field: protocol.StageField(c.Name, "image"), Value: st.Image, Reason: err.Error()}
-		}
-		argv = append(argv, "--tag", ref)
-	}
+	argv = append(argv, "--tag", ref)
 	for _, name := range slices.Sorted(maps.Keys(ri.Contexts)) {
 		argv = append(argv, "--build-context", name+"="+ri.Contexts[name])
 	}
@@ -507,7 +592,18 @@ func expandImage(v vars, st pipeline.ImageStage, configDir string) ([]string, er
 		argv = append(argv, "--platform", v.platformFlag)
 	}
 	argv = append(argv, "--context", ri.Context)
-	return argv, nil
+	workdir, err := absPath(configDir, ".")
+	if err != nil {
+		return Stage{}, err
+	}
+	return Stage{
+		Name:        protocol.StageName(o.ID, targetID),
+		Target:      targetID,
+		Description: o.Description,
+		Argv:        argv,
+		Workdir:     workdir,
+		Timeout:     DefaultTimeout,
+	}, nil
 }
 
 // requirePath reports a declared path that does not exist.
@@ -537,10 +633,10 @@ func (v vars) requirePath(field, raw, abs string, wantDir bool) error {
 // The Dockerfile is the source of truth for the key set: passing an undeclared
 // key is silently ignored by the container runtime, and omitting an ARG without
 // a default fails the build, so both must be caught before anything runs.
-func validateImageArgs(stage string, rawArgs map[string]string, ri resolvedImage) error {
+func validateImageArgs(name string, rawArgs map[string]string, ri resolvedImage) error {
 	df, err := dockerfile.ParseArgs(ri.File)
 	if err != nil {
-		return errs.Wrapf(err, "read Dockerfile of stage %q", stage)
+		return errs.Wrapf(err, "read Dockerfile of %q", name)
 	}
 	findings := slices.Concat(df.ValidateBuildArgs(rawArgs), df.ValidateEnv())
 	if len(findings) == 0 {
@@ -548,12 +644,12 @@ func validateImageArgs(stage string, rawArgs map[string]string, ri resolvedImage
 	}
 	lines := make([]string, 0, len(findings))
 	for _, f := range findings {
-		lines = append(lines, "stage "+stage+": "+f.Describe())
+		lines = append(lines, name+": "+f.Describe())
 	}
 	return errors.New(strings.Join(lines, "\n"))
 }
 
-// DockerfileTargets resolves the image stages of the selected targets into the
+// DockerfileTargets resolves the image outputs of the selected targets into the
 // absolute paths and build args the Dockerfile checks need.
 func DockerfileTargets(f *pipeline.Config, lock *manifest.Manifest, opts Options) ([]dockerfile.Target, error) {
 	opts, err := opts.normalize()
@@ -570,21 +666,13 @@ func DockerfileTargets(f *pipeline.Config, lock *manifest.Manifest, opts Options
 		if err != nil {
 			return nil, err
 		}
-		for _, st := range f.Stages.All() {
-			img, ok := st.(pipeline.ImageStage)
-			if !ok {
-				continue
-			}
-			ri, err := resolveImage(v, img, opts.ConfigDir)
+		for _, o := range f.Images.Outputs {
+			ri, err := resolveImage(v, o, opts.ConfigDir)
 			if err != nil {
 				return nil, err
 			}
-			name := img.Common().Name
-			if !isGlobal(img) {
-				name = protocol.StageName(name, t.ID)
-			}
 			out = append(out, dockerfile.Target{
-				Name:       name,
+				Name:       protocol.StageName(o.ID, t.ID),
 				Dockerfile: ri.File,
 				Context:    ri.Context,
 				Contexts:   ri.Contexts,
@@ -595,27 +683,25 @@ func DockerfileTargets(f *pipeline.Config, lock *manifest.Manifest, opts Options
 	return out, nil
 }
 
-// archiveStage builds the stage that exports the archive of an image contract
-// entry that declares an artifact (PRT-004 section 5.5).
+// archiveStage builds the stage that exports the archive of an image output
+// that declares an artifact (PRT-004 section 5.5).
 //
 // The archive is a first-class product: runtime sidecars ship as tar + sha256,
 // not as a local image, so the export must be part of the plan instead of a
 // hand-written script.
-func archiveStage(v vars, st pipeline.ImageStage, targetID, configDir string) (Stage, bool, error) {
-	c := st.Common()
-	image, ok := v.file.FindContract(st.Image)
-	if !ok || image.Artifact == "" {
+func archiveStage(v vars, o pipeline.Output, targetID, configDir string) (Stage, bool, error) {
+	if o.Artifact == "" {
 		return Stage{}, false, nil
 	}
-	ref, err := v.expand(protocol.OutputRef(st.Image))
+	ri, err := resolveImage(v, o, configDir)
 	if err != nil {
-		return Stage{}, false, &errs.Invalid{Field: protocol.StageField(c.Name, "image"), Value: st.Image, Reason: err.Error()}
+		return Stage{}, false, err
 	}
-	archive, err := v.expand(protocol.ArtifactRef(st.Image))
+	ref, err := v.expand(protocol.OutputRef(o.ID))
 	if err != nil {
-		return Stage{}, false, &errs.Invalid{Field: protocol.ImageField(st.Image, "artifact"), Value: image.Artifact, Reason: err.Error()}
+		return Stage{}, false, &errs.Invalid{Field: protocol.FieldPath(protocol.FieldOutputs, o.ID+".id"), Value: o.ID, Reason: err.Error()}
 	}
-	tool, err := v.hostTool()
+	archive, err := v.artifactPathOf(o)
 	if err != nil {
 		return Stage{}, false, err
 	}
@@ -623,12 +709,12 @@ func archiveStage(v vars, st pipeline.ImageStage, targetID, configDir string) (S
 	if err != nil {
 		return Stage{}, false, err
 	}
-	name := protocol.StageName(c.Name+".save", targetID)
+	name := protocol.StageName(o.ID+".save", targetID)
 	return Stage{
 		Name:        name,
 		Target:      targetID,
 		Description: "导出镜像归档（tar + sha256）",
-		Argv:        []string{tool, "image", "save", "--cli", "auto", "--image", ref, "--archive", archive, "--checksum"},
+		Argv:        []string{ri.Command, "image", "save", "--cli", "auto", "--image", ref, "--archive", archive, "--checksum"},
 		Workdir:     workdir,
 		Timeout:     DefaultTimeout,
 	}, true, nil
@@ -660,13 +746,15 @@ func targetIDs(f *pipeline.Config) []string {
 }
 
 // imageRefFor 拼出某个 target 下某镜像的引用。
-func imageRefFor(f *pipeline.Config, t pipeline.Target, id string) string {
+func imageRefFor(f *pipeline.Config, t pipeline.Target, o pipeline.Output) string {
 	return protocol.Parts{
-		Registry: f.Images.Registry,
+		Registry: t.Registry(f.Images.OutputRegistry),
 		Project:  f.Metadata.Name,
-		ID:       id,
+		Name:     o.Name,
+		ID:       o.ID,
 		Arch:     t.Arch(),
 		Variant:  t.Variant,
 		Libc:     t.Libc,
+		Tag:      t.Tag,
 	}.Image()
 }

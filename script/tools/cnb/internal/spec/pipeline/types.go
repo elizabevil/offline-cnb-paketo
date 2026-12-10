@@ -1,7 +1,8 @@
 // Package pipeline 定义流水线配置（cnb/v2）的解析与校验。
 //
 // 与 v1（internal/spec/profile）的关系：v2 是一次破坏性替换，v1 不再解析。
-// 规范见 docs/design/base/protocol/PRT-004-pipeline-protocol.md。
+// 规范见 docs/design/base/protocol/PRT-004-pipeline-protocol.md，
+// 形态提案见 docs/proposals/PRP-015-pipeline-protocol-shape.md。
 package pipeline
 
 import (
@@ -34,8 +35,6 @@ const KindPipeline ResourceKind = "Pipeline"
 type StageKind string
 
 const (
-	// KindImage 构建镜像并产出镜像引用（可选产出归档）。
-	KindImage StageKind = "image"
 	// KindScript 执行一个仓库内脚本。
 	KindScript StageKind = "script"
 	// KindCNB 调用 cnb 自身的子命令。
@@ -44,7 +43,7 @@ const (
 	KindShell StageKind = "shell"
 )
 
-// C 运行库取值（project.targets[].libc）。
+// C 运行库取值（targets[].libc）。
 const (
 	// LibcGNU 是 glibc。
 	LibcGNU = "gnu"
@@ -57,17 +56,18 @@ const (
 	FieldAPIVersion = protocol.FieldAPIVersion
 	FieldKind       = protocol.FieldKind
 	FieldMetadata   = protocol.FieldMetadata
-	FieldTargets    = protocol.FieldTargets
 
 	FieldMaterials         = protocol.FieldMaterials
 	FieldMaterialsManifest = protocol.FieldMaterialsManifest
 	FieldMaterialsUse      = protocol.FieldMaterialsUse
 
-	FieldImages         = protocol.FieldImages
-	FieldImagesRegistry = protocol.FieldImagesRegistry
-	FieldUpstreams      = protocol.FieldUpstreams
-	FieldVariants       = protocol.FieldVariants
-	FieldContracts      = protocol.FieldContracts
+	FieldImages               = protocol.FieldImages
+	FieldImagesOutputRegistry = protocol.FieldImagesOutputRegistry
+	FieldTargets              = protocol.FieldTargets
+	FieldUpstreams            = protocol.FieldUpstreams
+	FieldVariants             = protocol.FieldVariants
+	FieldOutputs              = protocol.FieldOutputs
+	FieldInputs               = protocol.FieldInputs
 
 	FieldStages = protocol.FieldStages
 )
@@ -77,16 +77,17 @@ type Config struct {
 	APIVersion APIVersion   `toml:"apiVersion"`
 	Kind       ResourceKind `toml:"kind"`
 	Metadata   Metadata     `toml:"metadata"`
-	// Materials 声明物料清单路径，以及每个平台用到的物料 id。
+	// Materials 声明物料清单路径，以及每个平台需要哪些物料。
 	Materials Materials `toml:"materials"`
-	// Images 收集镜像相关的一切：仓库前缀、上游镜像、变体、镜像契约。
+	// Images 收集镜像相关的一切：输出坐标、上游镜像、变体、产出与读入。
 	Images Images `toml:"images"`
+	// Stages 是纯执行步骤（cnb / script / shell）。
 	Stages Stages `toml:"stages"`
 }
 
 // Metadata 是资源元信息。
 type Metadata struct {
-	// Name 是资源名，同时作为镜像路径的第二段与 ${metadata.name}。
+	// Name 是资源名，同时作为镜像路径的默认段与 ${metadata.name}。
 	Name string `toml:"name"`
 }
 
@@ -101,19 +102,58 @@ type Materials struct {
 	Use map[string][]string `toml:"use"`
 }
 
-// UpstreamRefPrefix 是变体引用上游镜像的前缀：upstreams.<id>。
-const UpstreamRefPrefix = "upstreams."
-
-// ParseUpstreamRef 解析 "upstreams.<id>"，返回 id 与是否合法。
-func ParseUpstreamRef(ref string) (string, bool) {
-	id, ok := strings.CutPrefix(ref, UpstreamRefPrefix)
-	if !ok || id == "" || strings.Contains(id, ".") {
-		return "", false
-	}
-	return id, true
+// Images 是镜像段：输出坐标、上游镜像、变体、产出与读入。
+type Images struct {
+	// OutputRegistry 是产出镜像的仓库前缀（默认 localhost）。
+	//
+	// 只作用于产出（${output.*}）；来源镜像在 [[images.upstreams]] 里写完整
+	// 地址，与它无关。
+	OutputRegistry string `toml:"output_registry,omitempty"`
+	// Targets 是产出矩阵：显式列出，不做矩阵展开。
+	Targets []Target `toml:"targets"`
+	// Upstreams 是上游镜像定义，按 id 被变体引用。
+	Upstreams []Upstream `toml:"upstreams"`
+	// Variants 是变体定义，target 通过 id 引用。
+	Variants []Variant `toml:"variants"`
+	// Outputs 是本项目产出的镜像：身份 + 配方 + 产物位置。
+	Outputs []Output `toml:"outputs"`
+	// Inputs 是读入的镜像归档：产物由别处提供。
+	Inputs []Input `toml:"inputs"`
 }
 
-// Upstream 是一个上游基础镜像。
+// Target 是一个构建目标：平台 × 变体 × libc 的一个具体组合。
+type Target struct {
+	// ID 是目标的稳定标识，用于 tag、归档名与命令行参数。
+	ID string `toml:"id"`
+	// Platform 是目标平台，如 linux-amd64。
+	Platform string `toml:"platform"`
+	// Variant 是变体 id，对应 [[images.variants]] 的 id。
+	Variant string `toml:"variant"`
+	// Libc 是 C 运行库：gnu | musl。
+	Libc string `toml:"libc"`
+	// OutputRegistry 覆盖 [images].output_registry（该 target 的产出推到哪）。
+	OutputRegistry string `toml:"output_registry,omitempty"`
+	// Tag 覆盖默认 tag（<arch>-<variant>-<libc>）。
+	Tag string `toml:"tag,omitempty"`
+}
+
+// Arch 返回该 target 的架构（linux-amd64 → amd64）。
+func (t Target) Arch() string { return manifest.Platform(t.Platform).Arch() }
+
+// ContainerPlatform 返回容器运行时要求的平台写法（linux-amd64 → linux/amd64）。
+//
+// 这是平台命名的唯一转换点：协议里一律用 <os>-<arch>，只在拼 --platform 时转换。
+func (t Target) ContainerPlatform() string { return strings.Replace(t.Platform, "-", "/", 1) }
+
+// Registry 返回该 target 的产出仓库前缀：局部覆盖优先，否则用全局默认。
+func (t Target) Registry(global string) string {
+	if t.OutputRegistry != "" {
+		return t.OutputRegistry
+	}
+	return global
+}
+
+// Upstream 是一个上游镜像。
 //
 // 上游不保证提供 multi-arch manifest，所以架构差异必须显式声明：
 // MultiArch 为真时所有平台共用 Image，否则必须逐平台给出 Platforms。
@@ -146,83 +186,93 @@ type Variant struct {
 	Prep string `toml:"prep,omitempty"`
 }
 
-// Images 是镜像段：仓库前缀、上游镜像定义、变体、镜像契约。
-type Images struct {
-	// Registry 是镜像 tag 的仓库前缀（默认 localhost）。
-	Registry string `toml:"registry,omitempty"`
-	// Targets 是镜像输出的构建矩阵：显式列出，不做矩阵展开。
-	Targets []Target `toml:"targets"`
-	// Upstreams 是上游基础镜像定义，按 id 被变体引用。
-	Upstreams []Upstream `toml:"upstreams"`
-	// Variants 是变体定义，target 通过 id 引用。
-	Variants []Variant `toml:"variants"`
-	// Contracts 是镜像契约条目。
-	Contracts []Image `toml:"contracts"`
+// UpstreamRefPrefix 是变体引用上游镜像的前缀：upstreams.<id>。
+const UpstreamRefPrefix = "upstreams."
+
+// ParseUpstreamRef 解析 "upstreams.<id>"，返回 id 与是否合法。
+func ParseUpstreamRef(ref string) (string, bool) {
+	id, ok := strings.CutPrefix(ref, UpstreamRefPrefix)
+	if !ok || id == "" || strings.Contains(id, ".") {
+		return "", false
+	}
+	return id, true
 }
 
-// Target 是一个构建目标：平台 × 变体 × libc 的一个具体组合。
-type Target struct {
-	// ID 是目标的稳定标识，用于 tag、归档名与命令行参数。
-	ID string `toml:"id"`
-	// Platform 是目标平台，如 linux-amd64。
-	Platform string `toml:"platform"`
-	// Variant 是变体 id，对应 [[images.variants]] 的 id。
-	Variant string `toml:"variant"`
-	// Libc 是 C 运行库：gnu | musl。
-	Libc string `toml:"libc"`
-}
-
-// Arch 返回该 target 的架构（linux-amd64 → amd64）。
-func (t Target) Arch() string { return manifest.Platform(t.Platform).Arch() }
-
-// ContainerPlatform 返回容器运行时要求的平台写法（linux-amd64 → linux/amd64）。
+// Output 是本项目产出的镜像：身份 + 配方 + 产物位置。
 //
-// 这是平台命名的唯一转换点：协议里一律用 <os>-<arch>，只在拼 --platform 时转换。
-func (t Target) ContainerPlatform() string { return strings.Replace(t.Platform, "-", "/", 1) }
-
-// Image 是镜像契约条目（取代 v1 的 docker/variants/*/images.toml）。
-type Image struct {
-	// ID 是逻辑镜像 id，不含变体。
+// 一个条目回答"这个镜像是什么、怎么建、依赖谁、产物落在哪"：
+// 配方与身份必须同处，否则读配置的人要在两段之间来回找。
+type Output struct {
+	// ID 是镜像 id，同时是执行图里的节点名（与步骤名同一命名空间）。
 	ID string `toml:"id"`
-	// Description 只做说明，不影响执行；plan 不消费它。
-	Description string `toml:"description,omitempty"`
-	// Artifact 是归档文件名，只允许 ${target.variant} 占位符；留空表示不产出归档。
+	// Description 说明这个镜像是什么（必填）。
+	Description string `toml:"description"`
+	// Name 是发布的仓库路径（可含命名空间），留空表示 <metadata.name>/<id>。
+	Name string `toml:"name,omitempty"`
+	// Needs 列出前置节点（镜像 id 或步骤名）。
+	Needs []string `toml:"needs,omitempty"`
+	// Command 是执行构建的可执行文件（必填）。
+	//
+	// 含 "/" 视为路径（绝对路径或相对 pipeline 配置文件目录）；不含 "/" 视为
+	// PATH 上的命令名。
+	Command string `toml:"command"`
+	// Dockerfile 是 Dockerfile 路径，相对 pipeline 配置文件所在目录。
+	Dockerfile string `toml:"dockerfile"`
+	// Context 是构建上下文目录，相对 pipeline 配置文件所在目录；留空表示配置目录。
+	Context string `toml:"context,omitempty"`
+	// Contexts 是命名构建上下文，相对 pipeline 配置文件所在目录。
+	Contexts map[string]string `toml:"contexts,omitempty"`
+	// BuildArgs 是公共构建参数。
+	BuildArgs map[string]string `toml:"build_args,omitempty"`
+	// Overrides 是按条件覆盖的配方（维度不锁死：variant / platform / libc / target）。
+	Overrides []Override `toml:"overrides,omitempty"`
+	// Outdir 是归档产出的目录；与 Artifact 成对出现。
+	Outdir string `toml:"outdir,omitempty"`
+	// Artifact 是归档文件名（不是路径）。
 	Artifact string `toml:"artifact,omitempty"`
 }
 
-// ArtifactFor 返回该条目在指定变体下的归档文件名。
-//
-// 归档名只允许随变体变化（同一个镜像在不同变体下各有一份 tar），
-// 其它占位符由 Validate 拒绝（§4.1）。
-func (im Image) ArtifactFor(variant string) string {
-	if im.Artifact == "" {
-		return ""
-	}
-	return strings.NewReplacer("${target.variant}", variant).Replace(im.Artifact)
+// Override 是条件覆盖：匹配时按 key 合并进基础配方。
+type Override struct {
+	// Match 是匹配条件，键取自 target 的维度（variant / platform / libc / target）。
+	// 全部键都匹配才生效。
+	Match map[string]string `toml:"match"`
+	// Command 覆盖可执行文件。
+	Command string `toml:"command,omitempty"`
+	// Dockerfile 覆盖 Dockerfile 路径。
+	Dockerfile string `toml:"dockerfile,omitempty"`
+	// Context 覆盖构建上下文。
+	Context string `toml:"context,omitempty"`
+	// Contexts 覆盖命名构建上下文（按 key 合并）。
+	Contexts map[string]string `toml:"contexts,omitempty"`
+	// BuildArgs 覆盖构建参数（按 key 合并）。
+	BuildArgs map[string]string `toml:"build_args,omitempty"`
 }
 
-// Stages 是按 kind 分组的阶段声明。
+// Input 是读入的镜像归档：产物由别处提供，本项目只消费。
+type Input struct {
+	// ID 是产物名，${artifact.<id>} 用它引用。
+	ID string `toml:"id"`
+	// Description 说明这个产物是什么（必填）。
+	Description string `toml:"description"`
+	// From 是归档文件路径（绝对路径，或相对 pipeline 配置文件目录）。
+	From string `toml:"from"`
+}
+
+// Stages 是纯执行步骤：按 kind 分组的阶段声明。
 //
 // 每个 kind 一个数组：字段组由类型承载，配置里不会出现「kind 与字段组不一致」
 // 这种非法状态——表名就是 kind，没有多余的 kind 字段。
 type Stages struct {
-	// Host 是执行各阶段的 cnb 二进制路径，相对仓库根。
-	//
-	// 它是**执行器**，与 target 描述的目标不是一回事：arm64 目标可以由
-	// amd64 宿主上的 amd64 二进制驱动。默认取
-	// script/bin/cnb-${runtime.host.os}-${runtime.host.arch}。
-	Host string `toml:"host,omitempty"`
-	// Image 是 [[stages.image]]：构建镜像。
-	Image []ImageStage `toml:"image,omitempty"`
-	// Script 是 [[stages.script]]：执行仓库内脚本。
-	Script []ScriptStage `toml:"script,omitempty"`
 	// CNB 是 [[stages.cnb]]：调用 cnb 子命令。
 	CNB []CNBStage `toml:"cnb,omitempty"`
+	// Script 是 [[stages.script]]：执行仓库内脚本。
+	Script []ScriptStage `toml:"script,omitempty"`
 	// Shell 是 [[stages.shell]]：自由 argv。
 	Shell []ShellStage `toml:"shell,omitempty"`
 }
 
-// Stage 是一种阶段（四种 kind 之一）。
+// Stage 是一种阶段（三种 kind 之一）。
 type Stage interface {
 	// Kind 返回阶段类型。
 	Kind() StageKind
@@ -236,11 +286,11 @@ type Stage interface {
 
 // StageCommon 是所有 kind 共有的字段，在 TOML 里与专属字段平铺在同一张表。
 type StageCommon struct {
-	// Name 是阶段名，全局唯一。
+	// Name 是阶段名，全局唯一（与镜像 id 同一命名空间）。
 	Name string `toml:"name"`
 	// Description 只做说明，不影响执行。
 	Description string `toml:"description,omitempty"`
-	// Needs 列出前置阶段；执行按依赖拓扑排序。
+	// Needs 列出前置节点（镜像 id 或步骤名）。
 	Needs []string `toml:"needs,omitempty"`
 	// PerTarget 为假表示该阶段全局只跑一次（默认每个 target 各跑一次）。
 	PerTarget *bool `toml:"per_target,omitempty"`
@@ -254,48 +304,11 @@ type StageCommon struct {
 	ContinueOnError bool `toml:"continueOnError,omitempty"`
 }
 
-// ImageStage 是 [[stages.image]]：构建镜像并产出镜像引用。
-type ImageStage struct {
-	StageCommon
-	// Image 是引用的镜像契约条目 id。
-	Image string `toml:"image"`
-	// Dockerfile 是 Dockerfile 路径，相对 pipeline 配置文件所在目录。
-	Dockerfile string `toml:"dockerfile"`
-	// Context 是构建上下文目录，相对 pipeline 配置文件所在目录；留空表示配置目录。
-	Context string `toml:"context,omitempty"`
-	// Contexts 是命名构建上下文，相对 pipeline 配置文件所在目录。
-	Contexts map[string]string `toml:"contexts,omitempty"`
-	// BuildArgs 是公共构建参数。
-	BuildArgs map[string]string `toml:"build_args,omitempty"`
-	// Variants 是按变体追加的构建参数（按 key 合并）。
-	Variants map[string]VariantArgs `toml:"variants,omitempty"`
-}
-
-// Kind 实现 Stage。
-func (s ImageStage) Kind() StageKind { return KindImage }
-
-// Common 实现 Stage。
-func (s ImageStage) Common() StageCommon { return s.StageCommon }
-
-// Validate 实现 Stage。
-func (s ImageStage) Validate(path string) []error {
-	var out []error
-	if s.Image == "" {
-		out = append(out, &errs.Missing{What: protocol.FieldPath(path, "image")})
-	}
-	if s.Dockerfile == "" {
-		out = append(out, &errs.Missing{What: protocol.FieldPath(path, "dockerfile")})
-	}
-	return out
-}
-
-func (s ImageStage) isStage() {}
-
 // ScriptStage 是 [[stages.script]]：执行仓库内脚本。
 type ScriptStage struct {
 	StageCommon
-	// Script 是脚本路径，相对 pipeline 配置文件所在目录。
-	Script string `toml:"script"`
+	// Command 是脚本路径，相对 pipeline 配置文件所在目录。
+	Command string `toml:"command"`
 	// Args 是传给脚本的位置参数。
 	Args []string `toml:"args,omitempty"`
 }
@@ -308,8 +321,8 @@ func (s ScriptStage) Common() StageCommon { return s.StageCommon }
 
 // Validate 实现 Stage。
 func (s ScriptStage) Validate(path string) []error {
-	if s.Script == "" {
-		return []error{&errs.Missing{What: protocol.FieldPath(path, "script")}}
+	if s.Command == "" {
+		return []error{&errs.Missing{What: protocol.FieldPath(path, "command")}}
 	}
 	return nil
 }
@@ -327,9 +340,12 @@ func StageCommands() []string {
 // CNBStage 是 [[stages.cnb]]：调用 cnb 自身的子命令。
 type CNBStage struct {
 	StageCommon
-	// Command 是 cnb 的子命令名。
+	// Command 是可执行文件（cnb 二进制）。
+	//
+	// 含 "/" 视为路径（绝对路径或相对 pipeline 配置文件目录）；不含 "/" 视为
+	// PATH 上的命令名。
 	Command string `toml:"command"`
-	// Args 是子命令参数。
+	// Args 是参数；args[0] 必须是已知 cnb 子命令。
 	Args []string `toml:"args,omitempty"`
 }
 
@@ -341,17 +357,22 @@ func (s CNBStage) Common() StageCommon { return s.StageCommon }
 
 // Validate 实现 Stage。
 func (s CNBStage) Validate(path string) []error {
+	var out []error
 	if s.Command == "" {
-		return []error{&errs.Missing{What: protocol.FieldPath(path, "command")}}
+		out = append(out, &errs.Missing{What: protocol.FieldPath(path, "command")})
 	}
-	if !slices.Contains(StageCommands(), s.Command) {
-		return []error{&errs.Invalid{
-			Field:  protocol.FieldPath(path, "command"),
-			Value:  s.Command,
+	if len(s.Args) == 0 {
+		out = append(out, &errs.Missing{What: protocol.FieldPath(path, "args")})
+		return out
+	}
+	if !slices.Contains(StageCommands(), s.Args[0]) {
+		out = append(out, &errs.Invalid{
+			Field:  protocol.FieldPath(path, "args[0]"),
+			Value:  s.Args[0],
 			Reason: "expect one of " + strings.Join(StageCommands(), ", "),
-		}}
+		})
 	}
-	return nil
+	return out
 }
 
 func (s CNBStage) isStage() {}
@@ -389,7 +410,7 @@ func (s ShellStage) Validate(path string) []error {
 
 func (s ShellStage) isStage() {}
 
-// stageGroup 是一组同 kind 的阶段，名字用于错误路径（stages.image）。
+// stageGroup 是一组同 kind 的阶段，名字用于错误路径（stages.cnb）。
 type stageGroup struct {
 	tag    string
 	stages []Stage
@@ -398,9 +419,8 @@ type stageGroup struct {
 // groups 返回按 kind 分组的阶段。
 func (s Stages) groups() []stageGroup {
 	return []stageGroup{
-		{"image", stagesOf(s.Image)},
-		{"script", stagesOf(s.Script)},
 		{"cnb", stagesOf(s.CNB)},
+		{"script", stagesOf(s.Script)},
 		{"shell", stagesOf(s.Shell)},
 	}
 }
@@ -423,21 +443,16 @@ func stagesOf[T Stage](items []T) []Stage {
 	return out
 }
 
-// VariantArgs 是按变体的构建参数追加。
-type VariantArgs struct {
-	BuildArgs map[string]string `toml:"build_args,omitempty"`
-}
-
-// DefaultRegistry 是 [images] 未声明 registry 时的默认前缀。
+// DefaultRegistry 是 [images] 未声明 output_registry 时的默认前缀。
 const DefaultRegistry = "localhost"
 
 // Validate 校验配置的结构性问题（不涉及文件系统与清单）。
 //
-// 校验同时补全可推导的默认值（registry）：下游 plan / variables 读到的
-// 永远是补全后的值，不会出现空前缀的镜像引用。
+// 校验同时补全可推导的默认值（output_registry）：下游 plan / variables
+// 读到的永远是补全后的值，不会出现空前缀的镜像引用。
 func (f *Config) Validate() []error {
-	if f.Images.Registry == "" {
-		f.Images.Registry = DefaultRegistry
+	if f.Images.OutputRegistry == "" {
+		f.Images.OutputRegistry = DefaultRegistry
 	}
 	var out []error
 	if f.APIVersion != APIVersionV2 {
@@ -457,15 +472,19 @@ func (f *Config) Validate() []error {
 	out = append(out, f.validateMaterials()...)
 	out = append(out, f.validateUpstreams()...)
 	out = append(out, f.validateVariants()...)
-	out = append(out, f.validateContracts()...)
+	out = append(out, f.validateOutputs()...)
+	out = append(out, f.validateInputs()...)
 	out = append(out, f.validateStages()...)
-	out = append(out, f.validateContractStages()...)
-	out = append(out, f.validateArtifacts()...)
+	out = append(out, f.validateGraph()...)
 	return out
 }
 
-// reasonIDFormat 是 id 语法错误的统一原因。
-const reasonIDFormat = "expect lower-case letters, digits and hyphens"
+const (
+	// reasonIDFormat 是 id 语法错误的统一原因。
+	reasonIDFormat = "expect lower-case letters, digits and hyphens"
+	// dimVariant 是覆盖条件里的变体维度名。
+	dimVariant = "variant"
+)
 
 // validID 判断 id 是否合法：小写字母/数字开头，只含小写字母、数字与连字符。
 func validID(s string) bool {
@@ -521,6 +540,12 @@ func (f *Config) validateTargets() []error {
 		} else if t.Libc != LibcGNU && t.Libc != LibcMusl {
 			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "libc"), Value: t.Libc, Reason: "expect gnu or musl"})
 		}
+		if t.OutputRegistry != "" {
+			out = append(out, validateRegistry(protocol.FieldPath(path, "output_registry"), t.OutputRegistry)...)
+		}
+		if t.Tag != "" {
+			out = append(out, validateTag(protocol.FieldPath(path, "tag"), t.Tag)...)
+		}
 	}
 	return out
 }
@@ -528,8 +553,6 @@ func (f *Config) validateTargets() []error {
 // validateMaterials 校验 [materials]：平台 key 必须被 target 使用、id 有引用。
 //
 // 声明一个物料 id 只是为了让 ${asset.<id>.*} 可用；没有任何引用就是死配置。
-// 平台覆盖由 plan 的占位符展开兜底：某个 target 的平台不在 [materials.use]
-// 里时，plan 会报未知占位符。
 func (f *Config) validateMaterials() []error {
 	platforms := targetPlatforms(f)
 	used := materialRefs(f)
@@ -606,7 +629,7 @@ func (f *Config) validateUpstreams() []error {
 	return out
 }
 
-// validateVariants 校验变体：声明本身 + target 引用的覆盖关系。
+// validateVariants 校验变体：引用格式、上游存在性、被 target 使用、平台覆盖。
 func (f *Config) validateVariants() []error {
 	out := f.validateVariantEntries()
 	out = append(out, f.validateVariantCoverage()...)
@@ -708,176 +731,228 @@ func (f *Config) validateVariantCoverage() []error {
 	return out
 }
 
-// validateContracts 校验镜像契约条目。
-func (f *Config) validateContracts() []error {
+// validateOutputs 校验产出镜像：身份、配方、产物位置与覆盖条件。
+func (f *Config) validateOutputs() []error {
 	var out []error
 	seen := map[string]bool{}
-	for i, im := range f.Images.Contracts {
-		path := protocol.ElementPath(FieldContracts, i)
+	for i, o := range f.Images.Outputs {
+		path := protocol.ElementPath(FieldOutputs, i)
 		switch {
-		case im.ID == "":
+		case o.ID == "":
 			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "id")})
 			continue
-		case !validID(im.ID):
-			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "id"), Value: im.ID, Reason: reasonIDFormat})
-		case seen[im.ID]:
-			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "id"), Value: im.ID, Reason: "duplicate contract id"})
+		case !validID(o.ID):
+			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "id"), Value: o.ID, Reason: reasonIDFormat})
+		case seen[o.ID]:
+			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "id"), Value: o.ID, Reason: "duplicate output id"})
 		}
-		seen[im.ID] = true
+		seen[o.ID] = true
+		if o.Description == "" {
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "description")})
+		}
+		if o.Command == "" {
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "command")})
+		}
+		if o.Dockerfile == "" {
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "dockerfile")})
+		}
+		switch {
+		case o.Outdir == "" && o.Artifact != "":
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "outdir")})
+		case o.Outdir != "" && o.Artifact == "":
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "artifact")})
+		}
+		if o.Artifact != "" && strings.ContainsAny(o.Artifact, "/\\") {
+			out = append(out, &errs.Invalid{
+				Field:  protocol.FieldPath(path, "artifact"),
+				Value:  o.Artifact,
+				Reason: "expect a file name, not a path (the directory is outdir)",
+			})
+		}
+		for j, ov := range o.Overrides {
+			out = append(out, f.validateOverride(ov, protocol.FieldPath(protocol.ElementPath(FieldOutputs, i), fmt.Sprintf("overrides[%d]", j)))...)
+		}
 	}
 	return out
 }
 
-// validateContractStages 校验镜像契约与构建阶段的对应关系。
-//
-// 两条规则：
-//  1. [[stages.image]].image 必须命中一个 [[images.contracts]] 条目（否则
-//     ${output.*} / ${artifact.*} 会以「未知占位符」的形式报错，指不到字段）；
-//  2. [[images.contracts]] 条目必须"有用"：要么被某个 image 阶段构建，要么
-//     声明了 artifact（消费方要加载的归档）。两者都没有就是死契约。
-func (f *Config) validateContractStages() []error {
-	known := map[string]bool{}
-	for _, im := range f.Images.Contracts {
-		if im.ID != "" {
-			known[im.ID] = true
-		}
-	}
-	knownIDs := slices.Sorted(maps.Keys(known))
+// validateOverride 校验覆盖条件：维度键合法、取值存在。
+func (f *Config) validateOverride(ov Override, path string) []error {
 	var out []error
-	built := map[string]bool{}
-	for _, g := range f.Stages.groups() {
-		if g.tag != string(KindImage) {
-			continue
-		}
-		for i, st := range g.stages {
-			img, ok := st.(ImageStage)
-			if !ok || img.Image == "" {
-				continue
+	if len(ov.Match) == 0 {
+		out = append(out, &errs.Missing{What: protocol.FieldPath(path, "match")})
+		return out
+	}
+	for _, key := range slices.Sorted(maps.Keys(ov.Match)) {
+		value := ov.Match[key]
+		switch key {
+		case dimVariant:
+			if !slices.Contains(variantNames(f), value) {
+				out = append(out, &errs.NotFound{Kind: "variant", Ref: value, Known: variantNames(f)})
 			}
-			built[img.Image] = true
-			if known[img.Image] {
-				continue
+		case "platform":
+			if !slices.Contains(targetPlatforms(f), value) {
+				out = append(out, &errs.Invalid{
+					Field:  protocol.FieldPath(path, "match."+key),
+					Value:  value,
+					Reason: "unknown platform (known: " + strings.Join(targetPlatforms(f), ", ") + ")",
+				})
 			}
+		case "libc":
+			if value != LibcGNU && value != LibcMusl {
+				out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "match."+key), Value: value, Reason: "expect gnu or musl"})
+			}
+		case "target":
+			if _, ok := f.FindTarget(value); !ok {
+				out = append(out, &errs.NotFound{Kind: "target", Ref: value, Known: targetIDs(f)})
+			}
+		default:
 			out = append(out, &errs.Invalid{
-				Field:  protocol.StageKindField(string(KindImage), i, "image"),
-				Value:  img.Image,
-				Reason: "no contract with this id (known: " + strings.Join(knownIDs, ", ") + ")",
+				Field:  protocol.FieldPath(path, "match."+key),
+				Value:  key,
+				Reason: "unknown match key (known: libc, platform, target, variant)",
 			})
 		}
 	}
-	for i, im := range f.Images.Contracts {
-		if im.ID == "" || built[im.ID] || im.Artifact != "" {
-			continue
-		}
-		out = append(out, &errs.Invalid{
-			Field:  protocol.ElementPath(FieldContracts, i),
-			Value:  im.ID,
-			Reason: "dead contract: no [[stages.image]] builds it and it declares no artifact",
-		})
-	}
 	return out
 }
 
-// validateArtifacts 校验归档名：只允许 ${target.variant}，且展开后在项目内唯一。
-//
-// 所有归档都落在同一个 bundle/<platform>/images/ 下，名字撞了会互相覆盖，
-// 而 plan 会为每条产出的契约各生成一个 save 阶段——必须在 Validate 阶段拦住。
-func (f *Config) validateArtifacts() []error {
-	variants := targetVariantNames(f)
-	owner := map[string]string{}
-	var out []error
-	for i, im := range f.Images.Contracts {
-		if im.Artifact == "" {
-			continue
-		}
-		path := protocol.FieldPath(protocol.ElementPath(FieldContracts, i), "artifact")
-		for _, ref := range placeholderNames(im.Artifact) {
-			if ref != "target.variant" {
-				out = append(out, &errs.Invalid{
-					Field:  path,
-					Value:  im.Artifact,
-					Reason: "artifact names may only use ${target.variant} (found " + protocol.Placeholder(ref) + ")",
-				})
-			}
-		}
-		for _, variant := range variants {
-			name := im.ArtifactFor(variant)
-			if prev, ok := owner[name]; ok && prev != im.ID {
-				out = append(out, &errs.Invalid{
-					Field:  path,
-					Value:  name,
-					Reason: "duplicate artifact name (also produced by image " + prev + ")",
-				})
-				continue
-			}
-			owner[name] = im.ID
-		}
-	}
-	return out
-}
-
-// validateStages 校验 stage 的结构与依赖图。
-func (f *Config) validateStages() []error {
-	all := f.Stages.All()
-	if len(all) == 0 {
-		return []error{&errs.Missing{What: FieldStages}}
-	}
+// validateInputs 校验读入的镜像归档。
+func (f *Config) validateInputs() []error {
 	var out []error
 	seen := map[string]bool{}
-	targetVariants := map[string]bool{}
-	for _, t := range f.Images.Targets {
-		targetVariants[t.Variant] = true
+	for i, in := range f.Images.Inputs {
+		path := protocol.ElementPath(FieldInputs, i)
+		switch {
+		case in.ID == "":
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "id")})
+			continue
+		case !validID(in.ID):
+			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "id"), Value: in.ID, Reason: reasonIDFormat})
+		case seen[in.ID]:
+			out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "id"), Value: in.ID, Reason: "duplicate input id"})
+		}
+		seen[in.ID] = true
+		if in.Description == "" {
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "description")})
+		}
+		if in.From == "" {
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "from")})
+		}
 	}
+	return out
+}
+
+// validateStages 校验步骤：各 kind 的必填字段与全局阶段的占位符限制。
+func (f *Config) validateStages() []error {
+	var out []error
 	for _, g := range f.Stages.groups() {
 		for i, st := range g.stages {
 			path := protocol.StageKindField(g.tag, i, "")
-			c := st.Common()
-			switch {
-			case c.Name == "":
-				out = append(out, &errs.Missing{What: protocol.FieldPath(path, "name")})
-			case seen[c.Name]:
-				out = append(out, &errs.Invalid{Field: protocol.FieldPath(path, "name"), Value: c.Name, Reason: "duplicate stage name"})
-			default:
-				seen[c.Name] = true
-			}
 			out = append(out, st.Validate(path)...)
 			out = append(out, validateGlobalPlaceholders(st, path)...)
-			// 变体覆盖表的键必须是某个 target 用到的变体，否则这组 build_args
-			// 永远不会生效（拼错变体名会静默丢参数）。
-			if img, ok := st.(ImageStage); ok {
-				for _, name := range slices.Sorted(maps.Keys(img.Variants)) {
-					if targetVariants[name] {
-						continue
-					}
-					out = append(out, &errs.Invalid{
-						Field:  protocol.FieldPath(path, "variants."+name),
-						Value:  name,
-						Reason: "no [[images.targets]] uses this variant (targets: " + strings.Join(targetIDs(f), ", ") + ")",
-					})
-				}
-			}
 		}
 	}
-	// needs 指向的阶段必须存在
-	names := stageNames(all)
-	for _, st := range all {
-		for _, n := range st.Common().Needs {
-			if !seen[n] {
-				out = append(out, &errs.NotFound{Kind: "stage", Ref: n, Known: names})
+	return out
+}
+
+// validateGraph 校验执行图：节点命名空间唯一、needs 可解析、无环、id 不重叠。
+func (f *Config) validateGraph() []error {
+	var out []error
+	// 节点命名空间：镜像 id 与步骤名共用，重名会让 needs 指错。
+	nodes := map[string]string{}
+	for i, o := range f.Images.Outputs {
+		if o.ID == "" {
+			continue
+		}
+		if prev, ok := nodes[o.ID]; ok {
+			out = append(out, &errs.Invalid{
+				Field:  protocol.FieldPath(protocol.ElementPath(FieldOutputs, i), "id"),
+				Value:  o.ID,
+				Reason: "duplicate node name (already used by " + prev + ")",
+			})
+			continue
+		}
+		nodes[o.ID] = protocol.ElementPath(FieldOutputs, i)
+	}
+	for _, g := range f.Stages.groups() {
+		for i, st := range g.stages {
+			name := st.Common().Name
+			if name == "" {
+				continue
 			}
+			if prev, ok := nodes[name]; ok {
+				out = append(out, &errs.Invalid{
+					Field:  protocol.FieldPath(protocol.StageKindField(g.tag, i, "name"), ""),
+					Value:  name,
+					Reason: "duplicate node name (already used by " + prev + ")",
+				})
+				continue
+			}
+			nodes[name] = protocol.StageKindField(g.tag, i, "")
+		}
+	}
+	// 产出与读入共用占位符命名空间，同名会让 ${artifact.<id>} 有歧义。
+	products := map[string]string{}
+	for i, o := range f.Images.Outputs {
+		if o.ID == "" {
+			continue
+		}
+		products[o.ID] = protocol.ElementPath(FieldOutputs, i)
+	}
+	for i, in := range f.Images.Inputs {
+		if in.ID == "" {
+			continue
+		}
+		if prev, ok := products[in.ID]; ok {
+			out = append(out, &errs.Invalid{
+				Field:  protocol.FieldPath(protocol.ElementPath(FieldInputs, i), "id"),
+				Value:  in.ID,
+				Reason: "id is also used by " + prev,
+			})
+			continue
+		}
+		products[in.ID] = protocol.ElementPath(FieldInputs, i)
+	}
+	// needs 必须指向存在的节点。
+	known := slices.Sorted(maps.Keys(nodes))
+	for _, o := range f.Images.Outputs {
+		out = append(out, validateNeeds(o.Needs, nodes, known)...)
+	}
+	for _, g := range f.Stages.groups() {
+		for _, st := range g.stages {
+			out = append(out, validateNeeds(st.Common().Needs, nodes, known)...)
 		}
 	}
 	out = append(out, f.validateCycles()...)
 	return out
 }
 
+// validateNeeds 校验依赖指向的节点存在。
+func validateNeeds(needs []string, nodes map[string]string, known []string) []error {
+	var out []error
+	for _, n := range needs {
+		if _, ok := nodes[n]; ok {
+			continue
+		}
+		out = append(out, &errs.NotFound{Kind: "node", Ref: n, Known: known})
+	}
+	return out
+}
+
 // validateCycles 检查依赖图是否有环。
 func (f *Config) validateCycles() []error {
-	all := f.Stages.All()
 	deps := map[string][]string{}
-	for _, st := range all {
-		c := st.Common()
-		deps[c.Name] = c.Needs
+	for _, o := range f.Images.Outputs {
+		if o.ID == "" {
+			continue
+		}
+		deps[o.ID] = o.Needs
+	}
+	for _, g := range f.Stages.groups() {
+		for _, st := range g.stages {
+			deps[st.Common().Name] = st.Common().Needs
+		}
 	}
 	state := map[string]int{} // 0 未访问，1 在栈上，2 已完成
 	var walk func(name string, path []string) []error
@@ -904,10 +979,40 @@ func (f *Config) validateCycles() []error {
 		return out
 	}
 	var out []error
-	for _, st := range all {
-		out = append(out, walk(st.Common().Name, nil)...)
+	for _, name := range slices.Sorted(maps.Keys(deps)) {
+		out = append(out, walk(name, nil)...)
 	}
 	return out
+}
+
+// validateRegistry 校验产出仓库前缀：host[:port][/path]，不带 scheme。
+func validateRegistry(path, value string) []error {
+	if strings.Contains(value, "://") {
+		return []error{&errs.Invalid{Field: path, Value: value, Reason: "expect host[:port][/path], no scheme"}}
+	}
+	if strings.HasSuffix(value, "/") {
+		return []error{&errs.Invalid{Field: path, Value: value, Reason: "expect host[:port][/path], no trailing slash"}}
+	}
+	return nil
+}
+
+// validateTag 校验 tag：只允许字母数字与 _.-，不含冒号。
+func validateTag(path, value string) []error {
+	if strings.Contains(value, ":") {
+		return []error{&errs.Invalid{Field: path, Value: value, Reason: "expect [A-Za-z0-9_.-]{1,128}, no \":\""}}
+	}
+	for _, r := range value {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
+		case r == '_', r == '.', r == '-':
+		default:
+			return []error{&errs.Invalid{Field: path, Value: value, Reason: "expect [A-Za-z0-9_.-]{1,128}, no \":\""}}
+		}
+	}
+	if len(value) == 0 || len(value) > 128 {
+		return []error{&errs.Invalid{Field: path, Value: value, Reason: "expect [A-Za-z0-9_.-]{1,128}"}}
+	}
+	return nil
 }
 
 // FindTarget 按 id 查找 target。
@@ -920,11 +1025,21 @@ func (f *Config) FindTarget(id string) (*Target, bool) {
 	return nil, false
 }
 
-// FindContract 按 id 查找镜像契约条目。
-func (f *Config) FindContract(id string) (*Image, bool) {
-	for i := range f.Images.Contracts {
-		if f.Images.Contracts[i].ID == id {
-			return &f.Images.Contracts[i], true
+// FindOutput 按 id 查找产出镜像。
+func (f *Config) FindOutput(id string) (*Output, bool) {
+	for i := range f.Images.Outputs {
+		if f.Images.Outputs[i].ID == id {
+			return &f.Images.Outputs[i], true
+		}
+	}
+	return nil, false
+}
+
+// FindInput 按 id 查找读入的归档。
+func (f *Config) FindInput(id string) (*Input, bool) {
+	for i := range f.Images.Inputs {
+		if f.Images.Inputs[i].ID == id {
+			return &f.Images.Inputs[i], true
 		}
 	}
 	return nil, false
@@ -969,11 +1084,11 @@ func (f *Config) upstreamIndex(id string) int {
 	return -1
 }
 
-// materialRefs 收集阶段里引用到的物料 id（${asset.<id>.*}）。
+// materialRefs 收集阶段与产出里引用到的物料 id（${asset.<id>.*}）。
 func materialRefs(f *Config) map[string]bool {
 	out := map[string]bool{}
-	for _, st := range f.Stages.All() {
-		for _, ref := range stagePlaceholders(st) {
+	collect := func(refs []placeholderRef) {
+		for _, ref := range refs {
 			rest, ok := strings.CutPrefix(ref.Name, "asset.")
 			if !ok {
 				continue
@@ -981,6 +1096,12 @@ func materialRefs(f *Config) map[string]bool {
 			id, _, _ := strings.Cut(rest, ".")
 			out[id] = true
 		}
+	}
+	for _, st := range f.Stages.All() {
+		collect(stagePlaceholders(st))
+	}
+	for _, o := range f.Images.Outputs {
+		collect(outputPlaceholders(o))
 	}
 	return out
 }
@@ -1005,15 +1126,6 @@ func targetIDs(f *Config) []string {
 	return out
 }
 
-// targetVariantNames 返回 target 用到的变体名（错误信息用）。
-func targetVariantNames(f *Config) []string {
-	seen := map[string]bool{}
-	for _, t := range f.Images.Targets {
-		seen[t.Variant] = true
-	}
-	return slices.Sorted(maps.Keys(seen))
-}
-
 // upstreamNames 返回全部上游 id（错误信息用）。
 func upstreamNames(f *Config) []string {
 	out := make([]string, 0, len(f.Images.Upstreams))
@@ -1031,14 +1143,5 @@ func variantNames(f *Config) []string {
 		out = append(out, v.ID)
 	}
 	slices.Sort(out)
-	return out
-}
-
-// stageNames 返回全部阶段名（错误信息用）。
-func stageNames(stages []Stage) []string {
-	out := make([]string, 0, len(stages))
-	for _, st := range stages {
-		out = append(out, st.Common().Name)
-	}
 	return out
 }

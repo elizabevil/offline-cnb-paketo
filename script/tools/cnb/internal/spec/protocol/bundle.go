@@ -7,14 +7,13 @@ import "path/filepath"
 //	<platform>/archives/<id>/<version>/<basename(url)>   原始归档
 //	<platform>/binaries/<extract_to>/                   解包产物
 //	<platform>/binaries/.meta/<id>@<version>.sha256     解包标记
-//	<platform>/images/<artifact>                        镜像归档
+//
+// 镜像归档的目录由配置给出（[[images.outputs]].outdir），协议不写死位置。
 const (
 	// DirArchives 保存下载的原始归档。
 	DirArchives = "archives"
 	// DirBinaries 保存解包后的产物。
 	DirBinaries = "binaries"
-	// DirImages 保存镜像归档（tar + sha256）。
-	DirImages = "images"
 	// DirMeta 保存解包标记。
 	DirMeta = ".meta"
 

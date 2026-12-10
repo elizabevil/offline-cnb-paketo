@@ -12,12 +12,13 @@ const (
 	FieldMaterialsManifest = "materials.manifest"
 	FieldMaterialsUse      = "materials.use"
 
-	FieldImages         = "images"
-	FieldTargets        = "images.targets"
-	FieldImagesRegistry = "images.registry"
-	FieldUpstreams      = "images.upstreams"
-	FieldVariants       = "images.variants"
-	FieldContracts      = "images.contracts"
+	FieldImages               = "images"
+	FieldImagesOutputRegistry = "images.output_registry"
+	FieldTargets              = "images.targets"
+	FieldUpstreams            = "images.upstreams"
+	FieldVariants             = "images.variants"
+	FieldOutputs              = "images.outputs"
+	FieldInputs               = "images.inputs"
 
 	FieldStages = "stages"
 )

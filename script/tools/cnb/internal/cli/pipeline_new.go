@@ -107,7 +107,7 @@ func newPlanCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&format, "format", formatText, "output format: text | json")
-	cmd.Flags().StringVar(&opts.target, "target", "", "build only this target id (default: all)")
+	cmd.Flags().StringVar(&opts.target, "target", "", "build only this target (id or <platform>/<variant>/<libc>; default: all)")
 	return cmd
 }
 
@@ -195,6 +195,6 @@ func newRunCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "print commands without executing")
 	cmd.Flags().StringVar(&from, "from", "", "start at this stage, skipping earlier ones")
 	cmd.Flags().StringVar(&until, "until", "", "stop after this stage (inclusive)")
-	cmd.Flags().StringVar(&opts.target, "target", "", "run only this target id (default: all)")
+	cmd.Flags().StringVar(&opts.target, "target", "", "run only this target (id or <platform>/<variant>/<libc>; default: all)")
 	return cmd
 }

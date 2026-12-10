@@ -18,7 +18,7 @@ kind = "Pipeline"
 name = "demo"
 
 [images]
-registry = "localhost"
+output_registry = "localhost"
 
 [[images.targets]]
 id = "amd64-debian-gnu"
@@ -44,13 +44,6 @@ linux-arm64 = "debian:arm64"
 id = "debian"
 base = "upstreams.debian"
 
-[[images.contracts]]
-id = "base"
-
-[[images.contracts]]
-id = "runtime-pind"
-artifact = "runtime-pind-${target.variant}.tar"
-
 [materials]
 manifest = "assets.toml"
 
@@ -58,25 +51,29 @@ manifest = "assets.toml"
 linux-amd64 = ["uv"]
 linux-arm64 = ["uv"]
 
-[[stages.cnb]]
-name = "order"
-per_target = false
-command = "generate"
-args = ["buildpack-order"]
-
-[[stages.image]]
-name = "base"
+[[images.outputs]]
+id = "base"
+description = "基础镜像"
+command = "/opt/cnb/cnb"
 needs = ["order"]
-image    = "base"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 context = "."
 build_args = { BASE_IMAGE = "${variant.base}", UV_VERSION = "${asset.uv.version}" }
 
-[[stages.image]]
-name = "runtime-pind"
+[[images.outputs]]
+id = "runtime-pind"
+description = "runtime sidecar（pind）"
+command = "/opt/cnb/cnb"
 needs = ["base"]
-image    = "runtime-pind"
 dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
+outdir = "${runtime.bundle}/${target.platform}/images"
+artifact = "runtime-pind-${target.variant}.tar"
+
+[[stages.cnb]]
+name = "order"
+per_target = false
+command = "/opt/cnb/cnb"
+args = ["generate", "buildpack-order"]
 `
 
 func testManifest(t *testing.T) *manifest.Manifest {
@@ -388,9 +385,10 @@ func TestBaseHasNoArchiveStage(t *testing.T) {
 	}
 }
 
-func TestStagesUseHostTool(t *testing.T) {
+func TestStagesUseDeclaredCommand(t *testing.T) {
+	// 可执行文件由阶段显式声明：argv[0] 就是它。
 	p := buildDemo(t, testOptions(t))
-	want := filepath.Join("/repo", "script", "bin", "cnb-linux-"+hostArch)
+	want := "/opt/cnb/cnb"
 	for _, st := range p.Stages {
 		if len(st.Argv) == 0 || st.Argv[0] != want {
 			t.Errorf("stage %q argv[0] = %q, want %q", st.Name, st.Argv[0], want)
@@ -398,8 +396,14 @@ func TestStagesUseHostTool(t *testing.T) {
 	}
 }
 
-func TestCustomHostTool(t *testing.T) {
-	config := strings.Replace(demoConfig, "[[stages.cnb]]", "[stages]\nhost = \"script/bin/other-cnb\"\n\n[[stages.cnb]]", 1)
+func TestOverrideChangesCommand(t *testing.T) {
+	// 覆盖条件命中时，可执行文件与配方一起被替换。
+	config := strings.Replace(demoConfig, `build_args = { BASE_IMAGE = "${variant.base}", UV_VERSION = "${asset.uv.version}" }`,
+		`build_args = { BASE_IMAGE = "${variant.base}", UV_VERSION = "${asset.uv.version}" }
+
+[[images.outputs.overrides]]
+match = { variant = "debian" }
+command = "/opt/cnb/other-cnb"`, 1)
 	f, err := specpipeline.Parse([]byte(config))
 	if err != nil {
 		t.Fatal(err)
@@ -408,8 +412,14 @@ func TestCustomHostTool(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := p.Stages[0].Argv[0]; got != "/repo/script/bin/other-cnb" {
-		t.Errorf("argv[0] = %q", got)
+	found := false
+	for _, st := range p.Stages {
+		if st.Name == "base@amd64-debian-gnu" && st.Argv[0] == "/opt/cnb/other-cnb" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("覆盖后的可执行文件未生效: %+v", p.Stages)
 	}
 }
 
@@ -452,23 +462,15 @@ func TestDuplicateExpandedStageNameRejected(t *testing.T) {
 	// 镜像契约有 artifact 时会自动生成 <name>.save 阶段；用户再声明同名阶段
 	// 会与它撞名，--until 只命中其中一条。
 	config := strings.Replace(demoConfig,
-		`[[stages.image]]
-name = "runtime-pind"
-needs = ["base"]
-image    = "runtime-pind"
-dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
-`,
-		`[[stages.image]]
-name = "runtime-pind"
-needs = ["base"]
-image    = "runtime-pind"
-dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
-
-[[stages.shell]]
+		`[[images.outputs]]
+id = "runtime-pind"`,
+		`[[stages.shell]]
 name = "runtime-pind.save"
 run = ["true"]
 requires = ["pipeline.toml"]
-`, 1)
+
+[[images.outputs]]
+id = "runtime-pind"`, 1)
 	err := buildFrom(t, config, testOptions(t))
 	if err == nil || !strings.Contains(err.Error(), "duplicate expanded stage name") {
 		t.Fatalf("err = %v, want duplicate-name rejection", err)
@@ -556,7 +558,7 @@ func TestValidatePaths(t *testing.T) {
 			extra: `
 [[stages.script]]
 name = "load"
-script = "docker/runtime/load.sh"`,
+command = "docker/runtime/load.sh"`,
 			wantErr: "stages[load].script",
 		},
 		{
@@ -596,7 +598,7 @@ requires = ["tests/images/missing.sh"]`,
 	opts := testOptions(t)
 	opts.ValidatePaths = true
 	_, err = Build(f, testManifest(t), opts)
-	if err == nil || !strings.Contains(err.Error(), "stages[base].context") {
+	if err == nil || !strings.Contains(err.Error(), "images.outputs.base.context") {
 		t.Fatalf("Build with ValidatePaths: err = %v, want context error", err)
 	}
 
@@ -636,7 +638,7 @@ func TestValidatePathsHiddenRepoRoot(t *testing.T) {
 	f, err := specpipeline.Parse([]byte(demoConfig + `
 [[stages.script]]
 name = "load"
-script = "docker/runtime/load.sh"`))
+command = "docker/runtime/load.sh"`))
 	if err != nil {
 		t.Fatal(err)
 	}

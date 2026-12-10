@@ -45,6 +45,13 @@ func stagePlaceholders(st Stage) []placeholderRef {
 	return out
 }
 
+// outputPlaceholders 返回产出镜像里所有占位符引用。
+func outputPlaceholders(o Output) []placeholderRef {
+	var out []placeholderRef
+	collectPlaceholders(reflect.ValueOf(o), "", &out)
+	return out
+}
+
 // collectPlaceholders 递归收集 v 里的字符串占位符。
 func collectPlaceholders(v reflect.Value, path string, out *[]placeholderRef) {
 	switch v.Kind() {
