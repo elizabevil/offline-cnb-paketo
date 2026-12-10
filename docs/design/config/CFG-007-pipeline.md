@@ -60,7 +60,7 @@ base = "upstreams.debian"
 [[images.outputs]]                    # 产出：身份 + 配方 + 产物位置
 id          = "runtime-pind"
 description = "runtime sidecar（pind）：本项目产出"
-command     = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command     = "../../script/bin/cnb"
 dockerfile  = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 outdir      = "${runtime.bundle}/${target.platform}/images"
 artifact    = "runtime-pind-${target.variant}.tar"
@@ -73,7 +73,7 @@ from        = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target
 # ── 步骤：纯执行 ──
 [[stages.cnb]]                         # 阶段按 kind 分表：cnb | script | shell
 name    = "order"
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command = "../../script/bin/cnb"
 args    = ["generate", "buildpack-order", "--dir", "../../buildpacks/paketo"]
 ```
 

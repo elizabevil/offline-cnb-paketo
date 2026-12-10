@@ -155,7 +155,7 @@ from        = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target
 ```toml
 [[stages.cnb]]
 name    = "order"
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command = "../../script/bin/cnb"
 args    = ["generate", "buildpack-order", "--dir", "../../buildpacks/paketo"]
 ```
 
@@ -173,7 +173,7 @@ args    = ["generate", "buildpack-order", "--dir", "../../buildpacks/paketo"]
 ```toml
 [[images.outputs]]
 id      = "base"
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command = "../../script/bin/cnb"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 ```
 
@@ -271,7 +271,7 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | `${image.output_registry}` | 同名 | `[images].output_registry`（全局默认） | — |
 | `${target.output_registry}` | 同名 | 当前 target 的生效值 | target |
 | `${runtime.bundle}` | `${runtime.bundle}` | 物料目录（清单 `[bundle].path`） | — |
-| `${runtime.host.arch}` | `${runtime.host.arch}` | 宿主架构（执行器）——用于拼各阶段声明的 `command` |
+| ~~`${runtime.host.arch}`~~ | — | 已删除：改用稳定入口 `script/bin/cnb` |
 | `${asset.<id>.*}` | `${asset.uv.version}`、`${asset.uv.path}` | 清单 | version 全局；path/image 是 target |
 | `${output.<id>}` | `${output.builder}` | `images.outputs` | target |
 | `${artifact.<id>}` | `${artifact.runtime-pind}` | `images.outputs`（有归档时）/ `images.inputs` | target |
@@ -339,7 +339,7 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | 跨项目比较（扫描所有项目比对契约） | 成本高、耦合大；引用具体文件已能覆盖真实需求 |
 | 顶层 `[tools].cnb` 工具声明 | stage kind 名（`cnb`）已说明用哪个工具；但"实际执行哪个二进制"仍需在使用方看得见的地方出现——若选 B（本提案第 9 条）则保留该字段 |
 | 每个阶段加 `bin` 字段指定可执行文件 | 当前零消费点；真要覆盖时再加（k8s 的 `command` 覆盖 entrypoint 就是那个位置） |
-| 协议里写死 `script/bin/cnb-linux-${runtime.host.arch}` | 协议不写死文件系统路径：它把仓库根变成第二个路径锚点（协议自己的规则是"路径锚在 pipeline.toml 目录"），使用方也看不见；改为由阶段显式声明 `binary` |
+| 协议里写死 `script/bin/cnb` | 协议不写死文件系统路径：它把仓库根变成第二个路径锚点（协议自己的规则是"路径锚在 pipeline.toml 目录"），使用方也看不见；改为由阶段显式声明 `binary` |
 | 二进制路径由运行时推导（当前可执行文件） | 仍属隐藏：使用方在配置里看不到实际执行什么；显式声明才看得见 |
 
 ## 十、已定

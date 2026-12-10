@@ -2,7 +2,6 @@ package plan
 
 import (
 	"maps"
-	"runtime"
 	"slices"
 	"strings"
 
@@ -57,7 +56,6 @@ func (v vars) Table() []Placeholder { return v.entries }
 //	${metadata.name}    资源名
 //	${image.output_registry} 产出仓库前缀（全局默认）
 //	${runtime.bundle}   物料目录（来自清单 [bundle].path）
-//	${runtime.host.*}   宿主（执行器），与目标分离
 //	${asset.<id>.*}     物料清单（按 target 平台声明）
 //	${output.<id>}      产出镜像的引用
 //	${artifact.<id>}    归档文件路径（产出侧或读入侧）
@@ -79,7 +77,6 @@ func newVars(f *pipeline.Config, lock *manifest.Manifest, opts Options, t pipeli
 	for _, e := range entries {
 		v.values[e.Name] = e.Value
 	}
-	entries = append(entries, v.hostEntries()...)
 	entries = append(entries, v.upstreamEntries(f, t)...)
 	entries = append(entries, v.variantEntries(f, t)...)
 	assets, err := v.assetEntries(f, lock, t)
@@ -112,16 +109,6 @@ func (v vars) baseEntries(f *pipeline.Config, t pipeline.Target, arch string, op
 		{"image.output_registry", f.Images.OutputRegistry, "images.output_registry"},
 		{"metadata.name", f.Metadata.Name, "metadata.name"},
 		{"runtime.bundle", opts.Bundle, "bundle directory (from the manifest)"},
-	}
-}
-
-// hostEntries 返回宿主维度占位符（执行器与目标分离，PRT-004 §3.5）。
-//
-// 只有宿主架构有信息量：它用来选宿主架构的可执行文件（如 cnb-linux-<arch>）。
-// 宿主 OS 是常量、平台是派生值，都不作为占位符暴露。
-func (v vars) hostEntries() []Placeholder {
-	return []Placeholder{
-		{"runtime.host.arch", hostArch, "host arch"},
 	}
 }
 
@@ -194,10 +181,6 @@ func (v vars) productEntries(f *pipeline.Config, t pipeline.Target) ([]Placehold
 	}
 	return out, nil
 }
-
-// hostArch 是宿主架构。它是**执行器**的架构，不是 target 的架构：
-// 在 amd64 宿主上驱动 arm64 目标时，这里仍是 amd64。
-var hostArch = runtime.GOARCH
 
 // upstreamImage 解析变体里的上游引用（按目标平台）。
 func upstreamImage(f *pipeline.Config, ref string, t pipeline.Target) string {

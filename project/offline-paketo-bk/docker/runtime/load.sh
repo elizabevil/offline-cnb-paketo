@@ -16,5 +16,5 @@ fi
 
 dir=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$dir/../../../.." && pwd)
-cnb="${CNB_BIN:-$root/script/bin/cnb-linux-amd64}"
+cnb="${CNB_BIN:-$root/script/bin/cnb}"
 exec "$cnb" image load --cli "${CONTAINER_CLI:-auto}" --archive "$archive"

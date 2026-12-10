@@ -17,7 +17,7 @@
 # 仓库根由调用方提供（CNB_REPO_ROOT）——sh 里拿不到"当前被 source 的文件"，
 # 所以不在这里推断位置。
 : "${CNB_REPO_ROOT:?CNB_REPO_ROOT 未设置（先 export CNB_REPO_ROOT=<仓库根>）}"
-CNB_BIN_PATH="${CNB_BIN:-$CNB_REPO_ROOT/script/bin/cnb-linux-amd64}"
+CNB_BIN_PATH="${CNB_BIN:-$CNB_REPO_ROOT/script/bin/cnb}"
 
 cnb_placeholder() {
   _profile=$1

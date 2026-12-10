@@ -1,7 +1,7 @@
 # ─── script/justfile — 基座编排入口 ─────────────────────────────────────────
 # 被仓库根目录 justfile import；也可在 script/ 下直接 `just`。
 #
-# 设计原则：just 只做「参数转发 + 展示」，真正的逻辑在 script/bin/cnb-linux-amd64。
+# 设计原则：just 只做「参数转发 + 展示」，真正的逻辑在 script/bin/cnb。
 # 这样同一套能力可以被 CI、容器、其他脚本直接复用，不依赖 just。
 #
 # ⚠️ 路径语义：import 进来之后 `justfile_directory()` 指向仓库根，
@@ -34,7 +34,7 @@ _cnb_version := "3.0.0"
 _go := env_var_or_default("GO", shell(_script + "/lib/go.sh"))
 _tools_just := _script / "tools" / "justfile"
 # 工具产物命名：<工具>-<os>-<arch>
-_cnb_bin := env_var_or_default("CNB_BIN", _script / "bin" / "cnb-linux-amd64")
+_cnb_bin := env_var_or_default("CNB_BIN", _script / "bin" / "cnb")
 
 # ── 视图 ────────────────────────────────────────────────────────────────────
 

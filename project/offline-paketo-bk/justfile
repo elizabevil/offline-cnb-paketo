@@ -17,7 +17,7 @@ import "../common.just"
 
 _dir := justfile_directory()
 _root := _dir / ".." / ".."
-_cnb := env_var_or_default("CNB_BIN", _root / "script" / "bin" / "cnb-linux-amd64")
+_cnb := env_var_or_default("CNB_BIN", _root / "script" / "bin" / "cnb")
 # 被测流水线配置：默认本项目；CNB_PROFILE 可指向任意项目
 #   CNB_PROFILE=project/other/pipeline.toml just package   （相对仓库根）
 #   CNB_PROFILE=/abs/path/other.toml just package        （绝对路径）

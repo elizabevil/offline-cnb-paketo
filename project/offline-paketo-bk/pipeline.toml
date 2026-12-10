@@ -24,7 +24,6 @@
 #   ${variant.base}              当前变体引用的上游镜像
 #   ${variant.prep}              当前变体的 prep 阶段上游镜像
 #   ${runtime.bundle}            物料目录绝对路径（来自清单 [bundle].path）
-#   ${runtime.host.arch}         宿主架构
 #   ${asset.<id>.version}        物料版本（取清单）
 #   ${asset.<id>.path}           物料在 bundle 里的路径
 #   ${asset.<id>.image}          物料的 OCI 镜像引用
@@ -110,7 +109,7 @@ prep = "upstreams.debian"
 [[images.outputs]]
 id = "base"
 description = "基础镜像：证书、locale、工作目录"
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command = "../../script/bin/cnb"
 needs = ["order"]
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 context = "."
@@ -123,7 +122,7 @@ build_args = { PREP_IMAGE = "${variant.prep}" }
 [[images.outputs]]
 id = "builder"
 description = "bk builder 镜像：lifecycle + buildpacks"
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command = "../../script/bin/cnb"
 needs = ["base", "layout"]
 dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
 context = "."
@@ -146,7 +145,7 @@ from = "${runtime.bundle}/${target.platform}/images/runtime-dind-${target.varian
 name = "order"
 per_target = false
 description = "同步 order.toml 里的 buildpack 版本"
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command = "../../script/bin/cnb"
 args = ["generate", "buildpack-order", "--dir", "../../buildpacks/paketo", "--order", "docker/common/order.toml"]
 
 [[stages.cnb]]
@@ -154,7 +153,7 @@ name = "layout"
 needs = ["order"]
 per_target = false
 description = "生成 buildpacks 布局（builder 的 buildpacks 构建上下文）"
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command = "../../script/bin/cnb"
 args = ["buildpack", "layout", "--dir", "../../buildpacks/paketo", "--out", ".build/buildpacks"]
 
 [[stages.script]]

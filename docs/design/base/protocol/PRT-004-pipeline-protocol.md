@@ -92,7 +92,7 @@ tests = ["tests/images/runtime-pind-debian.sh"]
 | A | **base 镜像是 (platform, variant) 的函数，不能只挂在 platform 下** | debian 的 `base.dockerfile` 只有 `ARG BASE_IMAGE`；distroless 的是 `ARG BASE_IMAGE` + `ARG PREP_IMAGE`，且 `BASE_IMAGE` 必须指向 `gcr.io/distroless/base-debian13`（不是平台里的 debian slim）。v1 靠 `base` / `base_distroless` / `prep` 三个平级字段分别绕过 | §3.4：上游地址收敛到 `[images.upstreams.<id>]`，变体只引用名字，`(platform, variant) → base` 成为纯函数 |
 | B | **同名产出在不同变体下会撞车** | 现状两套命名并存：镜像 `runtime-pind:amd64-debian`、归档 `runtime-pind-debian.tar`；tag 规则还有三套（`base:amd64-debian` 无 libc / `builder:amd64-debian-gnu` 有 libc / 脚本里 `$ARCH-$VARIANT-$LIBC`） | §六：镜像引用与归档名各一条规则，由协议生成；配置里不出现字面量 |
 | C | **缺「产物归档」概念** | runtime sidecar 的真实交付物是 tar + sha256，不是镜像。`scripts/runtime-build.sh` 做 5 件事（查料 / load 上游 / build / save tar / 算 sha256），v1 的 `kind=image` 只能覆盖第 3 件 | §5.5：归档是独立产出（`${artifact.<id>}`），由协议在 stage 成功后自动 save + sha256 |
-| D | **arm64 目标下 plan 仍调 amd64 二进制** | `pipeline.toml` 里写死 `script/bin/cnb-linux-amd64`；`pipeline plan --platform linux-arm64` 的输出仍是 amd64 二进制。在真 arm64 宿主上该文件不存在，plan 不可用 | §3.5：引入宿主维度 `${runtime.host.*}`，目标（`${target.*}`）与执行器（`${runtime.host.*}`）分离 |
+| D | **arm64 目标下 plan 仍调 amd64 二进制** | `pipeline.toml` 里写死 `script/bin/cnb-linux-amd64`；`pipeline plan --platform linux-arm64` 的输出仍是 amd64 二进制。在真 arm64 宿主上该文件不存在，plan 不可用 | §3.5：执行器用宿主那份（稳定入口 `script/bin/cnb`），目标由 `${target.*}` 描述 |
 | E | **同一份 base 事实存了两处** | v1 的 `[spec.project.base]` 与 `[spec.project.prep]` **两张表内容逐字相同**（都是那两条 `trixie-slim` / `trixie-slim-linuxarm64`），却各写一遍 | §3.4：合并为 `[images.upstreams.debian]` 一处；`prep` 变成变体对基础镜像的**引用** |
 | H | **Dockerfile ENV 与 ARG 的关系无规则，且存在脏变量** | `ENV` 是 ARG 在运行时作用域的投影，但仓库里没有规则约束它。实测发现两处：① `ARG TARGET_LIBC` → `ENV CNB_TARGET_LIBC` 是**改名**，无处登记；② `CNB_STACK_ID` 已被上游标 deprecated、无消费点、值还是错的（bionic ≠ debian 13） | §5.1.3：ENV 分三类（搬运工 / 镜像固有能力 / 协议契约），四条规则（R1 引用可解析 / R2 只能写 `${ARG}` / R3 改名必须登记 / R4 deprecated 不得写入新镜像）；脏变量与同源脏 LABEL 已删除 |
 | G | **pipeline 的 build_args 与 Dockerfile 的 ARG 无对应关系保障** | 实测现状多传 0、致命漏传 0，但改了 Dockerfile 的 ARG 名 pipeline 照传（容器运行时只 warning）。更严重的是同一个镜像源默认值写 7 处（`BP_GO_MIRROR`：`variables.toml` + 4 个 Dockerfile + 2 处 pipeline） | §5.1.2：参数分三类（物料版本 / 镜像源 / 结构性），并给出四条校验规则（多传报错、无默认值漏传报错、B 类不由 pipeline 传、取值必须是推导出来的） |
@@ -252,27 +252,20 @@ prep = "upstreams.debian"
 
 变体声明了却没有任何 target 使用 → 死变体，报错。
 
-### 3.5 宿主维度（执行器与目标分离）
+### 3.5 执行器与目标分离
+
+阶段用的可执行文件由**阶段显式声明**（见 §五），指向**宿主上那份**：
 
 ```toml
-[images.targets]
-# …
+command = "../../script/bin/cnb"
 ```
 
-阶段用的可执行文件由**阶段显式声明**（见 §五），但它的路径通常要拼宿主维度：
+`script/bin/cnb` 是构建产出的稳定入口，指向宿主架构的二进制
+（`script/bin/cnb-linux-<arch>`）。执行器用宿主的那份，目标由 `${target.*}`
+描述，两者是不同维度——arm64 目标可以由 amd64 宿主驱动。
 
-```toml
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
-```
-
-| 占位符 | 含义 |
-|---|---|
-| `${runtime.host.arch}` | 宿主架构（amd64 / arm64）——运行 plan 的那个 cnb 的架构 |
-
-宿主 OS 是常量、宿主平台是派生值，都**不作为占位符暴露**（没有信息量的
-变量不占协议位置）。
-
-`${runtime.host.*}` 描述**执行器**，`${target.*}` 描述**目标**，两者不可混用。
+协议**不提供宿主维度占位符**：宿主 OS 是常量、宿主架构只有拼文件名一处用途、
+宿主平台是派生值，都不值得占协议位置。要按宿主区分时，写稳定入口即可。
 
 ---
 
@@ -285,7 +278,7 @@ command = "../../script/bin/cnb-linux-${runtime.host.arch}"
 [[images.outputs]]
 id          = "runtime-pind"
 description = "runtime sidecar（pind）：本项目产出"
-command     = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command     = "../../script/bin/cnb"
 needs       = ["base"]
 dockerfile  = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 outdir      = "${runtime.bundle}/${target.platform}/images"
@@ -376,7 +369,7 @@ dockerfile = "docker/arm64/runtime-pind.dockerfile"
 name = "order"
 per_target = false
 description = "同步 order.toml 里的 buildpack 版本"
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command = "../../script/bin/cnb"
 args = ["generate", "buildpack-order", "--dir", "../../buildpacks/paketo"]
 ```
 
@@ -392,7 +385,7 @@ args = ["generate", "buildpack-order", "--dir", "../../buildpacks/paketo"]
 [[images.outputs]]
 id = "base"
 description = "基础镜像：证书、locale、工作目录"
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command = "../../script/bin/cnb"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 ```
 
@@ -477,7 +470,6 @@ cnb image save --cli auto --image ${output.<id>} --archive ${artifact.<id>} --ch
 | `${metadata.name}` | `${metadata.name}` | `[metadata].name` | — |
 | `${image.output_registry}` | 同名 | `[images].output_registry`（全局默认） | — |
 | `${runtime.bundle}` | `${runtime.bundle}` | 物料目录（来自清单 `[bundle].path`） | — |
-| `${runtime.host.arch}` | `${runtime.host.arch}` | 宿主架构（执行器） | — |
 | `${asset.<id>.*}` | `${asset.uv.version}`、`${asset.uv.path}` | 清单 | version 全局；path/image 是 target |
 | `${output.<id>}` | `${output.builder}` | `[[images.outputs]]` | target |
 | `${artifact.<id>}` | `${artifact.runtime-pind}` | `[[images.outputs]]`（有归档时）/ `[[images.inputs]]` | target |
@@ -487,7 +479,7 @@ cnb image save --cli auto --image ${output.<id>} --archive ${artifact.<id>} --ch
 **配置里的路径一律锚在 pipeline 配置文件所在目录**（配置目录），写成相对路径：
 
 ```toml
-command    = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command    = "../../script/bin/cnb"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 contexts   = { bundle = "${runtime.bundle}", runtime = "docker/runtime" }
 ```
@@ -501,7 +493,6 @@ contexts   = { bundle = "${runtime.bundle}", runtime = "docker/runtime" }
 | 占位符 | 是什么 | 怎么定的 |
 |---|---|---|
 | `${runtime.bundle}` | 物料目录 | 清单 `[bundle].path`（相对清单目录解析） |
-| `${runtime.host.*}` | 宿主 OS / 架构 / 平台 | 运行环境 |
 
 **argv 里的相对路径**（如 `--dir ../../buildpacks/paketo`）由被调用的命令按
 该步骤的 `workdir` 解析；`workdir` 默认就是配置目录，所以相对路径的落点是
@@ -688,7 +679,7 @@ base = "upstreams.debian"
 [[images.outputs]]
 id          = "runtime-pind"
 description = "runtime sidecar（pind）：本项目产出"
-command     = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command     = "../../script/bin/cnb"
 needs       = ["base"]
 dockerfile  = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 outdir      = "${runtime.bundle}/${target.platform}/images"
@@ -698,7 +689,7 @@ artifact    = "runtime-pind-${target.variant}.tar"
 [[stages.cnb]]
 name = "order"
 per_target = false
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command = "../../script/bin/cnb"
 args = ["generate", "buildpack-order", "--dir", "../../buildpacks/paketo"]
 ```
 

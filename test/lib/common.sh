@@ -4,7 +4,7 @@ set -euo pipefail
 
 TEST_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_ROOT="$(cd "${TEST_ROOT}/.." && pwd)"
-CNB="${CNB_BIN:-${REPO_ROOT}/script/bin/cnb-linux-amd64}"
+CNB="${CNB_BIN:-${REPO_ROOT}/script/bin/cnb}"
 _e2e_arch="$(uname -m)"
 case "${_e2e_arch}" in aarch64) _e2e_arch=arm64 ;; x86_64) _e2e_arch=amd64 ;; esac
 BUILDER_IMAGE="${BUILDER_IMAGE:-offline-builder:${_e2e_arch}}"

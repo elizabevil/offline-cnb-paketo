@@ -25,7 +25,6 @@
 #   ${variant.base}              当前变体引用的上游镜像
 #   ${variant.prep}              当前变体的 prep 阶段上游镜像
 #   ${runtime.bundle}            物料目录绝对路径（来自清单 [bundle].path）
-#   ${runtime.host.arch}         宿主架构
 #   ${asset.<id>.version}        物料版本（取清单）
 #   ${asset.<id>.path}           物料在 bundle 里的路径
 #   ${asset.<id>.image}          物料的 OCI 镜像引用
@@ -111,7 +110,7 @@ prep = "upstreams.debian"
 [[images.outputs]]
 id = "base"
 description = "基础镜像：证书、locale、工作目录"
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command = "../../script/bin/cnb"
 needs = ["order"]
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 context = "."
@@ -125,7 +124,7 @@ build_args = { PREP_IMAGE = "${variant.prep}" }
 [[images.outputs]]
 id = "builder"
 description = "builder 镜像：lifecycle + buildpacks"
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command = "../../script/bin/cnb"
 needs = ["base", "layout"]
 dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
 context = "."
@@ -135,7 +134,7 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", TARGET_LIBC = "${target.libc}"
 [[images.outputs]]
 id = "runtime-pind"
 description = "runtime sidecar（pind）：本项目产出"
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command = "../../script/bin/cnb"
 needs = ["base"]
 dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 context = "docker/runtime"
@@ -151,7 +150,7 @@ build_args = { BUSYBOX_VERSION = "${asset.busybox-static.version}" }
 [[images.outputs]]
 id = "runtime-dind"
 description = "runtime sidecar（dind）：本项目产出"
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command = "../../script/bin/cnb"
 needs = ["base"]
 dockerfile = "docker/variants/${target.variant}/runtime-dind.dockerfile"
 context = "docker/runtime"
@@ -169,7 +168,7 @@ build_args = { BUSYBOX_VERSION = "${asset.busybox-static.version}" }
 name = "order"
 per_target = false
 description = "同步 order.toml 里的 buildpack 版本"
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command = "../../script/bin/cnb"
 args = ["generate", "buildpack-order", "--dir", "../../buildpacks/paketo", "--order", "docker/common/order.toml"]
 
 [[stages.cnb]]
@@ -177,5 +176,5 @@ name = "layout"
 needs = ["order"]
 per_target = false
 description = "生成 buildpacks 布局（builder 的 buildpacks 构建上下文）"
-command = "../../script/bin/cnb-linux-${runtime.host.arch}"
+command = "../../script/bin/cnb"
 args = ["buildpack", "layout", "--dir", "../../buildpacks/paketo", "--out", ".build/buildpacks"]
