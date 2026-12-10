@@ -147,26 +147,7 @@ from        = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target
 
 `from` 指向的文件必须存在（可带 `.sha256` 校验）——**引用文件可校验，引用名字不可校验**。
 
-### 4.3 步骤只剩执行；可执行文件由 kind 决定
-
-四类阶段的**可执行文件来源各不相同**，协议写死，配置里不声明"用哪个工具"：
-
-| 阶段 kind | argv[0] | 来源 |
-|---|---|---|
-| `image`（镜像） | cnb 二进制 | 协议规则 |
-| `cnb`（子命令） | cnb 二进制 | 协议规则 |
-| `script` | `sh <script>` | 协议规则 |
-| `shell` | `run[0]` | 用户指定 |
-
-对应 Kubernetes 的做法：Pod spec 里没有"用哪个工具"的概念——**镜像提供
-entrypoint**，`command` 只在需要覆盖时才出现。这里 **stage kind 提供默认可执行
-文件**，`command` 字段留给"需要覆盖"的情况。
-
-cnb 二进制的路径由协议规则给出（相对仓库根）：
-
-```text
-script/bin/cnb-${runtime.host.os}-${runtime.host.arch}
-```
+### 4.3 步骤只剩执行；可执行文件显式声明
 
 **可执行文件由阶段显式声明**，字段名与语义照 Kubernetes：`command` = 可执行文件，
 `args` = 参数。cnb 的子命令合入 `args[0]`（由 kind 校验白名单）。
