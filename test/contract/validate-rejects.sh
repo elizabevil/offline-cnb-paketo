@@ -15,7 +15,7 @@ name = "bad"
 [materials]
 manifest = "${REPO_ROOT}/project/assets.toml"
 
-[[targets]]
+[[images.targets]]
 id = "amd64-debian-gnu"
 platform = "linux-amd64"
 variant = "debian"

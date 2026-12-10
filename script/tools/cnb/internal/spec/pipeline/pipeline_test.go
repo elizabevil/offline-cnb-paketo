@@ -22,7 +22,7 @@ kind = "Pipeline"
 [metadata]
 name = "demo"
 
-[[targets]]
+[[images.targets]]
 id = "amd64-debian-gnu"
 platform = "linux-amd64"
 variant = "debian"
@@ -104,7 +104,7 @@ apiVersion = "cnb/v2"
 kind = "Pipeline"
 [metadata]
 name = "demo"
-[[targets]]
+[[images.targets]]
 id = "t"
 platform = "linux-amd64"
 variant = "distroless"
@@ -135,12 +135,12 @@ apiVersion = "cnb/v2"
 kind = "Pipeline"
 [metadata]
 name = "demo"
-[[targets]]
+[[images.targets]]
 id = "same"
 platform = "linux-amd64"
 variant = "debian"
 libc = "gnu"
-[[targets]]
+[[images.targets]]
 id = "same"
 platform = "linux-arm64"
 variant = "debian"
@@ -307,7 +307,7 @@ func TestParseRejectsUnknownKeys(t *testing.T) {
 }
 
 func TestValidateImageVariantOverrides(t *testing.T) {
-	// 键必须是某个 [[targets]] 用到的变体，否则 build_args 永不生效。
+	// 键必须是某个 [[images.targets]] 用到的变体，否则 build_args 永不生效。
 	f := configWith(t, `
 [[images.contracts]]
 id = "base"
@@ -591,7 +591,7 @@ dockerfile = "a.dockerfile"
 func TestValidateUpstreamCoversTargetPlatforms(t *testing.T) {
 	// target 用了 arm64，但非 multi_arch 的上游只声明了 amd64
 	missing := head + `
-[[targets]]
+[[images.targets]]
 id = "arm64-debian-gnu"
 platform = "linux-arm64"
 variant = "debian"
@@ -615,7 +615,7 @@ id = "debian"
 multi_arch = true
 image = "gcr.io/distroless/base-debian13"`, 1)
 	multi += `
-[[targets]]
+[[images.targets]]
 id = "arm64-debian-gnu"
 platform = "linux-arm64"
 variant = "debian"
@@ -671,7 +671,7 @@ requires = ["pipeline.toml"]
 func TestValidateUndeclaredVariantStillReported(t *testing.T) {
 	// 覆盖检查不能顺手吞掉「target 引用了未声明的变体」这条错误。
 	bad := head + `
-[[targets]]
+[[images.targets]]
 id = "ghost"
 platform = "linux-amd64"
 variant = "ghost"

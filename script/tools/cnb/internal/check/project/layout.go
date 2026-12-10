@@ -44,7 +44,7 @@ func Check(dir string) Result {
 // variantsOf 返回 target 覆盖到的全部变体。
 func variantsOf(f *pipeline.Config) []string {
 	seen := map[string]bool{}
-	for _, t := range f.Targets {
+	for _, t := range f.Images.Targets {
 		seen[t.Variant] = true
 	}
 	out := make([]string, 0, len(seen))

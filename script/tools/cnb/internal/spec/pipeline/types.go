@@ -77,8 +77,6 @@ type Config struct {
 	APIVersion APIVersion   `toml:"apiVersion"`
 	Kind       ResourceKind `toml:"kind"`
 	Metadata   Metadata     `toml:"metadata"`
-	// Targets 是显式列出的构建目标；不做矩阵展开。
-	Targets []Target `toml:"targets"`
 	// Materials 声明物料清单路径，以及每个平台用到的物料 id。
 	Materials Materials `toml:"materials"`
 	// Images 收集镜像相关的一切：仓库前缀、上游镜像、变体、镜像契约。
@@ -152,6 +150,8 @@ type Variant struct {
 type Images struct {
 	// Registry 是镜像 tag 的仓库前缀（默认 localhost）。
 	Registry string `toml:"registry,omitempty"`
+	// Targets 是镜像输出的构建矩阵：显式列出，不做矩阵展开。
+	Targets []Target `toml:"targets"`
 	// Upstreams 是上游基础镜像定义，按 id 被变体引用。
 	Upstreams []Upstream `toml:"upstreams"`
 	// Variants 是变体定义，target 通过 id 引用。
@@ -484,11 +484,11 @@ func validID(s string) bool {
 // validateTargets 校验 target 清单。
 func (f *Config) validateTargets() []error {
 	var out []error
-	if len(f.Targets) == 0 {
+	if len(f.Images.Targets) == 0 {
 		return append(out, &errs.Missing{What: FieldTargets})
 	}
 	seen := map[string]bool{}
-	for i, t := range f.Targets {
+	for i, t := range f.Images.Targets {
 		path := protocol.ElementPath(FieldTargets, i)
 		switch {
 		case t.ID == "":
@@ -625,7 +625,7 @@ func (f *Config) validateVariantEntries() []error {
 		}
 	}
 	usedByTargets := map[string]bool{}
-	for _, t := range f.Targets {
+	for _, t := range f.Images.Targets {
 		if t.Variant != "" {
 			usedByTargets[t.Variant] = true
 		}
@@ -676,7 +676,7 @@ func (f *Config) validateVariantEntries() []error {
 // 比直接报错难查得多。
 func (f *Config) validateVariantCoverage() []error {
 	var out []error
-	for _, t := range f.Targets {
+	for _, t := range f.Images.Targets {
 		if t.Variant == "" {
 			continue
 		}
@@ -823,7 +823,7 @@ func (f *Config) validateStages() []error {
 	var out []error
 	seen := map[string]bool{}
 	targetVariants := map[string]bool{}
-	for _, t := range f.Targets {
+	for _, t := range f.Images.Targets {
 		targetVariants[t.Variant] = true
 	}
 	for _, g := range f.Stages.groups() {
@@ -850,7 +850,7 @@ func (f *Config) validateStages() []error {
 					out = append(out, &errs.Invalid{
 						Field:  protocol.FieldPath(path, "variants."+name),
 						Value:  name,
-						Reason: "no [[targets]] uses this variant (targets: " + strings.Join(targetIDs(f), ", ") + ")",
+						Reason: "no [[images.targets]] uses this variant (targets: " + strings.Join(targetIDs(f), ", ") + ")",
 					})
 				}
 			}
@@ -910,9 +910,9 @@ func (f *Config) validateCycles() []error {
 
 // FindTarget 按 id 查找 target。
 func (f *Config) FindTarget(id string) (*Target, bool) {
-	for i := range f.Targets {
-		if f.Targets[i].ID == id {
-			return &f.Targets[i], true
+	for i := range f.Images.Targets {
+		if f.Images.Targets[i].ID == id {
+			return &f.Images.Targets[i], true
 		}
 	}
 	return nil, false
@@ -986,7 +986,7 @@ func materialRefs(f *Config) map[string]bool {
 // targetPlatforms 返回 target 用到的全部平台（去重排序）。
 func targetPlatforms(f *Config) []string {
 	seen := map[string]bool{}
-	for _, t := range f.Targets {
+	for _, t := range f.Images.Targets {
 		if t.Platform != "" {
 			seen[t.Platform] = true
 		}
@@ -996,8 +996,8 @@ func targetPlatforms(f *Config) []string {
 
 // targetIDs 返回全部 target id（错误信息用）。
 func targetIDs(f *Config) []string {
-	out := make([]string, 0, len(f.Targets))
-	for _, t := range f.Targets {
+	out := make([]string, 0, len(f.Images.Targets))
+	for _, t := range f.Images.Targets {
 		out = append(out, t.ID)
 	}
 	return out
@@ -1006,7 +1006,7 @@ func targetIDs(f *Config) []string {
 // targetVariantNames 返回 target 用到的变体名（错误信息用）。
 func targetVariantNames(f *Config) []string {
 	seen := map[string]bool{}
-	for _, t := range f.Targets {
+	for _, t := range f.Images.Targets {
 		seen[t.Variant] = true
 	}
 	return slices.Sorted(maps.Keys(seen))

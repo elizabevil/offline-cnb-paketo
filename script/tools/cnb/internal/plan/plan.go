@@ -182,10 +182,10 @@ func expandGlobal(f *pipeline.Config, lock *manifest.Manifest, opts Options) ([]
 			continue
 		}
 		// 全局阶段不绑定 target；用第一个 target 展开占位符（平台相关值取它）。
-		if len(f.Targets) == 0 {
+		if len(f.Images.Targets) == 0 {
 			continue
 		}
-		vars, err := newVars(f, lock, opts, f.Targets[0])
+		vars, err := newVars(f, lock, opts, f.Images.Targets[0])
 		if err != nil {
 			return nil, err
 		}
@@ -209,7 +209,7 @@ func isGlobal(st pipeline.Stage) bool {
 // selectTargets picks the targets a plan covers. An empty id means all.
 func selectTargets(f *pipeline.Config, only string) ([]pipeline.Target, error) {
 	if only == "" {
-		return f.Targets, nil
+		return f.Images.Targets, nil
 	}
 	t, ok := f.FindTarget(only)
 	if !ok {
@@ -652,8 +652,8 @@ func absPath(repo, p string) (string, error) {
 
 // targetIDs 返回全部 target id（错误信息用）。
 func targetIDs(f *pipeline.Config) []string {
-	out := make([]string, 0, len(f.Targets))
-	for _, t := range f.Targets {
+	out := make([]string, 0, len(f.Images.Targets))
+	for _, t := range f.Images.Targets {
 		out = append(out, t.ID)
 	}
 	return out

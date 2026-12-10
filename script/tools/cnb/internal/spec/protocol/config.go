@@ -8,13 +8,12 @@ const (
 	FieldKind       = "kind"
 	FieldMetadata   = "metadata.name"
 
-	FieldTargets = "targets"
-
 	FieldMaterials         = "materials"
 	FieldMaterialsManifest = "materials.manifest"
 	FieldMaterialsUse      = "materials.use"
 
 	FieldImages         = "images"
+	FieldTargets        = "images.targets"
 	FieldImagesRegistry = "images.registry"
 	FieldUpstreams      = "images.upstreams"
 	FieldVariants       = "images.variants"

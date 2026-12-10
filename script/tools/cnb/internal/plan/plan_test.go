@@ -20,13 +20,13 @@ name = "demo"
 [images]
 registry = "localhost"
 
-[[targets]]
+[[images.targets]]
 id = "amd64-debian-gnu"
 platform = "linux-amd64"
 variant = "debian"
 libc = "gnu"
 
-[[targets]]
+[[images.targets]]
 id = "arm64-debian-gnu"
 platform = "linux-arm64"
 variant = "debian"
@@ -227,7 +227,7 @@ func TestOutputReferenceRule(t *testing.T) {
 		t.Fatal(err)
 	}
 	lock := testManifest(t)
-	vars, err := newVars(f, lock, testOptions(t), f.Targets[0])
+	vars, err := newVars(f, lock, testOptions(t), f.Images.Targets[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -246,7 +246,7 @@ func TestArtifactPathRule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	vars, err := newVars(f, testManifest(t), testOptions(t), f.Targets[0])
+	vars, err := newVars(f, testManifest(t), testOptions(t), f.Images.Targets[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -265,7 +265,7 @@ func TestUnknownPlaceholderFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	vars, err := newVars(f, testManifest(t), testOptions(t), f.Targets[0])
+	vars, err := newVars(f, testManifest(t), testOptions(t), f.Images.Targets[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -480,7 +480,7 @@ func TestPlaceholderEscape(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	vars, err := newVars(f, testManifest(t), testOptions(t), f.Targets[0])
+	vars, err := newVars(f, testManifest(t), testOptions(t), f.Images.Targets[0])
 	if err != nil {
 		t.Fatal(err)
 	}

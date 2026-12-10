@@ -45,31 +45,6 @@ kind = "Pipeline"
 [metadata]
 name = "offline-paketo"
 
-# ── targets ───────────────────────────────────────────────────────────────
-[[targets]]
-id = "amd64-debian-gnu"
-platform = "linux-amd64"
-variant = "debian"
-libc = "gnu"
-
-[[targets]]
-id = "amd64-distroless-gnu"
-platform = "linux-amd64"
-variant = "distroless"
-libc = "gnu"
-
-[[targets]]
-id = "arm64-debian-gnu"
-platform = "linux-arm64"
-variant = "debian"
-libc = "gnu"
-
-[[targets]]
-id = "arm64-distroless-gnu"
-platform = "linux-arm64"
-variant = "distroless"
-libc = "gnu"
-
 # ── 物料：每个平台需要哪些（版本取清单，不在此声明）──────────────────────
 [materials]
 manifest = "../assets.toml"
@@ -87,6 +62,32 @@ linux-arm64 = [
 # ── 镜像：仓库前缀 + 上游镜像 + 变体 + 契约 ──────────────────────────────
 [images]
 registry = "localhost"
+
+# ── 镜像输出矩阵：targets ────────────────────────────────────────────────
+[[images.targets]]
+id = "amd64-debian-gnu"
+platform = "linux-amd64"
+variant = "debian"
+libc = "gnu"
+
+[[images.targets]]
+id = "amd64-distroless-gnu"
+platform = "linux-amd64"
+variant = "distroless"
+libc = "gnu"
+
+[[images.targets]]
+id = "arm64-debian-gnu"
+platform = "linux-arm64"
+variant = "debian"
+libc = "gnu"
+
+[[images.targets]]
+id = "arm64-distroless-gnu"
+platform = "linux-arm64"
+variant = "distroless"
+libc = "gnu"
+
 
 # 上游基础镜像（不保证 multi-arch，逐平台声明）
 [[images.upstreams]]
