@@ -129,10 +129,10 @@ version = '3.0.0'
 
 [locked.platform]
 [locked.platform.linux-amd64]
-sha256 = '8ad56f2c9db2112eda9fbf44701ff5f2310926eebece76571568640e5215a9e4'
+sha256 = '4aa5d969b231eb25714c070522a61441ec71751b74fd0d6d6c296283c77b2d69'
 
 [locked.platform.linux-arm64]
-sha256 = '2acd3834ea2afe9940281291a058d8999ddf4a8e608e0ad2d4de4f75f1cbbaae'
+sha256 = '02b44d62d3b561090e309d83aba79959253b4d75d5966659d2c5014ec09c31d4'
 
 [[locked]]
 id = 'procfile'
