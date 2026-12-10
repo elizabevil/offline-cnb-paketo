@@ -106,7 +106,7 @@ base = "debian"        # 基础镜像名 → ${variant.base}
 [[images.outputs]]
 id          = "builder"
 description = "builder 镜像：lifecycle + buildpacks"
-command     = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+command     = "../../script/bin/cnb-linux-${runtime.host.arch}"
 needs       = ["base", "layout"]
 dockerfile  = "docker/variants/${target.variant}/builder.dockerfile"
 context     = "."
@@ -163,7 +163,7 @@ ENV 侧只校验「引用成立」：`ENV X=${Y}` 的 `Y` 必须是同文件的 
 | `${image.output_registry}` | `${image.output_registry}` | `[images].output_registry`（全局默认） |
 | `${target.output_registry}` | `${target.output_registry}` | 当前 target 的生效值（局部覆盖优先） |
 | `${runtime.bundle}` | `${runtime.bundle}` | 物料目录（清单 `[bundle].path`） |
-| `${runtime.host.*}` | `${runtime.host.arch}` | 宿主 |
+| `${runtime.host.arch}` | `${runtime.host.arch}` | 宿主架构 |
 | `${asset.<id>.*}` | `${asset.uv.version}` `${asset.uv.path}` | 物料清单 |
 | `${output.<id>}` | `${output.base}` | `[[images.outputs]]`，协议派生（§六） |
 | `${artifact.<id>}` | `${artifact.runtime-pind}` | 归档路径，协议派生（§5.5） |

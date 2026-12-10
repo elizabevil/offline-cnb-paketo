@@ -262,14 +262,15 @@ prep = "upstreams.debian"
 阶段用的可执行文件由**阶段显式声明**（见 §五），但它的路径通常要拼宿主维度：
 
 ```toml
-command = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+command = "../../script/bin/cnb-linux-${runtime.host.arch}"
 ```
 
 | 占位符 | 含义 |
 |---|---|
-| `${runtime.host.os}` | 宿主 OS（linux） |
-| `${runtime.host.arch}` | 宿主架构（amd64 / arm64） |
-| `${runtime.host.platform}` | 宿主平台（linux-amd64） |
+| `${runtime.host.arch}` | 宿主架构（amd64 / arm64）——运行 plan 的那个 cnb 的架构 |
+
+宿主 OS 是常量、宿主平台是派生值，都**不作为占位符暴露**（没有信息量的
+变量不占协议位置）。
 
 `${runtime.host.*}` 描述**执行器**，`${target.*}` 描述**目标**，两者不可混用。
 
@@ -284,7 +285,7 @@ command = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 [[images.outputs]]
 id          = "runtime-pind"
 description = "runtime sidecar（pind）：本项目产出"
-command     = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+command     = "../../script/bin/cnb-linux-${runtime.host.arch}"
 needs       = ["base"]
 dockerfile  = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 outdir      = "${runtime.bundle}/${target.platform}/images"
@@ -375,7 +376,7 @@ dockerfile = "docker/arm64/runtime-pind.dockerfile"
 name = "order"
 per_target = false
 description = "同步 order.toml 里的 buildpack 版本"
-command = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+command = "../../script/bin/cnb-linux-${runtime.host.arch}"
 args = ["generate", "buildpack-order", "--dir", "../../buildpacks/paketo"]
 ```
 
@@ -391,7 +392,7 @@ args = ["generate", "buildpack-order", "--dir", "../../buildpacks/paketo"]
 [[images.outputs]]
 id = "base"
 description = "基础镜像：证书、locale、工作目录"
-command = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+command = "../../script/bin/cnb-linux-${runtime.host.arch}"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 ```
 
@@ -476,7 +477,7 @@ cnb image save --cli auto --image ${output.<id>} --archive ${artifact.<id>} --ch
 | `${metadata.name}` | `${metadata.name}` | `[metadata].name` | — |
 | `${image.output_registry}` | 同名 | `[images].output_registry`（全局默认） | — |
 | `${runtime.bundle}` | `${runtime.bundle}` | 物料目录（来自清单 `[bundle].path`） | — |
-| `${runtime.host.*}` | `${runtime.host.os}`、`${runtime.host.arch}` | 宿主（执行器） | — |
+| `${runtime.host.arch}` | `${runtime.host.arch}` | 宿主架构（执行器） | — |
 | `${asset.<id>.*}` | `${asset.uv.version}`、`${asset.uv.path}` | 清单 | version 全局；path/image 是 target |
 | `${output.<id>}` | `${output.builder}` | `[[images.outputs]]` | target |
 | `${artifact.<id>}` | `${artifact.runtime-pind}` | `[[images.outputs]]`（有归档时）/ `[[images.inputs]]` | target |
@@ -486,7 +487,7 @@ cnb image save --cli auto --image ${output.<id>} --archive ${artifact.<id>} --ch
 **配置里的路径一律锚在 pipeline 配置文件所在目录**（配置目录），写成相对路径：
 
 ```toml
-command    = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+command    = "../../script/bin/cnb-linux-${runtime.host.arch}"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 contexts   = { bundle = "${runtime.bundle}", runtime = "docker/runtime" }
 ```
@@ -687,7 +688,7 @@ base = "upstreams.debian"
 [[images.outputs]]
 id          = "runtime-pind"
 description = "runtime sidecar（pind）：本项目产出"
-command     = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+command     = "../../script/bin/cnb-linux-${runtime.host.arch}"
 needs       = ["base"]
 dockerfile  = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 outdir      = "${runtime.bundle}/${target.platform}/images"
@@ -697,7 +698,7 @@ artifact    = "runtime-pind-${target.variant}.tar"
 [[stages.cnb]]
 name = "order"
 per_target = false
-command = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+command = "../../script/bin/cnb-linux-${runtime.host.arch}"
 args = ["generate", "buildpack-order", "--dir", "../../buildpacks/paketo"]
 ```
 

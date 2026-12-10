@@ -116,11 +116,12 @@ func (v vars) baseEntries(f *pipeline.Config, t pipeline.Target, arch string, op
 }
 
 // hostEntries 返回宿主维度占位符（执行器与目标分离，PRT-004 §3.5）。
+//
+// 只有宿主架构有信息量：它用来选宿主架构的可执行文件（如 cnb-linux-<arch>）。
+// 宿主 OS 是常量、平台是派生值，都不作为占位符暴露。
 func (v vars) hostEntries() []Placeholder {
 	return []Placeholder{
-		{"runtime.host.os", "linux", "host os"},
 		{"runtime.host.arch", hostArch, "host arch"},
-		{"runtime.host.platform", hostPlatform(), "host platform"},
 	}
 }
 
@@ -197,9 +198,6 @@ func (v vars) productEntries(f *pipeline.Config, t pipeline.Target) ([]Placehold
 // hostArch 是宿主架构。它是**执行器**的架构，不是 target 的架构：
 // 在 amd64 宿主上驱动 arm64 目标时，这里仍是 amd64。
 var hostArch = runtime.GOARCH
-
-// hostPlatform 返回宿主平台标识。
-func hostPlatform() string { return "linux-" + hostArch }
 
 // upstreamImage 解析变体里的上游引用（按目标平台）。
 func upstreamImage(f *pipeline.Config, ref string, t pipeline.Target) string {
