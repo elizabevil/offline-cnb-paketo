@@ -168,25 +168,37 @@ cnb 二进制的路径由协议规则给出（相对仓库根）：
 script/bin/cnb-${runtime.host.os}-${runtime.host.arch}
 ```
 
-cnb 二进制**由运行时推导**：用**当前正在运行的那个 cnb 可执行文件**（绝对路径）。
+**可执行文件由阶段显式声明**，不藏在 `command` / `args` 后面：
 
-```text
-argv[0] = 当前 cnb 进程的可执行文件绝对路径
+```toml
+[[stages.cnb]]
+name = "order"
+binary = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+command = "generate"
+args = ["buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo"]
 ```
 
-理由：
+- `binary`：实际执行的可执行文件路径（必填）。相当于 k8s 的 `command`
+  （覆盖 entrypoint 的那个位置），但本协议的 `command` 已被 cnb 子命令占用，
+  故字段名取 `binary`；
+- 路径写法与仓库现状一致：仓库根相对路径走 `${runtime.repo}`，**不新造路径锚点**；
+- 镜像阶段同样要写（它执行的也是 cnb）：
 
-- 协议不写死文件系统路径。`script/bin/cnb-${runtime.host.os}-${runtime.host.arch}`
-  这类常量把**仓库根**变成了第二个路径锚点（协议自己的规则是"路径锚在
-  pipeline.toml 目录"），而且使用方看不见它；
-- 运行时推导天然对：架构必然匹配宿主，不存在"文件不存在"；
-- 不设配置项——写进配置反而是第二份事实（没人改过它）。
+```toml
+[[images.outputs]]
+id = "base"
+binary = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+dockerfile = "docker/variants/${target.variant}/base.dockerfile"
+```
 
-使用方看得见实际执行什么，靠**工具输出**：
+这样"实际执行什么"在使用方的配置里一眼可见，也不再需要"协议规则"来解释
+（协议只是描述，行为由 cnb 的代码决定）。
+
+使用方还可以从**工具输出**复核：
 
 | 看得见的方式 | 内容 |
 |---|---|
-| `cnb pipeline plan` 的输出 | 每个阶段的完整 argv（含实际使用的 cnb 绝对路径），像 `kubectl describe` 显示解析后的 command |
+| `cnb pipeline plan` 的输出 | 每个阶段的完整 argv（展开后的绝对路径），像 `kubectl describe` 显示解析后的 command |
 | `cnb pipeline variables` 的输出 | 展开后的占位符与来源 |
 
 `[[stages.cnb]]` 的 `command` 是 **cnb 的子命令**（白名单校验）：
@@ -263,8 +275,8 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | `${metadata.name}` | `${metadata.name}` | `[metadata].name` | — |
 | `${image.output_registry}` | 同名 | `[images].output_registry`（全局默认） | — |
 | `${target.output_registry}` | 同名 | 当前 target 的生效值 | target |
-| `${runtime.*}` | `${runtime.repo}`、`${runtime.bundle}`、`${runtime.project}` | 解析出的根 | — |
-| `${runtime.host.*}` | `${runtime.host.os}`、`${runtime.host.arch}`、`${runtime.host.platform}` | 宿主（执行器所在机器）——**零消费点，待定是否整段删除**（§十 第 11 条） |
+| `${runtime.*}` | `${runtime.repo}`、`${runtime.bundle}`、`${runtime.project}` | 解析出的根（仓库根相对路径走 `${runtime.repo}`） | — |
+| `${runtime.host.*}` | `${runtime.host.os}`、`${runtime.host.arch}`、`${runtime.host.platform}` | 宿主（执行器所在机器）——用于拼各阶段声明的 `binary` |
 | `${asset.<id>.*}` | `${asset.uv.version}`、`${asset.uv.path}` | 清单 | version 全局；path/image 是 target |
 | `${output.<id>}` | `${output.builder}` | `images.outputs` | target |
 | `${artifact.<id>}` | `${artifact.runtime-pind}` | `images.outputs`（有归档时）/ `images.inputs` | target |
@@ -275,6 +287,7 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 |---|---|
 | `images.outputs` 缺 `description` | `images.outputs[0].description: missing` |
 | `images.outputs` 缺 `dockerfile` | `images.outputs[0].dockerfile: missing` |
+| cnb / 镜像阶段缺 `binary` | `stages.cnb[0].binary: missing` / `images.outputs[0].binary: missing` |
 | `outdir` 与 `artifact` 未成对 | `images.outputs[2].artifact: outdir and artifact must be declared together` |
 | `artifact` 含路径分隔符 | `images.outputs[2].artifact: expect a file name, not a path` |
 | `images.inputs` 缺 `from` | `images.inputs[0].from: missing` |
@@ -303,7 +316,7 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | `[[images.upstreams]]` | 不变 |
 | `[[images.targets]]` | 不变（新增 `output_registry` / `tag` 可选） |
 | `[images].registry` | `[images].output_registry` |
-| `[stages].host` | **删除**：argv[0] = 当前运行的可执行文件（运行时推导） |
+| `[stages].host` | **删除**；改为每个 cnb / 镜像阶段显式声明 `binary` |
 | `${base.<name>}` | `${upstreams.<id>}` |
 | `${image.registry}` | `${image.output_registry}`（全局）/ `${target.output_registry}`（生效值） |
 | `${project.name}` | `${metadata.name}` |
@@ -329,7 +342,8 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | 跨项目比较（扫描所有项目比对契约） | 成本高、耦合大；引用具体文件已能覆盖真实需求 |
 | 顶层 `[tools].cnb` 工具声明 | stage kind 名（`cnb`）已说明用哪个工具；但"实际执行哪个二进制"仍需在使用方看得见的地方出现——若选 B（本提案第 9 条）则保留该字段 |
 | 每个阶段加 `bin` 字段指定可执行文件 | 当前零消费点；真要覆盖时再加（k8s 的 `command` 覆盖 entrypoint 就是那个位置） |
-| 协议里写死 `script/bin/cnb-${runtime.host.os}-${runtime.host.arch}` | 协议不写死文件系统路径：它把仓库根变成第二个路径锚点（协议自己的规则是"路径锚在 pipeline.toml 目录"），使用方也看不见；改为运行时推导（当前可执行文件） |
+| 协议里写死 `script/bin/cnb-${runtime.host.os}-${runtime.host.arch}` | 协议不写死文件系统路径：它把仓库根变成第二个路径锚点（协议自己的规则是"路径锚在 pipeline.toml 目录"），使用方也看不见；改为由阶段显式声明 `binary` |
+| 二进制路径由运行时推导（当前可执行文件） | 仍属隐藏：使用方在配置里看不到实际执行什么；显式声明才看得见 |
 
 ## 十、待拍板
 
@@ -343,6 +357,6 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | 6 | `tag` 放 target（默认 arch-variant-libc），契约不覆盖 | 保持 |
 | 7 | 镜像 id 与步骤名同一命名空间（`needs` 统一引用） | 同一命名空间，重名报错 |
 | 8 | 条件覆盖用 `when` 表（维度不锁死）而不是按变体分表 | `when` |
-| 9 | cnb 二进制从哪来 | **当前运行的可执行文件**（绝对路径）：协议不写死路径，运行时推导，不设配置项 |
-| 10 | `plan` 输出必须打出实际 argv | 是（使用方靠它知道实际执行什么，不靠读协议文档） |
-| 11 | `${runtime.host.*}` 三个占位符是否整段删除 | 它们的唯一用途是拼那个默认路径；路径改由运行时推导后，host 维度零消费点 → 倾向连同 PRT-004 §3.5 一并删除 |
+| 9 | `binary` 必填还是可省略 | **必填**（显式优先）；省略会让实际执行什么重新变成隐藏的 |
+| 10 | `plan` 输出必须打出实际 argv | 是（使用方靠它复核实际执行了什么） |
+| 11 | cnb 子命令字段是否改名（`command` → `subcommand`） | 建议改：`binary`（可执行文件）/ `command`（子命令）/ `args` 三者里 `command` 已被占用，改名后三个字段各司其职 |
