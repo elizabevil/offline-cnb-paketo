@@ -1,4 +1,4 @@
-# 镜像域重构（身份、输出路径、跨项目引用）
+# 镜像域重构（身份、输出路径、产物引用）
 
 > 状态：**提案**。不修改代码，先定义协议形态与迁移路径。
 > 协议主体见 [PRT-004-pipeline-protocol.md](../design/base/protocol/PRT-004-pipeline-protocol.md)；
@@ -15,10 +15,10 @@
 | P2 | 说明写两遍 | 契约的 `description` 与 image stage 的 `description` 语义重叠 |
 | P3 | 输出三元组写死 | `${output.<id>}` 恒为 `<registry>/<metadata.name>/<id>:<arch>-<variant>-<libc>`；registry 只有全局一个，且名字像"所有镜像的 registry"，实际只作用于输出 |
 | P4 | `variants` 一词两义 | `[[images.variants]]`（变体→上游镜像）与 `[stages.image.variants]`（变体→build_args 覆盖）键空间相同、含义不同 |
-| P5 | 跨项目只能靠约定 | 生产方与消费方各写一遍归档文件名；改一边另一边不报错，只在加载 tar 时"文件不存在" |
+| P5 | 跨项目只能靠约定 | 生产方与消费方之间靠"同名、同归档名"的默契；改一边另一边不报错，只在加载 tar 时"文件不存在" |
 
-P5 的性质与前四条不同：它是**两个项目之间的重复**，协议此前明确"不做跨项目比较"
-（PRT-004 §4.2），于是只剩约定；而约定不可校验，所以要引入显式机制。
+P5 的性质与前四条不同：它是**两个项目之间的重复**。协议此前明确"不做跨项目比较"
+（PRT-004 §4.2），于是只剩约定；而约定不可校验。
 
 ### P5 的重复到底有多大
 
@@ -47,60 +47,76 @@ P5 的性质与前四条不同：它是**两个项目之间的重复**，协议�
 **非目标**
 
 - 不引入跨项目比较框架（不做"扫描所有项目互相比对"）；
+- 不解析其它项目的配置文件（消费方引用**产物**，不引用上游的配置）；
 - 不改 bundle 目录布局本身（`assets.toml` 的 `[bundle].path` 不动）；
 - 不动 materials 域。
 
 ## 三、方案
 
-### 3.1 契约的输出路径：`outdir` + `artifact`
+### 3.1 契约的两种形态：产出型与引用型
 
 现状：归档目录由协议写死（`protocol.DirImages = "images"` → `bundle/<platform>/images/`）。
 问题：协议一改，所有配置都得跟着改；项目迁移时"哪个目录"也不由配置掌控。
 
-方案：契约显式声明输出目录与文件名。
+方案：契约显式声明产物位置，分两种互斥形态。
+
+**产出型**——本项目构建这个镜像，并产出归档：
 
 ```toml
 [[images.contracts]]
 id = "runtime-pind"
-outdir   = "${runtime.bundle}/${target.platform}/images"
-artifact = "runtime-pind-${target.variant}.tar"
+outdir   = "${runtime.bundle}/${target.platform}/images"   # 目录
+artifact = "runtime-pind-${target.variant}.tar"             # 文件名
 ```
 
-解析规则：
+**引用型**——产物由别处提供，本项目只消费：
+
+```toml
+[[images.contracts]]
+id   = "runtime-pind"
+from = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target.variant}.tar"
+```
+
+两者互斥（不能既声明产出位置又声明外部来源）。
+
+路径解析规则（`outdir` 与 `from` 通用）：
 
 1. 先展开占位符；
 2. 展开后是绝对路径 → 直接使用；
-3. 否则相对**声明该字段的 pipeline.toml 所在目录**解析（导入的契约 → 上游文件所在目录）；
-4. `${artifact.<id>}` = ②的绝对目录 + 文件名。
+3. 否则相对**声明它的 pipeline.toml 所在目录**解析；
+4. 产出型的最终路径 = ②的绝对目录 + `artifact` 文件名；引用型 = ②的绝对路径。
 
 | 东西 | 归谁管 | 项目迁移时 |
 |---|---|---|
 | bundle 根目录 | `assets.toml` 的 `[bundle].path`（相对清单解析） | 只改清单一行 |
-| 归档目录 `images/` | **配置**（契约的 `outdir`） | 不动 |
-| 归档文件名 | **配置**（契约的 `artifact`） | 不动 |
+| 归档目录 `images/` | **配置**（`outdir`） | 不动 |
+| 归档文件名 | **配置**（`artifact`） | 不动 |
+| 外部产物路径 | **配置**（`from`） | 不动 |
 
-取舍：`outdir` 允许绝对路径，协议不再限制归档必须落在 bundle 内——产物可以放到
+取舍：`outdir` / `from` 允许绝对路径，协议不再限制归档必须落在 bundle 内——产物可以放到
 任意可写位置，代价是协议失去"归档都在 bundle 里"这条保证。
 
-### 3.2 消费方从生产方导入契约：`from`
+### 3.2 跨项目：引用产物，而不是导入上游配置
 
-契约的 `outdir` / `artifact` 只有生产方需要声明；消费方引用同一份产物，
-不该再抄一遍文件名。
+消费方要的是"上游产出的那个 tar"，不是"上游配置长什么样"。所以消费方直接引用**文件**：
 
 ```toml
 # 消费方 offline-paketo-bk
 [[images.contracts]]
 id   = "runtime-pind"
-from = "../offline-paketo/pipeline.toml"
+from = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target.variant}.tar"
 ```
 
-导入在解析期完成：读上游 `pipeline.toml`，取出同名契约的 `outdir` / `artifact` /
-`name`，合并进本项目的契约集合。
+校验随之变成**可执行的**：
 
-- 相对路径基准 = **声明文件所在目录**（上游文件），保证两侧算出同一绝对路径；
-- `from` 与 `outdir` / `artifact` 互斥：不能各说各话；
-- 导入是**显式的单向依赖**（像 Go 的 import），不是隐式的跨项目比较，与
-  PRT-004 §4.2 不冲突。
+| 检查 | 失败信息 |
+|---|---|
+| 文件存在 | `images.contracts[2].from: no such file: …/bundle/linux-amd64/images/runtime-pind-debian.tar` |
+| 旁有 `.sha256` 时校验和一致 | `images.contracts[2].from: checksum mismatch: …` |
+| 与其它契约的产物路径不重复 | `images.contracts[1]: duplicate artifact path …` |
+
+"引用文件"可校验，"引用名字"不可校验——这是本方案与"靠约定"的分界线。
+消费方也可以指向别处的产物（交付包、别的机器上的目录），不必是共享 bundle。
 
 ### 3.3 输出三元组：registry / 名字 / tag 的作用域
 
@@ -138,8 +154,8 @@ from = "../offline-paketo/pipeline.toml"
 
 ### 3.5 说明只留 stage
 
-契约的 `description` 删除。说明是"这一步做什么"，属于 stage；契约只管身份
-（id / name / outdir / artifact）。
+契约的 `description` 删除。说明是"这一步做什么"，属于 stage；契约只管身份与位置
+（id / name / outdir / artifact / from）。
 
 消费方 bk 的 runtime 契约没有 image stage，说明落在加载它的 script stage 上。
 
@@ -225,14 +241,14 @@ id = "base"
 [[images.contracts]]
 id = "builder"
 
-# 消费上游产出的归档：输出路径由上游 pipeline.toml 决定，这里不重复声明
+# 消费上游已产出的归档：直接引用产物文件，不重复声明上游的配置
 [[images.contracts]]
 id   = "runtime-pind"
-from = "../offline-paketo/pipeline.toml"
+from = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target.variant}.tar"
 
 [[images.contracts]]
 id   = "runtime-dind"
-from = "../offline-paketo/pipeline.toml"
+from = "${runtime.bundle}/${target.platform}/images/runtime-dind-${target.variant}.tar"
 
 [[stages.script]]
 name = "runtime-pind"
@@ -242,23 +258,25 @@ script = "docker/runtime/load.sh"
 args = ["pind", "${artifact.runtime-pind}"]
 ```
 
+`${artifact.runtime-pind}` 在消费方展开为 `from` 的绝对路径；生产方展开为
+`outdir` + `artifact`。两侧指向同一个文件。
+
 ## 五、校验规则
 
 | 规则 | 错误信息（示意） |
 |---|---|
-| `from` 文件不存在 | `images.contracts[2].from: no such file: ../offline-paketo/pipeline.toml` |
-| `from` 解析失败 | `images.contracts[2].from: parse …: line 42: …` |
-| 上游无此契约 | `images.contracts[2].id: contract "runtime-pind" not found in … (known: base, builder, …)` |
-| 上游契约无 `artifact` | `images.contracts[2]: contract "runtime-pind" declares no artifact upstream` |
-| `from` 与 `outdir`/`artifact` 互斥 | `images.contracts[2]: artifact and from are mutually exclusive` |
-| 导入环 | `images.contracts[2].from: import cycle (a → b → a)` |
-| 同 target 下输出路径重复 | `images.contracts[1]: duplicate output path …/runtime-pind-debian.tar` |
+| 产出型与引用型互斥 | `images.contracts[2]: outdir/artifact and from are mutually exclusive` |
+| 引用型缺 `from`、产出型缺 `artifact` | `images.contracts[2]: missing artifact or from` |
+| `from` 指向的文件不存在 | `images.contracts[2].from: no such file: …/runtime-pind-debian.tar` |
+| `from` 的校验和不符 | `images.contracts[2].from: checksum mismatch: …` |
+| 同 target 下产物路径重复 | `images.contracts[1]: duplicate artifact path …/runtime-pind-debian.tar` |
 | 同 target 下输出引用重复 | `images.targets[1]: duplicate output reference registry/…:tag` |
 | `artifact` 含路径分隔符 | `images.contracts[2].artifact: expect a file name, not a path` |
 | `tag` 非法 | `images.targets[1].tag: expect [A-Za-z0-9_.-]{1,128}, no ":"` |
 | `registry` 非法 | `images.targets[1].output_registry: expect host[:port][/path], no scheme` |
 
-`outdir` 指向的目录不要求 plan 期存在（run 时创建）。
+产物目录不要求 plan 期存在（run 时创建）；引用型契约的文件存在性检查在
+`cnb check --scope pipeline` 打开路径校验时执行。
 
 ## 六、连带影响
 
@@ -266,13 +284,13 @@ args = ["pind", "${artifact.runtime-pind}"]
 |---|---|
 | `spec/pipeline/types.go` | `Image` 增 `Outdir` / `From`，删 `Description`；`Target` 增 `OutputRegistry` / `Tag`；`Images.Registry` → `OutputRegistry`；`ImageStage.Image` 可选 |
 | `spec/pipeline/placeholders.go` | target 维度前缀：`base.` → `upstreams.` |
-| `spec/protocol/image.go` | `ArtifactPath(bundleDir, platform, fileName)` → `ArtifactPath(dir, fileName)`；`Parts` 支持自定义 name / tag |
+| `spec/protocol/image.go` | `ArtifactPath(bundleDir, platform, fileName)` → 按契约位置解析；`Parts` 支持自定义 name / tag |
 | `spec/protocol/config.go` | 字段路径常量：`images.registry` → `images.output_registry` 等 |
 | `spec/protocol/bundle.go` | 删 `DirImages`（目录不再由协议决定） |
-| `plan/vars.go` | `${artifact.*}` 按契约解析 outdir；新增 `${image.output_registry}` / `${target.output_registry}` |
+| `plan/vars.go` | `${artifact.*}` 按契约解析（产出型 = outdir + artifact；引用型 = from） |
 | `plan/plan.go` | save 阶段按契约路径写；建目录；`imageRefFor` 用生效三元组 |
 | `cli/context.go` | `--registry` 覆盖 `output_registry` |
-| `check/` | 契约相关校验（导入、路径冲突、格式） |
+| `check/` | 契约相关校验（互斥、存在性、校验和、路径冲突、格式） |
 | `project/*/pipeline.toml` | 两个项目按 §四 重写 |
 | `project/*/tests/images/lib.sh`、`scripts/deliver.sh` | 改问协议 |
 | 文档 | PRT-004（§3.4 / §四 / §5.5 / §5.7 / §七）、CFG-007、DES-012、DES-019、DES-005 |
@@ -283,23 +301,25 @@ args = ["pind", "${artifact.runtime-pind}"]
 - `${base.<name>}` → `${upstreams.<id>}`
 - `[stages.image.variants.<v>]` → `[stages.image.variant_args.<v>]`
 - 契约 `description` 字段删除
-- 契约 `artifact` 语义不变（文件名），但目录改由 `outdir` 指定；不再写 `artifact` = 不产出归档
+- 契约新增 `outdir`（产出型必填）与 `from`（引用型必填），二者互斥
 
 ## 七、被否的选项
 
 | 选项 | 否的原因 |
 |---|---|
-| 共享契约文件 `project/runtime-contracts.toml` | 把"规则"变成"数据"，多一个要同步的点；输出路径的唯一声明处应就是生产方的配置 |
-| 归档名按 id 派生默认值 | 契约必须显式声明输出路径，不能由规则猜；否则"这个镜像叫什么"仍是隐式的 |
+| 共享契约文件 `project/runtime-contracts.toml` | 把"规则"变成"数据"，多一个要同步的点；输出位置的唯一声明处应就是生产方的配置 |
+| 消费方 `from` 指向**上游的 pipeline.toml**（解析上游配置取契约） | 消费方要的是产物不是配置；解析别人的配置会把两个项目的配置格式绑死，耦合远大于收益 |
+| 归档名按 id 派生默认值 | 契约必须显式声明产物位置，不能由规则猜；否则"这个镜像叫什么"仍是隐式的 |
 | 契约里写相对 bundle 的完整路径（`images/x.tar`） | 目录是协议布局（现为 `images/`），写进配置等于把协议抄一遍，布局一改所有配置都得改 |
-| 消费方直接写绝对路径 | 换机器/换目录即失效；且仍是第二份声明 |
-| 跨项目比较（扫描所有项目比对契约） | 成本高、耦合大；显式 `from` 已能覆盖真实需求 |
+| 消费方直接写绝对路径 | 换机器/换目录即失效 |
+| 跨项目比较（扫描所有项目比对契约） | 成本高、耦合大；引用具体文件已能覆盖真实需求 |
 
 ## 八、待拍板
 
 | # | 问题 | 建议 |
 |---|---|---|
-| 1 | `outdir` 是否需要项目级默认值（`[images].outdir`）兜底 | 只要契约级；需要默认值时用 `from` 导入上游 |
-| 2 | 相对路径基准 = 声明文件所在目录 | 是（导入契约 → 上游目录） |
+| 1 | `outdir` / `from` 是否需要项目级默认值兜底 | 不需要；每个契约显式写 |
+| 2 | 相对路径基准 = 声明文件所在目录 | 是 |
 | 3 | `protocol.DirImages` 删除还是保留为"建议默认值" | 删除；脚手架生成配置时再填具体目录 |
-| 4 | 契约 `outdir` 允许绝对路径（产物可落在 bundle 外） | 允许 |
+| 4 | `outdir` / `from` 允许绝对路径（产物可落在 bundle 外） | 允许 |
+| 5 | 引用型契约的文件存在性检查放在哪个 scope | `check --scope pipeline`（随路径校验开关） |
