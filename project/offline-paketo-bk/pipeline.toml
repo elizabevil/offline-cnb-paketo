@@ -112,19 +112,26 @@ id = "distroless"
 base = "upstreams.distroless"
 prep = "upstreams.debian"
 
-# 镜像契约：id + 可选归档名
+# 镜像契约：镜像身份 + 可选归档名。
+#   - 构建它的是 [[stages.image]] 里 image = "<id>" 的那一段（协议不在这里重复 Dockerfile）
+#   - artifact 非空表示额外产出 tar（本项目的 runtime 来自上游 bundle，由 script 阶段加载）
+#   - 变体维度在 [[images.targets]]，同一 id 在每个 target 下各有一个实例
 [[images.contracts]]
 id = "base"
+description = "基础镜像（证书、locale、工作目录）"
 
 [[images.contracts]]
 id = "builder"
+description = "bk builder 镜像（lifecycle + buildpacks）"
 
 [[images.contracts]]
 id = "runtime-pind"
+description = "上游 bundle 提供的 runtime sidecar：pind"
 artifact = "runtime-pind-${target.variant}.tar"
 
 [[images.contracts]]
 id = "runtime-dind"
+description = "上游 bundle 提供的 runtime sidecar：dind"
 artifact = "runtime-dind-${target.variant}.tar"
 
 # ── stages ────────────────────────────────────────────────────────────────

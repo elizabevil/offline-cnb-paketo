@@ -184,6 +184,8 @@ func (t Target) ContainerPlatform() string { return strings.Replace(t.Platform, 
 type Image struct {
 	// ID 是逻辑镜像 id，不含变体。
 	ID string `toml:"id"`
+	// Description 只做说明，不影响执行；plan 不消费它。
+	Description string `toml:"description,omitempty"`
 	// Artifact 是归档文件名，只允许 ${target.variant} 占位符；留空表示不产出归档。
 	Artifact string `toml:"artifact,omitempty"`
 }
