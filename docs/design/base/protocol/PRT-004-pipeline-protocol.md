@@ -6,8 +6,8 @@
 > 实施步骤见 §八。
 > 原 `docker/variants/*/images.toml` 的契约语义并入本文 §四（镜像契约），
 > 不再单独维护——避免变体/归档名有两套真源。
-> 镜像域的下一轮调整（契约输出路径 `outdir`、跨项目 `from` 导入、输出三元组作用域）
-> 见 [PRP-015-image-domain-refactor.md](../../../proposals/PRP-015-image-domain-refactor.md)（提案，未实施）。
+> 协议形态的下一版（镜像与步骤合并、产物位置 `outdir`/`from`、输出三元组作用域）
+> 见 [PRP-015-pipeline-protocol-shape.md](../../../proposals/PRP-015-pipeline-protocol-shape.md)（提案，未实施）。
 
 ## 一、为什么重做
 
