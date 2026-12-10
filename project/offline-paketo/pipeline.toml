@@ -9,8 +9,7 @@
 # 本项目是 runtime sidecar 的生产方：base / builder / runtime-pind / runtime-dind。
 # offline-paketo-bk 从本项目产出的 bundle 消费 runtime。
 #
-# 顶层四段：targets / materials / images / stages，一个域一个命名空间；
-# target 显式列出，不做矩阵展开；物料按平台声明；变体通过 upstreams.<id> 引用上游。
+# 顶层四段：materials / images / stages；target 显式列出，不做矩阵展开。
 
 # ── 占位符 ────────────────────────────────────────────────────────────────
 #   ${target.id}                 target 标识，如 amd64-debian-gnu
@@ -19,11 +18,12 @@
 #   ${target.variant}            变体名，如 debian
 #   ${target.libc}               C 运行库，如 gnu
 #   ${target.container_platform} linux/amd64，供 docker build --platform
-#   ${upstreams.<id>}            上游基础镜像（按 target 平台解析）
+#   ${target.output_registry}    该 target 的产出仓库前缀
+#   ${image.output_registry}     产出仓库前缀（全局默认）
+#   ${metadata.name}             资源名（[metadata].name）
+#   ${upstreams.<id>}            上游镜像（按 target 平台解析）
 #   ${variant.base}              当前变体引用的上游镜像
 #   ${variant.prep}              当前变体的 prep 阶段上游镜像
-#   ${metadata.name}             资源名（[metadata].name）
-#   ${image.registry}            镜像仓库前缀
 #   ${runtime.project}           项目目录（本文件所在目录）
 #   ${runtime.repo}              仓库根绝对路径
 #   ${runtime.materials}         物料清单目录
@@ -34,8 +34,8 @@
 #   ${asset.<id>.version}        物料版本（取清单）
 #   ${asset.<id>.path}           物料在 bundle 里的路径
 #   ${asset.<id>.image}          物料的 OCI 镜像引用
-#   ${output.<id>}               镜像引用 <registry>/<project>/<id>:<arch>-<variant>-<libc>
-#   ${artifact.<id>}             归档路径 bundle/<platform>/images/<id>-<variant>.tar
+#   ${output.<id>}               产出镜像引用 <registry>/<name>:<tag>
+#   ${artifact.<id>}             归档文件路径
 #
 #   自省：cnb pipeline variables project/<name>/pipeline.toml --target <id>
 
@@ -45,7 +45,7 @@ kind = "Pipeline"
 [metadata]
 name = "offline-paketo"
 
-# ── 物料：每个平台需要哪些（版本取清单，不在此声明）──────────────────────
+# ── 物料：每个平台需要哪些（版本取清单）──────────────────────────────────
 [materials]
 manifest = "../assets.toml"
 
@@ -59,11 +59,11 @@ linux-arm64 = [
   "lifecycle", "podman-static", "procfile", "uv",
 ]
 
-# ── 镜像：仓库前缀 + 上游镜像 + 变体 + 契约 ──────────────────────────────
+# ── 镜像：产出坐标 + 上游镜像 + 变体 + 产出 + 读入 ────────────────────────
 [images]
-registry = "localhost"
+output_registry = "localhost"
 
-# ── 镜像输出矩阵：targets ────────────────────────────────────────────────
+# 产出矩阵：显式列出，不做矩阵展开
 [[images.targets]]
 id = "amd64-debian-gnu"
 platform = "linux-amd64"
@@ -87,7 +87,6 @@ id = "arm64-distroless-gnu"
 platform = "linux-arm64"
 variant = "distroless"
 libc = "gnu"
-
 
 # 上游基础镜像（不保证 multi-arch，逐平台声明）
 [[images.upstreams]]
@@ -113,92 +112,75 @@ id = "distroless"
 base = "upstreams.distroless"
 prep = "upstreams.debian"
 
-# 镜像契约：镜像身份 + 可选归档名。
-#   - 构建它的是 [[stages.image]] 里 image = "<id>" 的那一段（协议不在这里重复 Dockerfile）
-#   - artifact 非空表示额外产出 tar，供消费方按 ${artifact.<id>} 加载
-#   - 变体维度在 [[images.targets]]，同一 id 在每个 target 下各有一个实例
-[[images.contracts]]
+# 产出：本项目构建的镜像（身份 + 配方 + 产物位置）
+[[images.outputs]]
 id = "base"
-description = "基础镜像（证书、locale、工作目录）"
-
-[[images.contracts]]
-id = "builder"
-description = "builder 镜像（lifecycle + buildpacks）"
-
-[[images.contracts]]
-id = "runtime-pind"
-description = "runtime sidecar：pind"
-artifact = "runtime-pind-${target.variant}.tar"
-
-[[images.contracts]]
-id = "runtime-dind"
-description = "runtime sidecar：dind"
-artifact = "runtime-dind-${target.variant}.tar"
-
-# ── stages ────────────────────────────────────────────────────────────────
-
-[[stages.cnb]]
-name = "order"
-per_target = false
-description = "同步 order.toml 里的 buildpack 版本"
-command = "generate"
-args = ["buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo", "--order", "${runtime.project}/docker/common/order.toml"]
-
-# 生成 builder 的 buildpacks 构建上下文（.build/buildpacks）
-[[stages.cnb]]
-name = "layout"
+description = "基础镜像：证书、locale、工作目录"
+command = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 needs = ["order"]
-per_target = false
-description = "生成 buildpacks 布局（builder 的 buildpacks 构建上下文）"
-command = "buildpack"
-args = ["layout", "--dir", "${runtime.repo}/buildpacks/paketo", "--out", "${runtime.project}/.build/buildpacks"]
-
-# 基础镜像
-[[stages.image]]
-name = "base"
-needs = ["order"]
-image    = "base"
-description = "构建 base 镜像（证书、locale、工作目录）"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 context = "."
 build_args = { BASE_IMAGE = "${variant.base}" }
 
-[stages.image.variants.distroless]
+# distroless 变体多一个 prep 阶段镜像
+[[images.outputs.overrides]]
+match = { variant = "distroless" }
 build_args = { PREP_IMAGE = "${variant.prep}" }
 
-[[stages.image]]
-name = "builder"
+[[images.outputs]]
+id = "builder"
+description = "builder 镜像：lifecycle + buildpacks"
+command = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 needs = ["base", "layout"]
-image    = "builder"
-description = "构建 builder 镜像（lifecycle + buildpacks）"
 dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
 context = "."
 contexts = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks" }
 build_args = { BASE_IMAGE_TAG = "${output.base}", TARGET_LIBC = "${target.libc}", BUNDLE_ARCH = "${target.platform}", BUILDPACK_ARCH = "${target.arch}", LIFECYCLE_VERSION = "${asset.lifecycle.version}", FNM_VERSION = "${asset.fnm.version}", UV_VERSION = "${asset.uv.version}", CNB_VERSION = "${asset.cnb.version}", PROCFILE_VERSION = "${asset.procfile.version}" }
 
-# runtime sidecar：pind / dind 各一段
-[[stages.image]]
-name = "runtime-pind"
+[[images.outputs]]
+id = "runtime-pind"
+description = "runtime sidecar（pind）：本项目产出"
+command = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 needs = ["base"]
-image    = "runtime-pind"
-description = "生产 runtime-pind sidecar 镜像"
 dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 context = "docker/runtime"
 contexts = { bundle = "${runtime.bundle}", runtime = "${runtime.project}/docker/runtime" }
+outdir = "${runtime.bundle}/${target.platform}/images"
+artifact = "runtime-pind-${target.variant}.tar"
 build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}", PODMAN_STATIC_VERSION = "${asset.podman-static.version}", PODMAN_STATIC_ARCH = "${target.arch}" }
 
-[stages.image.variants.distroless]
+[[images.outputs.overrides]]
+match = { variant = "distroless" }
 build_args = { BUSYBOX_VERSION = "${asset.busybox-static.version}" }
 
-[[stages.image]]
-name = "runtime-dind"
+[[images.outputs]]
+id = "runtime-dind"
+description = "runtime sidecar（dind）：本项目产出"
+command = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 needs = ["base"]
-image    = "runtime-dind"
-description = "生产 runtime-dind sidecar 镜像"
 dockerfile = "docker/variants/${target.variant}/runtime-dind.dockerfile"
 context = "docker/runtime"
 contexts = { bundle = "${runtime.bundle}", runtime = "${runtime.project}/docker/runtime" }
+outdir = "${runtime.bundle}/${target.platform}/images"
+artifact = "runtime-dind-${target.variant}.tar"
 build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}", DOCKER_VERSION = "${asset.docker.version}" }
 
-[stages.image.variants.distroless]
+[[images.outputs.overrides]]
+match = { variant = "distroless" }
 build_args = { BUSYBOX_VERSION = "${asset.busybox-static.version}" }
+
+# ── 步骤：纯执行 ──────────────────────────────────────────────────────────
+[[stages.cnb]]
+name = "order"
+per_target = false
+description = "同步 order.toml 里的 buildpack 版本"
+command = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+args = ["generate", "buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo", "--order", "${runtime.project}/docker/common/order.toml"]
+
+[[stages.cnb]]
+name = "layout"
+needs = ["order"]
+per_target = false
+description = "生成 buildpacks 布局（builder 的 buildpacks 构建上下文）"
+command = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+args = ["buildpack", "layout", "--dir", "${runtime.repo}/buildpacks/paketo", "--out", "${runtime.project}/.build/buildpacks"]

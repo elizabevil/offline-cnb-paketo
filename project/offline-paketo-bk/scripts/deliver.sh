@@ -31,9 +31,14 @@ cp "$BPS" "$DEST/bin/bksmartpacker-linux-$ARCH"
 cp "$CNB" "$DEST/bin/cnb-linux-$ARCH"
 
 image_args=(--image "$BUILDER")
+# 归档路径与镜像引用问上游项目的协议（规则只在 pipeline.toml 里写一次）
+export CNB_REPO_ROOT="$ROOT"
+. "$ROOT/script/lib/protocol.sh"
+UPSTREAM_PROFILE="$ROOT/project/offline-paketo/pipeline.toml"
 for component in pind dind; do
-  runtime="$REGISTRY/offline-paketo/runtime-$component:$ARCH-$VARIANT-$LIBC"
-  src="$BUNDLE/$PLATFORM/images/runtime-$component-$VARIANT.tar"
+  coord="$PLATFORM/$VARIANT/$LIBC"
+  runtime=$(cnb_placeholder "$UPSTREAM_PROFILE" "$coord" "output.runtime-$component")
+  src=$(cnb_placeholder "$UPSTREAM_PROFILE" "$coord" "artifact.runtime-$component")
   if ! "$CNB" image exists --cli auto --image "$runtime" >/dev/null 2>&1; then
     if [ -f "$src" ]; then
       "$CNB" image load --cli auto --archive "$src"

@@ -4,17 +4,21 @@ set -eu
 component="${1:?component}"
 variant="${2:?variant}"
 platform="${3:-linux-amd64}"
-registry="${REGISTRY:-localhost}"
-arch="${platform#linux-}"
 libc="${LIBC:-gnu}"
 dir=$(cd "$(dirname "$0")" && pwd)
 project=$(cd "$dir/../.." && pwd)
 root=$(cd "$project/../.." && pwd)
-img="$root/bundle/$platform/images/runtime-$component-$variant.tar"
+# 归档路径与镜像引用都问协议（规则只在 pipeline.toml 里写一次）
+CNB_REPO_ROOT="$root"
+. "$root/script/lib/protocol.sh"
+coord="$platform/$variant/$libc"
+img=$(cnb_placeholder "$project/pipeline.toml" "$coord" "artifact.runtime-$component") || {
+  echo "protocol has no artifact.runtime-$component for $coord" >&2; exit 1; }
+image=$(cnb_placeholder "$project/pipeline.toml" "$coord" "output.runtime-$component") || {
+  echo "protocol has no output.runtime-$component for $coord" >&2; exit 1; }
 
 test -f "$img" || { echo "missing bundle: $img" >&2; exit 1; }
 podman load -i "$img"
-image="$registry/offline-paketo/runtime-$component:$arch-$variant-$libc"
 podman image exists "$image" || {
   echo "missing image: $image" >&2; exit 1; }
 

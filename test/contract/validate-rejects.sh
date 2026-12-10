@@ -15,14 +15,14 @@ name = "bad"
 [materials]
 manifest = "${REPO_ROOT}/project/assets.toml"
 
+[images]
+output_registry = "localhost"
+
 [[images.targets]]
 id = "amd64-debian-gnu"
 platform = "linux-amd64"
 variant = "debian"
 libc = "gnu"
-
-[images]
-registry = "localhost"
 
 [[images.upstreams]]
 id = "debian"
