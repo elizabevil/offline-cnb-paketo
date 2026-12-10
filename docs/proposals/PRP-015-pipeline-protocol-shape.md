@@ -59,7 +59,8 @@
   [[images.variants]]      变体维度：绑上游镜像
   [[images.outputs]]       产出：镜像身份 + 配方 + 产物位置 + 图边
   [[images.inputs]]        读入：别处产出的镜像归档
-[stages]        步骤：纯执行（cnb / script / shell）+ 执行器
+[tools]         工具声明：阶段用到的可执行文件（如 cnb）
+[stages]        步骤：纯执行（cnb / script / shell）
 ```
 
 ### 4.1 产出：镜像条目自带配方
@@ -126,11 +127,23 @@ from        = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target
 
 `from` 指向的文件必须存在（可带 `.sha256` 校验）——**引用文件可校验，引用名字不可校验**。
 
-### 4.3 步骤只剩执行
+### 4.3 步骤只剩执行；工具单独声明
+
+四类阶段的**可执行文件来源各不相同**，谁用什么必须写清：
+
+| 阶段 kind | argv[0] | 用哪个工具 |
+|---|---|---|
+| `images`（镜像） | cnb 二进制 | `tools.cnb` |
+| `cnb`（子命令） | cnb 二进制 | `tools.cnb` |
+| `script` | `sh <script>` | 脚本自身 |
+| `shell` | `run[0]` | 用户指定 |
+
+所以"用哪个 cnb 二进制"是**工具声明**，不是阶段属性——放在 `[stages]` 下会让人
+以为它管所有阶段（实际只管两类），作用域必须写在名字里：
 
 ```toml
-[stages]
-runner = "script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+[tools]
+cnb = "script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"   # 可省略：默认即此
 
 [[stages.cnb]]
 name = "order"
@@ -186,6 +199,8 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 
 执行语义：
 
+- **工具作用域**：`tools.cnb` 只用于 image / cnb 两类阶段；script 用 `sh <script>`，
+  shell 用 `run[0]`，都不经过它；
 - **镜像**天然 per-target（每个 target 一份产物），不再有 `per_target`；
 - **步骤**默认 per-target，`per_target = false` 表示全局只跑一次；
 - 全局步骤里禁止 target 维度占位符（现状不变）；
@@ -202,7 +217,7 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | `${image.output_registry}` | 同名 | `[images].output_registry`（全局默认） | — |
 | `${target.output_registry}` | 同名 | 当前 target 的生效值 | target |
 | `${runtime.*}` | `${runtime.repo}`、`${runtime.bundle}`、`${runtime.project}` | 解析出的根 | — |
-| `${runtime.host.*}` | `${runtime.host.os}`、`${runtime.host.arch}`、`${runtime.host.platform}` | 宿主（执行器） | — |
+| `${runtime.host.*}` | `${runtime.host.os}`、`${runtime.host.arch}`、`${runtime.host.platform}` | 宿主（执行器所在机器） | — |
 | `${asset.<id>.*}` | `${asset.uv.version}`、`${asset.uv.path}` | 清单 | version 全局；path/image 是 target |
 | `${output.<id>}` | `${output.builder}` | `images.outputs` | target |
 | `${artifact.<id>}` | `${artifact.runtime-pind}` | `images.outputs`（有归档时）/ `images.inputs` | target |
@@ -241,7 +256,7 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | `[[images.upstreams]]` | 不变 |
 | `[[images.targets]]` | 不变（新增 `output_registry` / `tag` 可选） |
 | `[images].registry` | `[images].output_registry` |
-| `[stages].host` | `[stages].runner`（执行阶段用的 cnb 可执行文件路径） |
+| `[stages].host` | `[tools].cnb`（工具声明；作用域 = image / cnb 两类阶段） |
 | `${base.<name>}` | `${upstreams.<id>}` |
 | `${image.registry}` | `${image.output_registry}`（全局）/ `${target.output_registry}`（生效值） |
 | `${project.name}` | `${metadata.name}` |
@@ -278,5 +293,5 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | 6 | `tag` 放 target（默认 arch-variant-libc），契约不覆盖 | 保持 |
 | 7 | 镜像 id 与步骤名同一命名空间（`needs` 统一引用） | 同一命名空间，重名报错 |
 | 8 | 条件覆盖用 `when` 表（维度不锁死）而不是按变体分表 | `when` |
-| 9 | `[stages].host` 改名为 `runner`（备选 `tool` / `executor`） | `runner`；不用 `command`——与 `[[stages.cnb]].command`（子命令）同名会混淆 |
-| 10 | `runner` 是否干脆不要这个字段，默认用当前正在运行的 cnb 可执行文件 | 待定：默认值取"当前可执行文件"最省事，但会失去"显式指定仓库内固定二进制"的能力 |
+| 9 | cnb 二进制的声明位置与名字 | `[tools].cnb`：作用域写在名字里，且与阶段 kind 解耦；不用 `command`——与 `[[stages.cnb]].command`（子命令）同名会混淆 |
+| 10 | `tools.cnb` 的默认值 | `script/bin/cnb-${runtime.host.os}-${runtime.host.arch}`（仓库内固定路径，plan 输出稳定）；备选"当前正在运行的可执行文件"（架构必然匹配，但 plan 输出含临时路径） |
