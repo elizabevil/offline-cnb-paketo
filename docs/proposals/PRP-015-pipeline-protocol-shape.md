@@ -73,7 +73,9 @@ dockerfile  = "docker/variants/${target.variant}/base.dockerfile"
 context     = "."
 build_args  = { BASE_IMAGE = "${variant.base}" }
 
-[images.outputs.variant_args.distroless]
+# 条件覆盖：只对 distroless 变体的 target 追加参数
+[[images.outputs.overrides]]
+when       = { variant = "distroless" }
 build_args = { PREP_IMAGE = "${variant.prep}" }
 
 [[images.outputs]]
@@ -88,6 +90,30 @@ dockerfile  = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 - `dockerfile` / `context` / `contexts` / `build_args`：**怎么构建**
 - `outdir` + `artifact`：**产物落在哪**（可选；不写 = 只产出镜像引用）
 - `needs`：**依赖谁**（镜像 id 或步骤名，同一命名空间）
+- `overrides`：**在什么条件下改配方**（条件 + 要覆盖的字段）
+
+覆盖条件用 `when` 表表达，维度不被容器名锁死：
+
+```toml
+[[images.outputs.overrides]]
+when       = { variant = "distroless" }        # 按变体
+build_args = { PREP_IMAGE = "${variant.prep}" }
+
+[[images.outputs.overrides]]
+when       = { platform = "linux-arm64" }       # 按平台
+build_args = { EXTRA = "1" }
+```
+
+`when` 的键取自 target 的维度（`variant` / `platform` / `libc` / `target`），
+**全部键都匹配**才生效；生效时按 key 合并（`build_args` / `contexts` 合并，其余覆盖）。
+
+为什么不用 `[images.outputs.variant_args.<v>]` 这类按变体分表的写法：
+
+| 问题 | 条件覆盖的答案 |
+|---|---|
+| 名字意义不明（"args" 是哪类 args？） | 行内自带 `when` + 具体字段（`build_args`），自解释 |
+| 后续加别的信息 | 行里可加任何可覆盖字段，不必再加一张表 |
+| 维度被容器名锁死 | `when` 换成 `platform` / `target` 即可，容器不变 |
 
 ### 4.2 读入：别处的镜像归档
 
@@ -104,7 +130,7 @@ from        = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target
 
 ```toml
 [stages]
-host = "script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+runner = "script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 
 [[stages.cnb]]
 name = "order"
@@ -130,7 +156,7 @@ base = "upstreams.distroless"
 prep = "upstreams.debian"
 ```
 
-变体相关的**构建参数**挂在镜像条目上（`[images.outputs.variant_args.<v>]`），
+变体相关的**构建参数**用条件覆盖表达（`[[images.outputs.overrides]]`），
 不再有第二处叫 "variants" 的表。
 
 ### 4.5 产出矩阵
@@ -196,6 +222,8 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | 图节点重名（镜像 id 与步骤名） | `images.outputs[1].id: duplicate node name "base"` |
 | `needs` 指向不存在的节点 | `images.outputs[1].needs: node "ghost" not found (known: base, builder, layout, order)` |
 | 依赖成环 | `images.outputs[1].needs: dependency cycle: base → builder → base` |
+| `overrides.when` 的键不是合法维度 | `images.outputs[0].overrides[0].when: unknown key "arch" (known: libc, platform, target, variant)` |
+| `overrides.when` 的值不存在 | `images.outputs[0].overrides[0].when: unknown variant "ghost"` |
 | 同 target 下产物路径重复 | `images.outputs[2]: duplicate artifact path …/runtime-pind-debian.tar` |
 | 同 target 下输出引用重复 | `images.targets[1]: duplicate output reference registry/…:tag` |
 | `tag` 非法 | `images.targets[1].tag: expect [A-Za-z0-9_.-]{1,128}, no ":"` |
@@ -208,11 +236,12 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | `[[images.contracts]]`（id/description/artifact） | `[[images.outputs]]`（id/description/配方/outdir+artifact） |
 | — | `[[images.inputs]]`（id/description/from） |
 | `[[stages.image]]`（name/image/dockerfile/…） | 并入 `[[images.outputs]]`（id/dockerfile/…）；`image` 字段消失 |
-| `[stages.image.variants.<v>]` | `[images.outputs.variant_args.<v>]` |
+| `[stages.image.variants.<v>]` | `[[images.outputs.overrides]]`（带 `when` 条件） |
 | `[[images.variants]]` | 不变 |
 | `[[images.upstreams]]` | 不变 |
 | `[[images.targets]]` | 不变（新增 `output_registry` / `tag` 可选） |
 | `[images].registry` | `[images].output_registry` |
+| `[stages].host` | `[stages].runner`（执行阶段用的 cnb 可执行文件路径） |
 | `${base.<name>}` | `${upstreams.<id>}` |
 | `${image.registry}` | `${image.output_registry}`（全局）/ `${target.output_registry}`（生效值） |
 | `${project.name}` | `${metadata.name}` |
@@ -248,3 +277,6 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | 5 | `output_registry` 全局默认 + target 覆盖 | 保持 |
 | 6 | `tag` 放 target（默认 arch-variant-libc），契约不覆盖 | 保持 |
 | 7 | 镜像 id 与步骤名同一命名空间（`needs` 统一引用） | 同一命名空间，重名报错 |
+| 8 | 条件覆盖用 `when` 表（维度不锁死）而不是按变体分表 | `when` |
+| 9 | `[stages].host` 改名为 `runner`（备选 `tool` / `executor`） | `runner`；不用 `command`——与 `[[stages.cnb]].command`（子命令）同名会混淆 |
+| 10 | `runner` 是否干脆不要这个字段，默认用当前正在运行的 cnb 可执行文件 | 待定：默认值取"当前可执行文件"最省事，但会失去"显式指定仓库内固定二进制"的能力 |
