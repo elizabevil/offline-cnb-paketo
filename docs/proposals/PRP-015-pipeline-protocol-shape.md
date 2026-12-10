@@ -4,6 +4,10 @@
 > 当前协议见 [PRT-004-pipeline-protocol.md](../design/base/protocol/PRT-004-pipeline-protocol.md)；
 > 本文给出的是它的下一版形态与理由。
 
+> **一条前提**：协议文档只是**描述**，真正决定行为的是 cnb 的代码。凡是使用方
+> 需要知道的"实际会发生什么"，必须出现在**配置**或**工具输出**里，不能只写在
+> 文档里——文档不构成约束，"协议规定如此"对使用方没有意义。
+
 ## 一、为什么重看整个协议
 
 起因是镜像域的两次返工：`[[images.contracts]]` 说不清是什么 → 补说明 → 还不清
@@ -75,7 +79,7 @@ build_args  = { BASE_IMAGE = "${variant.base}" }
 
 # 条件覆盖：只对 distroless 变体的 target 追加参数
 [[images.outputs.overrides]]
-when       = { variant = "distroless" }
+match      = { variant = "distroless" }
 build_args = { PREP_IMAGE = "${variant.prep}" }
 
 [[images.outputs]]
@@ -92,28 +96,45 @@ dockerfile  = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 - `needs`：**依赖谁**（镜像 id 或步骤名，同一命名空间）
 - `overrides`：**在什么条件下改配方**（条件 + 要覆盖的字段）
 
-覆盖条件用 `when` 表表达，维度不被容器名锁死：
+覆盖条件用 `match` 表表达，维度不被容器名锁死：
 
 ```toml
 [[images.outputs.overrides]]
-when       = { variant = "distroless" }        # 按变体
+match      = { variant = "distroless" }        # 按变体
 build_args = { PREP_IMAGE = "${variant.prep}" }
 
 [[images.outputs.overrides]]
-when       = { platform = "linux-arm64" }       # 按平台
+match      = { platform = "linux-arm64" }       # 按平台
 build_args = { EXTRA = "1" }
 ```
 
-`when` 的键取自 target 的维度（`variant` / `platform` / `libc` / `target`），
+`match` 的键取自 target 的维度（`variant` / `platform` / `libc` / `target`），
 **全部键都匹配**才生效；生效时按 key 合并（`build_args` / `contexts` 合并，其余覆盖）。
+
+架构差异同样用覆盖表达——上游镜像侧是**显式逐平台**（`multi_arch` 或
+`platforms`，因为上游镜像本身就是逐架构的），产物配方侧是**按平台匹配**
+（配方大多平台间共享，差异用覆盖补）：
+
+```toml
+[[images.outputs]]
+id = "runtime-pind"
+dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
+build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}" }
+
+# arm64 的配方不同（换 dockerfile、补参数）
+[[images.outputs.overrides]]
+match      = { platform = "linux-arm64" }
+dockerfile = "docker/arm64/runtime-pind.dockerfile"
+build_args = { EXTRA_FLAG = "1" }
+```
 
 为什么不用 `[images.outputs.variant_args.<v>]` 这类按变体分表的写法：
 
 | 问题 | 条件覆盖的答案 |
 |---|---|
-| 名字意义不明（"args" 是哪类 args？） | 行内自带 `when` + 具体字段（`build_args`），自解释 |
+| 名字意义不明（"args" 是哪类 args？） | 行内自带 `match` + 具体字段（`build_args`），自解释 |
 | 后续加别的信息 | 行里可加任何可覆盖字段，不必再加一张表 |
-| 维度被容器名锁死 | `when` 换成 `platform` / `target` 即可，容器不变 |
+| 维度被容器名锁死 | `match` 换成 `platform` / `target` 即可，容器不变 |
 
 ### 4.2 读入：别处的镜像归档
 
@@ -147,9 +168,23 @@ cnb 二进制的路径由协议规则给出（相对仓库根）：
 script/bin/cnb-${runtime.host.os}-${runtime.host.arch}
 ```
 
-**配置里不再有这个字段**。理由：仓库里从来没有配置过它（`host_tool` / `stages.host`
-一次都没被写过），一直走默认值——没有消费点的字段就是配置噪音。真出现"某阶段要用
-别的二进制"的需求时再加字段（k8s 的 `command` 覆盖 entrypoint 就是那个位置）。
+cnb 二进制路径由 **cnb 的代码**决定（不是"协议规定如此"——协议只是描述），
+并且必须让使用方看得见：
+
+| 看得见的方式 | 内容 |
+|---|---|
+| `cnb pipeline plan` 的输出 | 每个阶段的完整 argv（含实际使用的 cnb 路径），像 `kubectl describe` 显示解析后的 command |
+| `cnb pipeline variables` 的输出 | 展开后的占位符与来源 |
+
+**配置里要不要留这个字段**，两个自洽的选项（§十 待拍板第 9 条）：
+
+| 选项 | 形态 | 代价 |
+|---|---|---|
+| A 不留 | 无字段；实际执行的二进制只看 plan 输出 | 想换二进制没有入口（k8s 的 `command` 覆盖位置），将来要加再破坏一次 |
+| B 显式声明 | `[tools].cnb = "script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"`——作用域写在名字里，使用方一眼看见实际执行什么 | 仓库里没人改过它（`host_tool` / `stages.host` 一次都没被写过），字段长期取默认值 |
+
+A 少一个字段，B 多一份可见性。**两边都要求 plan 输出把实际 argv 打出来**——
+使用方不必读协议文档就知道实际发生了什么。
 
 `[[stages.cnb]]` 的 `command` 是 **cnb 的子命令**（白名单校验）：
 
@@ -246,8 +281,8 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | 图节点重名（镜像 id 与步骤名） | `images.outputs[1].id: duplicate node name "base"` |
 | `needs` 指向不存在的节点 | `images.outputs[1].needs: node "ghost" not found (known: base, builder, layout, order)` |
 | 依赖成环 | `images.outputs[1].needs: dependency cycle: base → builder → base` |
-| `overrides.when` 的键不是合法维度 | `images.outputs[0].overrides[0].when: unknown key "arch" (known: libc, platform, target, variant)` |
-| `overrides.when` 的值不存在 | `images.outputs[0].overrides[0].when: unknown variant "ghost"` |
+| `overrides.match` 的键不是合法维度 | `images.outputs[0].overrides[0].match: unknown key "arch" (known: libc, platform, target, variant)` |
+| `overrides.match` 的值不存在 | `images.outputs[0].overrides[0].match: unknown variant "ghost"` |
 | 同 target 下产物路径重复 | `images.outputs[2]: duplicate artifact path …/runtime-pind-debian.tar` |
 | 同 target 下输出引用重复 | `images.targets[1]: duplicate output reference registry/…:tag` |
 | `tag` 非法 | `images.targets[1].tag: expect [A-Za-z0-9_.-]{1,128}, no ":"` |
@@ -289,7 +324,7 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | 契约里写相对 bundle 的完整路径（`images/x.tar`） | 目录是协议布局，写进配置等于把协议抄一遍 |
 | 共享契约文件 `project/runtime-contracts.toml` | 把"规则"变成"数据"，多一个要同步的点 |
 | 跨项目比较（扫描所有项目比对契约） | 成本高、耦合大；引用具体文件已能覆盖真实需求 |
-| 顶层 `[tools].cnb` 工具声明 | stage kind 名（`cnb`）已经说明用哪个工具；再声明一次是重复表达。k8s 也没有"用哪个工具"的概念——镜像提供 entrypoint |
+| 顶层 `[tools].cnb` 工具声明 | stage kind 名（`cnb`）已说明用哪个工具；但"实际执行哪个二进制"仍需在使用方看得见的地方出现——若选 B（本提案第 9 条）则保留该字段 |
 | 每个阶段加 `bin` 字段指定可执行文件 | 当前零消费点；真要覆盖时再加（k8s 的 `command` 覆盖 entrypoint 就是那个位置） |
 
 ## 十、待拍板
@@ -304,5 +339,5 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | 6 | `tag` 放 target（默认 arch-variant-libc），契约不覆盖 | 保持 |
 | 7 | 镜像 id 与步骤名同一命名空间（`needs` 统一引用） | 同一命名空间，重名报错 |
 | 8 | 条件覆盖用 `when` 表（维度不锁死）而不是按变体分表 | `when` |
-| 9 | cnb 二进制路径是否保留配置项 | **不保留**：仓库里从未配置过（零消费点），路径由协议规则给；将来真有"换二进制"的需求再加（对应 k8s 覆盖 entrypoint 的位置） |
-| 10 | cnb 二进制路径的规则 | `script/bin/cnb-${runtime.host.os}-${runtime.host.arch}`（相对仓库根；与 `just tools` 产物同名，plan 输出稳定） |
+| 9 | cnb 二进制路径是否留配置项 | B（`[tools].cnb` 显式声明，作用域在名字里）；A（不留，只由 plan 输出展示实际 argv）。**无论选哪个，plan 输出必须打出实际 argv** |
+| 10 | cnb 二进制路径的取值 | `script/bin/cnb-${runtime.host.os}-${runtime.host.arch}`（相对仓库根；与 `just tools` 产物同名，plan 输出稳定） |
