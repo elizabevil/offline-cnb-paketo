@@ -358,20 +358,19 @@ name = "base"
 
 ```toml
 # ── 镜像契约 ────────────────────────────────────────────────
-# 每个镜像条目声明：id 与归档名。
-# 变体由 `[[images.targets]].variant` 决定，同一条目在每个 variant 下各有一个实例。
+# 每个镜像条目声明：id、说明与归档名。
+# 构建它的是 [[stages.image]] 里 image = "<id>" 的那一段，契约段不重复 Dockerfile；
+# artifact 非空表示额外产出 tar；变体由 [[images.targets]].variant 决定，
+# 同一条目在每个 variant 下各有一个实例。
 
 [[images.contracts]]
-id = "base"
-# 归档名：空表示只产出镜像引用，不产出归档文件
-artifact = ""
+id          = "base"
+description = "基础镜像（证书、locale、工作目录）"
 
 [[images.contracts]]
-id = "builder"
-
-[[images.contracts]]
-id = "runtime-pind"
-artifact = "runtime-pind-${target.variant}.tar"
+id          = "runtime-pind"
+description = "runtime sidecar：pind"
+artifact    = "runtime-pind-${target.variant}.tar"
 ```
 
 ### 4.1 字段语义
@@ -379,8 +378,9 @@ artifact = "runtime-pind-${target.variant}.tar"
 | 字段 | v1 来源 | v2 规则 |
 |---|---|---|
 | `id` | `[[image]].id` | 逻辑镜像 id，**不含变体**（变体在 target 里） |
-| `dockerfile` | `[[image]].dockerfile` | **由 stage 声明**（stage 才知道变体目录），images 段不重复 |
-| `artifact` | `[[image]].artifact` | 归档文件名，可用 `${target.variant}` |
+| `description` | — | 只做说明，不影响执行 |
+| `dockerfile` | `[[image]].dockerfile` | **由 stage 声明**（stage 才知道变体目录），契约段不重复 |
+| `artifact` | `[[image]].artifact` | 归档文件名，可用 `${target.variant}`；空表示不产出归档 |
 
 ### 4.2 生产方与消费方，且**不做跨项目比较**
 

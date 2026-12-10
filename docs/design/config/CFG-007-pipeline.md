@@ -51,8 +51,9 @@ id   = "debian"
 base = "upstreams.debian"
 
 [[images.contracts]]                  # 镜像契约（取代旧的 images.toml）
-id       = "runtime-pind"
-artifact = "runtime-pind-${target.variant}.tar"
+id          = "runtime-pind"
+description = "runtime sidecar：pind"   # 只做说明
+artifact    = "runtime-pind-${target.variant}.tar"
 
 # ── 物料：每个平台需要哪些（版本统一取清单）──
 [materials]
