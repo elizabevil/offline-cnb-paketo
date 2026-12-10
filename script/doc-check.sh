@@ -104,6 +104,7 @@ expected_code() {
   case "$1" in
     docs/archive/*)                          echo ARC ;;
     docs/proposals/*)                        echo PRP ;;
+    docs/project/*)                          echo PROJ ;;
     docs/ai/*)                               echo AI ;;
     docs/guides/*)                           echo GUD ;;
     docs/design/config/*)                    echo CFG ;;

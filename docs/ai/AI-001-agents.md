@@ -12,6 +12,7 @@
 | [AI-004-go-build.md](AI-004-go-build.md) | Go 规范与实战反模式、提交前自查 |
 | [AI-008-test-standard.md](AI-008-test-standard.md) | **测试规范**：给用户命令的规则、测试目录边界、验收分层 |
 | [AI-005-mistakes.md](AI-005-mistakes.md) | **协作事故记录**：真实犯过的错与判据，提交前自查 |
+| [../project/README.md](../project/README.md) | **项目级约束**：环境、操作流程、已知缺陷（可随时修改） |
 | [AI-006-package-layout.md](AI-006-package-layout.md) | 包与目录分层 |
 | [GUD-009-pitfalls.md](../guides/troubleshooting/GUD-009-pitfalls.md) | 19 条真实故障：现象 → 原因 → 修法 |
 | [PRT-003-subproject-contract.md](../design/base/protocol/PRT-003-subproject-contract.md) | 子项目 justfile 契约 |
