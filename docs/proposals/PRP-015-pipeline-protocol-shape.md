@@ -342,18 +342,18 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | 协议里写死 `script/bin/cnb-${runtime.host.os}-${runtime.host.arch}` | 协议不写死文件系统路径：它把仓库根变成第二个路径锚点（协议自己的规则是"路径锚在 pipeline.toml 目录"），使用方也看不见；改为由阶段显式声明 `binary` |
 | 二进制路径由运行时推导（当前可执行文件） | 仍属隐藏：使用方在配置里看不到实际执行什么；显式声明才看得见 |
 
-## 十、待拍板
+## 十、已定
 
-| # | 问题 | 建议 |
+| # | 决定 | 理由 |
 |---|---|---|
-| 1 | 镜像条目与步骤合并（`[[stages.image]]` 取消） | 合并 |
-| 2 | `outputs` / `inputs` 两段命名 | 保持 |
-| 3 | `outdir` / `from` 允许绝对路径 | 允许 |
-| 4 | `from` 的文件存在性检查放在哪 | `check --scope pipeline`（随路径校验开关） |
-| 5 | `output_registry` 全局默认 + target 覆盖 | 保持 |
-| 6 | `tag` 放 target（默认 arch-variant-libc），契约不覆盖 | 保持 |
-| 7 | 镜像 id 与步骤名同一命名空间（`needs` 统一引用） | 同一命名空间，重名报错 |
-| 8 | 条件覆盖用 `when` 表（维度不锁死）而不是按变体分表 | `when` |
-| 9 | `binary` 必填还是可省略 | **必填**（显式优先）；省略会让实际执行什么重新变成隐藏的 |
-| 10 | `plan` 输出必须打出实际 argv | 是（使用方靠它复核实际执行了什么） |
-| 11 | cnb 子命令怎么表达 | **合入 `args[0]`**：`command` 专管可执行文件（k8s 语义），kind 校验 `args[0]` 是已知子命令 |
+| 1 | 镜像条目与步骤合并（`[[stages.image]]` 取消） | 配方与身份必须同处；否则读契约不知怎么建、读阶段不知产出什么 |
+| 2 | 段名用 `outputs` / `inputs` | 说的是"我产出什么 / 我读什么"；`produced`/`consumed` 像项目身份 |
+| 3 | `outdir` / `from` 允许绝对路径 | 产物可以落在 bundle 外 |
+| 4 | `from` 的文件存在性检查放在 `check --scope pipeline`（随路径校验开关） | bundle 未就绪时不误报 |
+| 5 | `output_registry` = 全局默认 + target 覆盖 | registry 只作用于输出，来源 registry 与之无关 |
+| 6 | `tag` 放 target（默认 `<arch>-<variant>-<libc>`），契约不覆盖 | tag 本就是 target 的判别符 |
+| 7 | 镜像 id 与步骤名同一命名空间（`needs` 统一引用），重名报错 | `needs` 语义单一；不重名就不会指错 |
+| 8 | 覆盖用 `match` 条件表 | 维度不被容器名锁死（variant / platform / libc / target 都能表达） |
+| 9 | `command`（可执行文件）**必填** | 省略就等于把"实际执行什么"重新藏起来 |
+| 10 | `plan` 输出必须打出实际 argv | 使用方靠它复核实际执行了什么，不必读协议文档 |
+| 11 | cnb 子命令合入 `args[0]`，由 kind 校验白名单 | `command` 专管可执行文件（k8s 语义） |
