@@ -28,7 +28,7 @@ flowchart LR
 |---|---|---|
 | 配置目录 | `pipeline.toml` 所在目录 | `dockerfile`、`context`、`contexts`、`workdir`、`script` |
 | 物料根 | `assets.toml` 所在目录 | `[bundle].path` |
-| 仓库根 | `--repo` / `CNB_REPO_ROOT` / 可执行文件位置发现 | `stages.host`、项目外的 `contexts` |
+| 仓库根 | `--repo` > `CNB_REPO_ROOT` > 当前目录含 `assets.toml` > 从可执行文件/当前目录向上找标记文件（`assets.lock.toml`、`.git`；`CNB_ROOT_MARKERS` 可覆盖） | 仓库级共享资源：`buildpacks/`、cnb 二进制（`${runtime.repo}`） |
 
 跨项目的共享资源（`bundle/`、`buildpacks/`）只用 `${runtime.bundle}` /
 `${runtime.repo}` 引用，不写相对路径。

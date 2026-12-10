@@ -475,11 +475,36 @@ cnb image save --cli auto --image ${output.<id>} --archive ${artifact.<id>} --ch
 | `${variant.*}` | `${variant.base}`、`${variant.prep}` | `[[images.variants]]`（解析 `upstreams.<id>`） | target |
 | `${metadata.name}` | `${metadata.name}` | `[metadata].name` | — |
 | `${image.output_registry}` | 同名 | `[images].output_registry`（全局默认） | — |
-| `${runtime.*}` | `${runtime.repo}`、`${runtime.bundle}`、`${runtime.project}` | 解析出的根 | — |
+| `${runtime.*}` | `${runtime.repo}`、`${runtime.bundle}`、`${runtime.project}` | 解析出的根（定义见 §5.11.1） | — |
 | `${runtime.host.*}` | `${runtime.host.os}`、`${runtime.host.arch}` | 宿主（执行器） | — |
 | `${asset.<id>.*}` | `${asset.uv.version}`、`${asset.uv.path}` | 清单 | version 全局；path/image 是 target |
 | `${output.<id>}` | `${output.builder}` | `[[images.outputs]]` | target |
 | `${artifact.<id>}` | `${artifact.runtime-pind}` | `[[images.outputs]]`（有归档时）/ `[[images.inputs]]` | target |
+
+### 5.11.1 三个 runtime 根的定义
+
+| 占位符 | 是什么 | 怎么定的 |
+|---|---|---|
+| `${runtime.project}` | pipeline 配置文件所在目录 | 配置文件路径的目录（配置目录锚点的绝对形式） |
+| `${runtime.bundle}` | 物料目录 | 清单 `[bundle].path`（相对清单目录解析） |
+| `${runtime.repo}` | **仓库根** | 见下 |
+
+**仓库根（`${runtime.repo}`）** 是仓库级共享资源的锚点（`buildpacks/`、
+`script/bin/`），解析顺序固定：
+
+1. `--repo <path>`（显式参数）
+2. 环境变量 `CNB_REPO_ROOT`
+3. 当前工作目录含 `assets.toml` → 该目录即仓库根
+4. 从**可执行文件所在目录**向上找标记文件（默认 `assets.lock.toml`、`.git`；
+   `CNB_ROOT_MARKERS` 可覆盖标记名）
+5. 从**当前工作目录**向上找标记文件
+
+找不到就报错（不猜、不静默回退）。结果是绝对路径。
+
+**界线**：项目内的路径（`dockerfile`、`context`、`contexts`、`workdir`、脚本
+`command`）一律锚在**配置目录**；只有仓库级共享资源（buildpacks 源码、cnb
+二进制）才用 `${runtime.repo}`。`cnb pipeline variables` 会打印三个根的实际
+取值，可直接核对。
 
 **转义**：`$${...}` 输出字面量 `${...}`，`$$` 输出字面量 `$`。
 
