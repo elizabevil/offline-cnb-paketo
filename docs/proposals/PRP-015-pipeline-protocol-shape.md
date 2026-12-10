@@ -168,31 +168,45 @@ cnb 二进制的路径由协议规则给出（相对仓库根）：
 script/bin/cnb-${runtime.host.os}-${runtime.host.arch}
 ```
 
-**可执行文件由阶段显式声明**，不藏在 `command` / `args` 后面：
+**可执行文件由阶段显式声明**，字段名与语义照 Kubernetes：`command` = 可执行文件，
+`args` = 参数。cnb 的子命令合入 `args[0]`（由 kind 校验白名单）。
 
 ```toml
 [[stages.cnb]]
-name = "order"
-binary = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
-command = "generate"
-args = ["buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo"]
+name    = "order"
+command = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+args    = ["generate", "buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo"]
 ```
 
-- `binary`：实际执行的可执行文件路径（必填）。相当于 k8s 的 `command`
-  （覆盖 entrypoint 的那个位置），但本协议的 `command` 已被 cnb 子命令占用，
-  故字段名取 `binary`；
-- 路径写法与仓库现状一致：仓库根相对路径走 `${runtime.repo}`，**不新造路径锚点**；
-- 镜像阶段同样要写（它执行的也是 cnb）：
+`command` 的取值有两种形态（k8s 同款：带斜杠是路径，不带是 PATH 上的命令）：
+
+| 形态 | 例子 | 解析 |
+|---|---|---|
+| 路径（含 `/`） | `${runtime.repo}/script/bin/cnb-linux-amd64`、`docker/runtime/load.sh` | 绝对路径直接用；相对路径**锚在 pipeline.toml 目录** |
+| PATH 命令名（不含 `/`） | `cnb`、`podman` | 运行时按 PATH 查找；plan 期用 `exec.LookPath` 查一次，查不到直接报错 |
+
+- 必填：省略就等于把"实际执行什么"重新藏起来；
+- 仓库根相对路径走 `${runtime.repo}`，**不新造路径锚点**；
+- 镜像阶段同样要写（它执行的也是 cnb），协议在其后拼 `image build …`：
 
 ```toml
 [[images.outputs]]
-id = "base"
-binary = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+id      = "base"
+command = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 ```
 
 这样"实际执行什么"在使用方的配置里一眼可见，也不再需要"协议规则"来解释
 （协议只是描述，行为由 cnb 的代码决定）。
+
+各 kind 的 `command` 含义一致（都是可执行文件），差别只在协议在其后拼什么：
+
+| kind | argv |
+|---|---|
+| `cnb` | `command` + `args`（`args[0]` 是 cnb 子命令，白名单校验） |
+| 镜像（`images.outputs`） | `command` + `image build …`（协议拼） |
+| `script` | `sh` + `command` + `args`（`command` 是脚本路径，锚在 pipeline.toml 目录） |
+| `shell` | `run`（用户全权 argv，不经 command） |
 
 使用方还可以从**工具输出**复核：
 
@@ -276,7 +290,7 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | `${image.output_registry}` | 同名 | `[images].output_registry`（全局默认） | — |
 | `${target.output_registry}` | 同名 | 当前 target 的生效值 | target |
 | `${runtime.*}` | `${runtime.repo}`、`${runtime.bundle}`、`${runtime.project}` | 解析出的根（仓库根相对路径走 `${runtime.repo}`） | — |
-| `${runtime.host.*}` | `${runtime.host.os}`、`${runtime.host.arch}`、`${runtime.host.platform}` | 宿主（执行器所在机器）——用于拼各阶段声明的 `binary` |
+| `${runtime.host.*}` | `${runtime.host.os}`、`${runtime.host.arch}`、`${runtime.host.platform}` | 宿主（执行器所在机器）——用于拼各阶段声明的 `command` |
 | `${asset.<id>.*}` | `${asset.uv.version}`、`${asset.uv.path}` | 清单 | version 全局；path/image 是 target |
 | `${output.<id>}` | `${output.builder}` | `images.outputs` | target |
 | `${artifact.<id>}` | `${artifact.runtime-pind}` | `images.outputs`（有归档时）/ `images.inputs` | target |
@@ -287,7 +301,9 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 |---|---|
 | `images.outputs` 缺 `description` | `images.outputs[0].description: missing` |
 | `images.outputs` 缺 `dockerfile` | `images.outputs[0].dockerfile: missing` |
-| cnb / 镜像阶段缺 `binary` | `stages.cnb[0].binary: missing` / `images.outputs[0].binary: missing` |
+| cnb / 镜像阶段缺 `command` | `stages.cnb[0].command: missing` / `images.outputs[0].command: missing` |
+| `command` 是 PATH 命令名但找不到 | `stages.cnb[0].command: "cnb" not found in PATH` |
+| cnb 的 `args[0]` 不是已知子命令 | `stages.cnb[0].args[0]: unknown cnb command "genrate" (known: buildpack-order, buildpack, generate, …)` |
 | `outdir` 与 `artifact` 未成对 | `images.outputs[2].artifact: outdir and artifact must be declared together` |
 | `artifact` 含路径分隔符 | `images.outputs[2].artifact: expect a file name, not a path` |
 | `images.inputs` 缺 `from` | `images.inputs[0].from: missing` |
@@ -316,7 +332,7 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | `[[images.upstreams]]` | 不变 |
 | `[[images.targets]]` | 不变（新增 `output_registry` / `tag` 可选） |
 | `[images].registry` | `[images].output_registry` |
-| `[stages].host` | **删除**；改为每个 cnb / 镜像阶段显式声明 `binary` |
+| `[stages].host` | **删除**；改为每个 cnb / 镜像阶段显式声明 `command`（可执行文件） |
 | `${base.<name>}` | `${upstreams.<id>}` |
 | `${image.registry}` | `${image.output_registry}`（全局）/ `${target.output_registry}`（生效值） |
 | `${project.name}` | `${metadata.name}` |
@@ -359,4 +375,4 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | 8 | 条件覆盖用 `when` 表（维度不锁死）而不是按变体分表 | `when` |
 | 9 | `binary` 必填还是可省略 | **必填**（显式优先）；省略会让实际执行什么重新变成隐藏的 |
 | 10 | `plan` 输出必须打出实际 argv | 是（使用方靠它复核实际执行了什么） |
-| 11 | cnb 子命令字段是否改名（`command` → `subcommand`） | 建议改：`binary`（可执行文件）/ `command`（子命令）/ `args` 三者里 `command` 已被占用，改名后三个字段各司其职 |
+| 11 | cnb 子命令怎么表达 | **合入 `args[0]`**：`command` 专管可执行文件（k8s 语义），kind 校验 `args[0]` 是已知子命令 |
