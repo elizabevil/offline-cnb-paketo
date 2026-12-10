@@ -43,12 +43,12 @@ manifest = "../assets.toml"
 
 [materials.use]
 linux-amd64 = [
-  "cnb", "fnm", "jq", "lifecycle", "pack", "poetry-core",
-  "procfile", "setuptools", "uv", "xh", "yq",
+    "cnb", "fnm", "jq", "lifecycle", "pack", "poetry-core",
+    "procfile", "setuptools", "uv", "xh", "yq",
 ]
 linux-arm64 = [
-  "cnb", "fnm", "jq", "lifecycle", "pack", "poetry-core",
-  "procfile", "setuptools", "uv", "xh", "yq",
+    "cnb", "fnm", "jq", "lifecycle", "pack", "poetry-core",
+    "procfile", "setuptools", "uv", "xh", "yq",
 ]
 
 # ── 镜像：产出坐标 + 上游镜像 + 变体 + 产出 + 读入 ────────────────────────
@@ -74,12 +74,6 @@ platform = "linux-arm64"
 variant = "debian"
 libc = "gnu"
 
-[[images.targets]]
-id = "arm64-distroless-gnu"
-platform = "linux-arm64"
-variant = "distroless"
-libc = "gnu"
-
 # 上游基础镜像（不保证 multi-arch，逐平台声明）
 [[images.upstreams]]
 id = "debian"
@@ -91,8 +85,10 @@ linux-arm64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/debian
 
 [[images.upstreams]]
 id = "distroless"
-multi_arch = true
-image = "gcr.io/distroless/base-debian13"
+multi_arch = false
+#image = "gcr.io/distroless/base-debian13"
+[images.upstreams.platforms]
+linux-amd64 = "gcr.io/distroless/base-debian13:latest"
 
 # 变体：只声明用哪个上游（upstreams.<id>）
 [[images.variants]]
