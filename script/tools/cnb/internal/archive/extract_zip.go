@@ -5,6 +5,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+
+	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 )
 
 // ExtractZip 解压 zip。
@@ -43,6 +45,9 @@ func ExtractZip(archive, dest string, opts Options) ([]string, error) {
 }
 
 // unzipOne 写出单个 zip 条目。
+//
+// 保留可执行位：zip 的 external attrs 里带 unix 模式，丢了它，解出来的
+// 二进制就不可执行（tar 路径的 writeRegular 同样处理）。
 func unzipOne(f *zip.File, target string) error {
 	rc, err := f.Open()
 	if err != nil {
@@ -57,5 +62,12 @@ func unzipOne(f *zip.File, target string) error {
 		_ = out.Close()
 		return err
 	}
-	return out.Close()
+	if err := out.Close(); err != nil {
+		return err
+	}
+	mode := fsutil.FileMode
+	if f.Mode()&0o111 != 0 {
+		mode = 0o755
+	}
+	return os.Chmod(target, os.FileMode(mode))
 }
