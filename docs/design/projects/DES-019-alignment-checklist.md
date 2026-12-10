@@ -38,10 +38,10 @@ s-mart 打包
 
 | # | 检查项 | 负责方 | 当前 | 目标 |
 |---|---|---|---|---|
-| 1 | 生产者 `pipeline.toml` 的 `[[images]]` 即 runtime 契约（id + artifact） | offline-paketo | 已有 | 复用 |
-| 2 | runtime 产物名由 `[[images]].artifact` 派生，两侧同名 | offline-paketo | 已有 | 派生规则保证 |
+| 1 | 生产者 `pipeline.toml` 的 `[[images.contracts]]` 即 runtime 契约（id + artifact） | offline-paketo | 已有 | 复用 |
+| 2 | runtime 产物名由 `[[images.contracts]].artifact` 派生，两侧同名 | offline-paketo | 已有 | 派生规则保证 |
 | 3 | runtime 产物带 sha256 | offline-paketo | 已有 | 强制 |
-| 4 | BK 按 `[[images]].artifact` 加载 runtime（`${artifact.<id>}` 传给 `load.sh`） | offline-paketo-bk | 已有 | 保持 |
+| 4 | BK 按 `[[images.contracts]].artifact` 加载 runtime（`${artifact.<id>}` 传给 `load.sh`） | offline-paketo-bk | 已有 | 保持 |
 | 5 | BK 不生产 runtime | offline-paketo-bk | 委托 | 保持 |
 | 6 | registry 参数一致 | 双方 | 已有 | 强制 |
 | 7 | prep / distroless base 参数一致 | 双方 | 已有 | 强制 |
@@ -115,7 +115,7 @@ cnb project runtime check
 校验：
 
 ```text
-生产者 [[images]].artifact 指向的归档存在
+生产者 [[images.contracts]].artifact 指向的归档存在
 sha256 匹配
 消费者的 artifact 名与生产者一致（靠协议派生命名保证，不做跨项目比较）
 ```
@@ -123,7 +123,7 @@ sha256 匹配
 ## 7. 对齐完成标准
 
 - [ ] offline-paketo 全部门禁通过
-- [ ] 生产者 `pipeline.toml` 的 `[[images]]` 被作为唯一 runtime 契约
+- [ ] 生产者 `pipeline.toml` 的 `[[images.contracts]]` 被作为唯一 runtime 契约
 - [ ] BK 不再硬编码 runtime 版本
 - [ ] BK 加载前校验 artifact hash
 - [ ] `cnb check --scope images` 只检查共享面

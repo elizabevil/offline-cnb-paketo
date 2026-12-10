@@ -26,7 +26,7 @@
 | 文件 | paketo | paketo-bk |
 |---|---|---|
 | Dockerfile | `docker/variants/<variant>/base.dockerfile` / `builder.dockerfile` | 同左 |
-| 镜像契约 | `pipeline.toml` 的 `[[images]]`（v2 起不再有 images.toml） | 同左 |
+| 镜像契约 | `pipeline.toml` 的 `[[images.contracts]]`（v2 起不再有 images.toml） | 同左 |
 
 > 两项目目录与变体结构保持一致，tag 前缀分别为 `offline-paketo` 与 `offline-paketo-bk`。
 

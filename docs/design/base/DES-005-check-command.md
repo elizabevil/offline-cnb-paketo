@@ -105,7 +105,7 @@ layout → images → pipeline → buildpack → config → materials
 - asset 子集比较
 - 跨项目 artifact 比较
 
-> v2 的 `[[images]]` 因此**没有** `component` 字段：没有跨项目比对的键，就不需要
+> v2 的 `[[images.contracts]]` 因此**没有** `component` 字段：没有跨项目比对的键，就不需要
 > 只为它存在的字段。生产/消费由 stage 结构表达（PRT-004 §4.2）。
 
 ## 5. 输出

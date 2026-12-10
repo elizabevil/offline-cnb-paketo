@@ -17,7 +17,7 @@ flowchart LR
 
 | 跳 | 声明 | 锚点 | 解析结果（本项目） |
 |---|---|---|---|
-| project → assets | `[project] assets` | `pipeline.toml` 所在目录 | `project/offline-paketo/../assets.toml` → `project/assets.toml` |
+| materials → manifest | `[materials] manifest` | `pipeline.toml` 所在目录 | `project/offline-paketo/../assets.toml` → `project/assets.toml` |
 | assets → bundle | `[bundle] path` | `assets.toml` 所在目录 | `project/../bundle` → `bundle/` |
 
 只有落地后才变绝对路径。因此项目目录可整体搬移，物料清单也可单独搬移。
@@ -28,7 +28,7 @@ flowchart LR
 |---|---|---|
 | 配置目录 | `pipeline.toml` 所在目录 | `dockerfile`、`context`、`contexts`、`workdir`、`script` |
 | 物料根 | `assets.toml` 所在目录 | `[bundle].path` |
-| 仓库根 | `--repo` / `CNB_REPO_ROOT` / 可执行文件位置发现 | `host_tool`、项目外的 `contexts` |
+| 仓库根 | `--repo` / `CNB_REPO_ROOT` / 可执行文件位置发现 | `stages.host`、项目外的 `contexts` |
 
 跨项目的共享资源（`bundle/`、`buildpacks/`）只用 `${runtime.bundle}` /
 `${runtime.repo}` 引用，不写相对路径。
@@ -55,10 +55,10 @@ flowchart LR
 
 ## 3. target：平台 × 变体 × libc
 
-`[[project.targets]]` 显式列出每个组合，**不做矩阵展开**：
+`[[targets]]` 显式列出每个组合，**不做矩阵展开**：
 
 ```toml
-[[project.targets]]
+[[targets]]
 id       = "arm64-distroless-gnu"   # 稳定标识：进 tag、归档名、--target
 platform = "linux-arm64"
 variant  = "distroless"
@@ -69,22 +69,22 @@ libc     = "gnu"
 |---|---|
 | `id` | 阶段名后缀（`builder@arm64-distroless-gnu`）、`--target` 取值、镜像 tag 与归档名的派生输入 |
 | `platform` | `linux-amd64` / `linux-arm64`；决定 `--platform`、`BUNDLE_ARCH`、`${asset.<id>.path}` |
-| `variant` | 选 `[variants.<name>]`，进而选 `docker/variants/<variant>/` 下的 Dockerfile |
+| `variant` | 选 `[[images.variants]]`，进而选 `docker/variants/<variant>/` 下的 Dockerfile |
 | `libc` | `gnu` / `musl`，进 tag 与 `CNB_TARGET_LIBC` |
 
-基础镜像按 `(platform, variant)` 解析：`[base.<name>]` 用 `multi_arch` 区分
+基础镜像按 `(platform, variant)` 解析：`[[images.upstreams]]` 用 `multi_arch` 区分
 「上游是 manifest list」还是「每平台各自的 tag」——上游不保证多架构，
 写错会静默拉错架构。
 
 ```toml
-[base.debian]
+[[images.upstreams]]
 multi_arch = false
 
-[base.debian.platforms]
+[images.upstreams.platforms]
 linux-amd64 = "…debian:trixie-slim"
 linux-arm64 = "…debian:trixie-slim-linuxarm64"
 
-[variants.debian]
+[[images.variants]]
 base = "debian"        # 基础镜像名 → ${variant.base}
 ```
 
@@ -95,7 +95,7 @@ base = "debian"        # 基础镜像名 → ${variant.base}
 | 表 | 专属字段 | 展开成 |
 |---|---|---|
 | `[[stages.image]]` | `image` + `dockerfile`/`context`/`contexts`/`build_args`/`variants` | `cnb image build`（tag 取 `${output.<id>}`）；若该镜像契约有 `artifact`，再追加 `<name>.save` 阶段 |
-| `[[stages.cnb]]` | `command`/`args` | `<host_tool> <command> <args>` |
+| `[[stages.cnb]]` | `command`/`args` | `<stages.host> <command> <args>` |
 | `[[stages.script]]` | `script`/`args` | `sh <script> <args>` |
 | `[[stages.shell]]` | `run`/`requires` | `run` 原样执行；`requires` 必须非空，路径存在性由 `check --scope pipeline` 校验 |
 
@@ -120,7 +120,7 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 | `workdir` | 命令执行目录（相对配置目录，执行前绝对化） |
 | `env` / `timeout` / `continueOnError` | 追加环境变量 / 单阶段超时（默认 10m）/ 失败继续（整体仍 exit 1） |
 
-执行器二进制由 `[project] host_tool` 决定（默认
+执行器二进制由 `[stages] host` 决定（默认
 `script/bin/cnb-${runtime.host.os}-${runtime.host.arch}`）：它是**执行器**，
 与 target 描述的目标分离，arm64 目标可以由 amd64 宿主驱动。
 
@@ -151,9 +151,10 @@ ENV 侧只校验「引用成立」：`ENV X=${Y}` 的 `Y` 必须是同文件的 
 | 命名空间 | 例子 | 来源 |
 |---|---|---|
 | `${target.*}` | `${target.arch}` `${target.libc}` `${target.container_platform}` | 当前 target |
-| `${base.<name>}` | `${base.debian}` | `[base.<name>]`（按 target 平台解析） |
-| `${variant.*}` | `${variant.base}` `${variant.prep}` | `[variants.<name>]` |
-| `${project.*}` | `${project.registry}` `${project.name}` | `[project]` / `[metadata]` |
+| `${upstreams.<id>}` | `${upstreams.debian}` | `[[images.upstreams]]`（按 target 平台解析） |
+| `${variant.*}` | `${variant.base}` `${variant.prep}` | `[[images.variants]]` |
+| `${metadata.name}` | `${metadata.name}` | `[metadata].name` |
+| `${image.registry}` | `${image.registry}` | `[images].registry` |
 | `${runtime.*}` | `${runtime.repo}` `${runtime.bundle}` `${runtime.host.arch}` | 解析出的根与宿主 |
 | `${asset.<id>.*}` | `${asset.uv.version}` `${asset.uv.path}` | 物料清单 |
 | `${output.<id>}` | `${output.base}` | 镜像契约，协议派生（§六） |
@@ -204,11 +205,11 @@ COPY 源检查会跳过流水线自己生成的暂存目录（`.build/…`），
 | 想改 | 改哪里 |
 |---|---|
 | 升物料版本 | `project/assets.toml` 的 `version` |
-| 换基础镜像 | `[base.<name>]`（按平台）或 `[variants.<name>]` |
+| 换基础镜像 | `[[images.upstreams]]`（按平台）或 `[[images.variants]]` |
 | 加一个构建步骤 | 加一条 `[[stages]]`，用 `needs` 接进依赖图 |
 | 调顺序 | 改 `needs`，不要靠移动位置 |
-| 加一个平台/变体组合 | 加一条 `[[project.targets]]` |
-| 换执行器 | `[project] host_tool` |
+| 加一个平台/变体组合 | 加一条 `[[targets]]` |
+| 换执行器 | `[stages] host` |
 
 ## 10. 约定
 
