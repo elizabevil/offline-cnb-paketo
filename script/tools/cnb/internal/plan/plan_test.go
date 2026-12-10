@@ -607,13 +607,15 @@ requires = ["tests/images/missing.sh"]`,
 [[stages.shell]]
 name = "staged"
 run = ["true"]
-requires = ["${runtime.repo}/.build/buildpacks"]`
+requires = [".build/buildpacks"]`
 	f, err = specpipeline.Parse([]byte(staged))
 	if err != nil {
 		t.Fatal(err)
 	}
 	opts = testOptions(t)
 	opts.ValidatePaths = true
+	// 暂存目录在配置目录下（配置里的路径锚配置目录），仓库根即配置目录。
+	opts.Repo = opts.ConfigDir
 	if _, err := Build(f, testManifest(t), opts); err != nil {
 		t.Fatalf("Build: staged path should be skipped: %v", err)
 	}

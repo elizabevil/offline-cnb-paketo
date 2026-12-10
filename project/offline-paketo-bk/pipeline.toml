@@ -23,10 +23,7 @@
 #   ${upstreams.<id>}            上游镜像（按 target 平台解析）
 #   ${variant.base}              当前变体引用的上游镜像
 #   ${variant.prep}              当前变体的 prep 阶段上游镜像
-#   ${runtime.project}           项目目录（本文件所在目录）
-#   ${runtime.repo}              仓库根绝对路径
-#   ${runtime.materials}         物料清单目录
-#   ${runtime.bundle}            物料目录绝对路径
+#   ${runtime.bundle}            物料目录绝对路径（来自清单 [bundle].path）
 #   ${runtime.host.os}           宿主 OS
 #   ${runtime.host.arch}         宿主架构
 #   ${runtime.host.platform}     宿主平台
@@ -115,7 +112,7 @@ prep = "upstreams.debian"
 [[images.outputs]]
 id = "base"
 description = "基础镜像：证书、locale、工作目录"
-command = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+command = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 needs = ["order"]
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 context = "."
@@ -128,11 +125,11 @@ build_args = { PREP_IMAGE = "${variant.prep}" }
 [[images.outputs]]
 id = "builder"
 description = "bk builder 镜像：lifecycle + buildpacks"
-command = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+command = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
 needs = ["base", "layout"]
 dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
 context = "."
-contexts = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks", shell = "${runtime.repo}/buildpacks/paketo/common" }
+contexts = { bundle = "${runtime.bundle}", buildpacks = ".build/buildpacks", shell = "../../buildpacks/paketo/common" }
 build_args = { BASE_IMAGE_TAG = "${output.base}", TARGET_LIBC = "${target.libc}", BUNDLE_ARCH = "${target.platform}", BUILDPACK_ARCH = "${target.arch}", LIFECYCLE_VERSION = "${asset.lifecycle.version}", FNM_VERSION = "${asset.fnm.version}", UV_VERSION = "${asset.uv.version}", JQ_VERSION = "${asset.jq.version}", YQ_VERSION = "${asset.yq.version}", XH_VERSION = "${asset.xh.version}", PACK_VERSION = "${asset.pack.version}", CNB_VERSION = "${asset.cnb.version}", PROCFILE_VERSION = "${asset.procfile.version}", POETRY_CORE_VERSION = "${asset.poetry-core.version}", SETUPTOOLS_VERSION = "${asset.setuptools.version}" }
 
 # 读入：上游产出的归档（文件必须存在）
@@ -151,16 +148,16 @@ from = "${runtime.bundle}/${target.platform}/images/runtime-dind-${target.varian
 name = "order"
 per_target = false
 description = "同步 order.toml 里的 buildpack 版本"
-command = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
-args = ["generate", "buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo", "--order", "${runtime.project}/docker/common/order.toml"]
+command = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+args = ["generate", "buildpack-order", "--dir", "../../buildpacks/paketo", "--order", "docker/common/order.toml"]
 
 [[stages.cnb]]
 name = "layout"
 needs = ["order"]
 per_target = false
 description = "生成 buildpacks 布局（builder 的 buildpacks 构建上下文）"
-command = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
-args = ["buildpack", "layout", "--dir", "${runtime.repo}/buildpacks/paketo", "--out", "${runtime.project}/.build/buildpacks"]
+command = "../../script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+args = ["buildpack", "layout", "--dir", "../../buildpacks/paketo", "--out", ".build/buildpacks"]
 
 [[stages.script]]
 name = "runtime-pind"

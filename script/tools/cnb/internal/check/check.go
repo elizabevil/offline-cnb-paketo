@@ -57,8 +57,8 @@ func Scopes() []string { return append([]string{}, allScopes...) }
 
 // Run 执行一个项目的检查。
 func Run(o Options) Report {
-	// 项目根与仓库根先绝对化：占位符（${runtime.project} / ${runtime.repo}）
-	// 与相对路径解析都依赖它们，相对路径会让同一份配置随工作目录变化。
+	// 项目根与仓库根先绝对化：相对路径解析依赖它们，
+	// 否则同一份配置会随工作目录变化。
 	o.Project = absOrSelf(o.Project)
 	o.Repo = absOrSelf(o.Repo)
 	r := Report{Project: o.Project, Findings: []Finding{}, Scopes: []string{}}

@@ -56,7 +56,7 @@ func (v vars) Table() []Placeholder { return v.entries }
 //	${variant.*}        当前变体的 base/prep（引用 upstreams.<id>）
 //	${metadata.name}    资源名
 //	${image.output_registry} 产出仓库前缀（全局默认）
-//	${runtime.*}        解析出的根
+//	${runtime.bundle}   物料目录（来自清单 [bundle].path）
 //	${runtime.host.*}   宿主（执行器），与目标分离
 //	${asset.<id>.*}     物料清单（按 target 平台声明）
 //	${output.<id>}      产出镜像的引用
@@ -111,10 +111,7 @@ func (v vars) baseEntries(f *pipeline.Config, t pipeline.Target, arch string, op
 		{"target.output_registry", t.Registry(f.Images.OutputRegistry), "targets.output_registry or images.output_registry"},
 		{"image.output_registry", f.Images.OutputRegistry, "images.output_registry"},
 		{"metadata.name", f.Metadata.Name, "metadata.name"},
-		{"runtime.project", opts.ConfigDir, "pipeline config directory"},
-		{"runtime.repo", opts.Repo, "workspace root"},
-		{"runtime.materials", opts.Materials, "material manifest directory"},
-		{"runtime.bundle", opts.Bundle, "bundle directory"},
+		{"runtime.bundle", opts.Bundle, "bundle directory (from the manifest)"},
 	}
 }
 

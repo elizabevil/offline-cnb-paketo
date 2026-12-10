@@ -295,7 +295,7 @@ args = ["generate", "--arch", "${target.arch}"]
 name = "order"
 per_target = false
 command = "cnb"
-args = ["generate", "--repo", "${runtime.repo}", "--registry", "${image.output_registry}"]
+args = ["generate", "--bundle", "${runtime.bundle}", "--registry", "${image.output_registry}"]
 
 [[stages.cnb]]
 name = "per-target"
