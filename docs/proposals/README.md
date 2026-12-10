@@ -14,6 +14,7 @@
 | [PRP-012-run-image-and-pind.md](PRP-012-run-image-and-pind.md) | 方案分析：真实 run image 与 RUNTIME_WORKSPACE |
 | [PRP-013-runtime-lighter-base.md](PRP-013-runtime-lighter-base.md) | 提案：sidecar base 轻量化（distroless） |
 | [PRP-014-runtime-provider-abstraction.md](PRP-014-runtime-provider-abstraction.md) | 提案：uv/fnm 工具可替换 |
+| [PRP-015-image-domain-refactor.md](PRP-015-image-domain-refactor.md) | 提案：镜像域重构（身份去重、输出路径 outdir、跨项目 from 导入） |
 | [PRP-011-python-wheel-cache.md](PRP-011-python-wheel-cache.md) | 基础路径已实施；§16 外部对照、§17 目标形态待评审 |
 | [PRP-005-cache-target-contract.md](PRP-005-cache-target-contract.md) | 提案：cache target 契约与职责边界 |
 | [PRP-007-pip-dest-path-alignment.md](PRP-007-pip-dest-path-alignment.md) | 只记录、暂不实施：`BP_PIP_DEST_PATH` 与 `BKS_WHEELS_DIR` 的关系 |
