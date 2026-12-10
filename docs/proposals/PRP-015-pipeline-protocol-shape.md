@@ -85,7 +85,7 @@ build_args = { PREP_IMAGE = "${variant.prep}" }
 [[images.outputs]]
 id          = "runtime-pind"
 description = "runtime sidecar（pind）：本项目产出"
-outdir      = "${runtime.bundle}/${target.platform}/images"
+outdir      = "../../bundle/${target.platform}/images"
 artifact    = "runtime-pind-${target.variant}.tar"
 dockerfile  = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 ```
@@ -142,7 +142,7 @@ build_args = { EXTRA_FLAG = "1" }
 [[images.inputs]]
 id          = "runtime-pind"
 description = "上游 offline-paketo 产出的 runtime sidecar（pind）归档"
-from        = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target.variant}.tar"
+from        = "../../bundle/${target.platform}/images/runtime-pind-${target.variant}.tar"
 ```
 
 `from` 指向的文件必须存在（可带 `.sha256` 校验）——**引用文件可校验，引用名字不可校验**。
@@ -270,7 +270,7 @@ tag             = "arm64-distroless"             # 可选：默认 <arch>-<varia
 | `${metadata.name}` | `${metadata.name}` | `[metadata].name` | — |
 | `${image.output_registry}` | 同名 | `[images].output_registry`（全局默认） | — |
 | `${target.output_registry}` | 同名 | 当前 target 的生效值 | target |
-| `${runtime.bundle}` | `${runtime.bundle}` | 物料目录（清单 `[bundle].path`） | — |
+| ~~`${runtime.bundle}`~~ | — | 已删除：bundle 目录用相对配置目录的路径表达 |
 | ~~`${runtime.host.arch}`~~ | — | 已删除：改用稳定入口 `script/bin/cnb` |
 | `${asset.<id>.*}` | `${asset.uv.version}`、`${asset.uv.path}` | 清单 | version 全局；path/image 是 target |
 | `${output.<id>}` | `${output.builder}` | `images.outputs` | target |

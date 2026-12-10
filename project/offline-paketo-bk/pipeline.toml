@@ -23,7 +23,6 @@
 #   ${upstreams.<id>}            上游镜像（按 target 平台解析）
 #   ${variant.base}              当前变体引用的上游镜像
 #   ${variant.prep}              当前变体的 prep 阶段上游镜像
-#   ${runtime.bundle}            物料目录绝对路径（来自清单 [bundle].path）
 #   ${asset.<id>.version}        物料版本（取清单）
 #   ${asset.<id>.path}           物料在 bundle 里的路径
 #   ${asset.<id>.image}          物料的 OCI 镜像引用
@@ -126,19 +125,19 @@ command = "../../script/bin/cnb"
 needs = ["base", "layout"]
 dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
 context = "."
-contexts = { bundle = "${runtime.bundle}", buildpacks = ".build/buildpacks", shell = "../../buildpacks/paketo/common" }
+contexts = { bundle = "../../bundle", buildpacks = ".build/buildpacks", shell = "../../buildpacks/paketo/common" }
 build_args = { BASE_IMAGE_TAG = "${output.base}", TARGET_LIBC = "${target.libc}", BUNDLE_ARCH = "${target.platform}", BUILDPACK_ARCH = "${target.arch}", LIFECYCLE_VERSION = "${asset.lifecycle.version}", FNM_VERSION = "${asset.fnm.version}", UV_VERSION = "${asset.uv.version}", JQ_VERSION = "${asset.jq.version}", YQ_VERSION = "${asset.yq.version}", XH_VERSION = "${asset.xh.version}", PACK_VERSION = "${asset.pack.version}", CNB_VERSION = "${asset.cnb.version}", PROCFILE_VERSION = "${asset.procfile.version}", POETRY_CORE_VERSION = "${asset.poetry-core.version}", SETUPTOOLS_VERSION = "${asset.setuptools.version}" }
 
 # 读入：上游产出的归档（文件必须存在）
 [[images.inputs]]
 id = "runtime-pind"
 description = "上游 offline-paketo 产出的 runtime sidecar（pind）归档"
-from = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target.variant}.tar"
+from = "../../bundle/${target.platform}/images/runtime-pind-${target.variant}.tar"
 
 [[images.inputs]]
 id = "runtime-dind"
 description = "上游 offline-paketo 产出的 runtime sidecar（dind）归档"
-from = "${runtime.bundle}/${target.platform}/images/runtime-dind-${target.variant}.tar"
+from = "../../bundle/${target.platform}/images/runtime-dind-${target.variant}.tar"
 
 # ── 步骤：纯执行 ──────────────────────────────────────────────────────────
 [[stages.cnb]]

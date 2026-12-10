@@ -33,7 +33,7 @@ flowchart LR
 （`../../buildpacks/paketo`、`../../script/bin/cnb-…`），不再有"仓库根"这个
 占位符——目录层级就是事实，不需要从运行位置反推仓库在哪。
 
-跨项目的共享资源用 `${runtime.bundle}` 引用（来自清单）。
+跨项目的共享资源（bundle、buildpacks、cnb 二进制）同样用相对配置目录的路径表达。
 
 **路径锚点与 `workdir` 的关系**：`dockerfile`、`context`、`contexts`、`script`
 一律锚定 **pipeline 配置文件所在目录**（配置目录），plan 阶段就展开成**绝对路径**
@@ -110,7 +110,7 @@ command     = "../../script/bin/cnb"
 needs       = ["base", "layout"]
 dockerfile  = "docker/variants/${target.variant}/builder.dockerfile"
 context     = "."
-contexts    = { bundle = "${runtime.bundle}", buildpacks = ".build/buildpacks" }
+contexts    = { bundle = "../../bundle", buildpacks = ".build/buildpacks" }
 build_args  = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}" }
 ```
 
@@ -162,7 +162,7 @@ ENV 侧只校验「引用成立」：`ENV X=${Y}` 的 `Y` 必须是同文件的 
 | `${metadata.name}` | `${metadata.name}` | `[metadata].name` |
 | `${image.output_registry}` | `${image.output_registry}` | `[images].output_registry`（全局默认） |
 | `${target.output_registry}` | `${target.output_registry}` | 当前 target 的生效值（局部覆盖优先） |
-| `${runtime.bundle}` | `${runtime.bundle}` | 物料目录（清单 `[bundle].path`） |
+| ~~`${runtime.bundle}`~~ | — | 已删除：bundle 目录用相对配置目录的路径表达 |
 | ~~`${runtime.host.arch}`~~ | — | 已删除：执行器用稳定入口 `script/bin/cnb` |
 | `${asset.<id>.*}` | `${asset.uv.version}` `${asset.uv.path}` | 物料清单 |
 | `${output.<id>}` | `${output.base}` | `[[images.outputs]]`，协议派生（§六） |

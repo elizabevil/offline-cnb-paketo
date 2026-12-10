@@ -142,7 +142,7 @@ path = "docker/variants/debian/base.dockerfile"
 
 - `workdir`、`spec.checks.path` 相对 **`pipeline.toml` 所在目录**（配置目录）
 - 物料相关路径经 `assets` 关联后，相对 **`assets.toml` 所在目录**（物料根）解析
-- 共享资源用 `${runtime.bundle}` 这类有出处的绝对占位符；仓库级路径用相对配置目录的相对路径表达
+- 共享资源（bundle、buildpacks、cnb 二进制）都用相对配置目录的路径表达，协议不提供"根"占位符
 
 规则：
 

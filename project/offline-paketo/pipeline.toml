@@ -24,7 +24,6 @@
 #   ${upstreams.<id>}            上游镜像（按 target 平台解析）
 #   ${variant.base}              当前变体引用的上游镜像
 #   ${variant.prep}              当前变体的 prep 阶段上游镜像
-#   ${runtime.bundle}            物料目录绝对路径（来自清单 [bundle].path）
 #   ${asset.<id>.version}        物料版本（取清单）
 #   ${asset.<id>.path}           物料在 bundle 里的路径
 #   ${asset.<id>.image}          物料的 OCI 镜像引用
@@ -128,7 +127,7 @@ command = "../../script/bin/cnb"
 needs = ["base", "layout"]
 dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
 context = "."
-contexts = { bundle = "${runtime.bundle}", buildpacks = ".build/buildpacks" }
+contexts = { bundle = "../../bundle", buildpacks = ".build/buildpacks" }
 build_args = { BASE_IMAGE_TAG = "${output.base}", TARGET_LIBC = "${target.libc}", BUNDLE_ARCH = "${target.platform}", BUILDPACK_ARCH = "${target.arch}", LIFECYCLE_VERSION = "${asset.lifecycle.version}", FNM_VERSION = "${asset.fnm.version}", UV_VERSION = "${asset.uv.version}", CNB_VERSION = "${asset.cnb.version}", PROCFILE_VERSION = "${asset.procfile.version}" }
 
 [[images.outputs]]
@@ -138,8 +137,8 @@ command = "../../script/bin/cnb"
 needs = ["base"]
 dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 context = "docker/runtime"
-contexts = { bundle = "${runtime.bundle}", runtime = "docker/runtime" }
-outdir = "${runtime.bundle}/${target.platform}/images"
+contexts = { bundle = "../../bundle", runtime = "docker/runtime" }
+outdir = "../../bundle/${target.platform}/images"
 artifact = "runtime-pind-${target.variant}.tar"
 build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}", PODMAN_STATIC_VERSION = "${asset.podman-static.version}", PODMAN_STATIC_ARCH = "${target.arch}" }
 
@@ -154,8 +153,8 @@ command = "../../script/bin/cnb"
 needs = ["base"]
 dockerfile = "docker/variants/${target.variant}/runtime-dind.dockerfile"
 context = "docker/runtime"
-contexts = { bundle = "${runtime.bundle}", runtime = "docker/runtime" }
-outdir = "${runtime.bundle}/${target.platform}/images"
+contexts = { bundle = "../../bundle", runtime = "docker/runtime" }
+outdir = "../../bundle/${target.platform}/images"
 artifact = "runtime-dind-${target.variant}.tar"
 build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}", DOCKER_VERSION = "${asset.docker.version}" }
 

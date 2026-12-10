@@ -62,13 +62,13 @@ id          = "runtime-pind"
 description = "runtime sidecar（pind）：本项目产出"
 command     = "../../script/bin/cnb"
 dockerfile  = "docker/variants/${target.variant}/runtime-pind.dockerfile"
-outdir      = "${runtime.bundle}/${target.platform}/images"
+outdir      = "../../bundle/${target.platform}/images"
 artifact    = "runtime-pind-${target.variant}.tar"
 
 [[images.inputs]]                     # 读入：别处产出的归档
 id          = "runtime-pind"
 description = "上游 offline-paketo 产出的 runtime sidecar（pind）归档"
-from        = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target.variant}.tar"
+from        = "../../bundle/${target.platform}/images/runtime-pind-${target.variant}.tar"
 
 # ── 步骤：纯执行 ──
 [[stages.cnb]]                         # 阶段按 kind 分表：cnb | script | shell

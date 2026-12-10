@@ -55,7 +55,6 @@ func (v vars) Table() []Placeholder { return v.entries }
 //	${variant.*}        当前变体的 base/prep（引用 upstreams.<id>）
 //	${metadata.name}    资源名
 //	${image.output_registry} 产出仓库前缀（全局默认）
-//	${runtime.bundle}   物料目录（来自清单 [bundle].path）
 //	${asset.<id>.*}     物料清单（按 target 平台声明）
 //	${output.<id>}      产出镜像的引用
 //	${artifact.<id>}    归档文件路径（产出侧或读入侧）
@@ -72,7 +71,7 @@ func newVars(f *pipeline.Config, lock *manifest.Manifest, opts Options, t pipeli
 	}
 	arch := t.Arch()
 	v.platformFlag = t.ContainerPlatform()
-	entries := v.baseEntries(f, t, arch, opts)
+	entries := v.baseEntries(f, t, arch)
 	// 先把已知占位符写进表：归档路径本身也可能是占位符（outdir / from）。
 	for _, e := range entries {
 		v.values[e.Name] = e.Value
@@ -97,7 +96,7 @@ func newVars(f *pipeline.Config, lock *manifest.Manifest, opts Options, t pipeli
 }
 
 // baseEntries 返回 target / 资源 / 运行时这些不依赖其它命名空间的占位符。
-func (v vars) baseEntries(f *pipeline.Config, t pipeline.Target, arch string, opts Options) []Placeholder {
+func (v vars) baseEntries(f *pipeline.Config, t pipeline.Target, arch string) []Placeholder {
 	return []Placeholder{
 		{"target.id", t.ID, "targets.id"},
 		{"target.platform", t.Platform, "targets.platform"},
@@ -108,7 +107,6 @@ func (v vars) baseEntries(f *pipeline.Config, t pipeline.Target, arch string, op
 		{"target.output_registry", t.Registry(f.Images.OutputRegistry), "targets.output_registry or images.output_registry"},
 		{"image.output_registry", f.Images.OutputRegistry, "images.output_registry"},
 		{"metadata.name", f.Metadata.Name, "metadata.name"},
-		{"runtime.bundle", opts.Bundle, "bundle directory (from the manifest)"},
 	}
 }
 

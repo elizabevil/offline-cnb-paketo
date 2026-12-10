@@ -66,7 +66,7 @@ description = "runtime sidecar（pind）"
 command = "/opt/cnb/cnb"
 needs = ["base"]
 dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
-outdir = "${runtime.bundle}/${target.platform}/images"
+outdir = "../../bundle/${target.platform}/images"
 artifact = "runtime-pind-${target.variant}.tar"
 
 [[stages.cnb]]
@@ -243,7 +243,8 @@ func TestArtifactPathRule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	vars, err := newVars(f, testManifest(t), testOptions(t), f.Images.Targets[0])
+	opts := testOptions(t)
+	vars, err := newVars(f, testManifest(t), opts, f.Images.Targets[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -251,7 +252,8 @@ func TestArtifactPathRule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "/repo/bundle/linux-amd64/images/runtime-pind-debian.tar"
+	// 归档路径相对配置目录（../../bundle/…），协议展开成绝对路径。
+	want := filepath.Join(opts.ConfigDir, "../../bundle/linux-amd64/images/runtime-pind-debian.tar")
 	if got != want {
 		t.Errorf("artifact = %q, want %q", got, want)
 	}
@@ -356,7 +358,8 @@ func TestImageStagesAreTagged(t *testing.T) {
 }
 
 func TestArchiveStageExportsArtifact(t *testing.T) {
-	p := buildDemo(t, testOptions(t))
+	opts := testOptions(t)
+	p := buildDemo(t, opts)
 	var found bool
 	for _, st := range p.Stages {
 		if st.Name != "runtime-pind.save@amd64-debian-gnu" {
@@ -364,7 +367,8 @@ func TestArchiveStageExportsArtifact(t *testing.T) {
 		}
 		found = true
 		joined := strings.Join(st.Argv, " ")
-		if !strings.Contains(joined, "--archive /repo/bundle/linux-amd64/images/runtime-pind-debian.tar") {
+		want := filepath.Join(opts.ConfigDir, "../../bundle/linux-amd64/images/runtime-pind-debian.tar")
+		if !strings.Contains(joined, "--archive "+want) {
 			t.Errorf("argv = %v", st.Argv)
 		}
 		if !strings.Contains(joined, "--checksum") {

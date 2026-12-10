@@ -281,7 +281,7 @@ description = "runtime sidecar（pind）：本项目产出"
 command     = "../../script/bin/cnb"
 needs       = ["base"]
 dockerfile  = "docker/variants/${target.variant}/runtime-pind.dockerfile"
-outdir      = "${runtime.bundle}/${target.platform}/images"
+outdir      = "../../bundle/${target.platform}/images"
 artifact    = "runtime-pind-${target.variant}.tar"
 build_args  = { BASE_IMAGE_TAG = "${output.base}" }
 
@@ -289,7 +289,7 @@ build_args  = { BASE_IMAGE_TAG = "${output.base}" }
 [[images.inputs]]
 id          = "runtime-pind"
 description = "上游 offline-paketo 产出的 runtime sidecar（pind）归档"
-from        = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target.variant}.tar"
+from        = "../../bundle/${target.platform}/images/runtime-pind-${target.variant}.tar"
 ```
 
 | 段 | 回答 | id 的含义 | 占位符 |
@@ -469,8 +469,7 @@ cnb image save --cli auto --image ${output.<id>} --archive ${artifact.<id>} --ch
 | `${variant.*}` | `${variant.base}`、`${variant.prep}` | `[[images.variants]]`（解析 `upstreams.<id>`） | target |
 | `${metadata.name}` | `${metadata.name}` | `[metadata].name` | — |
 | `${image.output_registry}` | 同名 | `[images].output_registry`（全局默认） | — |
-| `${runtime.bundle}` | `${runtime.bundle}` | 物料目录（来自清单 `[bundle].path`） | — |
-| `${asset.<id>.*}` | `${asset.uv.version}`、`${asset.uv.path}` | 清单 | version 全局；path/image 是 target |
+| `${asset.<id>.*}` | `${asset.uv.version}`、`${asset.uv.path}` | 清单 | version 全局；path/image 是 target（取值来自清单的 bundle 目录） |
 | `${output.<id>}` | `${output.builder}` | `[[images.outputs]]` | target |
 | `${artifact.<id>}` | `${artifact.runtime-pind}` | `[[images.outputs]]`（有归档时）/ `[[images.inputs]]` | target |
 
@@ -481,18 +480,16 @@ cnb image save --cli auto --image ${output.<id>} --archive ${artifact.<id>} --ch
 ```toml
 command    = "../../script/bin/cnb"
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
-contexts   = { bundle = "${runtime.bundle}", runtime = "docker/runtime" }
+contexts   = { bundle = "../../bundle", runtime = "docker/runtime" }
 ```
 
 协议会把这些字段展开成**绝对路径**写进 argv（`command`、`dockerfile`、
 `context`、`contexts`、脚本路径）。仓库根不再是一个占位符——它由**目录层级**
 表达（`../../`），不需要"猜仓库在哪"，也不依赖从哪个目录运行 cnb。
 
-只有两类值是绝对根，都不靠猜：
-
-| 占位符 | 是什么 | 怎么定的 |
-|---|---|---|
-| `${runtime.bundle}` | 物料目录 | 清单 `[bundle].path`（相对清单目录解析） |
+**没有任何"根"占位符**：配置里的路径一律相对配置目录，协议把它们展开成绝对
+路径。物料在 bundle 里的位置由 `${asset.<id>.path}` 给出——它是**取值**（来自
+清单 `[bundle].path`），不是配置里写的路径。
 
 **argv 里的相对路径**（如 `--dir ../../buildpacks/paketo`）由被调用的命令按
 该步骤的 `workdir` 解析；`workdir` 默认就是配置目录，所以相对路径的落点是
@@ -682,7 +679,7 @@ description = "runtime sidecar（pind）：本项目产出"
 command     = "../../script/bin/cnb"
 needs       = ["base"]
 dockerfile  = "docker/variants/${target.variant}/runtime-pind.dockerfile"
-outdir      = "${runtime.bundle}/${target.platform}/images"
+outdir      = "../../bundle/${target.platform}/images"
 artifact    = "runtime-pind-${target.variant}.tar"
 
 # 步骤：纯执行
