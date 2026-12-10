@@ -58,24 +58,20 @@ func (o *Order) Filter(required string, aliases map[string]string) *Order {
 			continue
 		}
 		name := fields[1]
-		want[normalize(name)] = true
+		want[name] = true
+		// 命名差异只走显式 aliases（CNB_BUILDPACK_ALIASES），不在比较里做等价。
 		if alias, ok := aliases[name]; ok {
-			want[normalize(alias)] = true
+			want[alias] = true
 		}
 	}
 	kept := &Order{}
 	for _, e := range o.Order {
 		for _, g := range e.Group {
-			if want[normalize(g.ID)] {
+			if want[g.ID] {
 				kept.Order = append(kept.Order, e)
 				break
 			}
 		}
 	}
 	return kept
-}
-
-// normalize 把 / 与 _ 视作等价，便于跨命名风格比较。
-func normalize(s string) string {
-	return strings.NewReplacer("/", "_", "_", "_").Replace(strings.ToLower(s))
 }

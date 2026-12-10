@@ -58,3 +58,20 @@ func TestEncodeRoundTrip(t *testing.T) {
 		t.Fatalf("round-trip 丢块: %d != %d", len(again.Order), len(doc.Order))
 	}
 }
+
+func TestFilterRequiresExactID(t *testing.T) {
+	doc, _ := ParseOrder([]byte(orderSample))
+	// id 是精确字符串：下划线写法与大小写变化都不算同一个 buildpack。
+	for _, required := range []string{
+		"buildpack paketo-buildpacks_go 0.0.0",
+		"buildpack PAKETO-BUILDPACKS/GO 0.0.0",
+	} {
+		if kept := doc.Filter(required, nil); len(kept.Order) != 0 {
+			t.Errorf("Filter(%q) 命中 %d 个 order 块，want 0", required, len(kept.Order))
+		}
+	}
+	// 直接给完整 id 时不需要 aliases。
+	if kept := doc.Filter("buildpack paketo-buildpacks/go 0.0.0", nil); len(kept.Order) != 1 {
+		t.Errorf("完整 id 精确匹配失败: %+v", kept)
+	}
+}
