@@ -4,8 +4,6 @@ package version
 import (
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"runtime"
 	"runtime/debug"
 	"strings"
@@ -24,37 +22,6 @@ type Info struct {
 	GoVersion  string `json:"go_version"`
 	OS         string `json:"os"`
 	Arch       string `json:"arch"`
-}
-
-// SidecarSuffix 是构建信息旁文件的后缀：<可执行文件><后缀>。
-//
-// 二进制保持可复现（构建不开 -buildvcs，避免 lock 里的物料哈希随提交抖动），
-// git 信息由构建写到旁文件里，版本输出从旁文件取。
-const SidecarSuffix = ".buildinfo.json"
-
-// buildInfo 是旁文件的内容（构建时写，不进二进制）。
-type buildInfo struct {
-	Commit     string `json:"commit"`
-	CommitTime string `json:"commit_time"`
-	Modified   bool   `json:"modified"`
-}
-
-// readSidecar 读可执行文件旁边的构建信息旁文件。
-func readSidecar() (buildInfo, bool) {
-	exe, err := os.Executable()
-	if err != nil {
-		return buildInfo{}, false
-	}
-	path := filepath.Join(filepath.Dir(exe), filepath.Base(exe)+SidecarSuffix)
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return buildInfo{}, false
-	}
-	var out buildInfo
-	if err := json.Unmarshal(data, &out); err != nil {
-		return buildInfo{}, false
-	}
-	return out, true
 }
 
 // Get 读取 buildinfo 并合并手动版本。
@@ -77,15 +44,6 @@ func Get() Info {
 			info.CommitTime = s.Value
 		case "vcs.modified":
 			info.Modified = s.Value == "true"
-		}
-	}
-	// 二进制里没有 VCS stamp（构建刻意不开 -buildvcs 以保 lock 稳定）时，
-	// 从旁文件取构建时的 git 信息。
-	if info.Commit == "" {
-		if side, ok := readSidecar(); ok {
-			info.Commit = side.Commit
-			info.CommitTime = side.CommitTime
-			info.Modified = side.Modified
 		}
 	}
 	// 若未用 ldflags 指定版本，尝试取模块版本（go install 场景）
