@@ -19,7 +19,7 @@
 
 ## 结构
 
-顶层只有四个域，一个域一个命名空间：
+顶层三段，一个域一个命名空间：
 
 ```toml
 apiVersion = "cnb/v2"
@@ -28,11 +28,19 @@ kind       = "Pipeline"
 [metadata]
 name = "offline-paketo"
 
-# ── 镜像：输出矩阵 + 前缀 + 上游 + 变体 + 契约 ──
-[images]
-registry = "localhost"                # 可省略（默认 localhost）
+# ── 物料：每个平台需要哪些（版本统一取清单）──
+[materials]
+manifest = "../assets.toml"           # 物料清单，相对本文件
 
-[[images.targets]]                    # 镜像输出矩阵：显式列出，不做矩阵展开
+[materials.use]
+linux-amd64 = ["uv"]
+linux-arm64 = ["uv"]
+
+# ── 镜像：产出矩阵 + 上游 + 变体 + 产出 + 读入 ──
+[images]
+output_registry = "localhost"        # 可省略（默认 localhost）
+
+[[images.targets]]                    # 产出矩阵：显式列出，不做矩阵展开
 id       = "amd64-debian-gnu"
 platform = "linux-amd64"
 variant  = "debian"
@@ -44,43 +52,40 @@ multi_arch = false
 
 [images.upstreams.platforms]
 linux-amd64 = "…debian:trixie-slim"
-linux-arm64 = "…debian:trixie-slim-linuxarm64"
 
 [[images.variants]]                   # 变体只声明用哪个上游
 id   = "debian"
 base = "upstreams.debian"
 
-[[images.contracts]]                  # 镜像契约（取代旧的 images.toml）
+[[images.outputs]]                    # 产出：身份 + 配方 + 产物位置
 id          = "runtime-pind"
-description = "runtime sidecar：pind"   # 只做说明
+description = "runtime sidecar（pind）：本项目产出"
+command     = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+dockerfile  = "docker/variants/${target.variant}/runtime-pind.dockerfile"
+outdir      = "${runtime.bundle}/${target.platform}/images"
 artifact    = "runtime-pind-${target.variant}.tar"
 
-# ── 物料：每个平台需要哪些（版本统一取清单）──
-[materials]
-manifest = "../assets.toml"           # 物料清单，相对本文件
+[[images.inputs]]                     # 读入：别处产出的归档
+id          = "runtime-pind"
+description = "上游 offline-paketo 产出的 runtime sidecar（pind）归档"
+from        = "${runtime.bundle}/${target.platform}/images/runtime-pind-${target.variant}.tar"
 
-[materials.use]
-linux-amd64 = ["uv"]
-linux-arm64 = ["uv"]
-
-# ── 执行：执行器 + 阶段 ──
-[stages]
-host = "script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"   # 可省略（默认值即此）
-
-[[stages.image]]                     # 阶段按 kind 分表：image | cnb | script | shell
-name     = "builder"
-needs    = ["base", "layout"]
-image    = "builder"
+# ── 步骤：纯执行 ──
+[[stages.cnb]]                         # 阶段按 kind 分表：cnb | script | shell
+name    = "order"
+command = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+args    = ["generate", "buildpack-order", "--dir", "${runtime.repo}/buildpacks/paketo"]
 ```
 
 ## 规则
 
-- `[[images.targets]]` 是镜像输出矩阵；target 的 `variant` 引用 `[[images.variants]].id`；变体只支持部分平台时不建
-  对应 target，变体本身没有架构字段
+- `[[images.targets]]` 是镜像产出矩阵；target 的 `variant` 引用 `[[images.variants]].id`；
+  变体只支持部分平台时不建对应 target，变体本身没有架构字段
 - `[[images.variants]].base` / `.prep` 是带命名空间的引用：`upstreams.<id>`，
   id 不存在或前缀写错都在 Validate 阶段报错
+- `[[images.outputs]]` 的 `command` 是可执行文件（必填）；cnb 子命令在 `args[0]`
+- `[[images.outputs]].outdir` + `artifact` 成对出现；不写 = 只产出镜像引用
 - `[materials.use]` 的键必须是 target 用到的平台；没有「默认所有平台」
-- `[[images.upstreams]]` 的 `multi_arch = true` 用 `image`，否则逐平台声明
 
 ## 生命周期
 

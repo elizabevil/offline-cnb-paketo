@@ -88,29 +88,32 @@ linux-arm64 = "…debian:trixie-slim-linuxarm64"
 base = "debian"        # 基础镜像名 → ${variant.base}
 ```
 
-## 4. stage 的类型
+## 4. 步骤与产出
 
-每个 kind 一个数组，**表名就是 kind**；字段组由类型承载，配置里不写 argv：
+**产出镜像**在 `[[images.outputs]]`（身份 + 配方 + 产物位置 + 依赖），
+**步骤**只做执行，每个 kind 一个数组，**表名就是 kind**：
 
 | 表 | 专属字段 | 展开成 |
 |---|---|---|
-| `[[stages.image]]` | `image` + `dockerfile`/`context`/`contexts`/`build_args`/`variants` | `cnb image build`（tag 取 `${output.<id>}`）；若该镜像契约有 `artifact`，再追加 `<name>.save` 阶段 |
-| `[[stages.cnb]]` | `command`/`args` | `<stages.host> <command> <args>` |
-| `[[stages.script]]` | `script`/`args` | `sh <script> <args>` |
+| `[[images.outputs]]` | `command`/`dockerfile`/`context`/`contexts`/`build_args`/`overrides`/`outdir`/`artifact` | `<command> image build`（tag 取 `${output.<id>}`）；声明了 `artifact` 再追加 `<id>.save` 步骤 |
+| `[[stages.cnb]]` | `command`/`args` | `<command> <args>`（`args[0]` 是 cnb 子命令） |
+| `[[stages.script]]` | `command`/`args` | `sh <command> <args>` |
 | `[[stages.shell]]` | `run`/`requires` | `run` 原样执行；`requires` 必须非空，路径存在性由 `check --scope pipeline` 校验 |
 
 ```toml
-[[stages.image]]
-name       = "builder"
-needs      = ["base", "layout"]
-image      = "builder"
-dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
-context    = "."
-contexts   = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks" }
-build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}" }
+[[images.outputs]]
+id          = "builder"
+description = "builder 镜像：lifecycle + buildpacks"
+command     = "${runtime.repo}/script/bin/cnb-${runtime.host.os}-${runtime.host.arch}"
+needs       = ["base", "layout"]
+dockerfile  = "docker/variants/${target.variant}/builder.dockerfile"
+context     = "."
+contexts    = { bundle = "${runtime.bundle}", buildpacks = "${runtime.project}/.build/buildpacks" }
+build_args  = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}" }
 ```
 
 跨 kind 的声明顺序没有语义：执行顺序只由 `needs` 决定。
+镜像 id 与步骤名共用一个命名空间，`needs` 引用两者。
 
 | 字段 | 语义 |
 |---|---|
@@ -120,9 +123,9 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 | `workdir` | 命令执行目录（相对配置目录，执行前绝对化） |
 | `env` / `timeout` / `continueOnError` | 追加环境变量 / 单阶段超时（默认 10m）/ 失败继续（整体仍 exit 1） |
 
-执行器二进制由 `[stages] host` 决定（默认
-`script/bin/cnb-${runtime.host.os}-${runtime.host.arch}`）：它是**执行器**，
+可执行文件由**阶段显式声明**（`command`，必填）：它是**执行器**，
 与 target 描述的目标分离，arm64 目标可以由 amd64 宿主驱动。
+`command` 含 `/` 视为路径（相对配置目录），不含 `/` 视为 PATH 上的命令名。
 
 ## 5. build_args 与 Dockerfile 的对应
 
@@ -136,10 +139,11 @@ build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platfo
 | 取值为字面量 | plan 报错（A/C 类只能来自占位符） |
 | 有默认值的 `ARG` 未传 | 放行（镜像源类参数，默认值只留 Dockerfile 一处） |
 
-按变体追加键用 `[stages.image.variants.<name>]`，语义是按 key 合并：
+按条件追加用 `[[images.outputs.overrides]]`，`match` 命中时按 key 合并：
 
 ```toml
-[stages.image.variants.distroless]
+[[images.outputs.overrides]]
+match      = { variant = "distroless" }
 build_args = { PREP_IMAGE = "${variant.prep}" }
 ```
 
@@ -154,10 +158,11 @@ ENV 侧只校验「引用成立」：`ENV X=${Y}` 的 `Y` 必须是同文件的 
 | `${upstreams.<id>}` | `${upstreams.debian}` | `[[images.upstreams]]`（按 target 平台解析） |
 | `${variant.*}` | `${variant.base}` `${variant.prep}` | `[[images.variants]]` |
 | `${metadata.name}` | `${metadata.name}` | `[metadata].name` |
-| `${image.registry}` | `${image.registry}` | `[images].registry` |
+| `${image.output_registry}` | `${image.output_registry}` | `[images].output_registry`（全局默认） |
+| `${target.output_registry}` | `${target.output_registry}` | 当前 target 的生效值（局部覆盖优先） |
 | `${runtime.*}` | `${runtime.repo}` `${runtime.bundle}` `${runtime.host.arch}` | 解析出的根与宿主 |
 | `${asset.<id>.*}` | `${asset.uv.version}` `${asset.uv.path}` | 物料清单 |
-| `${output.<id>}` | `${output.base}` | 镜像契约，协议派生（§六） |
+| `${output.<id>}` | `${output.base}` | `[[images.outputs]]`，协议派生（§六） |
 | `${artifact.<id>}` | `${artifact.runtime-pind}` | 归档路径，协议派生（§5.5） |
 
 未知占位符在 plan 阶段直接报错；`cnb pipeline variables <profile> --target <id>`
@@ -214,5 +219,5 @@ COPY 源检查会跳过流水线自己生成的暂存目录（`.build/…`），
 ## 10. 约定
 
 1. **物料版本只写在 `project/assets.toml`**，配置里用 `${asset.<id>.version}` 引用。
-2. **配置不写 argv**：镜像命令由 `[[stages.image]]` 展开，不手拼 `podman build`。
+2. **配置不写 argv**：镜像命令由 `[[images.outputs]]` 展开，不手拼 `podman build`。
 3. **不兼容 v1**：`apiVersion` 必须是 `cnb/v2`，v1 解析已删除。
