@@ -9,11 +9,6 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 )
 
-const (
-	fileIndexJSON = FileIndexJSON
-	fileOCILayout = FileOCILayout
-)
-
 // openLayout 读取 OCI layout 目录里的第一个镜像。
 func openLayout(dir string) (*Image, error) {
 	lp, err := layout.FromPath(dir)
@@ -29,7 +24,7 @@ func openLayout(dir string) (*Image, error) {
 		return nil, errs.Wrap("parse index", err)
 	}
 	if len(man.Manifests) == 0 {
-		return nil, &errs.Invalid{Field: fileIndexJSON, Value: dir, Reason: "empty index"}
+		return nil, &errs.Invalid{Field: FileIndexJSON, Value: dir, Reason: "empty index"}
 	}
 	desc := man.Manifests[0]
 	img, err := idx.Image(desc.Digest)

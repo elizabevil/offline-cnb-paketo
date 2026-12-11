@@ -72,7 +72,7 @@ func TestLayoutRoundTrip(t *testing.T) {
 	if err := img.Write(FormatOCILayout, filepath.Join(src, "oci")); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{fileIndexJSON, fileOCILayout, "manifest.json", "repositories"} {
+	for _, name := range []string{FileIndexJSON, FileOCILayout, "manifest.json", "repositories"} {
 		if _, err := os.Stat(filepath.Join(src, "oci", name)); err != nil {
 			t.Fatalf("缺少 %s: %v", name, err)
 		}
