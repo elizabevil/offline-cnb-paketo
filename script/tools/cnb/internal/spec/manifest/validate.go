@@ -152,12 +152,12 @@ func (a Asset) templateErrors() []error {
 	for i, e := range a.Unpack.Expect {
 		check(fmt.Sprintf("unpack.expect[%d]", i), e)
 	}
-	for p, src := range a.Platform {
-		if Kind(src.Kind).Normalize() == KindLocal || Kind(src.Kind).Normalize() == KindOCI {
+	for _, src := range a.Platform {
+		switch Kind(src.Kind).Normalize() {
+		case KindLocal, KindOCI:
 			continue
 		}
 		check("url", src.URL)
-		_ = p
 	}
 	return errs
 }
@@ -212,7 +212,8 @@ func (a Asset) urlErrors() []error {
 			errs = append(errs, fmt.Errorf("%s: unsupported platform %s", a.ID, p))
 			continue
 		}
-		if Kind(src.Kind).Normalize() == KindLocal || Kind(src.Kind).Normalize() == KindOCI {
+		switch Kind(src.Kind).Normalize() {
+		case KindLocal, KindOCI:
 			continue
 		}
 		rendered, _ := ExpandTemplate(src.URL, a.Version, "")

@@ -556,6 +556,38 @@ strings.Contains(mount, "target="+target)
 
 执行器只做结构化精确匹配。
 
+### 10.13 多分支判定写成重复求值的 if
+
+```go
+// ✗ 同一表达式求值两次；分支一多就退化成 if 链
+if Kind(src.Kind).Normalize() == KindLocal || Kind(src.Kind).Normalize() == KindOCI {
+    continue
+}
+```
+
+规则：
+
+1. **多分支判定优先用 `switch`**——分支互斥时 switch 表达力更强，也便于穷尽检查；
+2. **同一表达式只求值一次**：先取值到局部变量，再比较；
+3. 归一化（`Normalize()` 这类）尤其要取值一次——它可能有开销，且重复求值让
+   读者以为两边可能不同。
+
+```go
+// ✓ 取值一次 + switch
+switch Kind(src.Kind).Normalize() {
+case KindLocal, KindOCI:
+    continue
+}
+```
+
+```go
+// ✓ 需要的是布尔语义时，取值一次再比较
+kind := Kind(src.Kind).Normalize()
+if kind == KindLocal || kind == KindOCI {
+    continue
+}
+```
+
 ## 十一、代码检查清单（提交前）
 
 ```bash
@@ -572,6 +604,7 @@ go test ./...    # 单测
 4. 新增配置项是"策略"还是"逻辑"？
 5. 重复的基础能力是否已在 `fsutil` 等公共包？
 6. 命令/参数变更是否同步了文档？
+7. 多分支判定是否用了 `switch`？同一表达式是否只求值一次？
 
 ## 十二、提交与变更边界
 
