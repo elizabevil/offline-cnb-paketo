@@ -35,13 +35,15 @@ type Image struct {
 	RepoTags []string
 }
 
-// Open 读取镜像；返回格式名（docker-archive / oci-layout）。
+// Open 读取归档里的唯一镜像；返回格式名（docker-archive / oci-layout）。
+//
+// 归档里有多个镜像时报错并列出可选——不静默取第一个。
 func Open(path string) (*Image, string, error) {
-	fi, err := os.Stat(path)
+	isDir, err := isDirPath(path)
 	if err != nil {
-		return nil, "", &errs.NotFound{Kind: "image", Ref: path}
+		return nil, "", err
 	}
-	if fi.IsDir() {
+	if isDir {
 		img, err := openLayout(path)
 		return img, FormatOCILayout, err
 	}
@@ -69,16 +71,37 @@ func (img *Image) repoTags() []string {
 	return []string{"image:latest"}
 }
 
+// openTarball 读取 docker-archive 里的唯一镜像。
 func openTarball(path string) (*Image, error) {
+	items, err := listTarball(path)
+	if err != nil {
+		return nil, err
+	}
+	if len(items) > 1 {
+		return nil, &errs.Invalid{
+			Field:  FileManifestJSON,
+			Value:  path,
+			Reason: "archive holds " + itoa(len(items)) + " images; pick one with --image <tag>: " + describeAll(items),
+		}
+	}
+	tags := []string{}
+	if len(items) == 1 {
+		tags = items[0].Tags
+	}
 	img, err := tarball.ImageFromPath(path, nil)
 	if err != nil {
 		return nil, errs.Wrap("read docker-archive", err)
 	}
-	tags, err := tarballTags(path)
-	if err != nil {
-		return nil, err
-	}
 	return &Image{V1: img, RepoTags: tags}, nil
+}
+
+// isDirPath 判断路径是否为目录。
+func isDirPath(path string) (bool, error) {
+	fi, err := os.Stat(path)
+	if err != nil {
+		return false, &errs.NotFound{Kind: "image", Ref: path}
+	}
+	return fi.IsDir(), nil
 }
 
 // dockerScheme 是 registry 镜像引用的 transport scheme。

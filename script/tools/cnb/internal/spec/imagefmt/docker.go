@@ -22,14 +22,24 @@ func (img *Image) writeTarball(dest string) error {
 	return nil
 }
 
-// tarballTags 读取 docker-archive 中的 RepoTags。
-func tarballTags(path string) ([]string, error) {
+// readTarballManifests 读取 docker-archive 的 manifest.json 条目（可以有多个镜像）。
+func readTarballManifests(path string) (tarball.Manifest, error) {
 	entries, err := tarball.LoadManifest(func() (io.ReadCloser, error) { return os.Open(path) })
 	if err != nil {
 		return nil, errs.Wrap("read docker-archive manifest", err)
 	}
-	if len(entries) == 0 {
-		return nil, nil
+	return entries, nil
+}
+
+// tarballTags 读取 docker-archive 中全部条目的 RepoTags。
+func tarballTags(path string) ([]string, error) {
+	entries, err := readTarballManifests(path)
+	if err != nil {
+		return nil, err
 	}
-	return entries[0].RepoTags, nil
+	var out []string
+	for _, m := range entries {
+		out = append(out, m.RepoTags...)
+	}
+	return out, nil
 }

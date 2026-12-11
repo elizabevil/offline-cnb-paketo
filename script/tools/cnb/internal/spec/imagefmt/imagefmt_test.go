@@ -10,7 +10,9 @@ import (
 
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/empty"
+	"github.com/google/go-containerregistry/pkg/v1/layout"
 	"github.com/google/go-containerregistry/pkg/v1/mutate"
+	"github.com/google/go-containerregistry/pkg/v1/random"
 	"github.com/google/go-containerregistry/pkg/v1/tarball"
 )
 
@@ -125,5 +127,48 @@ func assertSameConfig(t *testing.T, want, got v1.Image) {
 	}
 	if !bytes.Equal(wantRaw, gotRaw) {
 		t.Fatalf("config 字节不一致:\nwant %s\ngot  %s", wantRaw, gotRaw)
+	}
+}
+
+// 归档里有多个镜像时不能静默取第一个：要么明确报错并列出候选，要么按指定
+// 的摘要/标签打开。
+func TestMultiImageLayoutIsNotSilentlyTruncated(t *testing.T) {
+	dir := t.TempDir()
+	lp, err := layout.Write(dir, empty.Index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"demo/one:latest", "demo/two:latest"} {
+		img, err := random.Image(64, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := lp.AppendImage(img, layout.WithAnnotations(map[string]string{
+			"io.containerd.image.name": name,
+		})); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	items, err := List(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 2 {
+		t.Fatalf("List = %d items, want 2: %+v", len(items), items)
+	}
+
+	// Open 必须报错并说明怎么选。
+	if _, _, err := Open(dir); err == nil {
+		t.Fatal("多镜像归档不应被静默取第一个")
+	}
+
+	// 按摘要打开指定的镜像。
+	img, _, err := OpenSelect(dir, items[0].Digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(img.RepoTags) == 0 {
+		t.Errorf("选中的镜像没有标签: %+v", img)
 	}
 }

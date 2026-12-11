@@ -24,4 +24,7 @@ const (
 	DockerHubPrefix = "docker.io/"
 	// DefaultTag 是镜像引用没有 tag 时的默认标签。
 	DefaultTag = "latest"
+
+	// FieldImage 是报错时指向镜像选择的字段名。
+	FieldImage = "image"
 )
