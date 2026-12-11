@@ -6,6 +6,8 @@
 
 # ── 根基座 ───────────────────────────────────────────────
 # 物料体积大且可重建；目录由 `just fetch` 按需创建
+# 物料哈希锁：每次构建 cnb（内嵌 VCS 信息）哈希都会变，是本地产物，不入库
+/project/assets.lock.toml
 /bundle/*
 !/bundle/.gitkeep
 /.env

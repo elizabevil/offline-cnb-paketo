@@ -19,7 +19,7 @@
 
 1. **版本与 URL 只写在 `project/assets.toml`**。脚本、Dockerfile 里出现硬编码版本号即 review 拒绝。
 2. **物料必须三态幂等**：归档存在 / 哈希匹配 / 解压标记匹配，三者独立判断；不能只凭"归档在"跳过解压。
-3. **`bundle/` 不入库，`assets.toml` 与 `assets.lock.toml` 必须入库**：前者可重建，后者是供应链锚点。
+3. **`bundle/` 与 `assets.lock.toml` 不入库，`assets.toml` 必须入库**：bundle 可重建；lock 是本地产物（cnb 内嵌 VCS 信息 → 哈希每次构建都变），入库只会产生无意义的变更；清单是物料版本的唯一事实，必须入库。
 4. **"离线"= 离线内嵌工具与构建环境**，不含应用依赖。见下节。
 
 ---
@@ -63,7 +63,7 @@
 
 | 层 | 位置 | 只做一件事 | 不做什么 |
 |---|---|---|---|
-| 事实层 | `project/assets.lock.toml` | 声明"要哪些二进制、什么版本、什么哈希" | 不写流程、不写路径 |
+| 事实层 | `project/assets.toml` + 本地 `project/assets.lock.toml` | 声明"要哪些二进制、什么版本、什么哈希" | 不写流程、不写路径 |
 | 能力层 | `script/lib/common.sh` | 日志 / 平台映射 / 代理（下载解压在 cnb 内） | 不认识物料 id |
 | 解析层 | `script/tools/cnb`（Go） | TOML 解析 / 校验 / 重打包 | 不下载、不改 lock |
 | 编排层 | `cnb materials` | 下载、解压、marker、校验 | 不构建镜像 |

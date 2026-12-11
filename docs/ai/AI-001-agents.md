@@ -66,8 +66,9 @@ golangci-lint run --config ../.golangci.yml ./...
    不是配置里写的路径）。协议**不提供"根"占位符**——常量、派生值、靠猜的路径
    都不占协议位置。
 3. **只做展开与执行**：stage 的 `run` 是 argv，原样交给 execve，不解析命令行语义。
-4. **单一事实来源**：物料版本只写在 `project/assets.toml`；`cnb` 二进制变化后
-   必须 `just tools` 回填 `assets.lock.toml` 并一起提交。
+4. **单一事实来源**：物料版本只写在 `project/assets.toml`；
+   `project/assets.lock.toml` 是**本地产物**（哈希锁），不入库——cnb 内嵌 VCS
+   信息后每次构建哈希都变，入库只会产生无意义的变更记录。
 5. **提交历史**：不新增"修补上一个提交"的提交，直接 fixup；改历史后
    `git diff <整理前 sha> HEAD` 必须为空。
 6. **文档分层**：`design/` 当前、`proposals/` 未来、`archive/` 历史；
@@ -105,7 +106,7 @@ just ci-full     # 发布前：再追加物料校验与 arm64 三件套
 | 改了什么 | 还要做什么 |
 |---|---|
 | 配置字段 | 同步结构体、校验文案、示例配置、占位符表、文档、测试夹具 |
-| Go 代码 | `just tools`；确认 `project/assets.lock.toml` 的 cnb 哈希已更新 |
+| Go 代码 | `just tools`；`project/assets.lock.toml` 是本地产物，不需要提交 |
 | 新增协议/配置字段 | 先 grep 出消费点；没有消费点就删（AI-001 §三 第 11 条） |
 | 协议里出现路径 | 路径来自配置 / 运行时 / 已有配置，不写死（AI-001 §三 第 10 条） |
 | 文档 | 无死链；过时内容不留在 `design/`；`docs/README.md` 索引同步 |

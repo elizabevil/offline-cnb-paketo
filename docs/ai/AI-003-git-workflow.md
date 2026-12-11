@@ -228,7 +228,7 @@ git switch refactor/wheel-dir-mount && git reset --hard rewrite/clean3
 
 | 检查 | 说明 |
 |---|---|
-| 二进制类生成物 | `go build` 默认内嵌 VCS 信息 → 同一源码在不同提交构建出的二进制 sha 不同，`assets.lock.toml` 会随提交漂移。工具构建必须 `-buildvcs=false -trimpath` |
+| 二进制类生成物 | `go build` 默认内嵌 VCS 信息 → 同一源码在不同提交构建出的二进制 sha 不同，`assets.lock.toml` 会随提交漂移。该 lock 是**本地产物、不入库**，漂移只影响本地 |
 | 文件权限 | git 只记录可执行位；`0600` 与 `0644` 在 diff 里完全相同，但镜像 `COPY` 会原样保留，导致构建用户读不到脚本。靠 `cnb check` 的文件权限校验兜底 |
 
 ### 8.4 验收
@@ -242,7 +242,7 @@ git ls-files | grep '/\.cache/'   # 空
 
 ## 8. 本仓库落地（示例）
 
-- 生成物 `project/assets.lock.toml` 跟随 cnb 二进制变更
+- 生成物 `project/assets.lock.toml` 不入库（随 cnb 二进制本地刷新）
 - 组件首次入库（bksmartpacker）保留并附 `NOTICE`
 - 结构性重构（目录/命名/分层）单独提交
 - 文档里程碑独立，细化并入里程碑
