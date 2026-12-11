@@ -13,6 +13,12 @@ import (
 //
 // 配置里不出现这些字面量；下游按名引用。
 
+// 归档格式名：跨包共用的词汇（container 的导出格式、imagefmt 的读写格式）。
+const (
+	// FormatDockerArchive 是 docker 兼容的归档格式（tarball：manifest.json + 层 tar）。
+	FormatDockerArchive = "docker-archive"
+)
+
 // Parts 是一条镜像引用的各部分。
 type Parts struct {
 	// Registry 是仓库前缀，如 localhost。

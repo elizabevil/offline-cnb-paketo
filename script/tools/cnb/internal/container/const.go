@@ -1,6 +1,10 @@
 package container
 
-import "time"
+import (
+	"time"
+
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
+)
 
 const (
 	// CLIPodman 是 podman CLI 名称。
@@ -24,8 +28,8 @@ const (
 
 	// FormatOCIArchive 是 podman 的 OCI 单文件归档格式。
 	FormatOCIArchive = "oci-archive"
-	// FormatDockerArchive 是 Docker 兼容的多镜像归档格式。
-	FormatDockerArchive = "docker-archive"
+	// FormatDockerArchive 是 Docker 兼容的多镜像归档格式（与 imagefmt 共用）。
+	FormatDockerArchive = protocol.FormatDockerArchive
 )
 
 const (

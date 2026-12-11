@@ -17,11 +17,12 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/tarball"
 
 	"learn-cnb-paketo/tools/cnb/internal/errs"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
-// 格式名。
+// 格式名：docker-archive 与 container 共用（protocol 拥有），oci-layout 本包专属。
 const (
-	FormatDockerArchive = "docker-archive"
+	FormatDockerArchive = protocol.FormatDockerArchive
 	FormatOCILayout     = FileOCILayout
 )
 
