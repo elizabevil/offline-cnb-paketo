@@ -148,9 +148,9 @@ func (a Asset) templateErrors() []error {
 			errs = append(errs, fmt.Errorf("%s: %s has unknown placeholder %q (known: arch, version)", a.ID, field, name))
 		}
 	}
-	check("unpack.dir", a.Unpack.Dir)
+	check(FieldPath(SectionUnpack, KeyDir), a.Unpack.Dir)
 	for i, e := range a.Unpack.Expect {
-		check(fmt.Sprintf("unpack.expect[%d]", i), e)
+		check(ListFieldPath(SectionUnpack, KeyExpect, i), e)
 	}
 	for _, src := range a.Platform {
 		switch Kind(src.Kind).Normalize() {

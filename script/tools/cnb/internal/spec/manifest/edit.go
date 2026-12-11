@@ -7,16 +7,11 @@ import (
 )
 
 // The patterns are compiled once: EditVersion is called per updated asset.
+// 键名与段落名用 schema.go 的常量（清单协议的唯一来源）。
 var (
-	assetIDLine = regexp.MustCompile(`^\s*id\s*=\s*["']([^"']+)["']\s*$`)
-	assetVer    = regexp.MustCompile(`^(\s*version\s*=\s*["'])([^"']*)(["']\s*)(.*)$`)
+	assetIDLine = regexp.MustCompile(`^\s*` + KeyID + `\s*=\s*["']([^"']+)["']\s*$`)
+	assetVer    = regexp.MustCompile(`^(\s*` + KeyVersion + `\s*=\s*["'])([^"']*)(["']\s*)(.*)$`)
 )
-
-// assetBlockStart is the array-of-tables header that opens one asset.
-const assetBlockStart = "[[asset]]"
-
-// assetSubsectionPrefix marks tables that belong to the current asset.
-const assetSubsectionPrefix = "[asset."
 
 // EditVersion rewrites the version line of one asset block, keeping comments and
 // formatting untouched.
@@ -35,7 +30,7 @@ func EditVersion(path, id, oldVersion, newVersion string) (bool, error) {
 	for i, line := range lines {
 		trimmed := strings.TrimSpace(line)
 		switch {
-		case trimmed == assetBlockStart:
+		case trimmed == SectionAsset:
 			inBlock, idMatched = true, false
 			continue
 		case !inBlock:
@@ -67,7 +62,7 @@ func isBlockEnd(trimmed string) bool {
 		return false
 	}
 	// Nested tables of the same asset keep the block open.
-	return !strings.HasPrefix(trimmed, assetSubsectionPrefix)
+	return !strings.HasPrefix(trimmed, SectionAssetPrefix)
 }
 
 // writeKeepingMode writes data while preserving the original file mode.
