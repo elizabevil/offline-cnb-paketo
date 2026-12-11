@@ -21,9 +21,8 @@ func Marshal(v any) ([]byte, error) { return json.Marshal(v) }
 
 // MarshalIndent 编码为缩进 JSON。
 //
-// v1 的 prefix（每行前缀）在 v2 没有对应概念，调用方也用不到，这里忽略它。
-func MarshalIndent(v any, prefix, indent string) ([]byte, error) {
-	_ = prefix
+// v1 的 prefix（每行前缀）在 v2 没有对应概念，这里不提供。
+func MarshalIndent(v any, indent string) ([]byte, error) {
 	if indent == "" {
 		return json.Marshal(v)
 	}
@@ -50,7 +49,7 @@ func Write(path string, v any) error {
 
 // WriteIndent 写出缩进 JSON 文件。
 func WriteIndent(path string, v any, indent string) error {
-	data, err := MarshalIndent(v, "", indent)
+	data, err := MarshalIndent(v, indent)
 	if err != nil {
 		return err
 	}

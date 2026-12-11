@@ -12,7 +12,7 @@ const formatYAML = "yaml"
 func formatStruct(v any, format string) (string, error) {
 	switch format {
 	case formatJSON:
-		b, err := jsonx.MarshalIndent(v, "", "  ")
+		b, err := jsonx.MarshalIndent(v, "  ")
 		if err != nil {
 			return "", err
 		}

@@ -194,7 +194,7 @@ func printJSON(cmd *cobra.Command, reports []check.Report) error {
 	data, err := jsonx.MarshalIndent(struct {
 		SchemaVersion int            `json:"schema_version"`
 		Projects      []check.Report `json:"projects"`
-	}{jsonSchemaVersion, reports}, "", "  ")
+	}{jsonSchemaVersion, reports}, "  ")
 	if err != nil {
 		return failExecution(err)
 	}

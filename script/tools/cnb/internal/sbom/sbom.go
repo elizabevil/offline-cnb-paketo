@@ -148,7 +148,7 @@ func (doc Document) Finalize() Document {
 
 // Write 写出缩进 JSON。
 func Write(path string, doc Document) error {
-	data, err := jsonx.MarshalIndent(doc.Finalize(), "", jsonIndent)
+	data, err := jsonx.MarshalIndent(doc.Finalize(), jsonIndent)
 	if err != nil {
 		return err
 	}

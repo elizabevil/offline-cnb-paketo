@@ -55,7 +55,7 @@ func WriteMarker(bundleDir string, platform manifest.Platform, m Marker) error {
 		return err
 	}
 	m.SyncedAt = timefmt.String()
-	data, err := jsonx.MarshalIndent(m, "", "  ")
+	data, err := jsonx.MarshalIndent(m, "  ")
 	if err != nil {
 		return err
 	}

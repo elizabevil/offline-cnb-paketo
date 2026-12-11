@@ -55,7 +55,7 @@ func Get() Info {
 
 // JSON 返回缩进 JSON。
 func (i Info) JSON() ([]byte, error) {
-	return jsonx.MarshalIndent(i, "", "  ")
+	return jsonx.MarshalIndent(i, "  ")
 }
 
 // JSONString 返回紧凑 JSON，供 cobra --version 使用。
