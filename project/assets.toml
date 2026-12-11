@@ -24,15 +24,15 @@ license = 'Apache-2.0'
 [asset.unpack]
 kind = 'tgz'
 strip = 1
-dir = 'lifecycle/{version}'
+dir = 'lifecycle/${version}'
 expect = ['detector', 'analyzer', 'builder', 'exporter', 'launcher']
 
 [asset.platform]
 [asset.platform.linux-amd64]
-url = 'https://github.com/buildpacks/lifecycle/releases/download/v{version}/lifecycle-v{version}+linux.x86-64.tgz'
+url = 'https://github.com/buildpacks/lifecycle/releases/download/v${version}/lifecycle-v${version}+linux.x86-64.tgz'
 
 [asset.platform.linux-arm64]
-url = 'https://github.com/buildpacks/lifecycle/releases/download/v{version}/lifecycle-v{version}+linux.arm64.tgz'
+url = 'https://github.com/buildpacks/lifecycle/releases/download/v${version}/lifecycle-v${version}+linux.arm64.tgz'
 
 [[asset]]
 id = 'fnm'
@@ -47,15 +47,15 @@ license = 'GPL-3.0'
 [asset.unpack]
 kind = 'zip'
 strip = 0
-dir = 'fnm/{version}'
+dir = 'fnm/${version}'
 expect = ['fnm']
 
 [asset.platform]
 [asset.platform.linux-amd64]
-url = 'https://github.com/Schniz/fnm/releases/download/v{version}/fnm-linux.zip'
+url = 'https://github.com/Schniz/fnm/releases/download/v${version}/fnm-linux.zip'
 
 [asset.platform.linux-arm64]
-url = 'https://github.com/Schniz/fnm/releases/download/v{version}/fnm-arm64.zip'
+url = 'https://github.com/Schniz/fnm/releases/download/v${version}/fnm-arm64.zip'
 
 [[asset]]
 id = 'uv'
@@ -70,15 +70,15 @@ license = 'Apache-2.0'
 [asset.unpack]
 kind = 'tgz'
 strip = 1
-dir = 'uv/{version}'
+dir = 'uv/${version}'
 expect = ['uv', 'uvx']
 
 [asset.platform]
 [asset.platform.linux-amd64]
-url = 'https://github.com/astral-sh/uv/releases/download/{version}/uv-x86_64-unknown-linux-musl.tar.gz'
+url = 'https://github.com/astral-sh/uv/releases/download/${version}/uv-x86_64-unknown-linux-musl.tar.gz'
 
 [asset.platform.linux-arm64]
-url = 'https://github.com/astral-sh/uv/releases/download/{version}/uv-aarch64-unknown-linux-musl.tar.gz'
+url = 'https://github.com/astral-sh/uv/releases/download/${version}/uv-aarch64-unknown-linux-musl.tar.gz'
 
 [[asset]]
 id = 'poetry-core'
@@ -95,15 +95,15 @@ license = 'MIT'
 [asset.unpack]
 kind = 'bin'
 strip = 0
-dir = 'poetry-core/{version}'
-expect = ['poetry_core-{version}-py3-none-any.whl']
+dir = 'poetry-core/${version}'
+expect = ['poetry_core-${version}-py3-none-any.whl']
 
 [asset.platform]
 [asset.platform.linux-amd64]
-url = 'https://github.com/python-poetry/poetry-core/releases/download/{version}/poetry_core-{version}-py3-none-any.whl'
+url = 'https://github.com/python-poetry/poetry-core/releases/download/${version}/poetry_core-${version}-py3-none-any.whl'
 
 [asset.platform.linux-arm64]
-url = 'https://github.com/python-poetry/poetry-core/releases/download/{version}/poetry_core-{version}-py3-none-any.whl'
+url = 'https://github.com/python-poetry/poetry-core/releases/download/${version}/poetry_core-${version}-py3-none-any.whl'
 
 [[asset]]
 id = 'setuptools'
@@ -118,13 +118,13 @@ license = 'MIT'
 # 构建后端：sdist 构建隔离需要 setuptools。CPython 3.12 起 ensurepip 不再自带，
 # 因此统一由物料提供（所有解释器版本同一个 setuptools，版本不随解释器漂移）。
 # 纯 Python wheel，两平台同源；kind=bin 原样保留归档文件。
-# 注意：PyPI 的下载地址带内容哈希路径，无法用 {version} 模板，故固定 URL；
+# 注意：PyPI 的下载地址带内容哈希路径，无法用 ${version} 模板，故固定 URL；
 # 升级时改 version/url/lock 三处。
 [asset.unpack]
 kind = 'bin'
 strip = 0
-dir = 'setuptools/{version}'
-expect = ['setuptools-{version}-py3-none-any.whl']
+dir = 'setuptools/${version}'
+expect = ['setuptools-${version}-py3-none-any.whl']
 
 [asset.platform]
 [asset.platform.linux-amd64]
@@ -146,15 +146,15 @@ license = 'Apache-2.0'
 [asset.unpack]
 kind = 'tgz'
 strip = 0
-dir = 'docker/{version}'
+dir = 'docker/${version}'
 expect = ['docker/dockerd']
 
 [asset.platform]
 [asset.platform.linux-amd64]
-url = 'https://mirrors.tuna.tsinghua.edu.cn/docker-ce/linux/static/stable/x86_64/docker-{version}.tgz'
+url = 'https://mirrors.tuna.tsinghua.edu.cn/docker-ce/linux/static/stable/x86_64/docker-${version}.tgz'
 
 [asset.platform.linux-arm64]
-url = 'https://mirrors.tuna.tsinghua.edu.cn/docker-ce/linux/static/stable/aarch64/docker-{version}.tgz'
+url = 'https://mirrors.tuna.tsinghua.edu.cn/docker-ce/linux/static/stable/aarch64/docker-${version}.tgz'
 
 [[asset]]
 id = 'jq'
@@ -169,15 +169,15 @@ license = 'MIT'
 [asset.unpack]
 kind = 'bin'
 strip = 0
-dir = 'jq/{version}'
+dir = 'jq/${version}'
 expect = ['jq']
 
 [asset.platform]
 [asset.platform.linux-amd64]
-url = 'https://github.com/jqlang/jq/releases/download/jq-{version}/jq-linux-amd64'
+url = 'https://github.com/jqlang/jq/releases/download/jq-${version}/jq-linux-amd64'
 
 [asset.platform.linux-arm64]
-url = 'https://github.com/jqlang/jq/releases/download/jq-{version}/jq-linux-arm64'
+url = 'https://github.com/jqlang/jq/releases/download/jq-${version}/jq-linux-arm64'
 
 [[asset]]
 id = 'yq'
@@ -192,15 +192,15 @@ license = 'MIT'
 [asset.unpack]
 kind = 'bin'
 strip = 0
-dir = 'yq/{version}'
+dir = 'yq/${version}'
 expect = ['yq']
 
 [asset.platform]
 [asset.platform.linux-amd64]
-url = 'https://github.com/mikefarah/yq/releases/download/v{version}/yq_linux_amd64'
+url = 'https://github.com/mikefarah/yq/releases/download/v${version}/yq_linux_amd64'
 
 [asset.platform.linux-arm64]
-url = 'https://github.com/mikefarah/yq/releases/download/v{version}/yq_linux_arm64'
+url = 'https://github.com/mikefarah/yq/releases/download/v${version}/yq_linux_arm64'
 
 [[asset]]
 id = 'pack'
@@ -215,15 +215,15 @@ license = 'Apache-2.0'
 [asset.unpack]
 kind = 'tgz'
 strip = 0
-dir = 'pack/{version}'
+dir = 'pack/${version}'
 expect = ['pack']
 
 [asset.platform]
 [asset.platform.linux-amd64]
-url = 'https://github.com/buildpacks/pack/releases/download/v{version}/pack-v{version}-linux.tgz'
+url = 'https://github.com/buildpacks/pack/releases/download/v${version}/pack-v${version}-linux.tgz'
 
 [asset.platform.linux-arm64]
-url = 'https://github.com/buildpacks/pack/releases/download/v{version}/pack-v{version}-linux-arm64.tgz'
+url = 'https://github.com/buildpacks/pack/releases/download/v${version}/pack-v${version}-linux-arm64.tgz'
 
 [[asset]]
 id = 'cnb'
@@ -238,7 +238,7 @@ license = 'MIT'
 [asset.unpack]
 kind = 'bin'
 strip = 0
-dir = 'cnb/{version}'
+dir = 'cnb/${version}'
 expect = ['cnb']
 
 [asset.platform]
@@ -265,8 +265,8 @@ license = 'Apache-2.0'
 [asset.unpack]
 kind = 'tgz'
 strip = 0
-dir = 'procfile/{version}'
-expect = ['buildpack.toml', 'linux/{arch}/bin/run']
+dir = 'procfile/${version}'
+expect = ['buildpack.toml', 'linux/${arch}/bin/run']
 
 [asset.platform]
 [asset.platform.linux-amd64]
@@ -290,15 +290,15 @@ license = 'Apache-2.0'
 [asset.unpack]
 kind = 'bin'
 strip = 0
-dir = 'podman-static/{version}'
-expect = ['podman-linux-{arch}.tar.gz']
+dir = 'podman-static/${version}'
+expect = ['podman-linux-${arch}.tar.gz']
 
 [asset.platform]
 [asset.platform.linux-amd64]
-url = 'https://github.com/mgoltzsche/podman-static/releases/download/v{version}/podman-linux-amd64.tar.gz'
+url = 'https://github.com/mgoltzsche/podman-static/releases/download/v${version}/podman-linux-amd64.tar.gz'
 
 [asset.platform.linux-arm64]
-url = 'https://github.com/mgoltzsche/podman-static/releases/download/v{version}/podman-linux-arm64.tar.gz'
+url = 'https://github.com/mgoltzsche/podman-static/releases/download/v${version}/podman-linux-arm64.tar.gz'
 
 [[asset]]
 id = 'busybox-static'
@@ -313,7 +313,7 @@ license = 'GPL-2.0'
 [asset.unpack]
 kind = 'deb'
 strip = 0
-dir = 'busybox-static/{version}'
+dir = 'busybox-static/${version}'
 expect = ['busybox']
 
 [asset.platform]
@@ -338,7 +338,7 @@ license = 'Apache-2.0'
 [asset.unpack]
 kind = 'bin'
 strip = 0
-dir = 'distroless-static/{version}'
+dir = 'distroless-static/${version}'
 expect = ['distroless-static-debian13.tar']
 
 [asset.platform]
@@ -365,12 +365,12 @@ license = 'MIT'
 [asset.unpack]
 kind = 'tgz'
 strip = 1
-dir = 'xh/{version}'
+dir = 'xh/${version}'
 expect = ['xh']
 
 [asset.platform]
 [asset.platform.linux-amd64]
-url = 'https://github.com/ducaale/xh/releases/download/v{version}/xh-v{version}-x86_64-unknown-linux-musl.tar.gz'
+url = 'https://github.com/ducaale/xh/releases/download/v${version}/xh-v${version}-x86_64-unknown-linux-musl.tar.gz'
 
 [asset.platform.linux-arm64]
-url = 'https://github.com/ducaale/xh/releases/download/v{version}/xh-v{version}-aarch64-unknown-linux-musl.tar.gz'
+url = 'https://github.com/ducaale/xh/releases/download/v${version}/xh-v${version}-aarch64-unknown-linux-musl.tar.gz'

@@ -4,7 +4,6 @@ package manifest
 import (
 	"os"
 	"path/filepath"
-	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
@@ -28,20 +27,17 @@ func (a Asset) Dir() string {
 	if dir == "" {
 		dir = "."
 	}
-	return strings.ReplaceAll(dir, "{version}", a.Version)
+	return a.expand(dir, "")
 }
 
 // ExpectedPaths 返回解包后必须存在的完整相对路径。
-
-// ExpectedPaths 返回解包后必须存在的完整相对路径。
-// 支持 {version} 与 {arch} 占位符（{arch} 按平台渲染）。
+//
+// 支持 ${version} 与 ${arch} 占位符（${arch} 按平台渲染）。
 func (a Asset) ExpectedPaths(platform Platform) []string {
 	dir := a.Dir()
-	arch := platform.Arch()
 	out := make([]string, 0, len(a.Unpack.Expect))
 	for _, e := range a.Unpack.Expect {
-		rel := strings.ReplaceAll(e, "{version}", a.Version)
-		rel = strings.ReplaceAll(rel, "{arch}", arch)
+		rel := a.expand(e, platform.Arch())
 		if dir == "." {
 			out = append(out, rel)
 		} else {
@@ -51,15 +47,60 @@ func (a Asset) ExpectedPaths(platform Platform) []string {
 	return out
 }
 
-// URL 返回展开后的下载地址。
-
 // URL 返回平台下载地址；本地物料返回空。
 func (a Asset) URL(platform Platform) (string, bool) {
 	src, ok := a.Platform[string(platform)]
 	if !ok {
 		return "", false
 	}
-	return strings.ReplaceAll(src.URL, "{version}", a.Version), true
+	return a.expand(src.URL, platform.Arch()), true
+}
+
+// 模板里可用的变量名。
+const (
+	// TemplateVersion 是版本变量：${version}。
+	TemplateVersion = "version"
+	// TemplateArch 是架构变量：${arch}（按平台渲染）。
+	TemplateArch = "arch"
+)
+
+// expand 展开模板里的占位符：${version} 与 ${arch}（arch 为空时不提供）。
+//
+// 占位符语法与 pipeline 统一（$$ 转义、${...} 引用），由 protocol 层解析。
+func (a Asset) expand(tpl, arch string) string {
+	out, _, err := protocol.Expand(tpl, func(name string) (string, bool) {
+		switch name {
+		case TemplateVersion:
+			return a.Version, true
+		case TemplateArch:
+			return arch, arch != ""
+		}
+		return "", false
+	})
+	if err != nil {
+		// 未闭合的占位符：原样返回，由校验层报错。
+		return tpl
+	}
+	return out
+}
+
+// ExpandTemplate 展开模板并报告未知变量（校验用）。
+//
+// 已知变量：version、arch（arch 需要平台）。
+func ExpandTemplate(tpl, version, arch string) (string, []string) {
+	out, unknown, err := protocol.Expand(tpl, func(name string) (string, bool) {
+		switch name {
+		case TemplateVersion:
+			return version, true
+		case TemplateArch:
+			return arch, arch != ""
+		}
+		return "", false
+	})
+	if err != nil {
+		return tpl, []string{err.Error()}
+	}
+	return out, unknown
 }
 
 // IsLocal 表示该平台物料来自本地构建。

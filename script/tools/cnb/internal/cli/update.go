@@ -16,7 +16,7 @@ func newUpdateCmd() *cobra.Command {
 	var urls []string
 	cmd := &cobra.Command{
 		Use:   "update <id[@version]> [new-version]",
-		Short: "update a material version and re-render URLs from {version}",
+		Short: "update a material version and re-render URLs from ${version}",
 		Args:  cobra.RangeArgs(1, 2),
 		RunE: func(_ *cobra.Command, args []string) error {
 			ctx, err := workspace.Open(workspace.Options{

@@ -43,7 +43,7 @@ layout = "arch-first"  # 目前仅支持 arch-first
 | `[asset.unpack] kind/strip/dir/expect` | **人** | 解包规则；`dir` 决定落盘位置 |
 | `[asset.unpack] include` | 人（可选） | 只解压匹配路径，支持 `*` / `**` |
 | `[asset.platform.*] kind` | 人 | `http`（默认）或 `local` |
-| `[asset.platform.*] url` | **人** | 下载地址，支持唯一的 `{version}` 占位 |
+| `[asset.platform.*] url` | **人** | 下载地址，支持唯一的 `${version}` 占位 |
 | `[asset.platform.*] mirrors` | 人（可选） | 回退源，仅传输/HTTP 错误时尝试 |
 | `[asset.platform.*] source` | 人（local） | 本地构建物的仓库相对路径 |
 | `[asset.platform.*] recipe` | 人（可选） | 本地构建物的复现命令 |
@@ -70,11 +70,11 @@ default = true
   [asset.unpack]
   kind   = "tgz"          # tgz | tar.gz | zip | bin | deb | rpm | apk
   strip  = 1              # 去掉顶层目录
-  dir    = "mytool/{version}"
+  dir    = "mytool/${version}"
   expect = ["mytool"]     # 相对 binaries/ 的产物路径
 
   [asset.platform.linux-amd64]
-  url    = "https://example.com/mytool-{version}-linux-amd64.tar.gz"
+  url    = "https://example.com/mytool-${version}-linux-amd64.tar.gz"
   sha256 = ""
 ```
 
@@ -140,7 +140,7 @@ version = "3.0.0"
 
   [asset.unpack]
   kind   = "bin"
-  dir    = "cnb/{version}"
+  dir    = "cnb/${version}"
   expect = ["cnb"]
 ```
 
@@ -154,7 +154,7 @@ version = "3.0.0"
 | `unpack.kind 必须是 tgz/tar.gz/zip/bin` | kind 拼错 |
 | `缺少 meta.platforms 声明的平台` | 物料没有覆盖所有平台 |
 | `校验后缺少预期产物` | `expect` 与 `dir`/`strip` 不匹配 |
-| 两个版本互相覆盖 | 不同版本必须用不同的 `dir`（含 `{version}`） |
+| 两个版本互相覆盖 | 不同版本必须用不同的 `dir`（含 `${version}`） |
 | `sha256 not pinned` | 还没跑过 `materials fetch`（或为 local 未 publish） |
 
 ## 六、命令速查

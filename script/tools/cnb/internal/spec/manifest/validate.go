@@ -4,6 +4,7 @@ package manifest
 import (
 	"errors"
 	"fmt"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 	"strings"
 )
 
@@ -56,6 +57,7 @@ func (f *Manifest) assetErrors() []error {
 		errs = append(errs, f.platformPresenceErrors(a)...)
 		errs = append(errs, a.multiArchErrors()...)
 		errs = append(errs, a.sourceErrors()...)
+		errs = append(errs, a.templateErrors()...)
 		errs = append(errs, dirConflictError(a, byID)...)
 		errs = append(errs, a.urlErrors()...)
 	}
@@ -110,17 +112,54 @@ func (f *Manifest) platformPresenceErrors(a Asset) []error {
 	return errs
 }
 
-// multiArchErrors requires {arch} in expect for multi-arch materials.
+// multiArchErrors requires ${arch} in expect for multi-arch materials.
 func (a Asset) multiArchErrors() []error {
 	if !a.MultiArch {
 		return nil
 	}
 	for _, e := range a.Unpack.Expect {
-		if strings.Contains(e, "{arch}") {
+		if strings.Contains(e, "${arch}") {
 			return nil
 		}
 	}
-	return []error{errors.New(a.ID + ": multi_arch materials must declare a {arch} artifact in unpack.expect")}
+	return []error{errors.New(a.ID + ": multi_arch materials must declare a ${arch} artifact in unpack.expect")}
+}
+
+// templateErrors 校验模板里的占位符：只允许 version / arch。
+func (a Asset) templateErrors() []error {
+	var errs []error
+	check := func(field, tpl string) {
+		if tpl == "" {
+			return
+		}
+		// 校验只看变量名是否已知；${arch} 依赖平台，这里按已知处理。
+		_, unknown, err := protocol.Expand(tpl, func(name string) (string, bool) {
+			switch name {
+			case TemplateVersion, TemplateArch:
+				return "", true
+			}
+			return "", false
+		})
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: %s has malformed placeholder: %v", a.ID, field, err))
+			return
+		}
+		for _, name := range unknown {
+			errs = append(errs, fmt.Errorf("%s: %s has unknown placeholder %q (known: arch, version)", a.ID, field, name))
+		}
+	}
+	check("unpack.dir", a.Unpack.Dir)
+	for i, e := range a.Unpack.Expect {
+		check(fmt.Sprintf("unpack.expect[%d]", i), e)
+	}
+	for p, src := range a.Platform {
+		if Kind(src.Kind).Normalize() == KindLocal || Kind(src.Kind).Normalize() == KindOCI {
+			continue
+		}
+		check("url", src.URL)
+		_ = p
+	}
+	return errs
 }
 
 // sourceErrors checks each platform source kind and its required field.
@@ -176,7 +215,7 @@ func (a Asset) urlErrors() []error {
 		if Kind(src.Kind).Normalize() == KindLocal || Kind(src.Kind).Normalize() == KindOCI {
 			continue
 		}
-		rendered := strings.ReplaceAll(src.URL, "{version}", a.Version)
+		rendered, _ := ExpandTemplate(src.URL, a.Version, "")
 		if !strings.HasPrefix(rendered, "http://") && !strings.HasPrefix(rendered, "https://") {
 			errs = append(errs, fmt.Errorf("%s[%s]: url must be an absolute http(s) URL, rendered %q", a.ID, p, rendered))
 		}

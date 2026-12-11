@@ -114,7 +114,7 @@ func (k Kind) Extension() string {
 	}
 }
 
-// Unpack 描述如何解包；Dir 支持 {version}。
+// Unpack 描述如何解包；Dir 支持 ${version}。
 type Unpack struct {
 	// Include 是解压白名单（通配符）；为空表示全部。
 	Include []string `toml:"include,omitempty"`
@@ -133,7 +133,7 @@ type Source struct {
 	Image string `toml:"image,omitempty"`
 	// ArchiveFile 是归档文件名；为空时从 URL 推导。
 	ArchiveFile string `toml:"file,omitempty"`
-	// URL 是 http 来源地址，允许唯一占位符 {version}。
+	// URL 是 http 来源地址，允许唯一占位符 ${version}。
 	URL string `toml:"url,omitempty"`
 	// Mirrors 是可选的回退源，仅在传输/HTTP 错误时尝试。
 	Mirrors []string `toml:"mirrors,omitempty"`

@@ -88,11 +88,11 @@ default = true
   [asset.unpack]
   kind   = "tgz"
   strip  = 1
-  dir    = "lifecycle/{version}"
+  dir    = "lifecycle/${version}"
   expect = ["detector", "builder", "analyzer", "exporter"]
 
   [asset.platform.linux-amd64]
-  url = "https://…/lifecycle-v{version}+linux.x86-64.tgz"
+  url = "https://…/lifecycle-v${version}+linux.x86-64.tgz"
 ```
 
 - 路径基准：**以清单文件所在目录为根**（类似 `package.json`）。
@@ -100,8 +100,8 @@ default = true
   `project/assets.toml` + `root = "../bundle"` → 仓库根的 `bundle/`
 - 锁文件 `project/assets.lock.toml` 由 `cnb materials lock` 生成：`[locked]` 段记录 `url/size/sha256`
 - `unpack.kind`：`tgz` / `tar.gz` / `zip` / `bin` / `deb` / `rpm` / `apk`
-- `unpack.dir` 支持 `{version}`；`expect` 是解包后必须存在的相对路径
-- 多架构共用归档时用 `multi_arch = true`，且 `expect` 必须含 `{arch}`
+- `unpack.dir` 支持 `${version}`；`expect` 是解包后必须存在的相对路径
+- 多架构共用归档时用 `multi_arch = true`，且 `expect` 必须含 `${arch}`
 
 ### 5.2 流水线 `project/<name>/pipeline.toml`
 
@@ -271,5 +271,5 @@ assets   = "../assets.toml"  # Go: Project.Assets
 |---|---|---|
 | `[storage] root` | `[bundle] path` | 表与键都过泛 |
 | `spec.project.directory` | `spec.project.assets` + 位置即事实 | 同一字段曾同时表达"项目在哪"和"相对谁" |
-| `${arch}` / `${oci_platform}` | `${derived.architecture}` / `${derived.container_platform}` | 短名看不出出处 |
+| `$${arch}` / `${oci_platform}` | `${derived.architecture}` / `${derived.container_platform}` | 短名看不出出处 |
 | `checks` 规则的 `kind` 字符串 | 代码内显式函数 | 逻辑枚举不应进配置 |

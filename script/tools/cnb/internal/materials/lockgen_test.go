@@ -36,7 +36,7 @@ func TestLockedSourceForUsesPlatform(t *testing.T) {
 
 	a := &manifest.Asset{
 		ID: "x", Version: "1.0",
-		Unpack: manifest.Unpack{Kind: "tgz", Dir: "x/{version}"},
+		Unpack: manifest.Unpack{Kind: "tgz", Dir: "x/${version}"},
 		Platform: map[string]manifest.Source{
 			string(manifest.PlatformAMD64): {URL: srv.URL + "/amd64"},
 			string(manifest.PlatformARM64): {URL: srv.URL + "/arm64"},

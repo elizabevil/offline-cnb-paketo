@@ -109,11 +109,11 @@ default = true                    # 省略版本时的选择
   [asset.unpack]                  # 解包行为
   kind   = "tgz"
   strip  = 1
-  dir    = "lifecycle/{version}"  # {version} 自动展开
+  dir    = "lifecycle/${version}"  # ${version} 自动展开
   expect = ["detector", "launcher"]  # 相对 dir
 
   [asset.platform.linux-amd64]    # 下载源，按平台
-  url    = "…/v{version}/lifecycle-v{version}+linux.x86-64.tgz"
+  url    = "…/v${version}/lifecycle-v${version}+linux.x86-64.tgz"
   sha256 = "a6bc…"
 ```
 三态幂等：归档存在 / 哈希匹配 / 解压标记匹配，三者独立判断。

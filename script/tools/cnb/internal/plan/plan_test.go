@@ -82,7 +82,7 @@ func testManifest(t *testing.T) *manifest.Manifest {
 		Assets: []manifest.Asset{{
 			ID:      "uv",
 			Version: "0.13.10",
-			Unpack:  manifest.Unpack{Kind: manifest.KindBin, Dir: "uv/{version}"},
+			Unpack:  manifest.Unpack{Kind: manifest.KindBin, Dir: "uv/${version}"},
 		}},
 	}
 }

@@ -25,12 +25,12 @@ func TestGeneratePrunesStaleEntries(t *testing.T) {
 		Assets: []manifest.Asset{
 			{
 				ID: "keep", Version: "1.0",
-				Unpack:   manifest.Unpack{Kind: "tgz", Dir: "keep/{version}"},
+				Unpack:   manifest.Unpack{Kind: "tgz", Dir: "keep/${version}"},
 				Platform: map[string]manifest.Source{string(manifest.PlatformAMD64): {URL: srv.URL + "/keep"}},
 			},
 			{
 				ID: "new", Version: "2.0",
-				Unpack:   manifest.Unpack{Kind: "tgz", Dir: "new/{version}"},
+				Unpack:   manifest.Unpack{Kind: "tgz", Dir: "new/${version}"},
 				Platform: map[string]manifest.Source{string(manifest.PlatformAMD64): {URL: srv.URL + "/new"}},
 			},
 		},

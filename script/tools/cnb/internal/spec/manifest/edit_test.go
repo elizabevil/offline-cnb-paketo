@@ -17,7 +17,7 @@ version = "1.39.0"   # 版本
 # 块内注释
 
   [asset.platform.linux-amd64]
-  url = "https://x/v{version}/fnm.zip"
+  url = "https://x/v${version}/fnm.zip"
 `
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
