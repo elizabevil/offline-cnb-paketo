@@ -28,7 +28,7 @@
 只有单个消费方、又只是几行辅助函数 → 放回消费方所在包。
 
 **目录嵌套**：子包只被父包使用、或语义上属于父包时，用嵌套目录
-（`check/project`、`check/buildvars`、`plan/exec`）；被多个上层包消费的基础设施
+（`check/project`、`check/buildvars`）；被多个上层包消费的基础设施
 （`container`、`archive`）或按角色分组的协议层（`spec/*`）保持扁平。判据是
 import 关系，不是目录树美观。
 

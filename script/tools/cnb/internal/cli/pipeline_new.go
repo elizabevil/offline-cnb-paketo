@@ -13,7 +13,6 @@ import (
 
 	"learn-cnb-paketo/tools/cnb/internal/log"
 	"learn-cnb-paketo/tools/cnb/internal/plan"
-	"learn-cnb-paketo/tools/cnb/internal/plan/exec"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	specpipeline "learn-cnb-paketo/tools/cnb/internal/spec/pipeline"
 	"learn-cnb-paketo/tools/cnb/internal/workspace"
@@ -185,7 +184,7 @@ func newRunCmd() *cobra.Command {
 				printPlan(c.OutOrStdout(), p)
 				return nil
 			}
-			if _, err := exec.Run(context.Background(), p, exec.Options{From: from, Until: until}); err != nil {
+			if _, err := p.Run(context.Background(), plan.RunOptions{From: from, Until: until}); err != nil {
 				return failExecution(err)
 			}
 			log.Info("pipeline done", "project", p.Project)
