@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"learn-cnb-paketo/tools/cnb/internal/container"
 	"learn-cnb-paketo/tools/cnb/internal/dockerfile"
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
@@ -623,20 +624,14 @@ func expandOutput(v vars, o pipeline.Output, configDir, targetID string) (Stage,
 	if err != nil {
 		return Stage{}, &errs.Invalid{Field: protocol.FieldPath(field, "id"), Value: o.ID, Reason: err.Error()}
 	}
-	argv := append([]string{ri.Command}, pipeline.ImageBuildArgs()...)
-	argv = append(argv, "--cli", "auto")
-	argv = append(argv, "--file", ri.File)
-	argv = append(argv, "--tag", ref)
-	for _, name := range slices.Sorted(maps.Keys(ri.Contexts)) {
-		argv = append(argv, "--build-context", name+"="+ri.Contexts[name])
-	}
-	for _, name := range slices.Sorted(maps.Keys(ri.BuildArgs)) {
-		argv = append(argv, "--build-arg", name+"="+ri.BuildArgs[name])
-	}
-	if v.platformFlag != "" {
-		argv = append(argv, "--platform", v.platformFlag)
-	}
-	argv = append(argv, "--context", ri.Context)
+	argv := container.CNBBuildArgs(ri.Command, container.BuildOptions{
+		File:          ri.File,
+		Tags:          []string{ref},
+		Platform:      v.platformFlag,
+		BuildArgs:     buildArgPairs(ri.BuildArgs),
+		BuildContexts: ri.Contexts,
+		Context:       ri.Context,
+	})
 	workdir, err := absPath(configDir, ".")
 	if err != nil {
 		return Stage{}, err
@@ -759,17 +754,19 @@ func archiveStage(v vars, o pipeline.Output, targetID, configDir string) (Stage,
 		Name:        name,
 		Target:      targetID,
 		Description: "export image archive (tar + sha256)",
-		Argv:        imageSaveArgv(ri.Command, ref, archive),
+		Argv:        container.CNBSaveArgs(ri.Command, []string{ref}, archive, "", true),
 		Workdir:     workdir,
 		Timeout:     DefaultTimeout,
 	}, true, nil
 }
 
-// imageSaveArgv 拼出导出镜像归档的 argv。
-func imageSaveArgv(command, ref, archive string) []string {
-	argv := append([]string{command}, pipeline.ImageSaveArgs()...)
-	argv = append(argv, "--cli", "auto", "--image", ref, "--archive", archive, "--checksum")
-	return argv
+// buildArgPairs 把构建参数排成 "KEY=VALUE"（按 key 排序，命令行才稳定）。
+func buildArgPairs(args map[string]string) []string {
+	out := make([]string, 0, len(args))
+	for _, name := range slices.Sorted(maps.Keys(args)) {
+		out = append(out, name+"="+args[name])
+	}
+	return out
 }
 
 // absPath 把相对路径按 base 绝对化。

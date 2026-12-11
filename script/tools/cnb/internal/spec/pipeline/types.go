@@ -392,35 +392,6 @@ func StageCommands() []string {
 	return []string{"generate", "buildpack", "materials", "image", "check"}
 }
 
-// cnbImageCommand 是 cnb 的 image 子命令。
-const cnbImageCommand = "image"
-
-// ImageBuildArgs 返回构建镜像时协议拼在 command 之后的 cnb 参数。
-//
-// args[0] 同样是 cnb 子命令，必须落在 StageCommands() 白名单内——
-// 镜像产出虽然不声明 args，但拼出来的仍然是 cnb 调用。
-func ImageBuildArgs() []string { return []string{cnbImageCommand, "build"} }
-
-// ImageSaveArgs 返回导出镜像归档时协议拼在 command 之后的 cnb 参数。
-func ImageSaveArgs() []string { return []string{cnbImageCommand, "save"} }
-
-// ValidateOutputCommands 校验协议拼出的 cnb 参数：args[0] 必须在白名单内。
-//
-// 镜像产出虽然不声明 args，但拼出来的仍是 cnb 调用——子命令同样受白名单约束。
-func ValidateOutputCommands() []error {
-	var out []error
-	for _, args := range [][]string{ImageBuildArgs(), ImageSaveArgs()} {
-		if len(args) == 0 || !slices.Contains(StageCommands(), args[0]) {
-			out = append(out, &errs.Invalid{
-				Field:  "images.outputs.command",
-				Value:  strings.Join(args, " "),
-				Reason: "cnb subcommand must be one of " + strings.Join(StageCommands(), ", "),
-			})
-		}
-	}
-	return out
-}
-
 // CNBStage 是 [[stages.cnb]]：调用 cnb 自身的子命令。
 type CNBStage struct {
 	StageCommon
@@ -570,7 +541,6 @@ func (f *Config) Validate() []error {
 	out = append(out, f.validateMaterials()...)
 	out = append(out, f.validateUpstreams()...)
 	out = append(out, f.validateVariants()...)
-	out = append(out, ValidateOutputCommands()...)
 	out = append(out, f.validateOutputs()...)
 	out = append(out, f.validateInputs()...)
 	out = append(out, f.validateStages()...)

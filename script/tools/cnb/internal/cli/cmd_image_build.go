@@ -36,13 +36,13 @@ func newImageBuildCmd() *cobra.Command {
 			return runImageBuild(cmd.Context(), o)
 		},
 	}
-	cmd.Flags().StringVar(&o.cli, "cli", container.CLIAuto, "podman | docker | auto")
-	cmd.Flags().StringVarP(&o.file, "file", "f", "", "Dockerfile path")
-	cmd.Flags().StringVar(&o.platform, "platform", "", "linux/amd64 | linux/arm64")
-	cmd.Flags().StringVar(&o.contextDir, "context", ".", "build context")
-	cmd.Flags().StringArrayVarP(&o.tags, "tag", "t", nil, "image tag (repeatable)")
-	cmd.Flags().StringArrayVar(&o.buildArgs, "build-arg", nil, "KEY=VALUE (repeatable)")
-	cmd.Flags().StringArrayVar(&o.contexts, "build-context", nil, "name=path (repeatable)")
+	cmd.Flags().StringVar(&o.cli, container.CNBFlagCLI, container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringVarP(&o.file, container.CNBFlagFile, "f", "", "Dockerfile path")
+	cmd.Flags().StringVar(&o.platform, container.CNBFlagPlatform, "", "linux/amd64 | linux/arm64")
+	cmd.Flags().StringVar(&o.contextDir, container.CNBFlagContext, ".", "build context")
+	cmd.Flags().StringArrayVarP(&o.tags, container.CNBFlagTag, "t", nil, "image tag (repeatable)")
+	cmd.Flags().StringArrayVar(&o.buildArgs, container.CNBFlagBuildArg, nil, "KEY=VALUE (repeatable)")
+	cmd.Flags().StringArrayVar(&o.contexts, container.CNBFlagBuildContext, nil, "name=path (repeatable)")
 	cmd.Flags().DurationVar(&o.timeout, "timeout", plan.DefaultTimeout, "build timeout")
 	return cmd
 }
