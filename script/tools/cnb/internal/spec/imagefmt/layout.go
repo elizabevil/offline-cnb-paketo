@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	fileIndexJSON = "index.json"
-	fileOCILayout = "oci-layout"
+	fileIndexJSON = FileIndexJSON
+	fileOCILayout = FileOCILayout
 )
 
 // openLayout 读取 OCI layout 目录里的第一个镜像。
@@ -38,7 +38,7 @@ func openLayout(dir string) (*Image, error) {
 	}
 	imgRepoTags := []string{}
 	if name := desc.Annotations["io.containerd.image.name"]; name != "" {
-		imgRepoTags = append(imgRepoTags, strings.TrimPrefix(name, "docker.io/"))
+		imgRepoTags = append(imgRepoTags, strings.TrimPrefix(name, DockerHubPrefix))
 	}
 	return &Image{V1: img, RepoTags: imgRepoTags}, nil
 }

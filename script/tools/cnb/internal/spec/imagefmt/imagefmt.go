@@ -22,7 +22,7 @@ import (
 // 格式名。
 const (
 	FormatDockerArchive = "docker-archive"
-	FormatOCILayout     = "oci-layout"
+	FormatOCILayout     = FileOCILayout
 )
 
 // Image 是一份待写出/已读入的镜像。

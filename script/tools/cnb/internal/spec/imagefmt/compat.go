@@ -53,30 +53,30 @@ func writeCompatFiles(dir string, img *Image) error {
 		path := blobPath(d.String())
 		entry.Layers = append(entry.Layers, path)
 		entry.LayerSources[d.String()] = descriptor{MediaType: string(mt), Digest: d.String(), Size: size}
-		last = strings.TrimPrefix(d.String(), "sha256:")
+		last = strings.TrimPrefix(d.String(), DigestPrefixSHA256)
 	}
-	if err := writeJSON(filepath.Join(dir, "manifest.json"), []compatManifest{entry}); err != nil {
+	if err := writeJSON(filepath.Join(dir, FileManifestJSON), []compatManifest{entry}); err != nil {
 		return err
 	}
 	if len(entry.Layers) == 0 || len(img.RepoTags) == 0 {
 		return nil
 	}
 	repo, tag := splitRepoTag(img.RepoTags[0])
-	return writeJSON(filepath.Join(dir, "repositories"), map[string]map[string]string{repo: {tag: last}})
+	return writeJSON(filepath.Join(dir, FileRepositories), map[string]map[string]string{repo: {tag: last}})
 }
 
 // blobPath 返回 digest 对应的 blob 相对路径。
 func blobPath(digest string) string {
-	return filepath.Join("blobs", "sha256", strings.TrimPrefix(digest, "sha256:"))
+	return filepath.Join(DirBlobs, AlgorithmSHA256, strings.TrimPrefix(digest, DigestPrefixSHA256))
 }
 
 // splitRepoTag 拆分 repo 与 tag（无 tag 视为 latest），并去掉 docker.io 前缀。
 func splitRepoTag(repoTag string) (repo, tag string) {
-	repo, tag = repoTag, "latest"
+	repo, tag = repoTag, DefaultTag
 	if i := strings.LastIndex(repoTag, ":"); i > strings.LastIndex(repoTag, "/") {
 		repo, tag = repoTag[:i], repoTag[i+1:]
 	}
-	return strings.TrimPrefix(repo, "docker.io/"), tag
+	return strings.TrimPrefix(repo, DockerHubPrefix), tag
 }
 
 // manifestAnnotations 生成 OCI index 的 containerd 注解。
@@ -84,7 +84,7 @@ func manifestAnnotations(repoTag string) map[string]string {
 	repo, tag := splitRepoTag(repoTag)
 	first, _, _ := strings.Cut(repo, "/")
 	if !strings.Contains(first, ".") && !strings.Contains(first, ":") {
-		repo = "docker.io/" + repo
+		repo = DockerHubPrefix + repo
 	}
 	return map[string]string{
 		"io.containerd.image.name":          repo + ":" + tag,
