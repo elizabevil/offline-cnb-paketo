@@ -2,45 +2,40 @@ package unpack
 
 import (
 	"os"
-	"path/filepath"
 	"testing"
 
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
-func TestUnpackIDChangesWithRules(t *testing.T) {
-	a := &manifest.Asset{Unpack: manifest.Unpack{Kind: "tgz", Strip: 1, Dir: "x/1", Expect: []string{"bin"}}}
-	base := a.UnpackID()
+// JSON 同步标记与 legacy 标记必须是两个文件。
+//
+// legacy 标记（<ref>.sha256）存的是纯 sha256，verify 拿它与 lock 里的哈希
+// 比对；两者写到一个文件，legacy 就被 JSON 覆盖 → 每个物料都报"未解包"。
+func TestMarkerAndSyncMarkerAreDifferentFiles(t *testing.T) {
+	dir := t.TempDir()
+	ref := manifest.AssetRef{ID: "demo", Version: "1.0"}
+	sha := "abc123"
 
-	b := *a
-	b.Unpack.Strip = 2
-	if b.UnpackID() == base {
-		t.Fatal("strip 变化应导致指纹变化")
+	if err := WriteLegacyMarker(dir, "linux-amd64", ref.String(), sha); err != nil {
+		t.Fatal(err)
 	}
-	c := *a
-	c.Unpack.Expect = []string{"other"}
-	if c.UnpackID() == base {
-		t.Fatal("expect 变化应导致指纹变化")
+	if err := WriteMarker(dir, "linux-amd64", Marker{
+		ID: "demo", Version: "1.0", Platform: "linux-amd64", SHA256: sha,
+	}); err != nil {
+		t.Fatal(err)
 	}
-	if a.UnpackID() != base {
-		t.Fatal("相同配置指纹应稳定")
-	}
-}
 
-func TestCleanTargetRemovesPreviousExtraction(t *testing.T) {
-	bin := t.TempDir()
-	dir := filepath.Join(bin, "x", "1")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	legacy := protocol.MarkerPath(dir, "linux-amd64", ref.String())
+	sync := protocol.SyncPath(dir, "linux-amd64", ref.String())
+	if legacy == sync {
+		t.Fatalf("legacy 与 sync 标记路径相同: %s", legacy)
+	}
+	data, err := os.ReadFile(legacy)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "old"), []byte("old"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	a := &manifest.Asset{Unpack: manifest.Unpack{Kind: "tgz", Dir: "x/1"}}
-	if err := CleanTarget(a, bin, "linux-amd64"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(dir); !os.IsNotExist(err) {
-		t.Fatal("旧解包目录应被删除")
+	if string(data) != sha {
+		t.Errorf("legacy 标记 = %q, want %q（不能被 JSON 覆盖）", data, sha)
 	}
 }

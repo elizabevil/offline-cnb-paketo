@@ -32,7 +32,7 @@ type Marker struct {
 
 // MarkerPath 返回 JSON marker 路径（与 legacy .sha256 区分）。
 func markerPath(bundleDir string, platform manifest.Platform, r manifest.AssetRef) string {
-	return protocol.MarkerPath(bundleDir, string(platform), r.String())
+	return protocol.SyncPath(bundleDir, string(platform), r.String())
 }
 
 // ReadMarker 读取 marker；不存在时返回 nil。

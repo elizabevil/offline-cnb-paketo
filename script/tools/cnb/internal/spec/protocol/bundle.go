@@ -49,6 +49,16 @@ func ArchivePath(bundleDir, platform, assetID, version, fileName string) string 
 }
 
 // MarkerPath 返回解包标记路径：<platform>/binaries/.meta/<ref>.sha256。
+//
+// 这是 legacy 标记：内容是归档的 sha256（纯文本）。
 func MarkerPath(bundleDir, platform, ref string) string {
 	return filepath.Join(BinariesDir(bundleDir, platform), DirMeta, ref+MarkerSuffix)
+}
+
+// SyncPath 返回同步标记路径：<platform>/binaries/.meta/<ref>.sync.json。
+//
+// 内容是 JSON（解包指纹与产物清单）——与 legacy 的 .sha256 是两个文件，
+// 不能写在一起：legacy 存的是纯 sha256，被 JSON 覆盖就没法再比对哈希。
+func SyncPath(bundleDir, platform, ref string) string {
+	return filepath.Join(BinariesDir(bundleDir, platform), DirMeta, ref+SyncSuffix)
 }
