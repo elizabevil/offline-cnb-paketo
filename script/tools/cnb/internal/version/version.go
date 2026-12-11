@@ -2,8 +2,8 @@
 package version
 
 import (
-	"encoding/json"
 	"fmt"
+	"learn-cnb-paketo/tools/cnb/internal/jsonx"
 	"runtime"
 	"runtime/debug"
 	"strings"
@@ -55,12 +55,12 @@ func Get() Info {
 
 // JSON 返回缩进 JSON。
 func (i Info) JSON() ([]byte, error) {
-	return json.MarshalIndent(i, "", "  ")
+	return jsonx.MarshalIndent(i, "", "  ")
 }
 
 // JSONString 返回紧凑 JSON，供 cobra --version 使用。
 func (i Info) JSONString() string {
-	data, err := json.Marshal(i)
+	data, err := jsonx.Marshal(i)
 	if err != nil {
 		return `{"version":"unknown"}`
 	}

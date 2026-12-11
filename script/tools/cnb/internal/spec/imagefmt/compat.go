@@ -3,6 +3,8 @@ package imagefmt
 import (
 	"path/filepath"
 	"strings"
+
+	"learn-cnb-paketo/tools/cnb/internal/jsonx"
 )
 
 // descriptor 是 docker 兼容 manifest.json 里的层描述。
@@ -55,14 +57,14 @@ func writeCompatFiles(dir string, img *Image) error {
 		entry.LayerSources[d.String()] = descriptor{MediaType: string(mt), Digest: d.String(), Size: size}
 		last = strings.TrimPrefix(d.String(), DigestPrefixSHA256)
 	}
-	if err := writeJSON(filepath.Join(dir, FileManifestJSON), []compatManifest{entry}); err != nil {
+	if err := jsonx.Write(filepath.Join(dir, FileManifestJSON), []compatManifest{entry}); err != nil {
 		return err
 	}
 	if len(entry.Layers) == 0 || len(img.RepoTags) == 0 {
 		return nil
 	}
 	repo, tag := splitRepoTag(img.RepoTags[0])
-	return writeJSON(filepath.Join(dir, FileRepositories), map[string]map[string]string{repo: {tag: last}})
+	return jsonx.Write(filepath.Join(dir, FileRepositories), map[string]map[string]string{repo: {tag: last}})
 }
 
 // blobPath 返回 digest 对应的 blob 相对路径。

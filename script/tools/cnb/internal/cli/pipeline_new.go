@@ -2,9 +2,9 @@ package cli
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
+	"learn-cnb-paketo/tools/cnb/internal/jsonx"
 	"os"
 	"path/filepath"
 	"strings"
@@ -160,9 +160,7 @@ func writePlanJSON(out io.Writer, p *plan.Plan) error {
 			Argv: st.Argv, Workdir: st.Workdir, Env: st.Env,
 		})
 	}
-	enc := json.NewEncoder(out)
-	enc.SetIndent("", "  ")
-	return enc.Encode(doc)
+	return jsonx.Encode(out, doc)
 }
 
 // newRunCmd executes the plan stage by stage.

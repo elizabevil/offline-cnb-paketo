@@ -1,8 +1,8 @@
 package sbom
 
 import (
-	"encoding/json"
 	"fmt"
+	"learn-cnb-paketo/tools/cnb/internal/jsonx"
 	"os"
 	"path/filepath"
 )
@@ -43,10 +43,10 @@ func CollectNode(modules string) (Document, error) {
 
 // nodePackage 只取生成 SBOM 需要的字段。
 type nodePackage struct {
-	Name     string          `json:"name"`
-	Version  string          `json:"version"`
-	License  json.RawMessage `json:"license"`
-	Licenses json.RawMessage `json:"licenses"`
+	Name     string           `json:"name"`
+	Version  string           `json:"version"`
+	License  jsonx.RawMessage `json:"license"`
+	Licenses jsonx.RawMessage `json:"licenses"`
 }
 
 func readNodePackage(path string) (Component, bool) {
@@ -55,7 +55,7 @@ func readNodePackage(path string) (Component, bool) {
 		return Component{}, false
 	}
 	var pkg nodePackage
-	if json.Unmarshal(data, &pkg) != nil || pkg.Name == "" || pkg.Version == "" {
+	if jsonx.Unmarshal(data, &pkg) != nil || pkg.Name == "" || pkg.Version == "" {
 		return Component{}, false
 	}
 	purl := NpmPURL(pkg.Name, pkg.Version)
@@ -73,12 +73,12 @@ func readNodePackage(path string) (Component, bool) {
 }
 
 // nodeLicense 兼容 license 的字符串/对象/数组写法与旧版 licenses 数组。
-func nodeLicense(license, licenses json.RawMessage) (LicenseID, bool) {
+func nodeLicense(license, licenses jsonx.RawMessage) (LicenseID, bool) {
 	if lic, ok := licenseValue(license); ok {
 		return lic, true
 	}
-	var list []json.RawMessage
-	if json.Unmarshal(licenses, &list) == nil {
+	var list []jsonx.RawMessage
+	if jsonx.Unmarshal(licenses, &list) == nil {
 		for _, raw := range list {
 			if lic, ok := licenseValue(raw); ok {
 				return lic, true
@@ -88,22 +88,22 @@ func nodeLicense(license, licenses json.RawMessage) (LicenseID, bool) {
 	return LicenseID{}, false
 }
 
-func licenseValue(raw json.RawMessage) (LicenseID, bool) {
+func licenseValue(raw jsonx.RawMessage) (LicenseID, bool) {
 	if len(raw) == 0 {
 		return LicenseID{}, false
 	}
 	var text string
-	if json.Unmarshal(raw, &text) == nil {
+	if jsonx.Unmarshal(raw, &text) == nil {
 		return licenseFromText(text)
 	}
 	var obj struct {
 		Type string `json:"type"`
 	}
-	if json.Unmarshal(raw, &obj) == nil && obj.Type != "" {
+	if jsonx.Unmarshal(raw, &obj) == nil && obj.Type != "" {
 		return licenseFromText(obj.Type)
 	}
-	var list []json.RawMessage
-	if json.Unmarshal(raw, &list) == nil {
+	var list []jsonx.RawMessage
+	if jsonx.Unmarshal(raw, &list) == nil {
 		for _, item := range list {
 			if lic, ok := licenseValue(item); ok {
 				return lic, true

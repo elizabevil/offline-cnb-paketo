@@ -3,7 +3,7 @@
 package unpack
 
 import (
-	"encoding/json"
+	"learn-cnb-paketo/tools/cnb/internal/jsonx"
 	"os"
 	"path/filepath"
 	"strings"
@@ -42,7 +42,7 @@ func ReadMarker(bundleDir string, platform manifest.Platform, r manifest.AssetRe
 		return nil
 	}
 	var m Marker
-	if err := json.Unmarshal(data, &m); err != nil {
+	if err := jsonx.Unmarshal(data, &m); err != nil {
 		return nil
 	}
 	return &m
@@ -55,7 +55,7 @@ func WriteMarker(bundleDir string, platform manifest.Platform, m Marker) error {
 		return err
 	}
 	m.SyncedAt = timefmt.String()
-	data, err := json.MarshalIndent(m, "", "  ")
+	data, err := jsonx.MarshalIndent(m, "", "  ")
 	if err != nil {
 		return err
 	}

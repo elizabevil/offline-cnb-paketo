@@ -1,8 +1,8 @@
 package cli
 
 import (
-	"encoding/json"
 	"fmt"
+	"learn-cnb-paketo/tools/cnb/internal/jsonx"
 
 	"gopkg.in/yaml.v3"
 )
@@ -12,7 +12,7 @@ const formatYAML = "yaml"
 func formatStruct(v any, format string) (string, error) {
 	switch format {
 	case formatJSON:
-		b, err := json.MarshalIndent(v, "", "  ")
+		b, err := jsonx.MarshalIndent(v, "", "  ")
 		if err != nil {
 			return "", err
 		}

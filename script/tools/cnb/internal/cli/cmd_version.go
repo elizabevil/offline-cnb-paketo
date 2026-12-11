@@ -1,7 +1,9 @@
 package cli
 
 import (
-	"encoding/json"
+	"fmt"
+
+	"learn-cnb-paketo/tools/cnb/internal/jsonx"
 	"learn-cnb-paketo/tools/cnb/internal/version"
 
 	"github.com/spf13/cobra"
@@ -11,9 +13,11 @@ func newVersionCmd() *cobra.Command {
 	return &cobra.Command{
 		Use: "version", Short: "version information", Args: cobra.NoArgs,
 		Run: func(cmd *cobra.Command, _ []string) {
-			enc := json.NewEncoder(cmd.OutOrStdout())
-			enc.SetIndent("", "  ")
-			_ = enc.Encode(version.Get())
+			data, err := jsonx.MarshalIndent(version.Get(), "", "  ")
+			if err != nil {
+				return
+			}
+			fmt.Fprintln(cmd.OutOrStdout(), string(data))
 		},
 	}
 }

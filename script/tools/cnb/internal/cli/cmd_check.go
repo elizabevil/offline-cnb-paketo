@@ -1,8 +1,8 @@
 package cli
 
 import (
-	"encoding/json"
 	"fmt"
+	"learn-cnb-paketo/tools/cnb/internal/jsonx"
 	"os"
 	"path/filepath"
 	"slices"
@@ -191,7 +191,7 @@ func printReports(cmd *cobra.Command, reports []check.Report, format string) err
 }
 
 func printJSON(cmd *cobra.Command, reports []check.Report) error {
-	data, err := json.MarshalIndent(struct {
+	data, err := jsonx.MarshalIndent(struct {
 		SchemaVersion int            `json:"schema_version"`
 		Projects      []check.Report `json:"projects"`
 	}{jsonSchemaVersion, reports}, "", "  ")
