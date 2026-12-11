@@ -608,6 +608,8 @@ func expandOutput(v vars, o pipeline.Output, configDir, targetID string) (Stage,
 		return Stage{}, err
 	}
 	if v.validatePaths {
+		// command 不做存在性校验：它是 cnb 二进制（构建产物），与
+		// [[stages.cnb]] 同理；只有仓库内脚本（script kind）才校验。
 		if err := v.requirePath(protocol.FieldPath(field, protocol.FieldContext), o.Context, ri.Context, true); err != nil {
 			return Stage{}, err
 		}
@@ -621,7 +623,8 @@ func expandOutput(v vars, o pipeline.Output, configDir, targetID string) (Stage,
 	if err != nil {
 		return Stage{}, &errs.Invalid{Field: protocol.FieldPath(field, "id"), Value: o.ID, Reason: err.Error()}
 	}
-	argv := []string{ri.Command, "image", "build", "--cli", "auto"}
+	argv := append([]string{ri.Command}, pipeline.ImageBuildArgs()...)
+	argv = append(argv, "--cli", "auto")
 	argv = append(argv, "--file", ri.File)
 	argv = append(argv, "--tag", ref)
 	for _, name := range slices.Sorted(maps.Keys(ri.Contexts)) {
@@ -756,10 +759,17 @@ func archiveStage(v vars, o pipeline.Output, targetID, configDir string) (Stage,
 		Name:        name,
 		Target:      targetID,
 		Description: "export image archive (tar + sha256)",
-		Argv:        []string{ri.Command, "image", "save", "--cli", "auto", "--image", ref, "--archive", archive, "--checksum"},
+		Argv:        imageSaveArgv(ri.Command, ref, archive),
 		Workdir:     workdir,
 		Timeout:     DefaultTimeout,
 	}, true, nil
+}
+
+// imageSaveArgv 拼出导出镜像归档的 argv。
+func imageSaveArgv(command, ref, archive string) []string {
+	argv := append([]string{command}, pipeline.ImageSaveArgs()...)
+	argv = append(argv, "--cli", "auto", "--image", ref, "--archive", archive, "--checksum")
+	return argv
 }
 
 // absPath 把相对路径按 base 绝对化。
