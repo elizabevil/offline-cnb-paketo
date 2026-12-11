@@ -45,11 +45,13 @@ manifest = "../assets.toml"
 [materials.use]
 linux-amd64 = [
   "busybox-static", "cnb", "docker", "fnm",
-  "lifecycle", "podman-static", "procfile", "uv",
+  "lifecycle", "pack", "podman-static", "poetry-core",
+  "procfile", "setuptools", "uv", "xh",
 ]
 linux-arm64 = [
   "busybox-static", "cnb", "docker", "fnm",
-  "lifecycle", "podman-static", "procfile", "uv",
+  "lifecycle", "pack", "podman-static", "poetry-core",
+  "procfile", "setuptools", "uv", "xh",
 ]
 
 # ── 镜像：产出坐标 + 上游镜像 + 变体 + 产出 + 读入 ────────────────────────
@@ -128,7 +130,7 @@ needs = ["base", "layout"]
 dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
 context = "."
 contexts = { bundle = "../../bundle", buildpacks = ".build/buildpacks", shell = "../../buildpacks/paketo/common" }
-build_args = { BASE_IMAGE_TAG = "${output.base}", TARGET_LIBC = "${target.libc}", BUNDLE_ARCH = "${target.platform}", BUILDPACK_ARCH = "${target.arch}", LIFECYCLE_VERSION = "${asset.lifecycle.version}", FNM_VERSION = "${asset.fnm.version}", UV_VERSION = "${asset.uv.version}", CNB_VERSION = "${asset.cnb.version}", PROCFILE_VERSION = "${asset.procfile.version}" }
+build_args = { BASE_IMAGE_TAG = "${output.base}", TARGET_LIBC = "${target.libc}", BUNDLE_ARCH = "${target.platform}", BUILDPACK_ARCH = "${target.arch}", LIFECYCLE_VERSION = "${asset.lifecycle.version}", FNM_VERSION = "${asset.fnm.version}", UV_VERSION = "${asset.uv.version}", CNB_VERSION = "${asset.cnb.version}", PROCFILE_VERSION = "${asset.procfile.version}", XH_VERSION = "${asset.xh.version}", PACK_VERSION = "${asset.pack.version}", POETRY_CORE_VERSION = "${asset.poetry-core.version}", SETUPTOOLS_VERSION = "${asset.setuptools.version}" }
 
 [[images.outputs]]
 id = "runtime-pind"

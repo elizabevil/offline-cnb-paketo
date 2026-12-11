@@ -45,6 +45,12 @@ COPY --from=bundle /${BUNDLE_ARCH}/binaries/fnm/${FNM_VERSION}/fnm       /usr/lo
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/uv/${UV_VERSION}/uv        /usr/local/bin/uv
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/uv/${UV_VERSION}/uvx       /usr/local/bin/uvx
 
+# ── 离线工具与构建后端的版本（来自物料清单） ─────────────────
+ARG XH_VERSION
+ARG PACK_VERSION
+ARG POETRY_CORE_VERSION
+ARG SETUPTOOLS_VERSION
+
 # 构建期镜像源默认值（可用 --build-arg 覆盖；运行时可用同名环境变量覆盖）
 # 优先级：运行时平台 env > 镜像 ENV > buildpack 内置兜底
 ARG BP_GO_MIRROR=https://mirrors.aliyun.com/golang/
@@ -76,6 +82,18 @@ COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/linux/$
 COPY --from=shell / /cnb/share/shell/
 # COPY 会保留源文件权限；统一放宽为 a+rX，避免源文件 0600 时构建用户读不到
 RUN chmod -R a+rX /cnb/share/shell
+
+# ── 离线工具（xh：buildpack 下载 SDK 用） ───────────────────
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/xh/${XH_VERSION}/xh   /usr/local/bin/xh
+
+# ── Python 构建后端（物料提供，sdist 构建隔离用） ─────────────
+# uv 的构建隔离按 find-links 找构建后端；这里按 <lang>/backends/<name>/<version>/ 铺开，
+# pip-install 会把每个子目录追加为 find-links。
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/poetry-core/${POETRY_CORE_VERSION}/ /cnb/share/python/backends/poetry-core/${POETRY_CORE_VERSION}/
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/setuptools/${SETUPTOOLS_VERSION}/ /cnb/share/python/backends/setuptools/${SETUPTOOLS_VERSION}/
+
+# ── pack CLI（镜像头声明的 pack build 用法需要） ────────────
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/pack/${PACK_VERSION}/pack  /usr/local/bin/pack
 
 # ── 全局 order（决定 detect 顺序） ───────────────────────────────────────
 COPY --from=buildpacks / /cnb/buildpacks/
