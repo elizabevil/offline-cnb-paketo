@@ -20,6 +20,11 @@ const (
 	formatText  = "text"
 	formatJSON  = "json"
 	formatQuiet = "quiet"
+
+	// Status icons shared by CLI reports.
+	markOK      = "✓"
+	markFailed  = "✗"
+	markWarning = "!"
 )
 
 type checkOptions struct {
@@ -152,12 +157,12 @@ func printReports(cmd *cobra.Command, reports []check.Report, format string) err
 			}
 			if format != formatQuiet {
 				// The mark reflects the real level: only error fails; warning is a notice.
-				mark := "✓"
+				mark := markOK
 				switch {
 				case scopeErrs > 0:
-					mark = "✗"
+					mark = markFailed
 				case scopeWarns > 0:
-					mark = "!"
+					mark = markWarning
 				}
 				fmt.Fprintf(cmd.OutOrStdout(), "  %s %s\n", mark, scope)
 			}
