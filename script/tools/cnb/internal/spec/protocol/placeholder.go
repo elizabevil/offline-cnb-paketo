@@ -16,6 +16,9 @@ import (
 //
 // 未闭合的 ${name（缺 }）是配置写错，展开时报错。
 
+// PlaceholderEscape 是转义前缀：$${...} 输出字面量 ${...}，$$ 输出 $。
+const PlaceholderEscape = "$$"
+
 // 命名空间：占位符名的第一段。命名空间的拼法是协议的一部分，
 // 业务代码用这些常量与助手，不要自己写 "artifact." 这类字面量。
 const (
@@ -95,6 +98,30 @@ func UpstreamsID(name string) (string, bool) {
 		return "", false
 	}
 	return rest, true
+}
+
+// targetScopedNamespaces 是在具体 target 下才有确定值的命名空间。
+var targetScopedNamespaces = []string{
+	NamespaceTarget,
+	NamespaceUpstreams,
+	NamespaceVariant,
+	NamespaceOutput,
+	NamespaceArtifact,
+}
+
+// IsTargetScoped 判断占位符是否依赖具体 target。
+//
+// 物料命名空间里只有 path / image 按平台取值，version 是全局的。
+func IsTargetScoped(name string) bool {
+	for _, ns := range targetScopedNamespaces {
+		if strings.HasPrefix(name, ns+".") {
+			return true
+		}
+	}
+	if strings.HasPrefix(name, NamespaceAsset+".") {
+		return strings.HasSuffix(name, ".path") || strings.HasSuffix(name, ".image")
+	}
+	return false
 }
 
 // tokenKind 是扫描出的片段类型。

@@ -9,30 +9,6 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
-// targetScopedPrefixes 是只有在具体 target 下才有确定值的占位符命名空间。
-var targetScopedPrefixes = []string{
-	protocol.NamespaceTarget + ".",
-	protocol.NamespaceUpstreams + ".",
-	protocol.NamespaceVariant + ".",
-	protocol.NamespaceOutput + ".",
-	protocol.NamespaceArtifact + ".",
-}
-
-// isTargetScoped 判断占位符是否依赖具体 target。
-//
-// 物料占位符里只有 path / image 按平台取值，version 是全局的。
-func isTargetScoped(name string) bool {
-	for _, prefix := range targetScopedPrefixes {
-		if strings.HasPrefix(name, prefix) {
-			return true
-		}
-	}
-	if strings.HasPrefix(name, protocol.NamespaceAsset+".") {
-		return strings.HasSuffix(name, ".path") || strings.HasSuffix(name, ".image")
-	}
-	return false
-}
-
 // placeholderRef 是阶段里的一个占位符引用。
 type placeholderRef struct {
 	// Path 是阶段内的字段路径，如 args[2]、env.FOO、variants.distroless.build_args.X。
@@ -106,7 +82,7 @@ func validateGlobalPlaceholders(st Stage, path string) []error {
 	}
 	var out []error
 	for _, ref := range stagePlaceholders(st) {
-		if !isTargetScoped(ref.Name) {
+		if !protocol.IsTargetScoped(ref.Name) {
 			continue
 		}
 		out = append(out, &errs.Invalid{

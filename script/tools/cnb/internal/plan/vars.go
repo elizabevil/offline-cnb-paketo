@@ -10,9 +10,6 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
-// PlaceholderEscape 是转义前缀：$${...} 输出字面量 ${...}，$$ 输出 $。
-const PlaceholderEscape = "$$"
-
 // vars 保存受控占位符的替换表。
 type vars struct {
 	values  map[string]string
@@ -233,7 +230,7 @@ func (v vars) expand(s string) (string, error) {
 		return "", &errs.Invalid{
 			Field:  "placeholder",
 			Value:  protocol.Placeholder(unknown[0]),
-			Reason: "unknown placeholder (see `cnb pipeline variables <profile>`; write $" + PlaceholderEscape[1:] + "{...} for a literal)",
+			Reason: "unknown placeholder (see `cnb pipeline variables <profile>`; write " + protocol.PlaceholderEscape + "{...} for a literal)",
 		}
 	}
 	return out, nil
