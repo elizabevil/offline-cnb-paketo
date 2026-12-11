@@ -2,7 +2,9 @@
 # e2e/run.sh <app_dir> <case_name> — 打包 + 启动 + HTTP 断言
 set -euo pipefail
 source "$(dirname "$0")/../lib/common.sh"
-app_dir="$1"; case_name="${2:-$(basename "${app_dir}")}"
+# 应用目录归一：调用方给的路径可能带 ".."（just 的路径拼接不归一）。
+app_dir="$(cd "$1" 2>/dev/null && pwd)" || { bad "应用目录不存在: $1"; exit 1; }
+case_name="${2:-$(basename "${app_dir}")}"
 CASE="e2e/${case_name}"
 image="offline-test-${case_name}:latest"
 say "e2e: ${case_name}  (${app_dir})"

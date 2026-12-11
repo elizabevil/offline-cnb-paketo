@@ -167,7 +167,7 @@ build_args = { BUSYBOX_VERSION = "${asset.busybox-static.version}" }
 name = "order"
 description = "同步 order.toml 里的 buildpack 版本"
 command = "../../script/bin/cnb-${target.platform}"
-args = ["generate", "buildpack-order", "--dir", "../../buildpacks/paketo", "--order", "docker/common/order.toml"]
+args = ["generate", "buildpack-order", "--dir", "../../buildpacks/paketo", "--order", "docker/common/order.toml", "--assets", "../assets.toml"]
 
 [[stages.cnb]]
 name = "layout"

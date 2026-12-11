@@ -3,7 +3,10 @@
 set -euo pipefail
 source "$(dirname "$0")/../lib/common.sh"
 
-app_dir="$1"; case_name="${2:-$(basename "${app_dir}")}"
+# 应用目录归一：调用方给的路径可能带 ".."（just 的路径拼接不归一），
+# 打印与挂载都用同一个干净路径。
+app_dir="$(cd "$1" 2>/dev/null && pwd)" || { bad "应用目录不存在: $1"; exit 1; }
+case_name="${2:-$(basename "${app_dir}")}"
 # 项目参数化：默认 offline-paketo，可用 E2E_PROFILE 指向其它配置
 PROFILE="${E2E_PROFILE:-${REPO_ROOT}/project/offline-paketo/pipeline.toml}"
 [ -f "${PROFILE}" ] || { echo "找不到 profile: ${PROFILE}" >&2; exit 1; }
