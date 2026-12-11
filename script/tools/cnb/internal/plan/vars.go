@@ -320,7 +320,7 @@ func (v vars) buildArgs(o pipeline.Output, field string) (map[string]string, err
 	for name, value := range raw {
 		expanded, err := v.expand(value)
 		if err != nil {
-			return nil, &errs.Invalid{Field: field + ".build_args." + name, Value: value, Reason: err.Error()}
+			return nil, &errs.Invalid{Field: field + "." + protocol.FieldBuildArgs + "." + name, Value: value, Reason: err.Error()}
 		}
 		out[name] = expanded
 	}

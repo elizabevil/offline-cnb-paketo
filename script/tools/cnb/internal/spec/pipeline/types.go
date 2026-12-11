@@ -235,33 +235,33 @@ type Output struct {
 // id / name / description 是字面量，不在其中。
 func (o Output) Expanded() []Expanded {
 	out := []Expanded{
-		expandedValue("command", o.Command),
-		expandedValue("dockerfile", o.Dockerfile),
+		expandedValue(protocol.FieldCommand, o.Command),
+		expandedValue(protocol.FieldDockerfile, o.Dockerfile),
 	}
 	if o.Context != "" {
-		out = append(out, expandedValue("context", o.Context))
+		out = append(out, expandedValue(protocol.FieldContext, o.Context))
 	}
-	out = append(out, expandedMap("contexts", o.Contexts)...)
-	out = append(out, expandedMap("build_args", o.BuildArgs)...)
+	out = append(out, expandedMap(protocol.FieldContexts, o.Contexts)...)
+	out = append(out, expandedMap(protocol.FieldBuildArgs, o.BuildArgs)...)
 	if o.Outdir != "" {
-		out = append(out, expandedValue("outdir", o.Outdir))
+		out = append(out, expandedValue(protocol.FieldOutdir, o.Outdir))
 	}
 	if o.Artifact != "" {
-		out = append(out, expandedValue("artifact", o.Artifact))
+		out = append(out, expandedValue(protocol.FieldArtifact, o.Artifact))
 	}
 	for i, ov := range o.Overrides {
-		prefix := protocol.ListPath("overrides", i)
+		prefix := protocol.ListPath(protocol.FieldOverrides, i)
 		if ov.Command != "" {
-			out = append(out, expandedValue(protocol.FieldPath(prefix, "command"), ov.Command))
+			out = append(out, expandedValue(protocol.FieldPath(prefix, protocol.FieldCommand), ov.Command))
 		}
 		if ov.Dockerfile != "" {
-			out = append(out, expandedValue(protocol.FieldPath(prefix, "dockerfile"), ov.Dockerfile))
+			out = append(out, expandedValue(protocol.FieldPath(prefix, protocol.FieldDockerfile), ov.Dockerfile))
 		}
 		if ov.Context != "" {
-			out = append(out, expandedValue(protocol.FieldPath(prefix, "context"), ov.Context))
+			out = append(out, expandedValue(protocol.FieldPath(prefix, protocol.FieldContext), ov.Context))
 		}
-		out = append(out, expandedMap(protocol.FieldPath(prefix, "contexts"), ov.Contexts)...)
-		out = append(out, expandedMap(protocol.FieldPath(prefix, "build_args"), ov.BuildArgs)...)
+		out = append(out, expandedMap(protocol.FieldPath(prefix, protocol.FieldContexts), ov.Contexts)...)
+		out = append(out, expandedMap(protocol.FieldPath(prefix, protocol.FieldBuildArgs), ov.BuildArgs)...)
 	}
 	return out
 }
@@ -358,8 +358,8 @@ func (s ScriptStage) Kind() StageKind { return KindScript }
 // Expanded 实现 Stage：command 与 args 会被展开。
 func (s ScriptStage) Expanded() []Expanded {
 	out := s.expanded()
-	out = append(out, expandedValue("command", s.Command))
-	return append(out, expandedList("args", s.Args)...)
+	out = append(out, expandedValue(protocol.FieldCommand, s.Command))
+	return append(out, expandedList(protocol.FieldArgs, s.Args)...)
 }
 
 // Common 实现 Stage。
@@ -368,7 +368,7 @@ func (s ScriptStage) Common() StageCommon { return s.StageCommon }
 // Validate 实现 Stage。
 func (s ScriptStage) Validate(path string) []error {
 	if s.Command == "" {
-		return []error{&errs.Missing{What: protocol.FieldPath(path, "command")}}
+		return []error{&errs.Missing{What: protocol.FieldPath(path, protocol.FieldCommand)}}
 	}
 	return nil
 }
@@ -401,8 +401,8 @@ func (s CNBStage) Kind() StageKind { return KindCNB }
 // Expanded 实现 Stage：command 与 args 会被展开。
 func (s CNBStage) Expanded() []Expanded {
 	out := s.expanded()
-	out = append(out, expandedValue("command", s.Command))
-	return append(out, expandedList("args", s.Args)...)
+	out = append(out, expandedValue(protocol.FieldCommand, s.Command))
+	return append(out, expandedList(protocol.FieldArgs, s.Args)...)
 }
 
 // Common 实现 Stage。
@@ -412,7 +412,7 @@ func (s CNBStage) Common() StageCommon { return s.StageCommon }
 func (s CNBStage) Validate(path string) []error {
 	var out []error
 	if s.Command == "" {
-		out = append(out, &errs.Missing{What: protocol.FieldPath(path, "command")})
+		out = append(out, &errs.Missing{What: protocol.FieldPath(path, protocol.FieldCommand)})
 	}
 	if len(s.Args) == 0 {
 		out = append(out, &errs.Missing{What: protocol.FieldPath(path, "args")})
@@ -420,7 +420,7 @@ func (s CNBStage) Validate(path string) []error {
 	}
 	if !slices.Contains(StageCommands(), s.Args[0]) {
 		out = append(out, &errs.Invalid{
-			Field:  protocol.FieldPath(path, "args[0]"),
+			Field:  protocol.FieldPath(path, protocol.FieldArgs+"[0]"),
 			Value:  s.Args[0],
 			Reason: "expect one of " + strings.Join(StageCommands(), ", "),
 		})
@@ -445,8 +445,8 @@ func (s ShellStage) Kind() StageKind { return KindShell }
 // Expanded 实现 Stage：run 与 requires 会被展开。
 func (s ShellStage) Expanded() []Expanded {
 	out := s.expanded()
-	out = append(out, expandedList("run", s.Run)...)
-	return append(out, expandedList("requires", s.Requires)...)
+	out = append(out, expandedList(protocol.FieldRun, s.Run)...)
+	return append(out, expandedList(protocol.FieldRequires, s.Requires)...)
 }
 
 // Common 实现 Stage。
@@ -811,20 +811,20 @@ func (f *Config) validateOutputs() []error {
 			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "description")})
 		}
 		if o.Command == "" {
-			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "command")})
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, protocol.FieldCommand)})
 		}
 		if o.Dockerfile == "" {
-			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "dockerfile")})
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, protocol.FieldDockerfile)})
 		}
 		switch {
 		case o.Outdir == "" && o.Artifact != "":
-			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "outdir")})
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, protocol.FieldOutdir)})
 		case o.Outdir != "" && o.Artifact == "":
-			out = append(out, &errs.Missing{What: protocol.FieldPath(path, "artifact")})
+			out = append(out, &errs.Missing{What: protocol.FieldPath(path, protocol.FieldArtifact)})
 		}
 		if o.Artifact != "" && strings.ContainsAny(o.Artifact, "/\\") {
 			out = append(out, &errs.Invalid{
-				Field:  protocol.FieldPath(path, "artifact"),
+				Field:  protocol.FieldPath(path, protocol.FieldArtifact),
 				Value:  o.Artifact,
 				Reason: "expect a file name, not a path (the directory is outdir)",
 			})

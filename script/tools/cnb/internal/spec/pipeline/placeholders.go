@@ -46,7 +46,7 @@ func expandedMap(field string, values map[string]string) []Expanded {
 
 // expanded 返回公共字段里会被展开的部分（目前只有 env）。
 func (c StageCommon) expanded() []Expanded {
-	return expandedMap("env", c.Env)
+	return expandedMap(protocol.FieldEnv, c.Env)
 }
 
 // validateGlobalPlaceholders 校验全局阶段（per_target = false）不含 target 维度的

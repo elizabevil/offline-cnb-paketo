@@ -558,7 +558,7 @@ type resolvedImage struct {
 func resolveImage(v vars, o pipeline.Output, configDir string) (resolvedImage, error) {
 	r := recipeFor(v, o)
 	field := protocol.FieldPath(protocol.FieldOutputs, o.ID)
-	command, err := resolveCommand(v, r.Command, configDir, protocol.FieldPath(field, "command"))
+	command, err := resolveCommand(v, r.Command, configDir, protocol.FieldPath(field, protocol.FieldCommand))
 	if err != nil {
 		return resolvedImage{}, err
 	}
@@ -566,19 +566,19 @@ func resolveImage(v vars, o pipeline.Output, configDir string) (resolvedImage, e
 	if err != nil {
 		return resolvedImage{}, err
 	}
-	file, err := expandPath(v, r.Dockerfile, configDir, protocol.FieldPath(field, "dockerfile"))
+	file, err := expandPath(v, r.Dockerfile, configDir, protocol.FieldPath(field, protocol.FieldDockerfile))
 	if err != nil {
 		return resolvedImage{}, err
 	}
 	context := configDir // 未声明 context 时默认配置目录（"."）
 	if r.Context != "" {
-		if context, err = expandPath(v, r.Context, configDir, protocol.FieldPath(field, "context")); err != nil {
+		if context, err = expandPath(v, r.Context, configDir, protocol.FieldPath(field, protocol.FieldContext)); err != nil {
 			return resolvedImage{}, err
 		}
 	}
 	contexts := make(map[string]string, len(r.Contexts))
 	for name, raw := range r.Contexts {
-		value, err := expandPath(v, raw, configDir, protocol.FieldPath(field, "contexts."+name))
+		value, err := expandPath(v, raw, configDir, protocol.FieldPath(field, protocol.FieldContexts+"."+name))
 		if err != nil {
 			return resolvedImage{}, err
 		}
@@ -608,11 +608,11 @@ func expandOutput(v vars, o pipeline.Output, configDir, targetID string) (Stage,
 		return Stage{}, err
 	}
 	if v.validatePaths {
-		if err := v.requirePath(protocol.FieldPath(field, "context"), o.Context, ri.Context, true); err != nil {
+		if err := v.requirePath(protocol.FieldPath(field, protocol.FieldContext), o.Context, ri.Context, true); err != nil {
 			return Stage{}, err
 		}
 		for _, name := range slices.Sorted(maps.Keys(ri.Contexts)) {
-			if err := v.requirePath(protocol.FieldPath(field, "contexts."+name), o.Context, ri.Contexts[name], true); err != nil {
+			if err := v.requirePath(protocol.FieldPath(field, protocol.FieldContexts+"."+name), o.Context, ri.Contexts[name], true); err != nil {
 				return Stage{}, err
 			}
 		}
