@@ -56,7 +56,7 @@ func outputPlaceholders(o Output) []placeholderRef {
 func collectPlaceholders(v reflect.Value, path string, out *[]placeholderRef) {
 	switch v.Kind() {
 	case reflect.String:
-		for _, name := range placeholderNames(v.String()) {
+		for _, name := range protocol.PlaceholderNames(v.String()) {
 			*out = append(*out, placeholderRef{Path: path, Name: name})
 		}
 	case reflect.Slice:
@@ -86,38 +86,6 @@ func joinPath(base, name string) string {
 		return name
 	}
 	return base + "." + name
-}
-
-// PlaceholderNames 返回字符串里的全部占位符名（不含 ${}）。
-//
-// 供其它包解析阶段参数里的占位符引用（如 ${artifact.<id>}）。
-func PlaceholderNames(s string) []string { return placeholderNames(s) }
-
-// placeholderNames 返回字符串里的全部占位符名（不含 ${}）。
-//
-// `$${...}` 是转义写法（输出字面量），不算引用，这里必须跳过——否则全局阶段
-// 会因为一段字面 shell 变量被误判成 target 维度引用。
-func placeholderNames(s string) []string {
-	var out []string
-	for i := 0; i+1 < len(s); i++ {
-		if s[i] != '$' {
-			continue
-		}
-		if s[i+1] == '$' {
-			i++
-			continue
-		}
-		if s[i+1] != '{' {
-			continue
-		}
-		name, _, ok := strings.Cut(s[i+2:], "}")
-		if !ok {
-			return out
-		}
-		out = append(out, name)
-		i += 2 + len(name)
-	}
-	return out
 }
 
 // validateGlobalPlaceholders 校验全局阶段（per_target = false）不含 target 维度的

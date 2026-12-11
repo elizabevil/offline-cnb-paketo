@@ -1,6 +1,9 @@
 package protocol
 
-import "strconv"
+import (
+	"strconv"
+	"strings"
+)
 
 // 本文件是协议字符串的唯一构造函数：占位符、阶段字段路径、阶段名、镜像/归档
 // 占位符都在这里拼。其它包只调用这些函数，不自己写 "stages[" + name + "]" 之类
@@ -14,6 +17,35 @@ const (
 
 // Placeholder 渲染占位符：${name}。
 func Placeholder(name string) string { return PlaceholderPrefix + name + PlaceholderSuffix }
+
+// PlaceholderNames 返回字符串里的全部占位符名（不含 ${}）。
+//
+// 占位符语法是协议的一部分，解析只此一处：其它包要取引用就调它，不要各自
+// 再写一遍扫描逻辑。
+//
+// `$${...}` 是转义写法（输出字面量 ${...}），不算引用，这里跳过。
+func PlaceholderNames(s string) []string {
+	var out []string
+	for i := 0; i+1 < len(s); i++ {
+		if s[i] != '$' {
+			continue
+		}
+		if s[i+1] == '$' {
+			i++
+			continue
+		}
+		if s[i+1] != '{' {
+			continue
+		}
+		name, _, ok := strings.Cut(s[i+2:], "}")
+		if !ok {
+			return out
+		}
+		out = append(out, name)
+		i += 2 + len(name)
+	}
+	return out
+}
 
 // OutputName 是镜像引用占位符名：output.<id>。
 func OutputName(imageID string) string { return "output." + imageID }

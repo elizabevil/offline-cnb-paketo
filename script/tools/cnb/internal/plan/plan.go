@@ -444,7 +444,7 @@ func inputPaths(vars vars, st pipeline.Stage) map[string]string {
 	}
 	out := map[string]string{}
 	for _, item := range raw {
-		for _, name := range pipeline.PlaceholderNames(item) {
+		for _, name := range protocol.PlaceholderNames(item) {
 			id, ok := strings.CutPrefix(name, "artifact.")
 			if !ok || !inputs[id] {
 				continue
