@@ -229,6 +229,43 @@ type Output struct {
 	Artifact string `toml:"artifact,omitempty"`
 }
 
+// Expanded 返回该产出条目里会被占位符展开的字段。
+//
+// command / dockerfile / context(s) / build_args / outdir / artifact 会被展开；
+// id / name / description 是字面量，不在其中。
+func (o Output) Expanded() []Expanded {
+	out := []Expanded{
+		expandedValue("command", o.Command),
+		expandedValue("dockerfile", o.Dockerfile),
+	}
+	if o.Context != "" {
+		out = append(out, expandedValue("context", o.Context))
+	}
+	out = append(out, expandedMap("contexts", o.Contexts)...)
+	out = append(out, expandedMap("build_args", o.BuildArgs)...)
+	if o.Outdir != "" {
+		out = append(out, expandedValue("outdir", o.Outdir))
+	}
+	if o.Artifact != "" {
+		out = append(out, expandedValue("artifact", o.Artifact))
+	}
+	for i, ov := range o.Overrides {
+		prefix := protocol.ListPath("overrides", i)
+		if ov.Command != "" {
+			out = append(out, expandedValue(protocol.FieldPath(prefix, "command"), ov.Command))
+		}
+		if ov.Dockerfile != "" {
+			out = append(out, expandedValue(protocol.FieldPath(prefix, "dockerfile"), ov.Dockerfile))
+		}
+		if ov.Context != "" {
+			out = append(out, expandedValue(protocol.FieldPath(prefix, "context"), ov.Context))
+		}
+		out = append(out, expandedMap(protocol.FieldPath(prefix, "contexts"), ov.Contexts)...)
+		out = append(out, expandedMap(protocol.FieldPath(prefix, "build_args"), ov.BuildArgs)...)
+	}
+	return out
+}
+
 // Override 是条件覆盖：匹配时按 key 合并进基础配方。
 type Override struct {
 	// Match 是匹配条件，键取自 target 的维度（variant / platform / libc / target）。
@@ -275,6 +312,11 @@ type Stage interface {
 	Kind() StageKind
 	// Common 返回所有 kind 共有的字段。
 	Common() StageCommon
+	// Expanded 返回该阶段里会被占位符展开的字段。
+	//
+	// 展开规则由各 kind 自己声明：新增 kind 必须实现它（编译器强制），
+	// 不会漏检嵌入的公共字段，也不会把不展开的字面量字段算进来。
+	Expanded() []Expanded
 	// Validate 校验该 kind 的必填字段；path 是错误信息里的位置前缀。
 	Validate(path string) []error
 	// isStage 封闭接口：只允许本包实现。
@@ -313,6 +355,13 @@ type ScriptStage struct {
 // Kind 实现 Stage。
 func (s ScriptStage) Kind() StageKind { return KindScript }
 
+// Expanded 实现 Stage：command 与 args 会被展开。
+func (s ScriptStage) Expanded() []Expanded {
+	out := s.expanded()
+	out = append(out, expandedValue("command", s.Command))
+	return append(out, expandedList("args", s.Args)...)
+}
+
 // Common 实现 Stage。
 func (s ScriptStage) Common() StageCommon { return s.StageCommon }
 
@@ -348,6 +397,13 @@ type CNBStage struct {
 
 // Kind 实现 Stage。
 func (s CNBStage) Kind() StageKind { return KindCNB }
+
+// Expanded 实现 Stage：command 与 args 会被展开。
+func (s CNBStage) Expanded() []Expanded {
+	out := s.expanded()
+	out = append(out, expandedValue("command", s.Command))
+	return append(out, expandedList("args", s.Args)...)
+}
 
 // Common 实现 Stage。
 func (s CNBStage) Common() StageCommon { return s.StageCommon }
@@ -385,6 +441,13 @@ type ShellStage struct {
 
 // Kind 实现 Stage。
 func (s ShellStage) Kind() StageKind { return KindShell }
+
+// Expanded 实现 Stage：run 与 requires 会被展开。
+func (s ShellStage) Expanded() []Expanded {
+	out := s.expanded()
+	out = append(out, expandedList("run", s.Run)...)
+	return append(out, expandedList("requires", s.Requires)...)
+}
 
 // Common 实现 Stage。
 func (s ShellStage) Common() StageCommon { return s.StageCommon }
@@ -1084,20 +1147,22 @@ func (f *Config) upstreamIndex(id string) int {
 // materialRefs 收集阶段与产出里引用到的物料 id（${asset.<id>.*}）。
 func materialRefs(f *Config) map[string]bool {
 	out := map[string]bool{}
-	collect := func(refs []placeholderRef) {
+	collect := func(refs []Expanded) {
 		for _, ref := range refs {
-			id, _, ok := protocol.AssetID(ref.Name)
-			if !ok {
-				continue
+			for _, name := range protocol.PlaceholderNames(ref.Value) {
+				id, _, ok := protocol.AssetID(name)
+				if !ok {
+					continue
+				}
+				out[id] = true
 			}
-			out[id] = true
 		}
 	}
 	for _, st := range f.Stages.All() {
-		collect(stagePlaceholders(st))
+		collect(st.Expanded())
 	}
 	for _, o := range f.Images.Outputs {
-		collect(outputPlaceholders(o))
+		collect(o.Expanded())
 	}
 	return out
 }

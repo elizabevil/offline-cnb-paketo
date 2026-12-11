@@ -32,7 +32,12 @@ func StageField(stage, field string) string { return "stages[" + stage + "]." + 
 
 // StageListField 渲染阶段列表字段的单项路径：stages[<name>].<field>[<index>]。
 func StageListField(stage, field string, index int) string {
-	return StageField(stage, field) + "[" + strconv.Itoa(index) + "]"
+	return StageField(stage, field) + ListPath("", index)
+}
+
+// ListPath 渲染列表字段单项的相对路径：<field>[<index>]。
+func ListPath(field string, index int) string {
+	return field + "[" + strconv.Itoa(index) + "]"
 }
 
 // StageKindField 渲染按 kind 分表的阶段字段路径：stages.<kind>[<index>].<field>。
