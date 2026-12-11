@@ -54,8 +54,9 @@ const (
 
 // Env 是平台契约的结构化表示。
 type Env struct {
-	SourceURL       string
-	Required        []string
+	SourceURL string
+	// Required 是 REQUIRED_BUILDPACKS 原始值（格式见 protocol.ParseBuildpackRefs）。
+	Required        string
 	OutputImage     string
 	RunImage        string
 	CacheImage      string
@@ -78,7 +79,7 @@ type Env struct {
 func Parse(getenv func(string) string) (Env, error) {
 	env := Env{
 		SourceURL:        getenv(EnvSourceURL),
-		Required:         splitList(getenv(EnvRequired)),
+		Required:         getenv(EnvRequired),
 		OutputImage:      getenv(EnvOutputImage),
 		RunImage:         valueOr(getenv(EnvRunImage), DefaultRunImage),
 		CacheImage:       getenv(EnvCacheImage),
@@ -123,20 +124,6 @@ func (e Env) SourcePath() string {
 		return after
 	}
 	return ""
-}
-
-// splitList 按空白切分（REQUIRED_BUILDPACKS 是以 ; 分隔的条目，条目内是空格分列）。
-func splitList(s string) []string {
-	if strings.TrimSpace(s) == "" {
-		return nil
-	}
-	var out []string
-	for entry := range strings.SplitSeq(s, ";") {
-		if f := strings.TrimSpace(entry); f != "" {
-			out = append(out, f)
-		}
-	}
-	return out
 }
 
 // valueOr 返回非空值或默认值。

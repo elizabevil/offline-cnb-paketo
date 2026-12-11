@@ -62,6 +62,39 @@ const (
 // FileURLScheme 是本地源码的 URL 前缀。
 const FileURLScheme = "file://"
 
+// BuildpackRef 是 REQUIRED_BUILDPACKS 里的一条 buildpack 引用。
+//
+// 协议格式：条目以 ";" 分隔，条目内以空白分列——
+// "<type> <name> ... <version>"（第一段类型、第二段名字、其余版本）。
+type BuildpackRef struct {
+	// Type 是 buildpack 类型（oci / tgz / docker …）。
+	Type string
+	// Name 是 buildpack 名。
+	Name string
+	// Version 是版本（可选）。
+	Version string
+}
+
+// ParseBuildpackRefs 解析 REQUIRED_BUILDPACKS 的原始值。
+//
+// 格式是 buildpack 协议的一部分（条目以 ";" 分隔、条目内空白分列），
+// 解析只此一处：平台契约与 lifecycle 过滤都用它。
+func ParseBuildpackRefs(s string) []BuildpackRef {
+	var out []BuildpackRef
+	for entry := range strings.SplitSeq(s, ";") {
+		fields := strings.Fields(entry)
+		if len(fields) < 2 {
+			continue
+		}
+		ref := BuildpackRef{Type: fields[0], Name: fields[1]}
+		if len(fields) > 2 {
+			ref.Version = strings.Join(fields[2:], " ")
+		}
+		out = append(out, ref)
+	}
+	return out
+}
+
 // ParseAliases 解析 "a=b,c=d" 形式的别名表。
 func ParseAliases(s string) map[string]string {
 	if strings.TrimSpace(s) == "" {

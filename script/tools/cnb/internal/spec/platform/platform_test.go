@@ -1,6 +1,10 @@
 package platform
 
-import "testing"
+import (
+	"testing"
+
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
+)
 
 func TestParseDefaults(t *testing.T) {
 	env, err := Parse(func(string) string { return "" })
@@ -30,8 +34,13 @@ func TestParseValues(t *testing.T) {
 	if env.OutputImage != "app:1" || env.RunImage != "run:1" || env.ExportMode != ExportDaemon {
 		t.Fatalf("字段解析错误: %+v", env)
 	}
-	if len(env.Required) != 2 {
+	// Required 保留原始值：格式由 protocol.ParseBuildpackRefs 解析。
+	if env.Required != "buildpack go 1.0;buildpack nodejs 2.0" {
 		t.Fatalf("required 解析错误: %v", env.Required)
+	}
+	refs := protocol.ParseBuildpackRefs(env.Required)
+	if len(refs) != 2 || refs[0].Type != "buildpack" || refs[0].Name != "go" || refs[0].Version != "1.0" {
+		t.Fatalf("buildpack 引用解析错误: %+v", refs)
 	}
 	if env.SourcePath() != "/tmp/source.tgz" {
 		t.Fatalf("source path 错误: %q", env.SourcePath())

@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
+
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
 // Order 是 order.toml 的结构化表示。
@@ -52,15 +54,10 @@ func (o *Order) Filter(required string, aliases map[string]string) *Order {
 		return o
 	}
 	want := map[string]bool{}
-	for entry := range strings.SplitSeq(required, ";") {
-		fields := strings.Fields(entry)
-		if len(fields) < 2 {
-			continue
-		}
-		name := fields[1]
-		want[name] = true
+	for _, ref := range protocol.ParseBuildpackRefs(required) {
+		want[ref.Name] = true
 		// 命名差异只走显式 aliases（CNB_BUILDPACK_ALIASES），不在比较里做等价。
-		if alias, ok := aliases[name]; ok {
+		if alias, ok := aliases[ref.Name]; ok {
 			want[alias] = true
 		}
 	}

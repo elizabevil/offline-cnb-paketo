@@ -2,7 +2,6 @@ package cli
 
 import (
 	"os"
-	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/lifecycle"
 	"learn-cnb-paketo/tools/cnb/internal/spec/platform"
@@ -35,7 +34,7 @@ func configFromEnv() (lifecycle.Config, error) {
 		},
 		Build: lifecycle.BuildInput{
 			Order:     "/cnb/order.toml",
-			Required:  joinRequired(env.Required),
+			Required:  env.Required,
 			SourceURL: env.SourceURL,
 			Aliases:   env.BuildpackAliases,
 		},
@@ -53,18 +52,6 @@ func configFromEnv() (lifecycle.Config, error) {
 			User:        envUser(),
 		},
 	}, nil
-}
-
-// joinRequired restores split required entries to the raw lifecycle string.
-func joinRequired(items []string) string {
-	var out strings.Builder
-	for i, it := range items {
-		if i > 0 {
-			out.WriteString(";")
-		}
-		out.WriteString(it)
-	}
-	return out.String()
 }
 
 // envUser returns the user running detect/build (default cnb).
