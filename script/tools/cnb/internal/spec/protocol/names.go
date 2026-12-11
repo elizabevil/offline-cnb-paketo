@@ -32,7 +32,12 @@ func StageField(stage, field string) string { return "stages[" + stage + "]." + 
 
 // StageListField 渲染阶段列表字段的单项路径：stages[<name>].<field>[<index>]。
 func StageListField(stage, field string, index int) string {
-	return StageField(stage, field) + ListPath("", index)
+	return ListFieldPath(FieldStages+"["+stage+"]", field, index)
+}
+
+// ListFieldPath 渲染列表字段单项的路径：<base>.<field>[<index>]。
+func ListFieldPath(base, field string, index int) string {
+	return FieldPath(base, field) + ListPath("", index)
 }
 
 // ListPath 渲染列表字段单项的相对路径：<field>[<index>]。

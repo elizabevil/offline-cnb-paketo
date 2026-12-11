@@ -1,7 +1,6 @@
 package manifest
 
 import (
-	"strconv"
 	"strings"
 )
 
@@ -34,14 +33,6 @@ const (
 	KeyInclude = "include"
 	KeyStrip   = "strip"
 )
-
-// FieldPath 渲染清单里的字段路径：<段>.<键>。
-func FieldPath(section, field string) string { return section + "." + field }
-
-// ListFieldPath 渲染清单里列表字段的单项路径：<段>.<键>[<i>]。
-func ListFieldPath(section, field string, index int) string {
-	return FieldPath(section, field) + "[" + strconv.Itoa(index) + "]"
-}
 
 // Section 返回平台段名，例如 [asset.platform.linux-amd64]。
 func (platform Platform) Section() string {
