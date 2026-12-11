@@ -35,10 +35,42 @@ const (
 const (
 	commandBuild  = "build"
 	commandBuildx = "buildx"
-	flagFile      = "-f"
-	flagTag       = "-t"
-	flagPlatform  = "--platform"
-	flagBuildArg  = "--build-arg"
-	flagContext   = "--build-context"
 	flagLoad      = "--load"
 )
+
+// 镜像操作的参数名：podman / docker / cnb 三种编码共用同一套定义。
+//
+// 存的是裸名（cobra 里的名字），命令行里由 argFlag 加前缀——三者都用长形式
+// （podman/docker 也有 --file/--tag），读一份就懂三份。
+//
+// 三者的语义一致，差别只剩容器运行时本身没有的几处（各自的编码文件里注明）：
+//
+//   - 构建上下文目录：三者都用位置参数
+//   - 镜像列表（save）：三者都用位置参数
+const (
+	// FlagFile 是 Dockerfile 路径参数。
+	FlagFile = "file"
+	// FlagTag 是镜像标签参数。
+	FlagTag = "tag"
+	// FlagPlatform 是目标平台参数。
+	FlagPlatform = "platform"
+	// FlagBuildArg 是构建参数参数（KEY=VALUE）。
+	FlagBuildArg = "build-arg"
+	// FlagBuildContext 是命名构建上下文参数（name=path）。
+	FlagBuildContext = "build-context"
+	// FlagFormat 是归档格式参数。
+	FlagFormat = "format"
+
+	// FlagCLI 是选择容器运行时的参数（cnb 特有：podman/docker 自己就是运行时）。
+	FlagCLI = "cli"
+	// FlagArchive 是归档输出路径参数（cnb 用；podman/docker 用 -o，docker
+	// 没有 --output 长形式，统一不了就各自保留名字）。
+	FlagArchive = "archive"
+	// FlagImage 是镜像引用参数（cnb 的 image 子命令；podman/docker 用位置参数）。
+	FlagImage = "image"
+	// FlagChecksum 是"同时写校验和旁文件"开关（cnb 特有）。
+	FlagChecksum = "checksum"
+)
+
+// argFlag 把参数名拼成命令行里的 token（"--name"）。
+func argFlag(name string) string { return "--" + name }

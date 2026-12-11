@@ -457,8 +457,9 @@ workdir = "docker"`, 1)
 		if !strings.Contains(joined, "--file "+wantFile) {
 			t.Errorf("argv = %v, want absolute --file %s", st.Argv, wantFile)
 		}
-		if !strings.Contains(joined, "--context "+opts.ConfigDir) {
-			t.Errorf("argv = %v, want absolute --context %s", st.Argv, opts.ConfigDir)
+		// 构建上下文目录用位置参数（与 podman/docker build 一致）。
+		if st.Argv[len(st.Argv)-1] != opts.ConfigDir {
+			t.Errorf("argv = %v, want absolute context dir %s", st.Argv, opts.ConfigDir)
 		}
 	}
 }

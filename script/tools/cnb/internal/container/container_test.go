@@ -115,3 +115,32 @@ func TestDockerBuildUsesBuildxLoad(t *testing.T) {
 		t.Fatalf("missing --load: %v", got)
 	}
 }
+
+// 三种编码（podman / docker / cnb）用同一套参数定义：同一个请求，参数名与
+// 顺序一致，读一份就懂三份。
+func TestEncodingsShareTheSameFlagVocabulary(t *testing.T) {
+	o := BuildOptions{
+		File:          "/ctx/Dockerfile",
+		Tags:          []string{"demo:1"},
+		Platform:      "linux/amd64",
+		BuildArgs:     []string{"K=V"},
+		BuildContexts: map[string]string{"bundle": "/b"},
+		Context:       "/ctx",
+	}
+	podman := buildArgs(o)
+	cnb := CNBBuildArgs("cnb", o)
+	// cnb 多的只是 "image build" 与 --cli auto（选容器运行时），
+	// 构建参数部分与 podman 完全一致。
+	if got := cnb[5 : len(cnb)-1]; !slices.Equal(got, podman) {
+		t.Errorf("cnb 编码 %v 与 podman 编码 %v 不一致", got, podman)
+	}
+	for _, want := range []string{"--file", "--tag", "--platform", "--build-arg", "--build-context"} {
+		if !slices.Contains(cnb, want) {
+			t.Errorf("cnb 编码缺少参数 %s: %v", want, cnb)
+		}
+	}
+	// 构建上下文目录用位置参数（podman/docker 的做法）。
+	if cnb[len(cnb)-1] != "/ctx" {
+		t.Errorf("cnb 编码的上下文目录应是位置参数: %v", cnb)
+	}
+}

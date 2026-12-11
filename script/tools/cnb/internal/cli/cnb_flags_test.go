@@ -22,13 +22,13 @@ func TestCNBFlagsExist(t *testing.T) {
 		flags []string
 	}{
 		{[]string{"image", "build"}, []string{
-			container.CNBFlagCLI, container.CNBFlagFile, container.CNBFlagTag,
-			container.CNBFlagBuildArg, container.CNBFlagBuildContext,
-			container.CNBFlagPlatform, container.CNBFlagContext,
+			container.FlagCLI, container.FlagFile, container.FlagTag,
+			container.FlagBuildArg, container.FlagBuildContext,
+			container.FlagPlatform,
 		}},
 		{[]string{"image", "save"}, []string{
-			container.CNBFlagCLI, container.CNBFlagImage, container.CNBFlagArchive,
-			container.CNBFlagFormat, container.CNBFlagChecksum,
+			container.FlagCLI, container.FlagImage, container.FlagArchive,
+			container.FlagFormat, container.FlagChecksum,
 		}},
 	}
 	for _, c := range cases {

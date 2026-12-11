@@ -38,8 +38,8 @@ func newImageLoadCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&cli, container.CNBFlagCLI, container.CLIAuto, "podman | docker | auto")
-	cmd.Flags().StringVar(&archive, container.CNBFlagArchive, "", "image archive path")
+	cmd.Flags().StringVar(&cli, container.FlagCLI, container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringVar(&archive, container.FlagArchive, "", "image archive path")
 	cmd.Flags().DurationVar(&timeout, "timeout", plan.DefaultTimeout, "command timeout")
 	return cmd
 }
@@ -52,7 +52,9 @@ func newImageSaveCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "save",
 		Short: "save one or more images to an archive",
-		RunE: func(cmd *cobra.Command, _ []string) error {
+		// Images are positional arguments, like podman/docker save; --image still works.
+		RunE: func(cmd *cobra.Command, args []string) error {
+			images = append(images, args...)
 			r, err := imageRuntime(cli, timeout)
 			if err != nil {
 				return failExecution(err)
@@ -77,11 +79,11 @@ func newImageSaveCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&cli, container.CNBFlagCLI, container.CLIAuto, "podman | docker | auto")
-	cmd.Flags().StringArrayVar(&images, container.CNBFlagImage, nil, "image reference (repeatable)")
-	cmd.Flags().StringVar(&archive, container.CNBFlagArchive, "", "output archive")
-	cmd.Flags().StringVar(&format, container.CNBFlagFormat, "", container.FormatOCIArchive+" | "+container.FormatDockerArchive+" (default: runtime native)")
-	cmd.Flags().BoolVar(&checksum, container.CNBFlagChecksum, false, "write <archive>.sha256 in sha256sum format")
+	cmd.Flags().StringVar(&cli, container.FlagCLI, container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringArrayVar(&images, container.FlagImage, nil, "image reference (repeatable)")
+	cmd.Flags().StringVar(&archive, container.FlagArchive, "", "output archive")
+	cmd.Flags().StringVar(&format, container.FlagFormat, "", container.FormatOCIArchive+" | "+container.FormatDockerArchive+" (default: runtime native)")
+	cmd.Flags().BoolVar(&checksum, container.FlagChecksum, false, "write <archive>.sha256 in sha256sum format")
 	cmd.Flags().DurationVar(&timeout, "timeout", plan.DefaultTimeout, "command timeout")
 	return cmd
 }
@@ -121,8 +123,8 @@ func newImageExistsCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&cli, container.CNBFlagCLI, container.CLIAuto, "podman | docker | auto")
-	cmd.Flags().StringVar(&image, container.CNBFlagImage, "", "image reference")
+	cmd.Flags().StringVar(&cli, container.FlagCLI, container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringVar(&image, container.FlagImage, "", "image reference")
 	cmd.Flags().DurationVar(&timeout, "timeout", container.ShortTimeout, "command timeout")
 	return cmd
 }
@@ -162,10 +164,10 @@ func newImageRunCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&cli, container.CNBFlagCLI, container.CLIAuto, "podman | docker | auto")
-	cmd.Flags().StringVar(&image, container.CNBFlagImage, "", "image reference")
+	cmd.Flags().StringVar(&cli, container.FlagCLI, container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringVar(&image, container.FlagImage, "", "image reference")
 	cmd.Flags().StringVar(&name, "name", "", "container name")
-	cmd.Flags().StringVar(&platform, container.CNBFlagPlatform, "", "linux/amd64 | linux/arm64")
+	cmd.Flags().StringVar(&platform, container.FlagPlatform, "", "linux/amd64 | linux/arm64")
 	cmd.Flags().StringVar(&userns, "userns", "", "podman userns mode")
 	cmd.Flags().BoolVar(&privileged, "privileged", false, "privileged container")
 	cmd.Flags().BoolVarP(&detach, "detach", "d", false, "detached")
@@ -190,7 +192,7 @@ func newImageRmCmd() *cobra.Command {
 			return failExecution(r.Remove(cmd.Context(), name))
 		},
 	}
-	cmd.Flags().StringVar(&cli, container.CNBFlagCLI, container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringVar(&cli, container.FlagCLI, container.CLIAuto, "podman | docker | auto")
 	cmd.Flags().StringVar(&name, "name", "", "container name")
 	cmd.Flags().DurationVar(&timeout, "timeout", container.ShortTimeout, "command timeout")
 	return cmd
@@ -214,7 +216,7 @@ func newImageLogsCmd() *cobra.Command {
 			return failExecution(err)
 		},
 	}
-	cmd.Flags().StringVar(&cli, container.CNBFlagCLI, container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringVar(&cli, container.FlagCLI, container.CLIAuto, "podman | docker | auto")
 	cmd.Flags().StringVar(&name, "name", "", "container name")
 	cmd.Flags().DurationVar(&timeout, "timeout", container.ShortTimeout, "command timeout")
 	return cmd
@@ -234,8 +236,8 @@ func newImagePushCmd() *cobra.Command {
 			return failExecution(r.Push(cmd.Context(), image))
 		},
 	}
-	cmd.Flags().StringVar(&cli, container.CNBFlagCLI, container.CLIAuto, "podman | docker | auto")
-	cmd.Flags().StringVar(&image, container.CNBFlagImage, "", "image reference")
+	cmd.Flags().StringVar(&cli, container.FlagCLI, container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringVar(&image, container.FlagImage, "", "image reference")
 	cmd.Flags().DurationVar(&timeout, "timeout", container.PushTimeout, "command timeout")
 	return cmd
 }
@@ -258,7 +260,7 @@ func newImageManifestCmd() *cobra.Command {
 			}))
 		},
 	}
-	cmd.Flags().StringVar(&cli, container.CNBFlagCLI, container.CLIAuto, "podman | docker | auto")
+	cmd.Flags().StringVar(&cli, container.FlagCLI, container.CLIAuto, "podman | docker | auto")
 	cmd.Flags().StringVar(&name, "name", "", "manifest name")
 	cmd.Flags().StringArrayVar(&images, "image", nil, "image reference")
 	cmd.Flags().StringArrayVar(&platforms, "platform", nil, "linux/amd64 | linux/arm64")
