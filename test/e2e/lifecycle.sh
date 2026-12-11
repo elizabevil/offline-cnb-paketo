@@ -30,6 +30,11 @@ validate_flags() {
       -e CNB_PLATFORM_API="${CNB_PLATFORM_API:-0.15}" \
       "${BUILDER_IMAGE}" --help 2>&1 || true)"
     flags="$(phase_flags "${phase}")"
+    if ! grep -q -- "Usage of" <<<"${help}"; then
+      bad "lifecycle ${phase} --help 没跑起来（版本与 CNB_PLATFORM_API 不兼容？）："
+      printf '    %s\n' "$(head -1 <<<"${help}")" >&2
+      return 1
+    fi
     for flag in ${flags}; do
       if ! grep -q -- "  ${flag}" <<<"${help}"; then
         bad "lifecycle ${phase} 不支持 ${flag}（检查 test/e2e/README.md）"
@@ -41,7 +46,6 @@ validate_flags() {
 }
 
 say "lifecycle: ${case_name}  (${app_dir})"
-validate_flags || { done_; exit 1; }
 
 _e2e_arch="$(uname -m)"
 case "${_e2e_arch}" in aarch64) _e2e_arch=arm64 ;; x86_64) _e2e_arch=amd64 ;; esac
@@ -84,6 +88,11 @@ RUN_IMAGE="$(pick_tag base)"
 
 BUILDER_IMAGE="${BUILDER_IMAGE:-offline-builder:${_e2e_arch}}"
 RUN_IMAGE="${RUN_IMAGE:-offline-run:latest}"
+
+# flag 校验针对**即将使用**的那张镜像：重建之后再校（跳过重建时就是现有镜像）。
+# 先校后建会拿旧镜像说话——旧 lifecycle 可能与 CNB_PLATFORM_API 不兼容，
+# --help 直接报错，于是被误判成"不支持该 flag"。
+validate_flags || { done_; exit 1; }
 
 # 断言镜像内的 buildpack 是当前源码：否则改了脚本却不生效，白跑
 if [ "${E2E_SKIP_BUILD:-0}" != "1" ]; then
