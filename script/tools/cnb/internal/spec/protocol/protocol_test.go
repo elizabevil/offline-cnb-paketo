@@ -66,11 +66,11 @@ func TestPlaceholdersAndNames(t *testing.T) {
 	if got := OutputRef("base"); got != "${output.base}" {
 		t.Errorf("OutputRef = %q", got)
 	}
-	if got := ArtifactRef("runtime-pind"); got != "${artifact.runtime-pind}" {
-		t.Errorf("ArtifactRef = %q", got)
+	if got := ArtifactName("runtime-pind"); got != "artifact.runtime-pind" {
+		t.Errorf("ArtifactName = %q", got)
 	}
-	if got := AssetRef("uv", "version"); got != "${asset.uv.version}" {
-		t.Errorf("AssetRef = %q", got)
+	if got := AssetName("uv", "version"); got != "asset.uv.version" {
+		t.Errorf("AssetName = %q", got)
 	}
 	if got := StageField("base", "dockerfile"); got != "stages[base].dockerfile" {
 		t.Errorf("StageField = %q", got)
@@ -92,9 +92,6 @@ func TestPlaceholdersAndNames(t *testing.T) {
 	}
 	if got := ElementPath("images", 3); got != "images[3]" {
 		t.Errorf("ElementPath = %q", got)
-	}
-	if got := TablePath("base", "debian"); got != "base.debian" {
-		t.Errorf("TablePath = %q", got)
 	}
 	if got := FieldPath("base.debian", "platforms"); got != "base.debian.platforms" {
 		t.Errorf("FieldPath = %q", got)

@@ -3,7 +3,6 @@ package plan
 import (
 	"maps"
 	"slices"
-	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
@@ -220,53 +219,24 @@ func (v vars) inputPath(in pipeline.Input) (string, error) {
 }
 
 // expand 展开已知占位符；出现未知占位符时报错。
+//
+// 语法与转义规则由 protocol 统一处理，这里只提供"值从哪来"。
 func (v vars) expand(s string) (string, error) {
-	return expandPlaceholders(s, func(name string) (string, bool) {
+	out, unknown, err := protocol.Expand(s, func(name string) (string, bool) {
 		value, ok := v.values[name]
 		return value, ok
 	})
-}
-
-// expandPlaceholders 扫描 s，把 ${name} 交给 lookup 替换。
-//
-//   - $${...} 是转义：输出字面量 ${...}，供 shell / 模板里写原生变量
-//   - $$ 输出字面量 $
-//   - ${name} 由 lookup 决定取值；lookup 返回 false 表示未知占位符，直接报错
-//     （留原样会把拼错的占位符带进产物）
-func expandPlaceholders(s string, lookup func(name string) (value string, known bool)) (string, error) {
-	var b strings.Builder
-	b.Grow(len(s))
-	for i := 0; i < len(s); i++ {
-		if s[i] != '$' || i+1 >= len(s) {
-			b.WriteByte(s[i])
-			continue
-		}
-		switch s[i+1] {
-		case '$':
-			b.WriteByte('$')
-			i++
-		case '{':
-			rest := s[i+2:]
-			end := strings.IndexByte(rest, '}')
-			if end < 0 {
-				return "", &errs.Invalid{Field: "placeholder", Value: s[i:], Reason: "unclosed placeholder"}
-			}
-			name := rest[:end]
-			value, ok := lookup(name)
-			if !ok {
-				return "", &errs.Invalid{
-					Field:  "placeholder",
-					Value:  protocol.Placeholder(name),
-					Reason: "unknown placeholder (see `cnb pipeline variables <profile>`; write $" + PlaceholderEscape[1:] + "{...} for a literal)",
-				}
-			}
-			b.WriteString(value)
-			i += 2 + end
-		default:
-			b.WriteByte('$')
+	if err != nil {
+		return "", &errs.Invalid{Field: "placeholder", Value: s, Reason: err.Error()}
+	}
+	if len(unknown) > 0 {
+		return "", &errs.Invalid{
+			Field:  "placeholder",
+			Value:  protocol.Placeholder(unknown[0]),
+			Reason: "unknown placeholder (see `cnb pipeline variables <profile>`; write $" + PlaceholderEscape[1:] + "{...} for a literal)",
 		}
 	}
-	return b.String(), nil
+	return out, nil
 }
 
 // recipe 是某个 target 下生效的产出配方（基础 + 命中的覆盖）。
