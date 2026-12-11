@@ -1,6 +1,9 @@
 package protocol
 
-import "strconv"
+import (
+	"slices"
+	"strconv"
+)
 
 // 本文件是协议字符串的唯一构造函数：占位符、阶段字段路径、阶段名、镜像/归档
 // 占位符都在这里拼。其它包只调用这些函数，不自己写 "stages[" + name + "]" 之类
@@ -11,6 +14,24 @@ const (
 	PlaceholderPrefix = "${"
 	PlaceholderSuffix = "}"
 )
+
+// Identified 是有稳定 id 的条目。
+//
+// 错误信息里要列"已知值"时，用它泛型收集各条目的 id。
+type Identified interface {
+	// Ident 返回该条目的 id。
+	Ident() string
+}
+
+// IDs 收集一组条目的 id 并排序（错误信息里列已知值用）。
+func IDs[T Identified](items []T) []string {
+	out := make([]string, 0, len(items))
+	for _, item := range items {
+		out = append(out, item.Ident())
+	}
+	slices.Sort(out)
+	return out
+}
 
 // Placeholder 渲染占位符：${name}。
 func Placeholder(name string) string { return PlaceholderPrefix + name + PlaceholderSuffix }

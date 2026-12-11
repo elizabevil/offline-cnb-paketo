@@ -137,6 +137,9 @@ type Target struct {
 	Tag string `toml:"tag,omitempty"`
 }
 
+// Ident 实现 Identified：target 的 id。
+func (t Target) Ident() string { return t.ID }
+
 // Arch 返回该 target 的架构（linux-amd64 → amd64）。
 func (t Target) Arch() string { return manifest.Platform(t.Platform).Arch() }
 
@@ -168,6 +171,9 @@ type Upstream struct {
 	Platforms map[string]string `toml:"platforms,omitempty"`
 }
 
+// Ident 实现 Identified：上游的 id。
+func (u Upstream) Ident() string { return u.ID }
+
 // ImageFor 返回该上游在指定平台的镜像引用。
 func (u Upstream) ImageFor(platform string) string {
 	if u.MultiArch {
@@ -185,6 +191,9 @@ type Variant struct {
 	// Prep 是 prep 阶段的上游引用，格式同 Base；留空表示没有 prep 阶段。
 	Prep string `toml:"prep,omitempty"`
 }
+
+// Ident 实现 Identified：变体的 id。
+func (v Variant) Ident() string { return v.ID }
 
 // ParseUpstreamRef 解析 "upstreams.<id>"，返回 id 与是否合法。
 func ParseUpstreamRef(ref string) (string, bool) {
@@ -1179,30 +1188,10 @@ func targetPlatforms(f *Config) []string {
 }
 
 // targetIDs 返回全部 target id（错误信息用）。
-func targetIDs(f *Config) []string {
-	out := make([]string, 0, len(f.Images.Targets))
-	for _, t := range f.Images.Targets {
-		out = append(out, t.ID)
-	}
-	return out
-}
+func targetIDs(f *Config) []string { return protocol.IDs(f.Images.Targets) }
 
 // upstreamNames 返回全部上游 id（错误信息用）。
-func upstreamNames(f *Config) []string {
-	out := make([]string, 0, len(f.Images.Upstreams))
-	for _, u := range f.Images.Upstreams {
-		out = append(out, u.ID)
-	}
-	slices.Sort(out)
-	return out
-}
+func upstreamNames(f *Config) []string { return protocol.IDs(f.Images.Upstreams) }
 
 // variantNames 返回全部变体 id（错误信息用）。
-func variantNames(f *Config) []string {
-	out := make([]string, 0, len(f.Images.Variants))
-	for _, v := range f.Images.Variants {
-		out = append(out, v.ID)
-	}
-	slices.Sort(out)
-	return out
-}
+func variantNames(f *Config) []string { return protocol.IDs(f.Images.Variants) }

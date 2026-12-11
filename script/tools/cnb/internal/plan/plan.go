@@ -779,13 +779,7 @@ func absPath(repo, p string) (string, error) {
 }
 
 // targetIDs 返回全部 target id（错误信息用）。
-func targetIDs(f *pipeline.Config) []string {
-	out := make([]string, 0, len(f.Images.Targets))
-	for _, t := range f.Images.Targets {
-		out = append(out, t.ID)
-	}
-	return out
-}
+func targetIDs(f *pipeline.Config) []string { return protocol.IDs(f.Images.Targets) }
 
 // imageRefFor 拼出某个 target 下某镜像的引用。
 func imageRefFor(f *pipeline.Config, t pipeline.Target, o pipeline.Output) string {
