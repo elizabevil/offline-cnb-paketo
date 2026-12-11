@@ -174,14 +174,16 @@ func newRunCmd() *cobra.Command {
 		Use:   "run <profile>",
 		Short: "run the pipeline in dependency order",
 		Args:  cobra.ExactArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
+		RunE: func(c *cobra.Command, args []string) error {
 			_, p, err := loadPipeline(args[0])
 			if err != nil {
 				return err
 			}
 			if dryRun {
-				_, err := exec.Run(context.Background(), p, exec.Options{DryRun: true})
-				return err
+				// Print what would run, reusing the plan renderer and its
+				// writer: the exec layer does not print on its own.
+				printPlan(c.OutOrStdout(), p)
+				return nil
 			}
 			if _, err := exec.Run(context.Background(), p, exec.Options{From: from, Until: until}); err != nil {
 				return failExecution(err)

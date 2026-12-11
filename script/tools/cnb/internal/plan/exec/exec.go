@@ -20,10 +20,6 @@ type Options struct {
 	From string
 	// Until 执行到指定阶段（含）为止；为空表示执行到末尾。
 	Until string
-	// DryRun 只打印命令，不执行。
-	DryRun bool
-	// Out 是命令输出目标；为空则写 stdout/stderr。
-	Out *os.File
 }
 
 // Result 是单个阶段的执行结果。
@@ -60,7 +56,7 @@ func Run(ctx context.Context, p *plan.Plan, opts Options) ([]Result, error) {
 			cnblog.Info("stage skipped", "stage", st.Name, "reason", "after --until")
 			continue
 		}
-		res := runStage(ctx, st, opts)
+		res := runStage(ctx, st)
 		results = append(results, res)
 		if res.Err != nil {
 			failed++
@@ -94,16 +90,11 @@ func indexOf(p *plan.Plan, name string) (int, error) {
 }
 
 // runStage 执行单个阶段。
-func runStage(ctx context.Context, st plan.Stage, opts Options) Result {
+func runStage(ctx context.Context, st plan.Stage) Result {
 	start := time.Now()
 	res := Result{Stage: st.Name}
 	if len(st.Argv) == 0 {
 		res.Err = &errs.Missing{What: "stage argv"}
-		return res
-	}
-	if opts.DryRun {
-		fmt.Fprintf(os.Stdout, "%s (cd %s): %v\n", st.Name, st.Workdir, st.Argv)
-		res.Duration = time.Since(start)
 		return res
 	}
 	// 该阶段引用的上游产物必须就位：缺失或校验和不符都算这一步的错，
@@ -128,10 +119,8 @@ func runStage(ctx context.Context, st plan.Stage, opts Options) Result {
 	cmd := exec.CommandContext(cctx, st.Argv[0], st.Argv[1:]...)
 	cmd.Dir = st.Workdir
 	cmd.Env = append(os.Environ(), st.Env...)
+	// 子进程直接继承本进程的 stdout/stderr：构建输出应当原样透出。
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	if opts.Out != nil {
-		cmd.Stdout = opts.Out
-	}
 	cnblog.Info("stage start", "stage", st.Name, "argv", len(st.Argv), "workdir", st.Workdir)
 	if err := cmd.Run(); err != nil {
 		res.Err = errs.Wrap("run "+st.Name, err)
