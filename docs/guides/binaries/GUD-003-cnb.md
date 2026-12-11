@@ -12,7 +12,7 @@
 --bundle    物料目录（默认 <lock 目录>/bundle）
 --platform  linux-amd64 | linux-arm64
 --registry  镜像 registry 前缀
---repo      仓库根（默认 $CNB_REPO_ROOT 或从可执行文件路径推导）
+--repo      仓库根（默认 $CNB_REPO_ROOT，其次当前工作目录）
 --strict    未固定 sha256 视为错误
 --quiet     只输出失败项
 --log-level debug|info|warn|error

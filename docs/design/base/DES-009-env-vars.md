@@ -65,8 +65,7 @@ CONTAINER_*       容器内路径或参数
 
 | 变量 | 作用 |
 |---|---|
-| `CNB_REPO_ROOT` | 仓库根目录覆盖 |
-| `CNB_ROOT_MARKERS` | 仓库根标记 |
+| `CNB_REPO_ROOT` | 仓库根目录覆盖（其次是当前工作目录；不做向上探测） |
 | `LOCK_FILE` | lock 文件路径 |
 | `CNB_LAYOUT_DIR` | layout 输出目录 |
 | `CNB_RUN_USER` | lifecycle 运行用户 |

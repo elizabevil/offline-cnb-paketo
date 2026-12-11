@@ -20,8 +20,9 @@ func newRootCmd() *cobra.Command {
 		SilenceErrors: true,
 		Version:       version.Get().JSONString(),
 		PersistentPreRunE: func(_ *cobra.Command, _ []string) error {
-			// Inside containers (e.g. the lifecycle runner) there is no repo marker; do not fail here.
-			// Subcommands that need the repo root report their own errors.
+			// A failed repo-root lookup must not block: containers (the
+			// lifecycle runner) have no repo; subcommands that need it report
+			// their own errors.
 			setupLogger(logLevel)
 			if root, err := resolveRepo(); err == nil {
 				_ = os.Setenv(protocol.RepoRoot, root)
@@ -39,7 +40,7 @@ func newRootCmd() *cobra.Command {
 	pf.StringVar(&opts.registry, "registry", "", "image registry prefix (default profile registry)")
 	pf.BoolVar(&opts.strict, "strict", false, "treat unpinned sha256 as an error during verify")
 	pf.BoolVar(&opts.quiet, "quiet", false, "verify prints failures only")
-	pf.StringVar(&opts.repo, "repo", "", "repo root (default $CNB_REPO_ROOT or derived from the executable path)")
+	pf.StringVar(&opts.repo, "repo", "", "repo root (default $CNB_REPO_ROOT, then the current directory)")
 
 	root.AddCommand(
 		newMaterialsCmd(), // materials

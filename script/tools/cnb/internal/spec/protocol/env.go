@@ -10,8 +10,6 @@ type Key = string
 const (
 	// RepoRoot 覆盖仓库根目录。
 	RepoRoot Key = "CNB_REPO_ROOT"
-	// RootMarkers 覆盖仓库根标记文件，逗号分隔。
-	RootMarkers Key = "CNB_ROOT_MARKERS"
 	// LockFile 覆盖 lock 文件路径。
 	LockFile Key = "LOCK_FILE"
 

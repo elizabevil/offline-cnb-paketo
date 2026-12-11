@@ -14,9 +14,8 @@ import (
 
 // 环境变量与默认值。
 const (
-	EnvRepoRoot    = protocol.RepoRoot
-	EnvLockFile    = protocol.LockFile
-	EnvRootMarkers = protocol.RootMarkers
+	EnvRepoRoot = protocol.RepoRoot
+	EnvLockFile = protocol.LockFile
 
 	DefaultManifestName = manifest.DefaultManifestName
 	DefaultLockName     = manifest.DefaultLockName
@@ -107,8 +106,10 @@ func (c Context) RequirePlatform() (manifest.Platform, error) {
 	return manifest.ParsePlatform(string(c.Platform))
 }
 
-// Resolve returns the project root: explicit path, CNB_REPO_ROOT, a current
-// directory holding a manifest, then marker-file discovery.
+// Resolve 返回仓库根：显式路径 > CNB_REPO_ROOT > 当前工作目录。
+//
+// 不做向上探测、不看可执行文件位置——那些是隐式规则：同一命令换个目录跑
+// 结果就不同，且用户无法预期解析到了哪个根。
 func Resolve(explicit string) (string, error) { return resolveRepo(explicit) }
 
 // resolveManifest returns the manifest path: flag > env > ./assets.toml.
@@ -127,7 +128,11 @@ func resolveManifest(explicit, root string) string {
 	return filepath.Join(root, DefaultManifestName)
 }
 
-// resolveRepo 解析仓库根：显式参数 > 环境变量 > 标记文件定位。// resolveRepo 解析仓库根：显式参数 > 环境变量 > 标记文件定位。
+// resolveRepo 解析仓库根：显式参数 > 环境变量 > 当前工作目录。
+//
+// 显式与环境变量是可靠的来源；当前工作目录是"用户就在这儿跑"的合理缺省。
+// 向上探测（标记文件）与"从可执行文件位置推"都不可靠：前者依赖目录布局，
+// 后者依赖 cnb 二进制放在哪——都让同一命令在不同环境下行为不同。
 func resolveRepo(explicit string) (string, error) {
 	if explicit != "" {
 		return filepath.Abs(explicit)
@@ -135,21 +140,11 @@ func resolveRepo(explicit string) (string, error) {
 	if env := os.Getenv(EnvRepoRoot); env != "" {
 		return filepath.Abs(env)
 	}
-	// A directory holding a manifest is a project root: the tool may run
-	// outside the repository against an arbitrary tree.
-	if wd, err := os.Getwd(); err == nil {
-		if fsutil.Exists(filepath.Join(wd, DefaultManifestName)) {
-			return wd, nil
-		}
-	}
-	if root, err := FindFromExecutable(); err == nil {
-		return root, nil
-	}
-	root, err := FindFromWorkingDir()
+	wd, err := os.Getwd()
 	if err != nil {
 		return "", errs.Wrap("locate repo root", err)
 	}
-	return root, nil
+	return wd, nil
 }
 
 // ProfilePath returns <root>/project/<name>/pipeline.toml.
