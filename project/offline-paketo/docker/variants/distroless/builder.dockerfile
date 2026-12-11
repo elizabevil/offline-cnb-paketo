@@ -70,6 +70,13 @@ ARG BUILDPACK_ARCH
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/buildpack.toml /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/buildpack.toml
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/linux/${BUILDPACK_ARCH}/ /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/
 
+# ═══════════════════════════════════════════════════════════
+# 共享 shell 库（只读，buildpack 直接 source）
+# ═══════════════════════════════════════════════════════════
+COPY --from=shell / /cnb/share/shell/
+# COPY 会保留源文件权限；统一放宽为 a+rX，避免源文件 0600 时构建用户读不到
+RUN chmod -R a+rX /cnb/share/shell
+
 # ── 全局 order（决定 detect 顺序） ───────────────────────────────────────
 COPY --from=buildpacks / /cnb/buildpacks/
 RUN chmod +x /cnb/buildpacks/*/*/bin/* 2>/dev/null || true
