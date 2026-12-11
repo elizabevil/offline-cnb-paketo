@@ -88,6 +88,11 @@ func joinPath(base, name string) string {
 	return base + "." + name
 }
 
+// PlaceholderNames 返回字符串里的全部占位符名（不含 ${}）。
+//
+// 供其它包解析阶段参数里的占位符引用（如 ${artifact.<id>}）。
+func PlaceholderNames(s string) []string { return placeholderNames(s) }
+
 // placeholderNames 返回字符串里的全部占位符名（不含 ${}）。
 //
 // `$${...}` 是转义写法（输出字面量），不算引用，这里必须跳过——否则全局阶段

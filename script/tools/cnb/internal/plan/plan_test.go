@@ -660,3 +660,52 @@ command = "docker/runtime/load.sh"`))
 		t.Fatalf("Build: err = %v, want missing script error", err)
 	}
 }
+
+// TestInputRefsCollectedPerStage：只有真正引用了输入的阶段才登记它，
+// 没引用的阶段不该被"上游产物缺失"阻塞。
+func TestInputRefsCollectedPerStage(t *testing.T) {
+	config := demoConfig + `
+[[images.inputs]]
+id = "upstream-pind"
+description = "上游产出的 pind 归档"
+from = "../../bundle/${target.platform}/images/runtime-pind-${target.variant}.tar"
+
+[[stages.script]]
+name = "load-pind"
+command = "docker/runtime/load.sh"
+args = ["pind", "${artifact.upstream-pind}"]
+`
+	f, err := specpipeline.Parse([]byte(config))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := Build(f, testManifest(t), testOptions(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var loader *Stage
+	for i, st := range p.Stages {
+		if st.Name == "load-pind@amd64-debian-gnu" {
+			loader = &p.Stages[i]
+		}
+	}
+	if loader == nil {
+		t.Fatal("load-pind stage not found")
+	}
+	path, ok := loader.InputPaths["upstream-pind"]
+	if !ok {
+		t.Fatalf("load-pind 未登记 upstream-pind：%v", loader.InputPaths)
+	}
+	if !strings.HasSuffix(path, "bundle/linux-amd64/images/runtime-pind-debian.tar") {
+		t.Errorf("input path = %q", path)
+	}
+	// 其它阶段不引用它 → 不登记（load-pind 每个 target 各有一个，都登记）
+	for _, st := range p.Stages {
+		if strings.HasPrefix(st.Name, "load-pind@") {
+			continue
+		}
+		if _, ok := st.InputPaths["upstream-pind"]; ok {
+			t.Errorf("stage %q 不该登记 upstream-pind", st.Name)
+		}
+	}
+}

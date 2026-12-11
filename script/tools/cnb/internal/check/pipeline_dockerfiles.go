@@ -3,6 +3,7 @@ package check
 import (
 	"os"
 	"path/filepath"
+	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/dockerfile"
 	"learn-cnb-paketo/tools/cnb/internal/plan"
@@ -55,10 +56,12 @@ func (r *Report) checkPipelineDockerfiles(projectDir, pipelinePath, repo string)
 		// （context/contexts、script、shell requires），plan 本身保持离线可用。
 		ValidatePaths: true,
 	}
-	if _, err := plan.Build(f, lock, opts); err != nil {
+	built, err := plan.Build(f, lock, opts)
+	if err != nil {
 		r.add(ScopePipeline, path, err.Error())
 		return
 	}
+	r.checkPipelineInputs(path, built)
 	targets, err := plan.DockerfileTargets(f, lock, opts)
 	if err != nil {
 		r.add(ScopePipeline, path, err.Error())
@@ -68,6 +71,34 @@ func (r *Report) checkPipelineDockerfiles(projectDir, pipelinePath, repo string)
 	for _, target := range targets {
 		for _, finding := range dockerfile.CheckSources([]dockerfile.Target{target}, bundleDir, buildpacksDir) {
 			r.add(ScopePipeline, finding.Stage, finding.Describe())
+		}
+	}
+}
+
+// checkPipelineInputs 报告输入产物（[[images.inputs]]）的状态：
+//   - 文件缺失 → warning：上游产物未就绪，会阻塞引用它的阶段
+//   - 校验和不符 → error：内容对不上
+//   - 没有 .sha256 → warning：跳过校验
+//
+// 缺失只是提示，不阻塞 check：上游项目还没跑是正常状态。
+func (r *Report) checkPipelineInputs(pipelinePath string, built *plan.Plan) {
+	// input id → 引用它的阶段名
+	blocked := map[string][]string{}
+	paths := map[string]string{}
+	for _, st := range built.Stages {
+		for id, path := range st.InputPaths {
+			paths[id] = path
+			blocked[id] = append(blocked[id], st.Name)
+		}
+	}
+	for _, issue := range plan.CheckInputs(paths) {
+		switch issue.Kind {
+		case plan.InputMissing:
+			r.addLevel(ScopePipeline, pipelinePath, LevelWarning, "inputs."+issue.ID+": 归档未就绪 → 会阻塞 stage "+strings.Join(blocked[issue.ID], ", ")+"："+issue.Message())
+		case plan.InputChecksum:
+			r.add(ScopePipeline, pipelinePath, issue.Message())
+		default:
+			r.addLevel(ScopePipeline, pipelinePath, LevelWarning, "inputs."+issue.ID+": "+issue.Message())
 		}
 	}
 }

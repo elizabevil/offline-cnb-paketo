@@ -80,7 +80,7 @@ func runCheck(cmd *cobra.Command, args []string, o *checkOptions) error {
 		r := check.Run(check.Options{Project: p, Repo: repo, Scopes: o.scopes, Assets: o.assets, Pipeline: o.pipeline, BuildVars: o.buildVars, Strict: o.strict})
 		r.Sort()
 		reports = append(reports, r)
-		if r.HasError(o.strict) {
+		if r.HasError() {
 			failed = true
 			if o.failFast {
 				break
@@ -138,16 +138,26 @@ func printReports(cmd *cobra.Command, reports []check.Report, format string) err
 			fmt.Fprintln(cmd.OutOrStdout(), r.Project)
 		}
 		for _, scope := range r.Scopes {
-			scopeErrs := 0
+			scopeErrs, scopeWarns := 0, 0
 			for _, f := range r.Findings {
-				if f.Scope == scope && (f.Level == check.LevelError || f.Level == check.LevelWarning) {
+				if f.Scope != scope {
+					continue
+				}
+				switch f.Level {
+				case check.LevelError:
 					scopeErrs++
+				case check.LevelWarning:
+					scopeWarns++
 				}
 			}
 			if format != formatQuiet {
+				// The mark reflects the real level: only error fails; warning is a notice.
 				mark := "✓"
-				if scopeErrs > 0 {
+				switch {
+				case scopeErrs > 0:
 					mark = "✗"
+				case scopeWarns > 0:
+					mark = "!"
 				}
 				fmt.Fprintf(cmd.OutOrStdout(), "  %s %s\n", mark, scope)
 			}

@@ -34,6 +34,8 @@ type vars struct {
 	configDir string
 	// validatePaths 为真时 stat 配置声明的路径（check 用）。
 	validatePaths bool
+	// inputPaths 是输入 id → 归档绝对路径（[[images.inputs]] 的 from 解析结果）。
+	inputPaths map[string]string
 }
 
 // Placeholder is one supported variable and where its value came from.
@@ -61,6 +63,7 @@ func (v vars) Table() []Placeholder { return v.entries }
 func newVars(f *pipeline.Config, lock *manifest.Manifest, opts Options, t pipeline.Target) (vars, error) {
 	v := vars{
 		values:        map[string]string{},
+		inputPaths:    map[string]string{},
 		target:        t,
 		file:          f,
 		lock:          lock,
@@ -175,6 +178,7 @@ func (v vars) productEntries(f *pipeline.Config, t pipeline.Target) ([]Placehold
 		if err != nil {
 			return nil, err
 		}
+		v.inputPaths[in.ID] = path
 		out = append(out, Placeholder{protocol.ArtifactName(in.ID), path, "images.inputs.from"})
 	}
 	return out, nil

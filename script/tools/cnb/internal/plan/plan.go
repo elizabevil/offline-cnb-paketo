@@ -52,6 +52,11 @@ type Stage struct {
 	Timeout time.Duration
 	// ContinueOnError 表示失败后继续。
 	ContinueOnError bool
+	// InputPaths 是该阶段引用到的输入产物：input id → 绝对路径。
+	//
+	// 只记真正引用到的：某个阶段没引用，就不该被"上游产物缺失"阻塞。
+	// 路径按 target 解析（from 里可以带 ${target.platform}），所以逐阶段存。
+	InputPaths map[string]string
 }
 
 // DefaultTimeout 是阶段未声明 timeout 时的默认上限。
@@ -412,7 +417,44 @@ func expandStage(st pipeline.Stage, vars vars, configDir, targetID string) (Stag
 		Name: name, Target: targetID, Description: c.Description,
 		Argv: argv, Workdir: workdir, Env: env,
 		Timeout: timeout, ContinueOnError: c.ContinueOnError,
+		InputPaths: inputPaths(vars, st),
 	}, nil
+}
+
+// inputPaths 返回该阶段引用到的输入产物：input id → 绝对路径。
+//
+// 只记真正引用到的（${artifact.<id>} 且该 id 是 [[images.inputs]]）：
+// 某个阶段没引用，就不该被"上游产物缺失"阻塞。
+func inputPaths(vars vars, st pipeline.Stage) map[string]string {
+	var raw []string
+	switch s := st.(type) {
+	case pipeline.CNBStage:
+		raw = s.Args
+	case pipeline.ScriptStage:
+		raw = s.Args
+	case pipeline.ShellStage:
+		raw = s.Run
+	}
+	if len(raw) == 0 || vars.file == nil {
+		return nil
+	}
+	inputs := map[string]bool{}
+	for _, in := range vars.file.Images.Inputs {
+		inputs[in.ID] = true
+	}
+	out := map[string]string{}
+	for _, item := range raw {
+		for _, name := range pipeline.PlaceholderNames(item) {
+			id, ok := strings.CutPrefix(name, "artifact.")
+			if !ok || !inputs[id] {
+				continue
+			}
+			if path, ok := vars.inputPaths[id]; ok {
+				out[id] = path
+			}
+		}
+	}
+	return out
 }
 
 // expandAll builds the argv of a step, by kind.

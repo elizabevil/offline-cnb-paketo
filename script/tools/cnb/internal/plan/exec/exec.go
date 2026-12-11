@@ -3,6 +3,7 @@ package exec
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -104,6 +105,22 @@ func runStage(ctx context.Context, st plan.Stage, opts Options) Result {
 		fmt.Fprintf(os.Stdout, "%s (cd %s): %v\n", st.Name, st.Workdir, st.Argv)
 		res.Duration = time.Since(start)
 		return res
+	}
+	// 该阶段引用的上游产物必须就位：缺失或校验和不符都算这一步的错，
+	// 不让脚本自己去撞"文件不存在"。
+	if issues := plan.CheckInputs(st.InputPaths); len(issues) > 0 {
+		for _, issue := range issues {
+			switch issue.Kind {
+			case plan.InputMissing, plan.InputChecksum:
+				res.Err = errs.Wrap("input "+issue.ID, errors.New(issue.Message()))
+			default:
+				cnblog.Info("input unchecked", "input", issue.ID, "reason", issue.Message())
+			}
+		}
+		if res.Err != nil {
+			res.Duration = time.Since(start)
+			return res
+		}
 	}
 
 	cctx, cancel := context.WithTimeout(ctx, st.Timeout)
