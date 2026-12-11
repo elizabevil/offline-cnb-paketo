@@ -37,11 +37,11 @@ type InputIssue struct {
 func (i InputIssue) Message() string {
 	switch i.Kind {
 	case InputMissing:
-		return "引用文件不存在：" + i.Path + "（上游产物未生成，或 from 路径写错）"
+		return "referenced file does not exist: " + i.Path + " (upstream artifact not produced, or the from path is wrong)"
 	case InputChecksum:
-		return "校验和不符：" + i.Path + "（期望 " + i.Want + "，实际 " + i.Got + "）"
+		return "checksum mismatch: " + i.Path + " (want " + i.Want + ", got " + i.Got + ")"
 	case InputNoChecksum:
-		return "未提供 " + i.Path + ".sha256，跳过校验"
+		return "no " + i.Path + ".sha256; checksum not verified"
 	}
 	return i.Path
 }

@@ -94,7 +94,8 @@ func (r *Report) checkPipelineInputs(pipelinePath string, built *plan.Plan) {
 	for _, issue := range plan.CheckInputs(paths) {
 		switch issue.Kind {
 		case plan.InputMissing:
-			r.addLevel(ScopePipeline, pipelinePath, LevelWarning, "inputs."+issue.ID+": 归档未就绪 → 会阻塞 stage "+strings.Join(blocked[issue.ID], ", ")+"："+issue.Message())
+			r.addLevel(ScopePipeline, pipelinePath, LevelWarning,
+				"inputs."+issue.ID+": artifact not ready; blocks stage "+strings.Join(blocked[issue.ID], ", ")+": "+issue.Message())
 		case plan.InputChecksum:
 			r.add(ScopePipeline, pipelinePath, issue.Message())
 		default:

@@ -755,7 +755,7 @@ func archiveStage(v vars, o pipeline.Output, targetID, configDir string) (Stage,
 	return Stage{
 		Name:        name,
 		Target:      targetID,
-		Description: "导出镜像归档（tar + sha256）",
+		Description: "export image archive (tar + sha256)",
 		Argv:        []string{ri.Command, "image", "save", "--cli", "auto", "--image", ref, "--archive", archive, "--checksum"},
 		Workdir:     workdir,
 		Timeout:     DefaultTimeout,

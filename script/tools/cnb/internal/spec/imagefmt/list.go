@@ -90,8 +90,8 @@ func listLayout(dir string) ([]Descriptor, error) {
 		if desc.Platform != nil {
 			d.Platform = desc.Platform.String()
 		}
-		if name := desc.Annotations[containerdNameAnnotation]; name != "" {
-			d.Name = strings.TrimPrefix(name, DockerHubPrefix)
+		if annotationsName := desc.Annotations[containerdNameAnnotation]; annotationsName != "" {
+			d.Name = strings.TrimPrefix(annotationsName, DockerHubPrefix)
 		}
 		if tag := desc.Annotations[refNameAnnotation]; tag != "" {
 			d.Tags = append(d.Tags, tag)
