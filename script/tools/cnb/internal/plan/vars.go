@@ -100,15 +100,15 @@ func newVars(f *pipeline.Config, lock *manifest.Manifest, opts Options, t pipeli
 // baseEntries 返回 target / 资源 / 运行时这些不依赖其它命名空间的占位符。
 func (v vars) baseEntries(f *pipeline.Config, t pipeline.Target, arch string) []Placeholder {
 	return []Placeholder{
-		{"target.id", t.ID, "targets.id"},
-		{"target.platform", t.Platform, "targets.platform"},
-		{"target.arch", arch, "derived from target.platform"},
-		{"target.variant", t.Variant, "targets.variant"},
-		{"target.libc", t.Libc, "targets.libc"},
-		{"target.container_platform", v.platformFlag, `derived from target.platform, "/" instead of "-" (for --platform)`},
-		{"target.output_registry", t.Registry(f.Images.OutputRegistry), "targets.output_registry or images.output_registry"},
-		{"image.output_registry", f.Images.OutputRegistry, "images.output_registry"},
-		{"metadata.name", f.Metadata.Name, "metadata.name"},
+		{protocol.TargetName("id"), t.ID, "targets.id"},
+		{protocol.TargetName("platform"), t.Platform, "targets.platform"},
+		{protocol.TargetName("arch"), arch, "derived from target.platform"},
+		{protocol.TargetName("variant"), t.Variant, "targets.variant"},
+		{protocol.TargetName("libc"), t.Libc, "targets.libc"},
+		{protocol.TargetName("container_platform"), v.platformFlag, `derived from target.platform, "/" instead of "-" (for --platform)`},
+		{protocol.TargetName("output_registry"), t.Registry(f.Images.OutputRegistry), "targets.output_registry or images.output_registry"},
+		{protocol.ImageName("output_registry"), f.Images.OutputRegistry, "images.output_registry"},
+		{protocol.MetadataName("name"), f.Metadata.Name, "metadata.name"},
 	}
 }
 
@@ -117,7 +117,7 @@ func (v vars) upstreamEntries(f *pipeline.Config, t pipeline.Target) []Placehold
 	var out []Placeholder
 	for _, u := range f.Images.Upstreams {
 		out = append(out, Placeholder{
-			"upstreams." + u.ID, u.ImageFor(t.Platform), protocol.FieldPath(protocol.FieldUpstreams, u.ID),
+			protocol.UpstreamsName(u.ID), u.ImageFor(t.Platform), protocol.FieldPath(protocol.FieldUpstreams, u.ID),
 		})
 	}
 	return out
@@ -132,8 +132,8 @@ func (v vars) variantEntries(f *pipeline.Config, t pipeline.Target) []Placeholde
 		return nil
 	}
 	return []Placeholder{
-		{"variant.base", upstreamImage(f, va.Base, t), protocol.FieldPath(protocol.FieldVariants, t.Variant+".base")},
-		{"variant.prep", upstreamImage(f, va.Prep, t), protocol.FieldPath(protocol.FieldVariants, t.Variant+".prep")},
+		{protocol.VariantName("base"), upstreamImage(f, va.Base, t), protocol.FieldPath(protocol.FieldVariants, t.Variant+".base")},
+		{protocol.VariantName("prep"), upstreamImage(f, va.Prep, t), protocol.FieldPath(protocol.FieldVariants, t.Variant+".prep")},
 	}
 }
 

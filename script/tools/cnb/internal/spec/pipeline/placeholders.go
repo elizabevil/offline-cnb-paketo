@@ -10,7 +10,13 @@ import (
 )
 
 // targetScopedPrefixes 是只有在具体 target 下才有确定值的占位符命名空间。
-var targetScopedPrefixes = []string{"target.", "upstreams.", "variant.", "output.", "artifact."}
+var targetScopedPrefixes = []string{
+	protocol.NamespaceTarget + ".",
+	protocol.NamespaceUpstreams + ".",
+	protocol.NamespaceVariant + ".",
+	protocol.NamespaceOutput + ".",
+	protocol.NamespaceArtifact + ".",
+}
 
 // isTargetScoped 判断占位符是否依赖具体 target。
 //
@@ -21,7 +27,7 @@ func isTargetScoped(name string) bool {
 			return true
 		}
 	}
-	if strings.HasPrefix(name, "asset.") {
+	if strings.HasPrefix(name, protocol.NamespaceAsset+".") {
 		return strings.HasSuffix(name, ".path") || strings.HasSuffix(name, ".image")
 	}
 	return false

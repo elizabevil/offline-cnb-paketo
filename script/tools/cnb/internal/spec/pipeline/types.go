@@ -186,13 +186,10 @@ type Variant struct {
 	Prep string `toml:"prep,omitempty"`
 }
 
-// UpstreamRefPrefix 是变体引用上游镜像的前缀：upstreams.<id>。
-const UpstreamRefPrefix = "upstreams."
-
 // ParseUpstreamRef 解析 "upstreams.<id>"，返回 id 与是否合法。
 func ParseUpstreamRef(ref string) (string, bool) {
-	id, ok := strings.CutPrefix(ref, UpstreamRefPrefix)
-	if !ok || id == "" || strings.Contains(id, ".") {
+	id, ok := protocol.UpstreamsID(ref)
+	if !ok || strings.Contains(id, ".") {
 		return "", false
 	}
 	return id, true
@@ -1089,11 +1086,10 @@ func materialRefs(f *Config) map[string]bool {
 	out := map[string]bool{}
 	collect := func(refs []placeholderRef) {
 		for _, ref := range refs {
-			rest, ok := strings.CutPrefix(ref.Name, "asset.")
+			id, _, ok := protocol.AssetID(ref.Name)
 			if !ok {
 				continue
 			}
-			id, _, _ := strings.Cut(rest, ".")
 			out[id] = true
 		}
 	}

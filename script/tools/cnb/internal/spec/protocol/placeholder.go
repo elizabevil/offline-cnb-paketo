@@ -16,6 +16,87 @@ import (
 //
 // 未闭合的 ${name（缺 }）是配置写错，展开时报错。
 
+// 命名空间：占位符名的第一段。命名空间的拼法是协议的一部分，
+// 业务代码用这些常量与助手，不要自己写 "artifact." 这类字面量。
+const (
+	// NamespaceAsset 是物料：asset.<id>.<field>。
+	NamespaceAsset = "asset"
+	// NamespaceArtifact 是归档文件：artifact.<id>。
+	NamespaceArtifact = "artifact"
+	// NamespaceImage 是镜像域：image.<field>。
+	NamespaceImage = "image"
+	// NamespaceMetadata 是资源元信息：metadata.<field>。
+	NamespaceMetadata = "metadata"
+	// NamespaceOutput 是产出镜像引用：output.<id>。
+	NamespaceOutput = "output"
+	// NamespaceRuntime 是解析出的根：runtime.<field>。
+	NamespaceRuntime = "runtime"
+	// NamespaceTarget 是当前 target：target.<field>。
+	NamespaceTarget = "target"
+	// NamespaceUpstreams 是上游镜像：upstreams.<id>。
+	NamespaceUpstreams = "upstreams"
+	// NamespaceVariant 是当前变体：variant.<field>。
+	NamespaceVariant = "variant"
+)
+
+// TargetName 拼 target.<field>。
+func TargetName(field string) string { return NamespaceTarget + "." + field }
+
+// RuntimeName 拼 runtime.<field>。
+func RuntimeName(field string) string { return NamespaceRuntime + "." + field }
+
+// VariantName 拼 variant.<field>。
+func VariantName(field string) string { return NamespaceVariant + "." + field }
+
+// ImageName 拼 image.<field>。
+func ImageName(field string) string { return NamespaceImage + "." + field }
+
+// MetadataName 拼 metadata.<field>。
+func MetadataName(field string) string { return NamespaceMetadata + "." + field }
+
+// UpstreamsName 拼 upstreams.<id>。
+func UpstreamsName(id string) string { return NamespaceUpstreams + "." + id }
+
+// SplitNamespace 拆占位符名的命名空间与其余部分。
+func SplitNamespace(name string) (ns, rest string, ok bool) {
+	ns, rest, ok = strings.Cut(name, ".")
+	if !ok || ns == "" || rest == "" {
+		return "", "", false
+	}
+	return ns, rest, true
+}
+
+// ArtifactID 拆 artifact.<id> 里的 id。
+func ArtifactID(name string) (string, bool) {
+	ns, rest, ok := SplitNamespace(name)
+	if !ok || ns != NamespaceArtifact {
+		return "", false
+	}
+	return rest, true
+}
+
+// AssetID 拆 asset.<id>.<field> 里的 id 与 field。
+func AssetID(name string) (id, field string, ok bool) {
+	ns, rest, ok := SplitNamespace(name)
+	if !ok || ns != NamespaceAsset {
+		return "", "", false
+	}
+	id, field, ok = strings.Cut(rest, ".")
+	if !ok || id == "" || field == "" {
+		return "", "", false
+	}
+	return id, field, true
+}
+
+// UpstreamsID 拆 upstreams.<id> 里的 id。
+func UpstreamsID(name string) (string, bool) {
+	ns, rest, ok := SplitNamespace(name)
+	if !ok || ns != NamespaceUpstreams {
+		return "", false
+	}
+	return rest, true
+}
+
 // tokenKind 是扫描出的片段类型。
 type tokenKind int
 
