@@ -15,6 +15,7 @@
 | [PRP-013-runtime-lighter-base.md](PRP-013-runtime-lighter-base.md) | 提案：sidecar base 轻量化（distroless） |
 | [PRP-014-runtime-provider-abstraction.md](PRP-014-runtime-provider-abstraction.md) | 提案：uv/fnm 工具可替换 |
 | [PRP-015-pipeline-protocol-shape.md](PRP-015-pipeline-protocol-shape.md) | 提案：pipeline 协议形态（域 · 产物 · 步骤）——镜像与步骤合并 |
+| [PRP-016-build-vars-registry.md](PRP-016-build-vars-registry.md) | 提案：构建期变量登记表合并（build-vars + variables → 一份，schema 2） |
 | [PRP-011-python-wheel-cache.md](PRP-011-python-wheel-cache.md) | 基础路径已实施；§16 外部对照、§17 目标形态待评审 |
 | [PRP-005-cache-target-contract.md](PRP-005-cache-target-contract.md) | 提案：cache target 契约与职责边界 |
 | [PRP-007-pip-dest-path-alignment.md](PRP-007-pip-dest-path-alignment.md) | 只记录、暂不实施：`BP_PIP_DEST_PATH` 与 `BKS_WHEELS_DIR` 的关系 |
