@@ -12,6 +12,16 @@ rootless podman 下 **pack 不可用**：pack 的 lifecycle 容器需要访问�
 
 ---
 
+## 平台选择
+
+e2e 的架构默认取宿主 `uname -m`；要测别的架构用 `E2E_PLATFORM`（或 `CNB_PLATFORM` / `PLATFORM`）：
+
+```bash
+E2E_PLATFORM=linux-arm64 just test-e2e-core go-app
+```
+
+（x86 上跑 arm64 需要 qemu binfmt，见 `docs/guides/GUD-001-arm64.md` §六。）
+
 ## lifecycle 各阶段的**精确**调用
 
 > 这些参数是实测得到的（`lifecycle 0.21.13`），不要凭印象改。

@@ -64,10 +64,18 @@ _arch() {
   esac
 }
 
+# 目标平台：显式给出用 CNB_PLATFORM / PLATFORM，缺省宿主架构。
+# 统一成 linux-<arch>（linux/arm64 与 linux-arm64 都接受）。
+_platform() {
+  local p="${CNB_PLATFORM:-${PLATFORM:-linux-$(_arch)}}"
+  printf '%s' "${p//\//-}"
+}
+
 # 缓存 target：与 buildpack 的 cache_target() 同规则（os-arch-libc）
 _target_dir() {
   local os="${CNB_TARGET_OS:-linux}" arch libc
-  arch="${CNB_TARGET_ARCH:-$(_arch)}"
+  arch="${CNB_TARGET_ARCH:-$(_platform)}"
+  arch="${arch#linux-}"                # 允许写成 linux-arm64
   case "$arch" in
     x86_64|amd64) arch=amd64 ;;
     aarch64|arm64) arch=arm64 ;;
@@ -79,8 +87,7 @@ _target_dir() {
 # builder 镜像名：与项目 justfile 同规则（REGISTRY / CNB_PLATFORM / 变体 / libc）
 matrix_builder_name() {
   local registry="${REGISTRY:-localhost}" arch target variant libc
-  target="${CNB_PLATFORM:-linux-$(_arch)}"
-  target="${target//\//-}"            # linux/arm64 → linux-arm64
+  target="$(_platform)"
   arch="${target#linux-}"
   case "$arch" in
     amd64|arm64) ;;

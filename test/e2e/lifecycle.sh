@@ -50,9 +50,7 @@ validate_flags() {
 
 say "lifecycle: ${case_name}  (${app_dir})"
 
-_e2e_arch="$(uname -m)"
-case "${_e2e_arch}" in aarch64) _e2e_arch=arm64 ;; x86_64) _e2e_arch=amd64 ;; esac
-# cnb/v2 的阶段名带 target 后缀；默认取宿主架构的 debian/gnu 组合
+# cnb/v2 的阶段名带 target 后缀；默认取目标架构的 debian/gnu 组合
 E2E_TARGET="${E2E_TARGET:-${_e2e_arch}-debian-gnu}"
 
 if [ "${E2E_SKIP_BUILD:-0}" != "1" ]; then
