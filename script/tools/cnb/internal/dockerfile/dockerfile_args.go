@@ -307,7 +307,7 @@ func referencedVars(value string) []string {
 		if value[i] != '$' {
 			continue
 		}
-		name := ""
+		var name string
 		if i+1 < len(value) && value[i+1] == '{' {
 			end := strings.IndexByte(value[i+2:], '}')
 			if end < 0 {

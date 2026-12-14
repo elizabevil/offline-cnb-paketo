@@ -1,7 +1,7 @@
 package cli
 
 import (
-	"fmt"
+	"errors"
 
 	"github.com/spf13/cobra"
 
@@ -26,7 +26,7 @@ func newBuildpackLayerCmd() *cobra.Command {
 		Short: "write <layer>.toml types and <layer>/env/* files",
 		RunE: func(_ *cobra.Command, _ []string) error {
 			if dir == "" {
-				return failExecution(fmt.Errorf("--layer is required"))
+				return failExecution(errors.New("--layer is required"))
 			}
 			types, err := buildpack.ParseLayerTypes(typesArg)
 			if err != nil {

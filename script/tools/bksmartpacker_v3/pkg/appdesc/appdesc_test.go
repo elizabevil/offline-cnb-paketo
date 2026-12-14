@@ -21,7 +21,7 @@ func TestLoadReadsYAML(t *testing.T) {
 	if app.AppInfo.Code != "demo" || len(app.Modules) != 1 || app.Modules[0].Name != "default" {
 		t.Fatalf("unexpected app_desc: %+v", app)
 	}
-	if string(raw) != string(data) {
+	if raw != string(data) {
 		t.Fatalf("raw = %q", raw)
 	}
 }

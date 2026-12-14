@@ -6,7 +6,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
@@ -23,7 +22,7 @@ func newMaterialsVersionCmd() *cobra.Command {
 				return err
 			}
 			l := ctx.Manifest
-			a, err := l.Find(manifest.Ref(args[0]))
+			a, err := l.Find(args[0])
 			if err != nil {
 				return failExecution(err)
 			}
@@ -49,7 +48,7 @@ func newMaterialsPathCmd() *cobra.Command {
 				return err
 			}
 			l, bundle := ctx.Manifest, ctx.Bundle
-			a, err := l.Find(manifest.Ref(args[0]))
+			a, err := l.Find(args[0])
 			if err != nil {
 				return failExecution(err)
 			}

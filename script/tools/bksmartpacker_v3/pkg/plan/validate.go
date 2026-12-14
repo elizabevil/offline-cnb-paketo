@@ -1,6 +1,7 @@
 package plan
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -9,7 +10,7 @@ import (
 // Validate 在真正执行前检查计划中的输入路径与结构。
 func (p BuildPlan) Validate() error {
 	if strings.TrimSpace(p.Src) == "" {
-		return fmt.Errorf("src is required")
+		return errors.New("src is required")
 	}
 	info, err := os.Stat(p.Src)
 	if err != nil {
@@ -19,7 +20,7 @@ func (p BuildPlan) Validate() error {
 		return fmt.Errorf("src %s is not a directory", p.Src)
 	}
 	if strings.TrimSpace(p.Dest) == "" {
-		return fmt.Errorf("dest is required")
+		return errors.New("dest is required")
 	}
 	if info, err := os.Stat(p.Dest); err == nil && info.IsDir() {
 		return fmt.Errorf("dest %s is a directory", p.Dest)
@@ -28,10 +29,10 @@ func (p BuildPlan) Validate() error {
 		return fmt.Errorf("unsupported packaging version %q", p.PackagingVersion)
 	}
 	if strings.TrimSpace(p.AppCode) == "" {
-		return fmt.Errorf("app code is required")
+		return errors.New("app code is required")
 	}
 	if len(p.Steps) == 0 && len(p.Groups) == 0 {
-		return fmt.Errorf("build plan has no modules")
+		return errors.New("build plan has no modules")
 	}
 	for _, step := range p.Steps {
 		if err := step.Validate(); err != nil {
@@ -49,10 +50,10 @@ func (p BuildPlan) Validate() error {
 // Validate 检查 v1 模块的源目录与标识。
 func (s *ModuleBuildStep) Validate() error {
 	if s == nil {
-		return fmt.Errorf("module step is nil")
+		return errors.New("module step is nil")
 	}
 	if strings.TrimSpace(s.ModuleName) == "" {
-		return fmt.Errorf("module step: module name is required")
+		return errors.New("module step: module name is required")
 	}
 	if strings.TrimSpace(s.AppCode) == "" {
 		return fmt.Errorf("module step %s: app code is required", s.ModuleName)
@@ -73,10 +74,10 @@ func (s *ModuleBuildStep) Validate() error {
 // Validate 检查 v2 构建组的源目录与标识。
 func (g *ModuleBuildGroup) Validate() error {
 	if g == nil {
-		return fmt.Errorf("module group is nil")
+		return errors.New("module group is nil")
 	}
 	if strings.TrimSpace(g.ModuleName) == "" {
-		return fmt.Errorf("module group: module name is required")
+		return errors.New("module group: module name is required")
 	}
 	if strings.TrimSpace(g.AppCode) == "" {
 		return fmt.Errorf("module group %s: app code is required", g.ModuleName)

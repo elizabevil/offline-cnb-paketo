@@ -7,15 +7,15 @@ import "testing"
 func TestRefRuleIsSingle(t *testing.T) {
 	const want = "uv@0.13.12"
 
-	if got := string(RefOf("uv", "0.13.12")); got != want {
+	if got := RefOf("uv", "0.13.12"); got != want {
 		t.Fatalf("RefOf: got %q want %q", got, want)
 	}
 	asset := Asset{ID: "uv", Version: "0.13.12"}
-	if got := string(asset.Ref()); got != want {
+	if got := asset.Ref(); got != want {
 		t.Fatalf("Asset.Ref: got %q want %q", got, want)
 	}
 	locked := LockedAsset{ID: "uv", Version: "0.13.12"}
-	if got := string(locked.Ref()); got != want {
+	if got := locked.Ref(); got != want {
 		t.Fatalf("LockedAsset.Ref: got %q want %q", got, want)
 	}
 }

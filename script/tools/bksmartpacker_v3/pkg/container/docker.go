@@ -11,7 +11,8 @@ func (d *docker) Save(ctx context.Context, o SaveOptions) error {
 	if o.Format != "" && o.Format != FormatDockerArchive {
 		return fmt.Errorf("docker supports only docker-archive, got %q", o.Format)
 	}
-	args := []string{"save", "-o", o.Archive}
+	args := make([]string, 0, 3+len(o.Images))
+	args = append(args, "save", "-o", o.Archive)
 	args = append(args, o.Images...)
 	_, err := d.run(ctx, nil, args...)
 	return err

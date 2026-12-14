@@ -1,6 +1,7 @@
 package archive
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -30,7 +31,7 @@ func ExtractPackageFile(pkg, dest, basename, format string) error {
 	switch format {
 	case FormatDeb:
 		if _, err := exec.LookPath("dpkg-deb"); err != nil {
-			return fmt.Errorf("deb package requires dpkg-deb")
+			return errors.New("deb package requires dpkg-deb")
 		}
 		cmd := exec.Command("dpkg-deb", "-x", pkg, tmp)
 		if out, err := cmd.CombinedOutput(); err != nil {
@@ -39,11 +40,11 @@ func ExtractPackageFile(pkg, dest, basename, format string) error {
 	case FormatRPM:
 		rpm2cpio, err := exec.LookPath("rpm2cpio")
 		if err != nil {
-			return fmt.Errorf("rpm package requires rpm2cpio")
+			return errors.New("rpm package requires rpm2cpio")
 		}
 		cpio, err := exec.LookPath("cpio")
 		if err != nil {
-			return fmt.Errorf("rpm package requires cpio")
+			return errors.New("rpm package requires cpio")
 		}
 		cmd := exec.Command("sh", "-c", fmt.Sprintf(`%q | %q -idm --quiet --no-absolute-filenames`, rpm2cpio, cpio), "sh", pkg)
 		cmd.Dir = tmp

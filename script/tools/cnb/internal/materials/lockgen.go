@@ -2,6 +2,7 @@ package materials
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 
@@ -14,7 +15,7 @@ import (
 // 已存在且校验通过的归档会被直接采用，不重复下载。
 func Generate(m *manifest.Manifest, lf *manifest.Lock, ids []string, opts Options) error {
 	if lf == nil || opts.LockPath == "" {
-		return fmt.Errorf("缺少 lock 文件路径")
+		return errors.New("缺少 lock 文件路径")
 	}
 	assets, err := m.Select(ids)
 	if err != nil {

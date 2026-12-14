@@ -1,6 +1,7 @@
 package container
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -40,7 +41,7 @@ func ParseMountArgs(args []string) ([]Mount, error) {
 		case args[i] == mountFlag:
 			i++
 			if i >= len(args) {
-				return nil, fmt.Errorf("--mount requires a value")
+				return nil, errors.New("--mount requires a value")
 			}
 			spec = args[i]
 		case strings.HasPrefix(args[i], mountFlagPrefix):
@@ -85,10 +86,10 @@ func parseMountSpec(spec string) (Mount, error) {
 		m.Type = MountTypeBind
 	}
 	if m.Target == "" {
-		return Mount{}, fmt.Errorf("mount target is required")
+		return Mount{}, errors.New("mount target is required")
 	}
 	if m.Source == "" {
-		return Mount{}, fmt.Errorf("mount source is required")
+		return Mount{}, errors.New("mount source is required")
 	}
 	return m, nil
 }

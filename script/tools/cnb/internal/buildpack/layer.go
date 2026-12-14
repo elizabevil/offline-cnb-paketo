@@ -1,6 +1,7 @@
 package buildpack
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -127,7 +128,7 @@ func ParseLayerTypes(arg string) (LayerTypes, error) {
 		}
 	}
 	if !t.Any() {
-		return LayerTypes{}, fmt.Errorf("--types 不能为空（可选 launch/build/cache）")
+		return LayerTypes{}, errors.New("--types 不能为空（可选 launch/build/cache）")
 	}
 	return t, nil
 }

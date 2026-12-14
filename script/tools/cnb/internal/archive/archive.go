@@ -4,6 +4,7 @@ package archive
 import (
 	"archive/tar"
 	"compress/gzip"
+	"errors"
 	"io"
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"os"
@@ -38,7 +39,7 @@ func extractTarReader(tr *tar.Reader, dest string, opts Options) ([]string, erro
 	var files []string
 	for {
 		h, err := tr.Next()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			return files, nil
 		}
 		if err != nil {

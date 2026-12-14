@@ -99,8 +99,9 @@ func TestRestoreArgsHonoursPlatformCacheDir(t *testing.T) {
 func TestPhaseOrderPutsRestoreBeforeBuild(t *testing.T) {
 	c := baseConfig()
 	c.Export.RunImage = "example/run:1"
-	var names []string
-	for _, p := range c.Phases() {
+	phases := c.Phases()
+	names := make([]string, 0, len(phases))
+	for _, p := range phases {
 		names = append(names, p.Name)
 	}
 	want := []string{PhaseDetect, PhaseAnalyze, PhaseRestore, PhaseBuild, PhaseExport}

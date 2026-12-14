@@ -10,6 +10,7 @@ import (
 func archiveMatches(path, want string, wantSize int64) (bool, error) {
 	st, err := os.Stat(path)
 	if err != nil {
+		//nolint:nilerr // 文件不存在 = 不匹配（不是错误）
 		return false, nil
 	}
 	if wantSize > 0 && st.Size() != wantSize {

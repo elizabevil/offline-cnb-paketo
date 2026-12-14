@@ -35,7 +35,7 @@ func newStageCmd() *cobra.Command {
 			if err != nil {
 				return &exitError{code: 1, msg: err.Error()}
 			}
-			if !a.IsLocal(manifest.Platform(platform)) {
+			if !a.IsLocal(platform) {
 				return &exitError{code: 2, msg: a.Ref() + " is not a local material (missing [asset.local])"}
 			}
 			root, err := resolveRepo()

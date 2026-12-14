@@ -1047,8 +1047,9 @@ func (f *Config) validateCycles() []error {
 		state[name] = 2
 		return out
 	}
-	var out []error
-	for _, name := range slices.Sorted(maps.Keys(deps)) {
+	names := slices.Sorted(maps.Keys(deps))
+	out := make([]error, 0, len(names))
+	for _, name := range names {
 		out = append(out, walk(name, nil)...)
 	}
 	return out

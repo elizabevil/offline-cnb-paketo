@@ -11,10 +11,11 @@ import (
 // Validate returns every structural problem found in the manifest.
 // It performs no I/O: callers decide how to print or count the findings.
 func (f *Manifest) Validate() []error {
-	var errs []error
-	errs = append(errs, f.storageErrors()...)
-	errs = append(errs, f.metaErrors()...)
-	errs = append(errs, f.assetErrors()...)
+	storage, meta, asset := f.storageErrors(), f.metaErrors(), f.assetErrors()
+	errs := make([]error, 0, len(storage)+len(meta)+len(asset))
+	errs = append(errs, storage...)
+	errs = append(errs, meta...)
+	errs = append(errs, asset...)
 	return errs
 }
 
@@ -71,7 +72,7 @@ func (f *Manifest) assetIdentityErrors(a Asset, seen map[string]bool) []error {
 	}
 	var errs []error
 	if seen[a.Ref()] {
-		errs = append(errs, errors.New("duplicate material version: "+string(a.Ref())))
+		errs = append(errs, errors.New("duplicate material version: "+a.Ref()))
 	}
 	seen[a.Ref()] = true
 	if a.Version == "" {
@@ -141,7 +142,7 @@ func (a Asset) templateErrors() []error {
 			return "", false
 		})
 		if err != nil {
-			errs = append(errs, fmt.Errorf("%s: %s has malformed placeholder: %v", a.ID, field, err))
+			errs = append(errs, fmt.Errorf("%s: %s has malformed placeholder: %w", a.ID, field, err))
 			return
 		}
 		for _, name := range unknown {

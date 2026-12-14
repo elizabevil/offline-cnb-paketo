@@ -9,7 +9,8 @@ func (p *podman) Save(ctx context.Context, o SaveOptions) error {
 	if format == "" {
 		format = FormatOCIArchive
 	}
-	args := []string{"save", "--format", format, "-o", o.Archive}
+	args := make([]string, 0, 5+len(o.Images))
+	args = append(args, "save", "--format", format, "-o", o.Archive)
 	args = append(args, o.Images...)
 	_, err := p.run(ctx, nil, args...)
 	return err

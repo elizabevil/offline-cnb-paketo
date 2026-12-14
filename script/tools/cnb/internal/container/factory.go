@@ -1,6 +1,7 @@
 package container
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -28,7 +29,7 @@ func New(requested string, timeout time.Duration) (*Client, error) {
 				return &Client{runtimeBackend: newDocker(timeout)}, nil
 			}
 		}
-		return nil, fmt.Errorf("container: neither podman nor docker found")
+		return nil, errors.New("container: neither podman nor docker found")
 	default:
 		return nil, fmt.Errorf("container: unknown cli %q", requested)
 	}

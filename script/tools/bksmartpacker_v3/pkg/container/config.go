@@ -2,10 +2,12 @@ package container
 
 import (
 	"bksmartpacker/pkg/env"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -120,10 +122,10 @@ type Config struct {
 // Validate 在不启动容器前检查运行时配置。
 func (c Config) Validate() error {
 	if c.Outer.Binary == "" {
-		return fmt.Errorf("outer container CLI is required")
+		return errors.New("outer container CLI is required")
 	}
 	if c.Inner.Binary == "" {
-		return fmt.Errorf("inner container CLI is required")
+		return errors.New("inner container CLI is required")
 	}
 	if c.Driver != DriverHost && c.Driver != DriverManaged {
 		return fmt.Errorf("unsupported runtime driver %q", c.Driver)
@@ -132,10 +134,10 @@ func (c Config) Validate() error {
 		return fmt.Errorf("unsupported export mode %q", c.ExportMode)
 	}
 	if c.Driver == DriverManaged && strings.TrimSpace(c.Workspace) == "" {
-		return fmt.Errorf("managed runtime requires workspace")
+		return errors.New("managed runtime requires workspace")
 	}
 	if c.WheelsDir != "" && !c.Cache.Enabled() {
-		return fmt.Errorf("BKS_WHEELS_DIR requires BKS_CACHE_HOST_DIR")
+		return errors.New("BKS_WHEELS_DIR requires BKS_CACHE_HOST_DIR")
 	}
 	if c.Cache.Enabled() {
 		info, err := os.Stat(c.Cache.HostPath)
@@ -277,7 +279,7 @@ func resolveOuterBackend(selection runtimeSelection, explicitBinary string, driv
 			return candidate, nil
 		}
 	}
-	return "", fmt.Errorf("failed to find podman or docker; set BKS_CONTAINER_CLI")
+	return "", errors.New("failed to find podman or docker; set BKS_CONTAINER_CLI")
 }
 
 func resolveBackend(selection runtimeSelection, explicitBinary string) (Backend, error) {
@@ -332,7 +334,7 @@ func newConfig(outerBackend, innerBackend Backend, environment Environment, driv
 	}
 	workspace := strings.TrimSpace(env.Workspace)
 	if driver == DriverManaged && workspace == "" {
-		return Config{}, fmt.Errorf("BKS_RUNTIME_DRIVER=managed requires BKS_WORKSPACE_HOST_DIR")
+		return Config{}, errors.New("BKS_RUNTIME_DRIVER=managed requires BKS_WORKSPACE_HOST_DIR")
 	}
 	rawMounts := strings.Fields(env.ExtraMounts)
 	mountSpecs, err := ParseMountArgs(rawMounts)
@@ -476,7 +478,7 @@ func resolveSocket(backend Backend, environment Environment, dockerSock, xdgRunt
 // podmanSocket 优先返回存在的 socket；root 优先 rootful，非 root 优先 rootless。
 func podmanSocket(xdgRuntimeDir string) string {
 	rootful := podmanRootfulSocket
-	rootless := filepath.Join("/run/user", fmt.Sprint(os.Getuid()), podmanSocketDir, podmanSocketName)
+	rootless := filepath.Join("/run/user", strconv.Itoa(os.Getuid()), podmanSocketDir, podmanSocketName)
 	if runtimeDir := xdgRuntimeDir; runtimeDir != "" {
 		rootless = filepath.Join(runtimeDir, podmanSocketDir, podmanSocketName)
 	}

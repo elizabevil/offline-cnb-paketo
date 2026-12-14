@@ -123,7 +123,7 @@ func mergeVendor(vendorDir, dst string) error {
 
 // Args 生成 BUILDPACK_<NAME>_ID/VERSION 参数。
 func Args(metas []Meta) [][2]string {
-	var out [][2]string
+	out := make([][2]string, 0, 2*len(metas))
 	for _, m := range metas {
 		prefix := strings.ToUpper(strings.NewReplacer("-", "_", ".", "_").Replace(m.Dir))
 		out = append(out, [2]string{"BUILDPACK_" + prefix + "_ID", m.ID})

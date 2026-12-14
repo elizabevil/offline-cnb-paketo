@@ -111,7 +111,7 @@ func (v vars) baseEntries(f *pipeline.Config, t pipeline.Target, arch string) []
 
 // upstreamEntries 返回上游镜像占位符（按平台解析）。
 func (v vars) upstreamEntries(f *pipeline.Config, t pipeline.Target) []Placeholder {
-	var out []Placeholder
+	out := make([]Placeholder, 0, len(f.Images.Upstreams))
 	for _, u := range f.Images.Upstreams {
 		out = append(out, Placeholder{
 			protocol.UpstreamsName(u.ID), u.ImageFor(t.Platform), protocol.FieldPath(protocol.FieldUpstreams, u.ID),

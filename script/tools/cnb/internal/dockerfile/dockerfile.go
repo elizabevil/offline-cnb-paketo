@@ -27,7 +27,7 @@ func (f SourceFinding) Describe() string {
 		return f.Reason
 	}
 	if f.Resolved == "" {
-		return fmt.Sprintf("COPY source not found: %s", f.Source)
+		return "COPY source not found: " + f.Source
 	}
 	return fmt.Sprintf("COPY source not found: %s (resolved: %s)", f.Source, f.Resolved)
 }

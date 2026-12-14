@@ -63,7 +63,11 @@ func (c Config) normalize() Config {
 
 // client 构造 http.Client；显式 Proxy 优先于环境变量。
 func (c Config) client() (*http.Client, error) {
-	transport := http.DefaultTransport.(*http.Transport).Clone()
+	base, ok := http.DefaultTransport.(*http.Transport)
+	if !ok {
+		return nil, fmt.Errorf("default transport is %T, want *http.Transport", http.DefaultTransport)
+	}
+	transport := base.Clone()
 	if c.Proxy != "" {
 		u, err := url.Parse(c.Proxy)
 		if err != nil {

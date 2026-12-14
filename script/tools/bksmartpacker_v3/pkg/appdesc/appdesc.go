@@ -60,7 +60,7 @@ func Filter(appDesc *model.ApplicationDescription, modules []string, allowPartia
 		return nil
 	}
 	if !allowPartial {
-		return fmt.Errorf("--module generates a partial package which cannot be deployed; use --allow-partial for debug builds")
+		return errors.New("--module generates a partial package which cannot be deployed; use --allow-partial for debug builds")
 	}
 	want := lo.SliceToMap(modules, func(name string) (string, bool) { return name, true })
 	filtered := make([]model.ModuleDescription, 0, len(modules))

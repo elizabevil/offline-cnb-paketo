@@ -2,7 +2,7 @@
 package sbom
 
 import (
-	"fmt"
+	"errors"
 	"learn-cnb-paketo/tools/cnb/internal/jsonx"
 	"os"
 	"sort"
@@ -159,10 +159,10 @@ func Write(path string, doc Document) error {
 // Validate 做最小输入校验。
 func (o LayerOptions) Validate() error {
 	if o.Name == "" {
-		return fmt.Errorf("name required")
+		return errors.New("name required")
 	}
 	if o.Version == "" {
-		return fmt.Errorf("version required")
+		return errors.New("version required")
 	}
 	return nil
 }

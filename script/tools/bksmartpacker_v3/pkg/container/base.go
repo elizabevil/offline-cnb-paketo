@@ -102,6 +102,7 @@ func (b base) LoadAs(ctx context.Context, archive, reference string) error {
 
 func (b base) ImageExists(ctx context.Context, reference string) (bool, error) {
 	if _, err := b.run(ctx, nil, "image", "inspect", reference); err != nil {
+		//nolint:nilerr // 探测存在性：查不到即不存在（不是错误）
 		return false, nil
 	}
 	return true, nil
@@ -128,6 +129,7 @@ func (b base) Output(ctx context.Context, args ...string) (string, error) {
 func (b base) VolumeExists(ctx context.Context, name string) (bool, error) {
 	_, err := b.run(ctx, nil, "volume", "inspect", name)
 	if err != nil {
+		//nolint:nilerr // 探测存在性：查不到即不存在（不是错误）
 		return false, nil
 	}
 	return true, nil

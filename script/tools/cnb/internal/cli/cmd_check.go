@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"learn-cnb-paketo/tools/cnb/internal/jsonx"
 	"os"
@@ -104,7 +105,7 @@ func runCheck(cmd *cobra.Command, args []string, o *checkOptions) error {
 func checkProjects(args []string, all bool) ([]string, error) {
 	if !all {
 		if len(args) == 0 {
-			return nil, fmt.Errorf("specify project paths or --all")
+			return nil, errors.New("specify project paths or --all")
 		}
 		return args, nil
 	}
@@ -124,7 +125,7 @@ func checkProjects(args []string, all bool) ([]string, error) {
 	}
 	sort.Strings(out)
 	if len(out) == 0 {
-		return nil, fmt.Errorf("no projects found under project/*")
+		return nil, errors.New("no projects found under project/*")
 	}
 	return out, nil
 }

@@ -19,17 +19,17 @@ import (
 )
 
 // loadPipeline parses a pipeline config and builds the execution plan.
-func loadPipeline(path string) (*specpipeline.Config, *plan.Plan, error) {
+func loadPipeline(path string) (*plan.Plan, error) {
 	f, err := loadPipelineFile(path)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	applyPipelineOverrides(f)
 	if errsOut := f.Validate(); len(errsOut) > 0 {
 		for _, e := range errsOut {
 			fmt.Fprintf(os.Stderr, "  ✗ %v\n", e)
 		}
-		return nil, nil, &exitError{code: ExitFailure}
+		return nil, &exitError{code: ExitFailure}
 	}
 	configDir, manifestPath := configRoots(f, path)
 	ctx, err := workspace.Open(workspace.Options{
@@ -38,7 +38,7 @@ func loadPipeline(path string) (*specpipeline.Config, *plan.Plan, error) {
 		Platform:     manifest.Platform(opts.platform),
 	})
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	p, err := plan.Build(f, ctx.Manifest, plan.Options{
 		ConfigDir: configDir,
@@ -48,9 +48,9 @@ func loadPipeline(path string) (*specpipeline.Config, *plan.Plan, error) {
 		Target:    opts.target,
 	})
 	if err != nil {
-		return nil, nil, failExecution(err)
+		return nil, failExecution(err)
 	}
-	return f, p, nil
+	return p, nil
 }
 
 // configRoots derives the two paths a pipeline needs.
@@ -92,7 +92,7 @@ func newPlanCmd() *cobra.Command {
 		Short: "print the execution plan (stages + final argv)",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			_, p, err := loadPipeline(args[0])
+			p, err := loadPipeline(args[0])
 			if err != nil {
 				return err
 			}
@@ -174,7 +174,7 @@ func newRunCmd() *cobra.Command {
 		Short: "run the pipeline in dependency order",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
-			_, p, err := loadPipeline(args[0])
+			p, err := loadPipeline(args[0])
 			if err != nil {
 				return err
 			}

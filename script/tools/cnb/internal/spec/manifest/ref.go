@@ -44,5 +44,5 @@ func (r AssetRef) String() string {
 	if r.Version == "" {
 		return r.ID
 	}
-	return string(RefOf(r.ID, r.Version))
+	return RefOf(r.ID, r.Version)
 }

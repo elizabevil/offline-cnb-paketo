@@ -1,6 +1,7 @@
 package manifest
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -79,7 +80,7 @@ func TestEditVersionMissingAsset(t *testing.T) {
 	if changed || err == nil {
 		t.Fatalf("期望 not found，得到 changed=%v err=%v", changed, err)
 	}
-	if _, ok := err.(*NotFoundInManifest); !ok {
+	if _, ok := errors.AsType[*NotFoundInManifest](err); !ok {
 		t.Fatalf("错误类型 = %T", err)
 	}
 }

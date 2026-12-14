@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -81,21 +82,21 @@ func (o Options) Validate() error {
 	}
 	if o.Inspect != "" {
 		if o.Src != "" {
-			return fmt.Errorf("--inspect and --src are mutually exclusive")
+			return errors.New("--inspect and --src are mutually exclusive")
 		}
 		return nil
 	}
 	if o.Src == "" {
-		return fmt.Errorf("--src is required")
+		return errors.New("--src is required")
 	}
 	if o.Timeout <= 0 {
-		return fmt.Errorf("--timeout must be positive")
+		return errors.New("--timeout must be positive")
 	}
 	if o.Network != "" && o.Network != "host" && o.Network != "bridge" && o.Network != "none" {
-		return fmt.Errorf("--network must be host, bridge or none")
+		return errors.New("--network must be host, bridge or none")
 	}
 	if len(o.Modules) > 0 && !o.AllowPartial {
-		return fmt.Errorf("--module generates a partial package which cannot be deployed; use --allow-partial for debug builds")
+		return errors.New("--module generates a partial package which cannot be deployed; use --allow-partial for debug builds")
 	}
 	return nil
 }

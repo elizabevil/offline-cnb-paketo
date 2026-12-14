@@ -2,7 +2,7 @@ package container
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"strings"
 	"time"
 )
@@ -36,7 +36,8 @@ func (p *podman) Exists(ctx context.Context, image string) (bool, error) {
 	if err == nil {
 		return true, nil
 	}
-	if ee, ok := err.(*ExitError); ok && ee.Code == 1 {
+	var ee *ExitError
+	if errors.As(err, &ee) && ee.Code == 1 {
 		return false, nil
 	}
 	return false, err
@@ -115,7 +116,7 @@ func pushRef(name string) string {
 
 func (p *podman) Manifest(ctx context.Context, o ManifestOptions) error {
 	if o.Name == "" || len(o.Images) == 0 {
-		return fmt.Errorf("podman manifest: name and images required")
+		return errors.New("podman manifest: name and images required")
 	}
 	// manifest 可能不存在，删除失败不影响后续创建。
 	_, _ = p.cmd.Run(ctx, "manifest", "rm", o.Name)

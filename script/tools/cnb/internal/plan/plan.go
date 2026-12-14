@@ -150,11 +150,7 @@ func Build(f *pipeline.Config, lock *manifest.Manifest, opts Options) (*Plan, er
 	if err != nil {
 		return nil, err
 	}
-	nodes, err := graphNodes(f)
-	if err != nil {
-		return nil, err
-	}
-	ordered, err := topoSort(nodes)
+	ordered, err := topoSort(graphNodes(f))
 	if err != nil {
 		return nil, err
 	}
@@ -213,8 +209,8 @@ func checkStageNames(stages []Stage) error {
 }
 
 // graphNodes 收集执行图的所有节点（产出镜像 + 步骤）。
-func graphNodes(f *pipeline.Config) ([]node, error) {
-	var out []node
+func graphNodes(f *pipeline.Config) []node {
+	out := make([]node, 0, len(f.Images.Outputs)+len(f.Stages.All()))
 	for i := range f.Images.Outputs {
 		o := f.Images.Outputs[i]
 		out = append(out, node{name: o.ID, output: &o})
@@ -222,7 +218,7 @@ func graphNodes(f *pipeline.Config) ([]node, error) {
 	for _, st := range f.Stages.All() {
 		out = append(out, node{name: st.Common().Name, stage: st})
 	}
-	return out, nil
+	return out
 }
 
 // selectTargets picks the targets a plan covers. An empty id means all.

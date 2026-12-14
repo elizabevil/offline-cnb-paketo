@@ -8,6 +8,7 @@
 package imagefmt
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -112,7 +113,7 @@ const dockerScheme = "docker"
 func NormalizeImageRef(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return "", fmt.Errorf("empty image reference")
+		return "", errors.New("empty image reference")
 	}
 	u, err := url.Parse(raw)
 	if err != nil {

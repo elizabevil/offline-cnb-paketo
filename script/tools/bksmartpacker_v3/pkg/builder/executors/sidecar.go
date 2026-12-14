@@ -71,7 +71,7 @@ func (e *ContainerExecutor) sidecarSpec(name string) sidecarSpec {
 
 func (e *ContainerExecutor) startSidecar(ctx context.Context) error {
 	if e.runtime.RuntimeImage == "" {
-		return fmt.Errorf("managed driver requires BKS_RUNTIME_IMAGE when no runtime socket is provided")
+		return errors.New("managed driver requires BKS_RUNTIME_IMAGE when no runtime socket is provided")
 	}
 	name := buildContainerName(e.plan.AppCode, "runtime")
 	if err := e.ensureRuntimeVolume(ctx); err != nil {

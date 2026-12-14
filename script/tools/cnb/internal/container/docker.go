@@ -2,6 +2,7 @@ package container
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 )
@@ -21,7 +22,8 @@ func (d *docker) Save(ctx context.Context, images []string, archive, format stri
 	if format != "" && format != FormatDockerArchive {
 		return fmt.Errorf("docker supports only docker-archive, got %q", format)
 	}
-	args := []string{"save", "-o", archive}
+	args := make([]string, 0, 3+len(images))
+	args = append(args, "save", "-o", archive)
 	args = append(args, images...)
 	_, err := d.cmd.Run(ctx, args...)
 	return err
@@ -32,7 +34,8 @@ func (d *docker) Exists(ctx context.Context, image string) (bool, error) {
 	if err == nil {
 		return true, nil
 	}
-	if ee, ok := err.(*ExitError); ok && ee.Code == 1 {
+	var ee *ExitError
+	if errors.As(err, &ee) && ee.Code == 1 {
 		return false, nil
 	}
 	return false, err
@@ -102,7 +105,7 @@ func (d *docker) Push(ctx context.Context, image string) error {
 
 func (d *docker) Manifest(ctx context.Context, o ManifestOptions) error {
 	if o.Name == "" || len(o.Images) == 0 {
-		return fmt.Errorf("docker manifest: name and images required")
+		return errors.New("docker manifest: name and images required")
 	}
 	args := []string{"buildx", "imagetools", "create", "-t", o.Name}
 	if o.Push {

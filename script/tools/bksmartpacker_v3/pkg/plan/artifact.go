@@ -2,6 +2,7 @@ package plan
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"bksmartpacker/pkg/model"
@@ -55,7 +56,7 @@ func BuildArtifactJSON(plan *BuildPlan) ([]byte, error) {
 		return nil, err
 	}
 	if len(artifact.AppArtifacts) == 0 {
-		return nil, fmt.Errorf("no app artifacts generated")
+		return nil, errors.New("no app artifacts generated")
 	}
 	return json.MarshalIndent(artifact, "", "  ")
 }

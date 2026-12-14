@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"learn-cnb-paketo/tools/cnb/internal/log"
 
@@ -16,7 +17,7 @@ func newBuildpackLayoutCmd() *cobra.Command {
 		Short: "generate /cnb/buildpacks layout from buildpack.toml",
 		RunE: func(_ *cobra.Command, _ []string) error {
 			if dir == "" || out == "" {
-				return failExecution(fmt.Errorf("--dir and --out are required"))
+				return failExecution(errors.New("--dir and --out are required"))
 			}
 			if err := buildpack.Layout(dir, out, vendor); err != nil {
 				return failExecution(err)
