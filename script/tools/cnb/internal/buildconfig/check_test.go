@@ -69,7 +69,9 @@ func TestCheckScriptRefs(t *testing.T) {
 		t.Fatal(err)
 	}
 	script := "#!/bin/sh\n" +
-		"echo \"${BP_GO_VERSION:-1.24}\" \"$HOME\"\n" +
+		"INTERNAL=1\n" +
+		"for LOOP_VAR in a b; do echo \"$LOOP_VAR\"; done\n" +
+		"echo \"${BP_GO_VERSION:-1.24}\" \"$HOME\" \"$INTERNAL\" \"$UV_BIN\"\n" +
 		"echo \"${NOT_REGISTERED_VAR}\"\n"
 	if err := os.WriteFile(filepath.Join(bp, "build"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
@@ -88,7 +90,9 @@ func TestCheckScriptRefs(t *testing.T) {
 	if !strings.Contains(got, "ALSO_MISSING") {
 		t.Errorf("common 里未登记的引用应报错:\n%s", got)
 	}
-	if strings.Contains(got, "HOME") || strings.Contains(got, "BP_GO_VERSION") {
-		t.Errorf("已登记/白名单不该报:\n%s", got)
+	for _, ok := range []string{"HOME", "BP_GO_VERSION", "INTERNAL", "LOOP_VAR"} {
+		if strings.Contains(got, ok) {
+			t.Errorf("%s 不该报（shell 内置 / 已登记 / 脚本内赋值）:\n%s", ok, got)
+		}
 	}
 }

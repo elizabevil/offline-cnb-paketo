@@ -9,25 +9,27 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/spec/buildconfig"
 )
 
-// scriptRefRe 匹配 shell 脚本里的变量引用：$VAR 与 ${VAR}（含 ${VAR:-default}）。
-var scriptRefRe = regexp.MustCompile(`\$\{([A-Z][A-Z0-9_]*)[^}]*\}|\$([A-Z][A-Z0-9_]*)`)
+var (
+	// scriptRefRe 匹配 shell 脚本里的变量引用：$VAR 与 ${VAR}（含 ${VAR:-default}）。
+	scriptRefRe = regexp.MustCompile(`\$\{([A-Z][A-Z0-9_]*)[^}]*\}|\$([A-Z][A-Z0-9_]*)`)
+	// scriptAssignRe 匹配脚本自己的赋值：VAR= / export VAR= / local VAR= / readonly VAR=。
+	scriptAssignRe = regexp.MustCompile(`(?m)^\s*(?:export\s+|local\s+|readonly\s+)?([A-Z][A-Z0-9_]*)=`)
+	// scriptForRe 匹配循环变量：for VAR in …
+	scriptForRe = regexp.MustCompile(`(?m)\bfor\s+([A-Z][A-Z0-9_]*)\s+in\b`)
+)
 
-// scriptInternalVars 是脚本里出现、但不属于"构建期变量登记"的名字。
+// shellBuiltinVars 是 POSIX shell 自带的环境变量。
 //
-// 判据：不是"构建期变量"契约的一部分 —— shell 内置、工具链自带、脚本内部
-// 临时变量、平台私有（BK）。
-var scriptInternalVars = map[string]bool{
-	// shell 内置
-	"HOME": true, "IFS": true, "PATH": true, "PWD": true,
-	// Go 工具链自带
-	"GOCACHE": true, "GOFLAGS": true, "GOMODCACHE": true, "GOROOT": true,
-	// uv.sh 自己解析出来的内部变量
-	"UV_BIN": true, "UV_CACHE_DIR": true, "UV_LINK_MODE": true,
-	// 脚本内部临时变量
-	"CPYTHON_INSTALL_TIMEOUT": true, "FNM_PATH": true,
+// 它们属于 shell 语言而非某个项目：脚本读写它们不需要登记。
+var shellBuiltinVars = map[string]bool{
+	"HOME": true, "PATH": true, "IFS": true, "PWD": true,
+	"TMPDIR": true, "LANG": true, "LC_ALL": true, "USER": true,
 }
 
-// CheckScriptRefs 扫 buildpacks 的 shell 脚本，要求引用的变量都已登记。
+// CheckScriptRefs 扫 buildpacks 的 shell 脚本，要求"外部输入"都已登记。
+//
+// 外部输入 = 被引用、但脚本自己没赋值的变量。脚本里赋过值的（含 for 循环变量）
+// 是内部变量，不需要登记。
 func CheckScriptRefs(repo string, f *buildconfig.Config) []string {
 	known := map[string]bool{}
 	for _, v := range f.Var {
@@ -40,25 +42,32 @@ func CheckScriptRefs(repo string, f *buildconfig.Config) []string {
 	files = append(files, common...)
 	sort.Strings(files)
 
-	missing := map[string]bool{}
+	assigned := map[string]bool{}
+	referenced := map[string]bool{}
 	for _, path := range files {
 		data, err := os.ReadFile(path)
 		if err != nil {
 			continue
+		}
+		for _, m := range scriptAssignRe.FindAllSubmatch(data, -1) {
+			assigned[string(m[1])] = true
+		}
+		for _, m := range scriptForRe.FindAllSubmatch(data, -1) {
+			assigned[string(m[1])] = true
 		}
 		for _, m := range scriptRefRe.FindAllSubmatch(data, -1) {
 			name := string(m[1])
 			if name == "" {
 				name = string(m[2])
 			}
-			if known[name] || scriptInternalVars[name] {
-				continue
-			}
-			missing[name] = true
+			referenced[name] = true
 		}
 	}
-	errs := make([]string, 0, len(missing))
-	for name := range missing {
+	errs := make([]string, 0, len(referenced))
+	for name := range referenced {
+		if known[name] || assigned[name] || shellBuiltinVars[name] {
+			continue
+		}
 		errs = append(errs, "variable referenced in scripts but not registered: "+name)
 	}
 	sort.Strings(errs)

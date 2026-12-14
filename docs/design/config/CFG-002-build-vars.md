@@ -54,8 +54,9 @@ executor（按 CLI > 进程环境 > override.env > build.env 的优先级汇总�
 2. `description` 非空；`owner` 取值合法
 3. `readers` 非空，且每项是 `buildpacks/paketo/` 下存在的目录名或特殊值
 4. **脚本引用必须登记**：扫 `buildpacks/paketo/*/bin/*` 与 `common/*.sh`，
-   凡 `$VAR` / `${VAR}` 引用的变量都要在本表登记（shell 内置、工具链自带、
-   脚本内部变量见 `internal/buildconfig` 的白名单）
+   **外部输入**（被引用、但脚本自己没赋值）必须在本表登记；
+   脚本里赋过值的（含 `for` 循环变量）算内部变量，不要求登记；
+   POSIX shell 自带的环境变量（`HOME` / `PATH` / `IFS` / `PWD` …）除外
 5. `build.env` / `override.env` 里的变量在 `--strict` 下必须已登记
 
 ## 与其它文件的关系

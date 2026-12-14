@@ -141,11 +141,23 @@ owner = "cnb-offline"
 readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install", "pip", "pip-install", "poetry-install"]
 
 [[var]]
+name = "CPYTHON_INSTALL_TIMEOUT"
+description = "cpython 解释器安装的等待秒数；缺省 600"
+owner = "paketo-offline"
+readers = ["cpython"]
+
+[[var]]
 name = "FNM_NODE_DIST_MIRROR"
 description = "Node.js 运行时下载前缀（fnm 原生）"
 owner = "tool"
 readers = ["node-engine"]
 default = "https://npmmirror.com/mirrors/node/"
+
+[[var]]
+name = "FNM_PATH"
+description = "fnm 可执行文件路径；缺省从 PATH 找 fnm"
+owner = "paketo-offline"
+readers = ["node-engine"]
 
 [[var]]
 name = "GOPROXY"
@@ -178,6 +190,12 @@ name = "PIP_INDEX_URL"
 description = "Python package index URL"
 owner = "tool"
 readers = ["pip-install", "poetry-install"]
+
+[[var]]
+name = "UV_BIN"
+description = "uv 可执行文件路径；缺省依次查 PATH 与常见安装位置"
+owner = "paketo-offline"
+readers = ["cpython", "pip", "pip-install", "poetry-install"]
 
 [[var]]
 name = "UV_EXTRA_INDEX_URL"
