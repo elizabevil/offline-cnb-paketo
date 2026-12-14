@@ -3,6 +3,8 @@ package lifecycle
 
 import (
 	"bytes"
+	"fmt"
+	"os"
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
@@ -34,6 +36,19 @@ func ParseOrder(data []byte) (*Order, error) {
 		return nil, err
 	}
 	return &o, nil
+}
+
+// ReadOrder 读取并解析 order.toml。
+func ReadOrder(path string) (*Order, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	o, err := ParseOrder(data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return o, nil
 }
 
 // Encode 序列化为 TOML。

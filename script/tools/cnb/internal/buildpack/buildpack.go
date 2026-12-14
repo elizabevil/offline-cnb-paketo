@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
-	specbuildpack "learn-cnb-paketo/tools/cnb/internal/spec/buildpack"
+	speclifecycle "learn-cnb-paketo/tools/cnb/internal/spec/lifecycle"
 )
 
 // Meta 是 buildpack.toml 中的身份信息。
@@ -31,14 +31,14 @@ func Scan(dir string) ([]Meta, error) {
 			continue
 		}
 		path := filepath.Join(dir, e.Name(), buildpackFile)
-		m, err := specbuildpack.Read(path)
+		bp, err := speclifecycle.ReadBuildpack(path)
 		if err != nil {
-			if os.IsNotExist(err) {
+			if speclifecycle.NotExist(err) {
 				continue
 			}
 			return nil, err
 		}
-		out = append(out, Meta{Dir: e.Name(), ID: m.ID, Version: m.Version})
+		out = append(out, Meta{Dir: e.Name(), ID: bp.ID(), Version: bp.Version()})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Dir < out[j].Dir })
 	return out, nil

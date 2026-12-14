@@ -11,8 +11,8 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/check/buildvars"
 	"learn-cnb-paketo/tools/cnb/internal/check/project"
 	specbuildconfig "learn-cnb-paketo/tools/cnb/internal/spec/buildconfig"
-	specbuildpack "learn-cnb-paketo/tools/cnb/internal/spec/buildpack"
 	specbuildvars "learn-cnb-paketo/tools/cnb/internal/spec/buildvars"
+	speclifecycle "learn-cnb-paketo/tools/cnb/internal/spec/lifecycle"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	specpipeline "learn-cnb-paketo/tools/cnb/internal/spec/pipeline"
 )
@@ -131,7 +131,7 @@ func (r *Report) checkBuildpack(repo, projectDir string) {
 		return
 	}
 	order := filepath.Join(projectDir, dockerDir, commonDir, orderFile)
-	entries, err := specbuildpack.ReadOrder(order)
+	entries, err := speclifecycle.ReadOrder(order)
 	if err != nil {
 		r.add(ScopeBuildpack, order, err.Error())
 		return

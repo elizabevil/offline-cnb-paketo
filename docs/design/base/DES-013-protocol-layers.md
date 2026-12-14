@@ -16,8 +16,7 @@ internal/spec/manifest    物料清单（assets.toml）与锁（assets.lock.toml
 internal/spec/pipeline    流水线配置（project/<name>/pipeline.toml）
 internal/spec/buildconfig build-vars.toml
 internal/spec/buildvars   variables.toml
-internal/spec/buildpack   buildpack.toml / order.toml 的轻量读取
-internal/spec/lifecycle   CNB 协议：buildpack.toml、order.toml 的完整解析
+internal/spec/lifecycle   CNB 协议：buildpack.toml、order.toml 的唯一解析器
 internal/spec/platform    平台契约：环境变量 → 结构化 Env
 internal/spec/imagefmt    镜像归档：OCI layout ↔ docker-archive
 
@@ -50,7 +49,8 @@ internal/spec/imagefmt    镜像归档：OCI layout ↔ docker-archive
 | | `(*Config).Validate()` | `[]error` |
 | `spec/buildconfig` | `Read(path)` | `(*Config, error)` |
 | `spec/buildvars` | `Read(path)` | `(*Config, error)` |
-| `spec/buildpack` | `Read(path)` / `ReadOrder(path)` | `(Meta, error)` / `([]OrderEntry, error)` |
+| `spec/lifecycle` | `ReadBuildpack(path)` | `(*Buildpack, error)`，含 id/version 校验 |
+| | `ReadOrder(path)` | `(*Order, error)` |
 | `spec/lifecycle` | `ParseBuildpack([]byte)` | `(*Buildpack, error)` |
 | | `ParseOrder([]byte)` | `(*Order, error)` |
 | `spec/platform` | `Parse(getenv func(string) string)` | `(Env, error)` |

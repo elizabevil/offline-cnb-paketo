@@ -90,7 +90,7 @@ version workspace
 ```
 
 带 `?` 的 `buildconfig`/`buildpack` 是业务侧的校验入口，协议实现在
-`spec/buildconfig`、`spec/buildpack`、`spec/buildvars`。包总数以 `ls internal` 为准
+`spec/buildconfig`、`spec/buildvars`。包总数以 `ls internal` 为准
 （不再在此维护数量，避免再出现"文档里的包早就没了"）。
 
 历史合并记录见 git log；协议层的当前状态以

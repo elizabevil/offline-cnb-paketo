@@ -1,6 +1,11 @@
 package lifecycle
 
 import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+
 	"github.com/pelletier/go-toml/v2"
 )
 
@@ -40,3 +45,33 @@ func ParseBuildpack(data []byte) (*Buildpack, error) {
 	}
 	return &bp, nil
 }
+
+// ReadBuildpack 读取并解析 buildpack.toml，同时校验身份字段。
+//
+// 返回的错误可用 errors.Is(err, fs.ErrNotExist) 判断"文件不存在"。
+func ReadBuildpack(path string) (*Buildpack, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	bp, err := ParseBuildpack(data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	if bp.ID() == "" || bp.Version() == "" {
+		return nil, fmt.Errorf("%s: buildpack.id/version required", path)
+	}
+	return bp, nil
+}
+
+// ID 返回 buildpack 的 id。
+func (b *Buildpack) ID() string { return b.BuildpackInfo.ID }
+
+// Version 返回 buildpack 的版本。
+func (b *Buildpack) Version() string { return b.BuildpackInfo.Version }
+
+// NotExist 报告 err 是否是"文件不存在"。
+//
+// 调用方常把缺失的 buildpack.toml 当作"跳过"，这里统一判断方式（包装过的
+// 错误也能识别）。
+func NotExist(err error) bool { return errors.Is(err, fs.ErrNotExist) }
