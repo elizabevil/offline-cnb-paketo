@@ -135,3 +135,28 @@ func TestPhaseOrderSkipsRestoreWithoutBin(t *testing.T) {
 		t.Errorf("restore 不应在 Restorer 为空时执行: %v", names)
 	}
 }
+
+// 导出方式在构造处补全：空值不再被 usesLayout 隐式解释成 layout。
+func TestSetDefaultsFillsExportMode(t *testing.T) {
+	var c Config
+	c.SetDefaults()
+	if c.Export.Mode != ExportLayout {
+		t.Errorf("Mode = %q, want %q", c.Export.Mode, ExportLayout)
+	}
+	if !c.usesLayout() {
+		t.Error("补全后应走 layout")
+	}
+	// 幂等：显式值不被覆盖
+	c.Export.Mode = ExportDaemon
+	c.SetDefaults()
+	if c.Export.Mode != ExportDaemon {
+		t.Errorf("Mode = %q, want %q（显式值不应被覆盖）", c.Export.Mode, ExportDaemon)
+	}
+}
+
+// 空导出方式不再被当成 layout：Validate 直接报错，不静默。
+func TestEmptyExportModeIsRejected(t *testing.T) {
+	if err := (ExportTarget{}).Validate(); err == nil {
+		t.Fatal("空导出方式应报错")
+	}
+}

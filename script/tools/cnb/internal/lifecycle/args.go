@@ -128,12 +128,7 @@ func (c *Config) layoutDir() string {
 }
 
 // usesLayout reports whether the export mode writes an OCI layout.
-//
-// 导出方式为空时按 OCI layout 处理（与 platform 层的默认值一致）；这是解释
-// 空值的唯一位置。
-func (c *Config) usesLayout() bool {
-	return c.Export.Mode == ExportLayout || c.Export.Mode == ""
-}
+func (c *Config) usesLayout() bool { return c.Export.Mode == ExportLayout }
 
 // restoreArgs builds restorer flags.
 //

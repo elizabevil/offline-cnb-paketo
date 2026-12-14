@@ -19,7 +19,7 @@ func configFromEnv() (lifecycle.Config, error) {
 		return lifecycle.Config{}, err
 	}
 	dir := defaultLifecycleDir
-	return lifecycle.Config{
+	cfg := lifecycle.Config{
 		Bins: lifecycle.Bins{
 			Detector: dir + "/detector",
 			Builder:  dir + "/builder",
@@ -51,7 +51,9 @@ func configFromEnv() (lifecycle.Config, error) {
 			PlatformAPI: env.PlatformAPI,
 			User:        envUser(),
 		},
-	}, nil
+	}
+	cfg.SetDefaults()
+	return cfg, nil
 }
 
 // envUser returns the user running detect/build (default cnb).

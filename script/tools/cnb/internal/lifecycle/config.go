@@ -84,6 +84,15 @@ type ExportTarget struct {
 	OutputArchive string
 }
 
+// SetDefaults 补全可推导的默认值（幂等）：未声明导出方式时按 OCI layout。
+//
+// 由构造方在拼好 Config 后调用；Validate 只读，不替调用方补值。
+func (c *Config) SetDefaults() {
+	if c.Export.Mode == "" {
+		c.Export.Mode = ExportLayout
+	}
+}
+
 // Validate 校验导出配置的组合合法性。
 func (e ExportTarget) Validate() error {
 	switch e.Mode {
@@ -91,7 +100,7 @@ func (e ExportTarget) Validate() error {
 		if e.RunImage == "" {
 			return &errs.Missing{What: "run image (export mode daemon)"}
 		}
-	case ExportLayout, "":
+	case ExportLayout:
 		if e.LayoutDir == "" {
 			return &errs.Missing{What: "layout dir (export mode layout)"}
 		}
