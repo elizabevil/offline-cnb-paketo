@@ -59,9 +59,6 @@ func TestImageRefFormats(t *testing.T) {
 	if got := hub.ShortName(); got != "library/run" {
 		t.Errorf("ShortName() = %q", got)
 	}
-	if got := hub.String(); got != "index.docker.io/library/run:1" {
-		t.Errorf("String() = %q", got)
-	}
 
 	priv, err := ParseImageRef("localhost:5000/x:1")
 	if err != nil {
@@ -75,8 +72,5 @@ func TestImageRefFormats(t *testing.T) {
 	}
 	if got := priv.ShortName(); got != "localhost:5000/x" {
 		t.Errorf("ShortName() = %q", got)
-	}
-	if got := priv.String(); got != "localhost:5000/x:1" {
-		t.Errorf("String() = %q", got)
 	}
 }

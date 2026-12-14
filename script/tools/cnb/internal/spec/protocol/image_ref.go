@@ -23,8 +23,14 @@ const (
 	DefaultTag = "latest"
 )
 
-// errFieldImage 是镜像引用相关错误的字段名。
-const errFieldImage = "image"
+const (
+	// errFieldImage 是镜像引用相关错误的字段名。
+	errFieldImage = "image"
+	// libraryPrefix 是 Docker Hub 上单段仓库名补齐的前缀（run → library/run）。
+	libraryPrefix = "library/"
+	// localhostName 是不带点也不带冒号的主机名：OCI 规定它算主机。
+	localhostName = "localhost"
+)
 
 // ImageRef 是解析后的镜像引用。
 type ImageRef struct {
@@ -50,27 +56,50 @@ type ImageRef struct {
 //	run@sha256:<d>   → index.docker.io/library/run@sha256:<d>
 func ParseImageRef(s string) (ImageRef, error) {
 	if strings.TrimSpace(s) == "" {
-		return ImageRef{}, &errs.Invalid{Field: errFieldImage, Value: s, Reason: "empty reference"}
+		return ImageRef{}, invalidRef(s, "empty reference")
 	}
-	rest, digest := cutDigest(s)
-	if strings.HasSuffix(s, "@") {
-		return ImageRef{}, &errs.Invalid{Field: errFieldImage, Value: s, Reason: "empty digest"}
+
+	// @digest 后缀
+	name, digest := s, ""
+	if before, after, ok := strings.CutLast(s, "@"); ok {
+		if after == "" {
+			return ImageRef{}, invalidRef(s, "empty digest")
+		}
+		name, digest = before, after
 	}
-	name, tag := cutTag(rest)
-	if strings.HasSuffix(rest, ":") {
-		return ImageRef{}, &errs.Invalid{Field: errFieldImage, Value: s, Reason: "empty tag"}
+
+	// :tag 后缀：冒号之后还有 / 就不是 tag（那是主机端口）
+	repoPath, tag := name, ""
+	if before, after, ok := strings.CutLast(name, ":"); ok && !strings.Contains(after, "/") {
+		if after == "" {
+			return ImageRef{}, invalidRef(s, "empty tag")
+		}
+		repoPath, tag = before, after
 	}
-	if name == "" {
-		return ImageRef{}, &errs.Invalid{Field: errFieldImage, Value: s, Reason: "missing repository"}
+
+	if repoPath == "" {
+		return ImageRef{}, invalidRef(s, "missing repository")
 	}
-	registry, repo := splitRegistry(name)
-	if registry == "" || registry == DockerHubName {
+
+	// 主机名：首段含 . 或 :，或就是 localhost；否则整段是仓库（Docker Hub）
+	registry, repo := "", repoPath
+	if first, rest, ok := strings.Cut(repoPath, "/"); ok &&
+		(strings.ContainsAny(first, ".:") || first == localhostName) {
+		registry, repo = first, rest
+	}
+	switch registry {
+	case "", DockerHubName:
 		registry = RegistryDockerHub
 		if !strings.Contains(repo, "/") {
-			repo = "library/" + repo
+			repo = libraryPrefix + repo
 		}
 	}
 	return ImageRef{Registry: registry, Repo: repo, Tag: tag, Digest: digest}, nil
+}
+
+// invalidRef 构造镜像引用的错误。
+func invalidRef(s, reason string) error {
+	return &errs.Invalid{Field: errFieldImage, Value: s, Reason: reason}
 }
 
 // Name 返回 registry/repo：index.docker.io/library/run。
@@ -79,11 +108,10 @@ func (r ImageRef) Name() string { return r.Registry + "/" + r.Repo }
 // DockerName 返回 docker.io 写法的全名：docker.io/library/run。
 // containerd 的镜像名注解用它。
 func (r ImageRef) DockerName() string {
-	registry := r.Registry
-	if registry == RegistryDockerHub {
-		registry = DockerHubName
+	if r.Registry == RegistryDockerHub {
+		return DockerHubName + "/" + r.Repo
 	}
-	return registry + "/" + r.Repo
+	return r.Registry + "/" + r.Repo
 }
 
 // ShortName 返回去掉 Docker Hub 主机名的写法：library/run；
@@ -93,46 +121,4 @@ func (r ImageRef) ShortName() string {
 		return r.Repo
 	}
 	return r.Registry + "/" + r.Repo
-}
-
-// String 返回完整引用：registry/repo[:tag][@digest]。
-func (r ImageRef) String() string {
-	s := r.Name()
-	if r.Tag != "" {
-		s += ":" + r.Tag
-	}
-	if r.Digest != "" {
-		s += "@" + r.Digest
-	}
-	return s
-}
-
-// cutDigest 拆出 @digest 后缀。
-func cutDigest(s string) (name, digest string) {
-	if before, after, ok := strings.CutLast(s, "@"); ok {
-		return before, after
-	}
-	return s, ""
-}
-
-// cutTag 拆出 tag：冒号之后还有 / 就不是 tag（是主机端口）。
-func cutTag(s string) (name, tag string) {
-	if before, after, ok := strings.CutLast(s, ":"); ok && !strings.Contains(after, "/") {
-		return before, after
-	}
-	return s, ""
-}
-
-// splitRegistry 按首段是否像主机名拆出 registry 与 repo。
-//
-// 首段含 "." / ":"，或等于 localhost，才算主机名；否则整段是仓库路径（Docker Hub）。
-func splitRegistry(name string) (registry, repo string) {
-	first, rest, ok := strings.Cut(name, "/")
-	if !ok {
-		return "", name
-	}
-	if !strings.ContainsAny(first, ".:") && first != "localhost" {
-		return "", name
-	}
-	return first, rest
 }
