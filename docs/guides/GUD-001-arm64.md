@@ -47,28 +47,43 @@ BUILDER_IMAGE=localhost/offline-paketo-bk/builder:arm64-debian-gnu \
 just src=/path/to/release-arm64 package
 ```
 
+**构建耗时**：主要在 `base` 阶段 —— debian 变体要 `apt-get install ca-certificates`，
+arm64 在 x86 上还要经 qemu 模拟（就很慢）；distroless 变体的 base 已经没有任何下载
+（busybox 走 bundle 物料、CA 证书由上游 distroless 自带）。
+
 ## 五、断言
 
-```bash
-W=$(mktemp -d)
-tar -xzf dist/linux-<arch>/s-mart.tar.gz -C "$W" web.tgz
-mkdir -p "$W/oci" && tar -xf "$W/web.tgz" -C "$W/oci"
+v2 包（默认 `BKS_PACKAGING_VERSION=v2`）的 `s-mart.tar.gz` 里是 `artifact.json` + `default.tar`，
+架构写在 `artifact.json` 的 `runtime.architecture`：
 
-python3 - "$W/oci" <<'PY'
-import glob, json, sys
-for f in glob.glob(sys.argv[1] + "/blobs/sha256/*"):
-    try:
-        d = json.load(open(f))
-    except Exception:
-        continue
-    if "architecture" in d:
-        print("architecture:", d["architecture"], "| os:", d.get("os"))
-PY
+```bash
+tar xzOf dist/linux-arm64/s-mart.tar.gz artifact.json | grep '"architecture"'
 ```
 
-期望：`architecture: arm64`。
+期望：`  "architecture": "arm64",`
 
-## 六、x86 + qemu 备选
+（v1 包才是 `<module>.tgz` 的结构。）
+
+## 六、测试命令（arm64）
+
+测试脚本与 justfile 都认 `PLATFORM` / `CNB_PLATFORM`（e2e 还认 `E2E_PLATFORM`）：
+
+```bash
+cd /home/debi/IdeaProjects/Learn-cnb-paketo && PLATFORM=linux-arm64 just test-bk-python-matrix py-pure
+cd /home/debi/IdeaProjects/Learn-cnb-paketo/project/offline-paketo-bk && PLATFORM=linux-arm64 just test-go-matrix
+cd /home/debi/IdeaProjects/Learn-cnb-paketo/project/offline-paketo-bk && PLATFORM=linux-arm64 just test-node-matrix
+cd /home/debi/IdeaProjects/Learn-cnb-paketo && PLATFORM=linux-arm64 just test-e2e-core go-app
+```
+
+矩阵第一行应是：
+
+```
+PASS   builder 镜像存在（localhost/offline-paketo-bk/builder:arm64-debian-gnu）
+```
+
+若仍显示 `amd64`，那就是旧脚本只读 `CNB_PLATFORM` 的行为（已修）。
+
+## 七、x86 + qemu 备选
 
 ```bash
 sudo podman run --privileged --rm tonistiigi/binfmt --install arm64

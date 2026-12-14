@@ -63,10 +63,17 @@ just package                # 使用默认 fixtures/single 打包
 
 | stage | Dockerfile | 产物 tag | 内容 |
 |---|---|---|---|
-| base | `docker/variants/<variant>/base.dockerfile` | `localhost/offline-paketo-bk/base:<arch>-<variant>-<libc>` | 系统包、apt 源、locale |
+| base | `docker/variants/<variant>/base.dockerfile` | `localhost/offline-paketo-bk/base:<arch>-<variant>-<libc>` | debian: apt 源 + ca-certificates；distroless: 上游 distroless + busybox（物料）+ useradd |
 | builder | `docker/variants/<variant>/builder.dockerfile` | `localhost/offline-paketo-bk/builder:<arch>-<variant>-<libc>` | lifecycle、cnb、jq/yq/pack、自研 buildpack |
 
 与 offline-paketo 的差异：本项目 tag 前缀为 `offline-paketo-bk`，目录与变体结构保持一致。
+
+base 阶段的网络依赖：
+
+| 变体 | 是否需要网络 | 说明 |
+|---|---|---|
+| debian | 是 | `apt-get install ca-certificates`（trixie-slim 不带 CA 证书，在线构建需要 HTTPS）|
+| distroless | **否** | busybox 来自 bundle 的 `busybox-static` 物料；CA 证书由上游 distroless 自带；无 apt |
 
 ## 五、BK 契约
 

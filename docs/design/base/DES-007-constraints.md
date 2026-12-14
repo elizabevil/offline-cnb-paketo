@@ -44,6 +44,11 @@
 - 本项目只保证**构建环境本身**不依赖网络：解释器、buildpack、构建后端都已就位
 - "离线构建"在本项目语境下指：**依赖可由本地 wheel 目录提供时，构建全程断网完成**
 
+镜像构建（`just builder`）**不在**这个范围内：builder 镜像要从上游拉基础镜像，
+debian 变体的 `base` 阶段还要 `apt-get install ca-certificates`（trixie-slim 不带 CA）。
+distroless 变体的 `base` 阶段没有下载（busybox 走 bundle 物料、CA 由上游自带）。
+运行期（buildpack 下载 SDK / 依赖）才是"离线"覆盖的部分。
+
 构建后端属于"构建环境"，因此随 builder 镜像提供，而不是让使用者或测试临时下载。
 分两路：
 

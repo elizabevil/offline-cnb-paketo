@@ -55,7 +55,7 @@ just test          # 对 fixtures 跑四次 lifecycle 构建
 
 | stage | Dockerfile | 产物 tag | 内容 |
 |---|---|---|---|
-| base | `docker/variants/<variant>/base.dockerfile` | `localhost/offline-paketo/base:<arch>-<variant>` | 系统包与 apt 源替换 |
+| base | `docker/variants/<variant>/base.dockerfile` | `localhost/offline-paketo/base:<arch>-<variant>` | debian: apt 源 + ca-certificates；distroless: 上游 distroless + busybox（物料）+ useradd |
 | builder | `docker/variants/<variant>/builder.dockerfile` | `localhost/offline-paketo/builder:<arch>-<variant>-<libc>` | lifecycle、cnb CLI、fnm/uv、自研 buildpack |
 
 builder 的关键约定：

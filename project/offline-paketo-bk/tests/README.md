@@ -16,7 +16,7 @@
 | `variant` | `BKS_BUILDER_VARIANT` | `debian` / `distroless` | builder 变体 |
 | `export_mode` | `BKS_TEST_EXPORT` | `layout` / `daemon` | 导出模式 |
 | `app` | `BKS_APP` | 目录 | 应用目录，默认 `fixtures/single` |
-| `platform` | `CNB_PLATFORM` | `linux-amd64` / `linux-arm64` | 目标平台 |
+| `platform` | `CNB_PLATFORM`（其次 `PLATFORM`） | 宿主架构 | 目标平台 `linux-amd64` / `linux-arm64` |
 
 示例：
 
@@ -42,6 +42,9 @@ BKS_APP=project/offline-paketo-bk/fixtures/single \
 CNB_PLATFORM=linux-amd64 \
 project/offline-paketo-bk/tests/managed.sh
 ```
+
+> 平台默认取宿主架构；`PLATFORM=linux-arm64` 与 `CNB_PLATFORM=linux-arm64`（或 `linux/arm64`）等价，
+> 矩阵、`managed.sh`、`variants.sh`、`quick.sh`、`export-modes.sh` 都认。
 
 ### 1.3 变体矩阵
 
@@ -87,7 +90,7 @@ just test-runtime-variants
 | 变量 | 默认 | 说明 |
 |---|---|---|
 | `BKS_APP` | `fixtures/single` | 应用目录 |
-| `CNB_PLATFORM` | `linux-amd64` | 目标平台 |
+| `CNB_PLATFORM`（其次 `PLATFORM`） | 宿主架构 | 目标平台 |
 | `BKS_TEST_MODE` | `pind` | `pind` 或 `dind` |
 | `BKS_RUNTIME_VARIANT` | `debian` | `debian` 或 `distroless` |
 | `BKS_BUILDER_VARIANT` | `debian` | 单次使用的 builder 变体（`debian` \| `distroless`） |

@@ -123,6 +123,9 @@ just verify                      # 恢复
 
 ## 6. L6：构建级验收（Python 离线构建）
 
+> 平台默认取宿主架构；要跑 arm64 在命令前加 `PLATFORM=linux-arm64`（矩阵与 `just builder` 都认；
+> e2e 还认 `E2E_PLATFORM`）。矩阵第一行会显示用的 builder 镜像名，可据此确认平台是否生效。
+
 验的是**整条链能否走通**：应用能否真的被构建出来，且依赖由本地 wheel 目录提供、
 构建全程断网。定位与用例见
 [`project/offline-paketo-bk/tests/python/README.md`](../../project/offline-paketo-bk/tests/python/README.md)。

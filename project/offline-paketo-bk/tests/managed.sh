@@ -8,7 +8,9 @@ DIR=$(cd "$(dirname "$0")" && pwd)
 PB=$(cd "$DIR/.." && pwd)
 ROOT=$(cd "$PB/../.." && pwd)
 APP="${BKS_APP:-$PB/fixtures/single}"
-PLATFORM="${CNB_PLATFORM:-linux-amd64}"
+# 目标平台：显式给出用 CNB_PLATFORM / PLATFORM，缺省宿主架构。
+_host_arch() { case "$(uname -m)" in aarch64|arm64) echo arm64 ;; *) echo amd64 ;; esac; }
+PLATFORM="${CNB_PLATFORM:-${PLATFORM:-linux-$(_host_arch)}}"
 ARCH="${PLATFORM#linux-}"
 REGISTRY="${REGISTRY:-localhost}"
 CACHE="${BKS_CACHE_HOST_DIR:-$ROOT/.cache/project/offline-paketo-bk/cache}"

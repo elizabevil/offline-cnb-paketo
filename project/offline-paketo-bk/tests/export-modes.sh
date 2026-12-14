@@ -6,9 +6,10 @@ DIR=$(cd "$(dirname "$0")" && pwd)
 PB=$(cd "$DIR/.." && pwd)
 ROOT=$(cd "$PB/../.." && pwd)
 APP="$PB/fixtures/single"
-PLATFORM="linux-amd64"
+# 目标平台：显式给出用 CNB_PLATFORM / PLATFORM，缺省宿主架构。
+_host_arch() { case "$(uname -m)" in aarch64|arm64) echo arm64 ;; *) echo amd64 ;; esac; }
+PLATFORM="${CNB_PLATFORM:-${PLATFORM:-linux-$(_host_arch)}}"
 [ -n "${BKS_APP:-}" ] && APP="$BKS_APP"
-[ -n "${CNB_PLATFORM:-}" ] && PLATFORM="$CNB_PLATFORM"
 ARCH="${PLATFORM#linux-}"
 OUT="$ROOT/.cache/tests/offline-paketo-bk/$PLATFORM"
 mkdir -p "$OUT"
