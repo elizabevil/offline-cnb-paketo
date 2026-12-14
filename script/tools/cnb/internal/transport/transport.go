@@ -75,7 +75,12 @@ func (c *Config) client() (*http.Client, error) {
 	return &http.Client{Timeout: c.Timeout, Transport: transport}, nil
 }
 
-// Download downloads src to dest; a failed attempt leaves no .part behind.
+// Download 下载 src 到 dest，支持断点续传。
+//
+// 下载过程写 dest+".part"，重试用 Range 接着下；断点信息存 ".part.meta"，
+// 记录来源 URL 与 ETag/Last-Modified，源变了就从头来。失败时保留 .part
+// （下次调用继续用），成功后改名并清理断点信息。
+//
 // 仅对网络错误与 5xx 重试；4xx 直接失败。
 func (c *Config) Download(ctx context.Context, src, dest string) error {
 	if err := c.validate(); err != nil {
@@ -97,6 +102,9 @@ func (c *Config) Download(ctx context.Context, src, dest string) error {
 		}
 		retryable, err := c.fetchOnce(ctx, client, src, tmp)
 		if err == nil {
+			if err := removeIfExists(resumeMetaPath(tmp)); err != nil {
+				return err
+			}
 			return os.Rename(tmp, dest)
 		}
 		lastErr = err
@@ -104,12 +112,28 @@ func (c *Config) Download(ctx context.Context, src, dest string) error {
 			break
 		}
 	}
-	_ = os.Remove(tmp)
 	return lastErr
 }
 
 // fetchOnce 单次下载；返回是否可重试。
 func (c *Config) fetchOnce(ctx context.Context, client *http.Client, src, dest string) (bool, error) {
+	metaPath := resumeMetaPath(dest)
+	meta, err := readResumeMeta(metaPath)
+	if err != nil {
+		return false, err
+	}
+	// 换了源：已有字节不能信，从头下
+	if meta.URL != src {
+		if err := removeIfExists(dest); err != nil {
+			return false, err
+		}
+		meta = resumeMeta{URL: src}
+		if err := writeResumeMeta(metaPath, meta); err != nil {
+			return false, err
+		}
+	}
+	off := fileSize(dest)
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
 	if err != nil {
 		return false, err
@@ -120,27 +144,97 @@ func (c *Config) fetchOnce(ctx context.Context, client *http.Client, src, dest s
 	for k, v := range c.Headers {
 		req.Header.Set(k, v)
 	}
+	if off > 0 {
+		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", off))
+		if meta.ETag != "" {
+			// 资源变了服务端会返回 200 全量，我们就从头写
+			req.Header.Set("If-Range", meta.ETag)
+		}
+	}
+
 	resp, err := client.Do(req)
 	if err != nil {
 		return true, err
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	switch {
-	case resp.StatusCode == http.StatusOK:
-	case resp.StatusCode >= 500:
-		return true, fmt.Errorf("http %s", resp.Status)
+	switch resp.StatusCode {
+	case http.StatusRequestedRangeNotSatisfiable:
+		// 存量已不小于远端大小：丢弃重下（比"猜它下完了"安全）
+		if err := removeIfExists(dest); err != nil {
+			return false, err
+		}
+		return true, errors.New("range not satisfiable; restarting")
+	case http.StatusPartialContent:
+		return appendPartial(dest, resp, off)
+	case http.StatusOK:
+		return writeFull(dest, metaPath, src, resp)
 	default:
+		if resp.StatusCode >= 500 {
+			return true, fmt.Errorf("http %s", resp.Status)
+		}
 		return false, fmt.Errorf("http %s", resp.Status)
 	}
+}
 
+// appendPartial 把 206 的响应体追加到 .part，并校验区间起点与最终大小。
+func appendPartial(dest string, resp *http.Response, off int64) (bool, error) {
+	start, total, err := parseContentRange(resp.Header.Get("Content-Range"))
+	if err != nil {
+		return false, err
+	}
+	if start != off {
+		// 服务端给的起点与本地不符：丢掉已下的部分
+		if err := removeIfExists(dest); err != nil {
+			return false, err
+		}
+		return true, fmt.Errorf("content-range start %d != local %d; restarting", start, off)
+	}
+	out, err := os.OpenFile(dest, os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return false, err
+	}
+	written, err := io.Copy(out, resp.Body)
+	if err != nil {
+		_ = out.Close()
+		return true, err
+	}
+	if err := out.Close(); err != nil {
+		return true, err
+	}
+	if total > 0 {
+		if got := off + written; got != total {
+			return true, fmt.Errorf("incomplete: %d of %d bytes", got, total)
+		}
+	}
+	return false, nil
+}
+
+// writeFull 把 200 的响应体整体写到 .part（覆盖已有部分），并记录断点信息。
+func writeFull(dest, metaPath, src string, resp *http.Response) (bool, error) {
 	out, err := os.Create(dest)
 	if err != nil {
 		return false, err
 	}
-	if _, err := io.Copy(out, resp.Body); err != nil {
+	written, err := io.Copy(out, resp.Body)
+	if err != nil {
 		_ = out.Close()
 		return true, err
 	}
-	return false, out.Close()
+	if err := out.Close(); err != nil {
+		return true, err
+	}
+	meta := resumeMeta{
+		URL:          src,
+		ETag:         resp.Header.Get("ETag"),
+		LastModified: resp.Header.Get("Last-Modified"),
+		Total:        resp.ContentLength,
+	}
+	if err := writeResumeMeta(metaPath, meta); err != nil {
+		return false, err
+	}
+	if resp.ContentLength > 0 && written != resp.ContentLength {
+		return true, fmt.Errorf("incomplete: %d of %d bytes", written, resp.ContentLength)
+	}
+	return false, nil
 }
