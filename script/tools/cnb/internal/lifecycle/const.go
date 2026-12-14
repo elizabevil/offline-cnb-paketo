@@ -30,3 +30,21 @@ const (
 	// FileURLScheme 是本地源码的 URL 前缀。
 	FileURLScheme = protocol.FileURLScheme
 )
+
+// lifecycle 各阶段的命令行参数名（lifecycle 的 CLI 协议）。
+//
+// 参数名的拼法由 lifecycle 决定（"-<name>=<value>"），本包只按顺序拼出来；
+// 取值的可选性由 args 的方法决定（optional 跳过空值，always 保留）。
+const (
+	flagLayers     = "layers"
+	flagApp        = "app"
+	flagPlatform   = "platform"
+	flagOrder      = "order"
+	flagRunImage   = "run-image"
+	flagLayout     = "layout"
+	flagLayoutDir  = "layout-dir"
+	flagDaemon     = "daemon"
+	flagCacheDir   = "cache-dir"
+	flagCacheImage = "cache-image"
+	flagGroup      = "group"
+)

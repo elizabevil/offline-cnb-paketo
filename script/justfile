@@ -106,6 +106,7 @@ check: _ensure_tools
     @cd {{_script}}/.. && \
       bad=$(grep -rnE 'app_desc|procCommand|cnb-image-layers|artifact\.json|s-mart' \
         --include='*.sh' --include='*.go' --include='*.toml' --include='*.yaml' --include='*.yml' \
+        --exclude-dir=.work \
         test/ 2>/dev/null || true); \
       if [ -n "$bad" ]; then echo "  ✗ test/ 不得出现 BK 私有协议:"; echo "$bad"; exit 1; fi; \
       echo "  ✓ test/ 无 BK 私有协议"
