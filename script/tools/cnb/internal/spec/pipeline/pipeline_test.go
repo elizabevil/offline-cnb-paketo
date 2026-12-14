@@ -585,8 +585,8 @@ func TestTargetPlatformDerivations(t *testing.T) {
 	}
 }
 
-func TestValidateDefaultsOutputRegistry(t *testing.T) {
-	// head 没有声明 output_registry：Validate 补 localhost。
+func TestSetDefaultsOutputRegistry(t *testing.T) {
+	// 没有声明 output_registry：SetDefaults 补 localhost。
 	f := configWith(t, `
 [[stages.shell]]
 name = "s"
@@ -599,11 +599,15 @@ requires = ["pipeline.toml"]
 	if errsOut := f.Validate(); len(errsOut) > 0 {
 		t.Fatalf("Validate: %v", errsOut)
 	}
+	if f.Images.OutputRegistry != "" {
+		t.Errorf("Validate 不应改写配置: registry = %q", f.Images.OutputRegistry)
+	}
+	f.SetDefaults()
 	if f.Images.OutputRegistry != DefaultRegistry {
 		t.Errorf("registry = %q, want %q", f.Images.OutputRegistry, DefaultRegistry)
 	}
 
-	// 显式声明时不覆盖
+	// 显式声明时不覆盖（幂等）
 	explicit := configWith(t, `
 [[stages.shell]]
 name = "s"
@@ -611,9 +615,7 @@ run = ["true"]
 requires = ["pipeline.toml"]
 `)
 	explicit.Images.OutputRegistry = "registry.example.com"
-	if errsOut := explicit.Validate(); len(errsOut) > 0 {
-		t.Fatalf("Validate: %v", errsOut)
-	}
+	explicit.SetDefaults()
 	if explicit.Images.OutputRegistry != "registry.example.com" {
 		t.Errorf("registry = %q, want explicit value", explicit.Images.OutputRegistry)
 	}

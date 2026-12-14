@@ -74,3 +74,12 @@ func TestRunFromUnknown(t *testing.T) {
 		t.Fatal("未知 stage 应报错")
 	}
 }
+
+// Stage 没声明 Timeout 时用默认上限：0 会传给 WithTimeout，导致阶段"立即超时"。
+func TestRunUsesDefaultTimeoutWhenUnset(t *testing.T) {
+	st := Stage{Name: "a", Argv: []string{"true"}, Workdir: "."}
+	res := st.Run(context.Background())
+	if res.Err != nil {
+		t.Fatalf("Timeout 为 0 时不该立即超时: %v", res.Err)
+	}
+}

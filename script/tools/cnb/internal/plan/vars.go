@@ -57,6 +57,9 @@ func (v vars) Table() []Placeholder { return v.entries }
 //	${output.<id>}      产出镜像的引用
 //	${artifact.<id>}    归档文件路径（产出侧或读入侧）
 func newVars(f *pipeline.Config, lock *manifest.Manifest, opts Options, t pipeline.Target) (vars, error) {
+	// 占位符表要读到补全后的值（如 image.output_registry）；Validate 只读，
+	// 默认值在这里显式补一次（幂等）。
+	f.SetDefaults()
 	v := vars{
 		values:        map[string]string{},
 		inputPaths:    map[string]string{},

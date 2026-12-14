@@ -191,7 +191,7 @@ func (c *Config) runPhase(p Phase) error {
 		envPlatformDir + "=" + c.Paths.Platform,
 	}
 	// OCI layout 在 lifecycle 里仍标记为实验特性
-	if c.Export.Mode == ExportLayout || c.Export.Mode == "" {
+	if c.usesLayout() {
 		env = append(env, envExperimental+"=warn")
 	}
 	cmd.Env = append(os.Environ(), env...)

@@ -52,7 +52,11 @@ func (s Stage) Run(ctx context.Context) Result {
 		}
 	}
 
-	cctx, cancel := context.WithTimeout(ctx, s.Timeout)
+	timeout := s.Timeout
+	if timeout <= 0 {
+		timeout = DefaultTimeout
+	}
+	cctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	cmd := exec.CommandContext(cctx, s.Argv[0], s.Argv[1:]...)
 	cmd.Dir = s.Workdir

@@ -515,14 +515,20 @@ func stagesOf[T Stage](items []T) []Stage {
 // DefaultRegistry 是 [images] 未声明 output_registry 时的默认前缀。
 const DefaultRegistry = "localhost"
 
-// Validate 校验配置的结构性问题（不涉及文件系统与清单）。
+// SetDefaults 补全可推导的默认值（幂等）。
 //
-// 校验同时补全可推导的默认值（output_registry）：下游 plan / variables
-// 读到的永远是补全后的值，不会出现空前缀的镜像引用。
-func (f *Config) Validate() []error {
+// 显式调用：Validate 只读，不会替调用方改写配置；需要补全的下游入口
+// （生成计划、打印变量）先调它。
+func (f *Config) SetDefaults() {
 	if f.Images.OutputRegistry == "" {
 		f.Images.OutputRegistry = DefaultRegistry
 	}
+}
+
+// Validate 校验配置的结构性问题（不涉及文件系统与清单）。
+//
+// 只读：不补全、不改写任何字段；默认值见 SetDefaults。
+func (f *Config) Validate() []error {
 	var out []error
 	if f.APIVersion != APIVersionV2 {
 		out = append(out, &errs.Invalid{
