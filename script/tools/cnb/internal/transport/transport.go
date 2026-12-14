@@ -13,6 +13,8 @@ import (
 	"net/url"
 	"os"
 	"time"
+
+	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 )
 
 // defaultBackoff 是物料下载重试的退避间隔。
@@ -102,7 +104,7 @@ func (c *Config) Download(ctx context.Context, src, dest string) error {
 		}
 		retryable, err := c.fetchOnce(ctx, client, src, tmp)
 		if err == nil {
-			if err := removeIfExists(resumeMetaPath(tmp)); err != nil {
+			if err := fsutil.RemoveIfExists(resumeMetaPath(tmp)); err != nil {
 				return err
 			}
 			return os.Rename(tmp, dest)
@@ -118,13 +120,10 @@ func (c *Config) Download(ctx context.Context, src, dest string) error {
 // fetchOnce 单次下载；返回是否可重试。
 func (c *Config) fetchOnce(ctx context.Context, client *http.Client, src, dest string) (bool, error) {
 	metaPath := resumeMetaPath(dest)
-	meta, err := readResumeMeta(metaPath)
-	if err != nil {
-		return false, err
-	}
+	meta := readResumeMeta(metaPath)
 	// 换了源：已有字节不能信，从头下
 	if meta.URL != src {
-		if err := removeIfExists(dest); err != nil {
+		if err := fsutil.RemoveIfExists(dest); err != nil {
 			return false, err
 		}
 		meta = resumeMeta{URL: src}
@@ -132,7 +131,7 @@ func (c *Config) fetchOnce(ctx context.Context, client *http.Client, src, dest s
 			return false, err
 		}
 	}
-	off := fileSize(dest)
+	off := fsutil.Size(dest)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
 	if err != nil {
@@ -161,7 +160,7 @@ func (c *Config) fetchOnce(ctx context.Context, client *http.Client, src, dest s
 	switch resp.StatusCode {
 	case http.StatusRequestedRangeNotSatisfiable:
 		// 存量已不小于远端大小：丢弃重下（比"猜它下完了"安全）
-		if err := removeIfExists(dest); err != nil {
+		if err := fsutil.RemoveIfExists(dest); err != nil {
 			return false, err
 		}
 		return true, errors.New("range not satisfiable; restarting")
@@ -185,7 +184,7 @@ func appendPartial(dest string, resp *http.Response, off int64) (bool, error) {
 	}
 	if start != off {
 		// 服务端给的起点与本地不符：丢掉已下的部分
-		if err := removeIfExists(dest); err != nil {
+		if err := fsutil.RemoveIfExists(dest); err != nil {
 			return false, err
 		}
 		return true, fmt.Errorf("content-range start %d != local %d; restarting", start, off)

@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 )
 
 // payload 是 20 字节，便于切成两段。
@@ -173,7 +175,7 @@ func TestDownloadKeepsPartOnFailure(t *testing.T) {
 	if _, err := os.Stat(part); err != nil {
 		t.Errorf("失败后应保留 .part: %v", err)
 	}
-	if got := fileSize(part); got != 5 {
+	if got := fsutil.Size(part); got != 5 {
 		t.Errorf(".part 大小被改动: %d", got)
 	}
 }
@@ -209,10 +211,7 @@ func TestBrokenResumeMetaIsIgnored(t *testing.T) {
 	if err := os.WriteFile(resumeMetaPath(dest+".part"), []byte("{not json"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	meta, err := readResumeMeta(resumeMetaPath(dest + ".part"))
-	if err != nil {
-		t.Fatalf("坏信息不该报错: %v", err)
-	}
+	meta := readResumeMeta(resumeMetaPath(dest + ".part"))
 	if meta.URL != "" {
 		t.Errorf("应返回零值: %+v", meta)
 	}

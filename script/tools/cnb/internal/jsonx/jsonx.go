@@ -38,6 +38,15 @@ func Encode(w io.Writer, v any) error { return json.MarshalWrite(w, v) }
 // Decode 从 r 读一个 JSON 值（v2 的 UnmarshalRead）。
 func Decode(r io.Reader, out any) error { return json.UnmarshalRead(r, out) }
 
+// Read 读取 JSON 文件到 out。
+func Read(path string, out any) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	return Unmarshal(data, out)
+}
+
 // Write 写出 JSON 文件（紧凑）。
 func Write(path string, v any) error {
 	data, err := Marshal(v)

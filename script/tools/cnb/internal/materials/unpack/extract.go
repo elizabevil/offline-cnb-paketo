@@ -50,10 +50,7 @@ func Extract(a *manifest.Asset, src, binDir string, platform manifest.Platform) 
 func CleanTarget(a *manifest.Asset, binDir string, platform manifest.Platform) error {
 	if a.Unpack.Strategy() == manifest.StrategyFile {
 		rel := a.ExpectedPaths(platform)[0]
-		if err := os.Remove(filepath.Join(binDir, rel)); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-		return nil
+		return fsutil.RemoveIfExists(filepath.Join(binDir, rel))
 	}
 	return os.RemoveAll(filepath.Join(binDir, a.Dir()))
 }

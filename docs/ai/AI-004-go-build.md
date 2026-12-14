@@ -168,6 +168,25 @@ out = append(out, filepath.Join(a.Dir(), a.expand(e, arch)))
 同理：不要手写标准库已有的能力（`filepath.Clean`、`strings.Cut`、`slices.*`），
 先在标准库里找。
 
+### 2.6 先找仓库里已封装的助手
+
+写新代码前先看这几个包，别重复造：
+
+| 需求 | 用 | 别写 |
+|---|---|---|
+| 文件大小 / 是否存在 | `fsutil.Size` / `fsutil.Exists` / `fsutil.DirExists` | `os.Stat` + 判空 |
+| 删除（忽略不存在） | `fsutil.RemoveIfExists` | `os.Remove` + `errors.Is(err, os.ErrNotExist)` |
+| sha256（含大小） | `fsutil.SHA256Size` / `fsutil.SHA256` | `sha256` + `io.Copy` |
+| 复制（保留可执行位） | `fsutil.Copy` / `fsutil.CopyExec` | 手写 `io.Copy` + `Chmod` |
+| 读写 JSON 文件 | `jsonx.Read` / `jsonx.Write` / `jsonx.WriteIndent` | `os.ReadFile` + `json.Unmarshal` |
+| 错误类型 | `errs.Invalid` / `errs.Missing` / `errs.NotFound` / `errs.Wrap` | `fmt.Errorf` 拼句子 |
+| 首个非空字符串 | `strutil.FirstNonEmpty` | `if a != "" { … }` 链 |
+| 通配匹配 | `strutil.Match` | 手写 rune 比较 |
+| 时间戳 | `timefmt.Now` / `timefmt.String` | `time.Now().UTC().Truncate(...)` |
+
+判断标准：**同一段"显而易见"的代码出现第二遍**，就该它进助手包；只出现一次时
+就地写，不为了对称提前抽象。
+
 ## 三、接口与外部调用封装
 ### 3.1 接口定义位置
 接口定义在使用方（consumer），而非实现方（producer）。实现方通常返回具体类型。
@@ -660,6 +679,7 @@ go test ./...    # 单测
 7. 多分支判定是否用了 `switch`？同一表达式是否只求值一次？
 8. 注释是否只描述行为？设计取舍、自我辩解、历史沿革是否已挪到提交信息或设计文档？
 9. 拼接路径是否用了 `filepath.Join`（没有手拼 `"/"`）？
+10. 文件/JSON/错误的处理是否用了 `fsutil` / `jsonx` / `errs`（没有重复造）？
 
 ## 十二、提交与变更边界
 
