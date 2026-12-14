@@ -35,7 +35,7 @@ func Check(dir string) Result {
 	// pipeline.Validate 负责（那是协议事实，plan 阶段就要拦住）。
 	for _, variant := range variantsOf(f) {
 		if st, err := os.Stat(filepath.Join(dir, variantsDir, variant)); err != nil || !st.IsDir() {
-			r.Errors = append(r.Errors, "missing directory: "+variantsDir+"/"+variant)
+			r.Errors = append(r.Errors, "missing directory: "+filepath.Join(variantsDir, variant))
 		}
 	}
 	return r

@@ -144,6 +144,30 @@ func validateModule(label, src, module, appCode string) error
 
 不同传输结构体各自维护 `Validate` 是允许的，因为字段集合不同。
 
+### 2.5 路径拼接一律用 `filepath.Join`
+
+禁止手拼分隔符：`dir + "/" + name`、`fmt.Sprintf("%s/%s", dir, name)` 都不允许。
+
+```go
+// ✗ 手拼：漏掉清理（重复斜杠、末尾斜杠），也绕开了 OS 分隔符
+out = append(out, a.Dir()+"/"+a.expand(e, arch))
+
+// ✓ 标准库
+out = append(out, filepath.Join(a.Dir(), a.expand(e, arch)))
+```
+
+适用范围：
+
+| 场景 | 用什么 |
+|---|---|
+| 文件系统路径（读文件、拼落盘位置、错误信息里的相对路径） | `filepath.Join` |
+| 面向用户展示的"路径感"文本 | 先 `filepath.Join` 再拼进句子 |
+| URL / 包名（purl、`linux/amd64`） | 本来就固定 `/`，不用 `filepath` |
+| 提取扩展名、取目录名 | `filepath.Ext` / `filepath.Dir` / `filepath.Base` |
+
+同理：不要手写标准库已有的能力（`filepath.Clean`、`strings.Cut`、`slices.*`），
+先在标准库里找。
+
 ## 三、接口与外部调用封装
 ### 3.1 接口定义位置
 接口定义在使用方（consumer），而非实现方（producer）。实现方通常返回具体类型。
@@ -635,6 +659,7 @@ go test ./...    # 单测
 6. 命令/参数变更是否同步了文档？
 7. 多分支判定是否用了 `switch`？同一表达式是否只求值一次？
 8. 注释是否只描述行为？设计取舍、自我辩解、历史沿革是否已挪到提交信息或设计文档？
+9. 拼接路径是否用了 `filepath.Join`（没有手拼 `"/"`）？
 
 ## 十二、提交与变更边界
 

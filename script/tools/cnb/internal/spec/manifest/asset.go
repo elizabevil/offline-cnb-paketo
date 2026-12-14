@@ -32,7 +32,7 @@ func (a Asset) Dir() string {
 func (a Asset) ExpectedPaths(platform Platform) []string {
 	out := make([]string, 0, len(a.Unpack.Expect))
 	for _, e := range a.Unpack.Expect {
-		out = append(out, a.Dir()+"/"+a.expand(e, platform.Arch()))
+		out = append(out, filepath.Join(a.Dir(), a.expand(e, platform.Arch())))
 	}
 	return out
 }

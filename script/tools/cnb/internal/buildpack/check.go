@@ -64,8 +64,8 @@ func ValidateFileModes(src string) []string {
 				continue
 			}
 			if info.Mode().Perm()&0o004 == 0 {
-				errs = append(errs, fmt.Sprintf("%s/%s 不可被其他用户读（mode %o，应为 0644）",
-					sharedDirName, e.Name(), info.Mode().Perm()))
+				errs = append(errs, fmt.Sprintf("%s 不可被其他用户读（mode %o，应为 0644）",
+					filepath.Join(sharedDirName, e.Name()), info.Mode().Perm()))
 			}
 		}
 	}
@@ -91,8 +91,8 @@ func ValidateFileModes(src string) []string {
 			}
 			perm := info.Mode().Perm()
 			if perm&0o100 == 0 || perm&0o004 == 0 {
-				errs = append(errs, fmt.Sprintf("%s/%s 权限 %o 不可执行或不可读（应为 0755）",
-					m.Dir, filepath.Join(BinDir, e.Name()), perm))
+				errs = append(errs, fmt.Sprintf("%s 权限 %o 不可执行或不可读（应为 0755）",
+					filepath.Join(m.Dir, BinDir, e.Name()), perm))
 			}
 		}
 	}
