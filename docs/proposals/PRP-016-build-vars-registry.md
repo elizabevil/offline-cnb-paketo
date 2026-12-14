@@ -1,4 +1,4 @@
-# 构建期变量登记表（两份合一，重写协议）
+# 构建期变量登记表（两份合一，同时裁掉零消费字段）
 
 > 状态：**提案**。不修改代码，先定协议形态与迁移路径。
 > 当前实现：[CFG-002-build-vars.md](../design/config/CFG-002-build-vars.md)（`project/build-vars.toml`）
@@ -8,16 +8,15 @@
 
 现在有**两份**"构建期变量登记表"，各自说自己是"单一来源"：
 
-| 文件 | 自称 | 条目 |
-|---|---|---|
-| `project/build-vars.toml` | 构建期环境变量注册表 | 17 |
-| `buildpacks/paketo/variables.toml` | buildpack 输入变量登记表（单一来源） | 17 |
+| 文件 | 自称 | 条目 | 字段数 |
+|---|---|---|---|
+| `project/build-vars.toml` | 构建期环境变量注册表 | 17 | 14 |
+| `buildpacks/paketo/variables.toml` | buildpack 输入变量登记表（单一来源） | 17 | 7 |
 
-CFG-008 给的说法是"两者互补"：`variables.toml` 是 buildpack 视角，`build-vars.toml`
-是全构建期契约。这个说法要经得起两个问题的检验：
+两个问题决定怎么处理：
 
 1. 它们登记的是**两种东西**，还是**同一种东西的两组字段**？
-2. 这份"互补"的知识，**有没有被任何检查消费**？
+2. 这些字段**有没有被任何检查或代码消费**？
 
 ## 二、审计
 
@@ -29,7 +28,7 @@ CFG-008 给的说法是"两者互补"：`variables.toml` 是 buildpack 视角，
 | 只在 build-vars（8） | `CNB_APP_DIR`、`CNB_LAYERS_DIR`、`CNB_OCI_TOOL`、`CNB_PLATFORM_API`、`HTTP_PROXY`、`HTTPS_PROXY`、`PIP_INDEX_URL`、`UV_HTTP_TIMEOUT` |
 | 只在 variables（8） | `BP_LOG_LEVEL`、`BP_NODE_OPTIMIZE_MEMORY`、`BP_PIP_REQUIREMENT`、`FNM_NODE_DIST_MIRROR`、`GOPROXY`、`NPM_CONFIG_REGISTRY`、`UV_EXTRA_INDEX_URL`、`UV_PYTHON_DOWNLOADS_JSON_URL` |
 
-重叠的 9 个，`name` / `aliases` / `description` 三个字段**两处各写一份**：
+重叠的 9 个，`name` / `aliases` / `description` 两处各写一份，`description` 已开始不一致：
 
 ```
 BP_GO_VERSION
@@ -37,47 +36,52 @@ BP_GO_VERSION
   variables.toml  : "Go SDK 版本；未设置时读 go.mod 的 go 指令，最后回退 buildpack 默认"
 ```
 
-### 2.2 字段不重叠——这才是"互补"的来源
+### 2.2 字段使用率（合并前必须先看这个）
 
-| `build-vars.toml` 独有 | `variables.toml` 独有 |
-|---|---|
-| `type`、`kind`、`allowed_sources`、`readers`、`phase`、`required`、`sensitive`、`default_policy`、`validation`、`deprecated`、`replacement` | `owner`、`buildpack`、`default`、`defined_in` |
+`build-vars.toml`（17 条）：
 
-- `build-vars.toml` 回答：**这个变量的契约**（什么类型、谁能注入、谁读、哪个阶段、是否必需、能否敏感、取值怎么校验）
-- `variables.toml` 回答：**归属与落点**（哪个 buildpack、哪个脚本、默认值）
-
-同一个实体的两组字段，被拆成两个文件。后果：
-
-- 新增一个变量要改**两处**，漏一处不会报错
-- `description` / `aliases` 两处维护，措辞已经开始不一致
-- 默认值有两套表达（`default` vs `default_policy`），读代码要同时看两份
-
-### 2.3 两份校验都是空转
-
-| 登记表 | 校验代码 | 挂在哪个 scope | 被谁调用 |
+| 字段 | 出现 | 取值 | 判断 |
 |---|---|---|---|
-| `build-vars.toml` | `internal/buildconfig.Check` / `CheckValues` | `ScopeConfig` | **无** |
-| `variables.toml` | `internal/check/buildvars.Check` | `ScopeConfig`（同一个） | **无** |
+| `name` / `type` / `kind` / `allowed_sources` / `readers` / `phase` / `required` / `sensitive` / `default_policy` / `description` | 17/17 | — | 每条都写，但见下 |
+| `phase` | 17/17 | `build` × 16、`host` × 1（`CNB_OCI_TOOL`） | 一个例外的字段 |
+| `required` | 17/17 | `true` × 1（`CNB_PLATFORM_API`） | 一个例外的字段 |
+| `sensitive` | 17/17 | `true` × 2（`HTTP_PROXY` / `HTTPS_PROXY`） | 两个例外的字段 |
+| `validation` | **2/17** | 1 个 `pattern`、1 个 `enum` | 只有 2 条用 |
+| `aliases` | **1/17** | — | 只有 1 条用 |
+| `deprecated` / `replacement` | **1/17** | — | 只有 1 条用 |
 
-`just check` 只跑 `--scope materials`；项目 justfile 只跑 `--scope pipeline`；
-CI 跑的是 `just check`。`cmd_check` 只在**不传 `--scope`** 时才跑全部——没人这么调。
+`variables.toml`（17 条）：`name` / `owner` / `buildpack` / `default` / `defined_in` / `description`
+全 17 条都有（`default` 有 9 条是空）；`aliases` 只有 2 条。
 
-### 2.4 `variables.toml` 的注释在说谎
+### 2.3 这些字段没有执行者
 
-文件头写着：
+| 字段 | 唯一"消费者" | 实际生效 |
+|---|---|---|
+| `allowed_sources` | `check --scope config` 里检查非空 | ✗ 没人跑；**executor 根本不读这张表** |
+| `type` / `validation` | `checkEnvFiles` 校验 `build.env` / `override.env` 的取值 | ✗ 同一个 scope，没人跑 |
+| `sensitive` | 无 | ✗ 日志脱敏未实现 |
+| `readers` / `phase` / `required` / `default_policy` / `kind` | 无（`kind` 只出现在 `cnb config list` 的展示列） | ✗ |
+| `buildpack` | 无 | 且**可从 `defined_in` 前缀推导**（`go-dist/bin/build` → `go-dist`） |
 
-> CI 会校验 `buildpacks/paketo/*/bin/*` 中引用的 `BP_*` 必须在此登记。
+`bksmartpacker` 里没有任何代码读 `build-vars.toml`；`cnb` 里只有 `cnb config list`（展示）
+与 `check --scope config`（无人调用）。
 
-这条检查**不存在**：`buildvars.Check` 只查 name 格式、重复、`buildpack` / `defined_in`
-必填、`defined_in` 指向的文件存在。没有任何代码扫 `bin/*` 的变量引用。
+### 2.4 三处文档与代码不符
 
-## 三、结论：不是"两种东西"，是一种东西被拆了
+| 文档 | 声称 | 实际 |
+|---|---|---|
+| CFG-002 | "executor 按 `allowed_sources` 汇总注入" | executor 不读该表 |
+| CFG-002 | "`check --scope config` 用它检查 `build.env`/`override.env`" | 代码有，但 scope 没接线（无人调用） |
+| `variables.toml` 头部 | "CI 会校验 `buildpacks/paketo/*/bin/*` 中引用的 `BP_*` 必须登记" | 该检查不存在 |
 
-- 两份登记的对象**相同**：构建期变量
-- 切分维度（契约 / 归属）不是两个实体，是同一实体的两组字段
-- 于是每份都只有一半信息，且都要单独维护、单独校验（还都没接线）
+## 三、结论
 
-**决定：合并成一份 `project/build-vars.toml`，schema 升到 2，字段取并集。**
+1. **是同一种东西被拆成两组字段** → 合并
+2. **但不做字段并集**：19 个字段里有 11 个零执行者或可推导 → 合并的同时裁掉
+
+一个"登记表"只要回答三件事就够：**它是什么、谁读它、默认值是什么**。其余
+（类型、谁能注入、是否敏感、取值规则）都属于"运行时要强制的契约"——而运行时
+现在没有任何一处强制它们，先加回字段只是让表变胖。
 
 ## 四、新协议
 
@@ -85,91 +89,90 @@ CI 跑的是 `just check`。`cmd_check` 只在**不传 `--scope`** 时才跑全�
 schema_version = 2
 
 [[var]]
-name        = "BP_GO_VERSION"          # 唯一键
-type        = "string"                 # string | url | int | bool | duration | enum
-kind        = "runtime-version"        # contract | runtime-version | infra | tool
-owner       = "paketo"                 # paketo | tool | ours
-buildpack   = "paketo-buildpacks/go-dist"   # 归属；all = 所有 buildpack 通用
-readers     = ["buildpack"]            # cnb | lifecycle | buildpack
-defined_in  = ["go-dist/bin/build"]    # readers 含 buildpack 时必填，可多条
-phase       = "build"                  # host | build
-default     = ""                       # 具体默认值；空 = 无默认
-default_policy = "buildpack"           # none | buildpack | tool
-allowed_sources = ["buildpack"]        # cli | run | build | lifecycle
-required    = false
-sensitive   = false
-aliases     = ["BP_GO_SDK_VERSION"]
-validation  = { pattern = "" }         # enum / min / max / pattern
-deprecated  = false
-replacement = ""
-description = "Go SDK 版本；未设置时读 go.mod 的 go 指令，最后回退 buildpack 默认"
+name        = "BP_GO_VERSION"        # 必需，唯一键
+description = "Go SDK 版本；未设置时读 go.mod 的 go 指令，最后回退 buildpack 默认"  # 必需
+defined_in  = ["go-dist/bin/build"]  # 必需：读它的脚本（相对 buildpacks/paketo/）
+owner       = "paketo"               # 必需：paketo | tool | ours
+default     = ""                     # 可选：代码里的默认值；空则省略
+aliases     = ["BP_GO_SDK_VERSION"]  # 可选：等价的其它名字
+deprecated  = true                   # 可选：弃用（必须同时给 replacement）
+replacement = "--oci-tool"           # 可选
 ```
 
-### 字段归属（相对两份旧格式）
+字段数 **8（必需 4 + 可选 4）**，对比合并前的 14 + 7。
 
-| 字段 | 来自 | 变化 |
+### 与旧格式的对应
+
+| 新字段 | 来源 | 处理 |
 |---|---|---|
-| `name` / `type` / `kind` / `phase` / `required` / `sensitive` / `default_policy` / `allowed_sources` / `validation` / `deprecated` / `replacement` | build-vars | 不变 |
-| `readers` | build-vars | 保留：粗粒度角色（`cnb` / `lifecycle` / `buildpack`） |
-| `owner` / `buildpack` / `default` / `defined_in` | variables | 并入 |
-| `aliases` / `description` | 两边都有 | **只留一份** |
+| `name` / `description` | 两边都有 | 只留一份（取信息更全的那条） |
+| `defined_in` | variables | 保留 |
+| `owner` | variables | 保留 |
+| `default` | variables | 保留（空值不再显式写 `""`） |
+| `aliases` | 两边都有 | 合并去重 |
+| `deprecated` / `replacement` | build-vars | 保留 |
+| `buildpack` | variables | **删**：`defined_in` 第一段即 buildpack |
+| `readers` | build-vars | **删**：与 `defined_in` 重复（有脚本就有落点） |
+| `kind` | build-vars | **删**：纯展示标签 |
+| `type` / `validation` | build-vars | **删**：只服务取值校验，而校验未接线 |
+| `allowed_sources` | build-vars | **删**：零执行者 |
+| `phase` / `required` | build-vars | **删**：各只有 1 条例外，且零执行者 |
+| `sensitive` | build-vars | **删**：零执行者（脱敏未实现） |
+| `default_policy` | build-vars | **删**：与 `default` 重复 |
 
-**`readers` 与 `defined_in` 不重复**：前者是"什么角色读"（`CNB_APP_DIR` 由 lifecycle
-读，没有脚本落点），后者是"具体哪个脚本读"。规则：`readers` 含 `buildpack` 时
-`defined_in` 必填；否则必须为空（写了就是错）。
+## 五、校验规则（`check --scope config`）
 
-## 五、校验规则（`check --scope config` 真正要做的）
+裁剪后仍然能做的静态检查：
 
-1. 现有字段合法性：`type` / `kind` / `phase` / `default_policy` / `allowed_sources` 取值、
-   `name` 格式、重复检测、`required` 时不得有 `default`、`sensitive` 时不得有 `default`
-2. `buildpack` 必须能在 `buildpacks/paketo/` 下找到、`defined_in` 文件必须存在
-3. **脚本引用必须登记**（`variables.toml` 注释里承诺、目前不存在的检查）：
-   扫 `buildpacks/paketo/*/bin/*` 与 `buildpacks/paketo/common/*.sh`，凡出现的
-   `[A-Z][A-Z0-9_]*` 变量引用都必须在本表登记（配一份显式白名单：shell/工具的内置变量）
-4. `aliases` 不允许与其他变量的 `name` 冲突；`deprecated` 必须带 `replacement`
-5. `owner = paketo` 时 `aliases` 必须是官方别名（与登记表内 `aliases` 一致，不额外推）
+1. `name` 格式（`^[A-Z][A-Z0-9_]*$`）、不重复、`aliases` 不与其它 `name` 冲突
+2. `defined_in` 里的每个文件在 `buildpacks/paketo/` 下存在
+3. `deprecated = true` 必须带 `replacement`
+4. **脚本引用必须登记**（`variables.toml` 注释里承诺、目前不存在的检查）：
+   扫 `buildpacks/paketo/*/bin/*` 与 `common/*.sh`，凡出现的 `[A-Z][A-Z0-9_]*` 变量引用
+   都必须在本表登记（配一份显式白名单：shell 内置变量与脚本内部变量）
+
+删掉的字段对应的校验（取值、来源、脱敏）**随字段一起去掉**——它们本来就没人跑。
 
 ## 六、门禁接线
 
-`just check` 增加：
+`just check` 增加 `--scope config`：
 
 ```just
 check: _ensure_tools
     @{{_cnb_bin}} check --scope config --scope materials --assets … .
 ```
 
-否则新校验仍然空转——这一条是本提案的一半价值。
+否则新校验仍然空转。
 
 ## 七、迁移
 
 | 步骤 | 内容 |
 |---|---|
-| 1 | 数据合并：17+17 → 一份（重叠 9 条取并集，`description` 取信息更全的那条） |
-| 2 | `spec/buildconfig` 升级到 schema 2（新字段 + 未知 schema 拒绝并提示） |
-| 3 | 删 `spec/buildvars`（`variables.toml` 不再存在） |
-| 4 | `internal/check/buildvars` 的检查并入 `internal/buildconfig`（含 `defined_in` 存在性） |
-| 5 | 删除 `buildpacks/paketo/variables.toml` |
-| 6 | `cnb config list` 输出加 `owner` / `buildpack` 列 |
-| 7 | 实现 §五-3 的脚本引用扫描（含白名单） |
-| 8 | `just check` 接 `--scope config` |
-| 9 | 文档：CFG-002 重写为 schema 2；CFG-008 删除并指向 CFG-002 |
+| 1 | 数据合并 + 裁剪：17+17 → 一份（按 §四 的新字段） |
+| 2 | `spec/buildconfig` 升 schema 2；旧 `schema_version = 1` 直接拒绝并提示"按新协议重写" |
+| 3 | 删 `spec/buildvars`、`internal/check/buildvars`（其余检查并入 `internal/buildconfig`） |
+| 4 | 删 `buildpacks/paketo/variables.toml` |
+| 5 | `cnb config list` 输出改成新字段（name / owner / defined_in / description） |
+| 6 | 实现 §五-4 的脚本引用扫描（含白名单） |
+| 7 | `just check` 接 `--scope config` |
+| 8 | 文档：CFG-002 按新协议重写；CFG-008 删除并指向 CFG-002；三处"文档与代码不符"一并修正 |
 
 ## 八、被否的选项
 
 | 选项 | 否的原因 |
 |---|---|
+| 字段并集（19 个字段） | 11 个字段零执行者或可推导；表越胖，真信息越难看到 |
 | 保留两份，靠"互补"解释 | 同一变量登记两次；`description` 两处维护；新增变量改两处且不会报错 |
-| 只留 `build-vars.toml` | 丢 `owner` / `buildpack` / `default` / `defined_in`——"变量落在哪个脚本"是排查问题的第一条线索 |
-| 只留 `variables.toml` | 丢 `type` / `allowed_sources` / `required` / `validation`——契约层没了 |
-| 两份都接进门禁，不合并 | 校验能跑起来，但重复登记与两套默认值表达留着 |
-| 把登记表做成运行时强制（cnb 在 build 时按表校验注入） | 成本高、涉及 executor；先做静态校验，运行时强制另立提案 |
-| 登记表改成生成物（从脚本注释生成） | 生成物的准确性依赖脚本，且"契约"字段（谁能注入）无法从脚本推出 |
+| 只留 `build-vars.toml` | 丢 `owner` / `defined_in` / `default`——"变量落在哪个脚本"是排查问题的第一条线索 |
+| 只留 `variables.toml` | 丢 `deprecated` / `replacement`；也丢 `description` 里更全的那一份 |
+| 合并但保留 `type`/`validation` 备用 | 备用的前提是"将来会接线"；真要接线时再加，字段加回来是一行的事 |
+| 把登记表做成运行时强制（按 `allowed_sources` 校验注入） | 需要 executor 改造 + 脱敏实现，属另一个提案；先做静态登记 |
 
 ## 九、待定
 
 | # | 问题 | 倾向 |
 |---|---|---|
-| 1 | 文件名沿用 `build-vars.toml`？ | 是（已有 CFG-002、justfile、executor 都在用这个名字） |
-| 2 | 旧 `schema_version = 1` 是否兼容读取？ | 否：直接拒绝并提示"按新协议重写"（当前只有一份文件，没有外部消费方） |
-| 3 | 脚本引用扫描的变量白名单粒度 | 精确名单（`PWD` / `HOME` / `IFS` 等 + buildpack 内部循环变量），误报就补名单 |
-| 4 | `owner = paketo` 的 `aliases` 是否需要与官方 buildpack 源码比对 | 否：官方别名仍在登记表里人手维护，不引外部依赖 |
+| 1 | 文件名沿用 `build-vars.toml`？ | 是（CFG-002、justfile、`cnb config` 都在用这个名字） |
+| 2 | `defined_in` 用相对 `buildpacks/paketo/` 的路径，还是全仓库相对？ | 相对 `buildpacks/paketo/`（短、稳定，不会因为仓库布局变化而改） |
+| 3 | 脚本引用扫描的变量白名单粒度 | 精确名单（`PWD` / `HOME` / `IFS` 等 + 脚本内部循环变量），误报就补名单 |
+| 4 | 将来要做运行时强制（取值校验 / 脱敏）时字段怎么加 | 那时按需加 `type` / `validation` / `sensitive`，并同时落执行者 |
