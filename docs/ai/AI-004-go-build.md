@@ -104,6 +104,30 @@ return nil
 
 解决方案是调整函数边界，而不是数行数。
 
+反向的要求：**不做无意义的封装**。函数体只有一条 `return 别的函数(...)`、参数原样
+转发、名字也没有新增含义时，直接调用被转发的函数。
+
+```go
+// ✗ 纯转发：调用方还得跳过来看它到底做什么
+func markerPath(bundleDir string, platform manifest.Platform, r manifest.AssetRef) string {
+	return protocol.SyncPath(bundleDir, string(platform), r.String())
+}
+
+// ✓ 直接调
+jsonx.Read(protocol.SyncPath(bundleDir, string(platform), r.String()), &m)
+
+// ✗ 纯转发
+func (f *Manifest) FindByID(id string) (*Asset, error) { return f.Find(id) }
+```
+
+区分：
+
+| 该封装 | 不该封装 |
+|---|---|
+| 攒了默认值、参数、错误包装（`errs.Wrap`）| 只是 `return x.Y(...)` |
+| 被多处调用且名字表达意图（`r.Unpinned()`）| 只有 1–2 处调用、名字和被调的几乎一样 |
+| 领域对象的访问器（`m.ArchivePath()` 适配 `protocol.ArchivePath` 的多个参数）| 组装参数也只是一一对应转发 |
+
 ### 2.3 错误处理封装
 错误处理不允许散落重复的 if err != nil { log; return } 模式。统一使用封装：
 
@@ -680,6 +704,7 @@ go test ./...    # 单测
 8. 注释是否只描述行为？设计取舍、自我辩解、历史沿革是否已挪到提交信息或设计文档？
 9. 拼接路径是否用了 `filepath.Join`（没有手拼 `"/"`）？
 10. 文件/JSON/错误的处理是否用了 `fsutil` / `jsonx` / `errs`（没有重复造）？
+11. 新增的函数是不是纯转发（只有一条 `return 别的函数(...)`）？是就删掉。
 
 ## 十二、提交与变更边界
 

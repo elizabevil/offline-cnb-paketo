@@ -29,7 +29,7 @@ import (
 func (r *Report) checkPipelineDockerfiles(projectDir, pipelinePath, repo string) {
 	path := pipelinePath
 	if path == "" {
-		path = pipelineFileOf(projectDir)
+		path = filepath.Join(projectDir, pipelineFile)
 	}
 	f := readPipelineFile(path)
 	if f == nil {
@@ -67,7 +67,7 @@ func (r *Report) checkPipelineDockerfiles(projectDir, pipelinePath, repo string)
 		r.add(ScopePipeline, path, err.Error())
 		return
 	}
-	buildpacksDir := buildpacksDirOf(repo)
+	buildpacksDir := filepath.Join(repo, buildpacksDir, paketoDir)
 	for _, target := range targets {
 		for _, finding := range dockerfile.CheckSources([]dockerfile.Target{target}, bundleDir, buildpacksDir) {
 			r.add(ScopePipeline, finding.Stage, finding.Describe())
@@ -128,15 +128,7 @@ func bundleDirOf(f *specpipeline.Config, projectDir string) string {
 }
 
 // buildpacksDirOf points at the shared buildpack sources.
-func buildpacksDirOf(repo string) string {
-	return filepath.Join(repo, buildpacksDir, paketoDir)
-}
-
 // pipelineFileOf returns the pipeline config path of a project.
-func pipelineFileOf(projectDir string) string {
-	return filepath.Join(projectDir, pipelineFile)
-}
-
 // readPipelineFile parses a pipeline config, returning nil when it cannot be
 // read (the caller reports that separately).
 func readPipelineFile(path string) *specpipeline.Config {

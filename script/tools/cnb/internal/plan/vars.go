@@ -138,7 +138,7 @@ func (v vars) variantEntries(f *pipeline.Config, t pipeline.Target) []Placeholde
 func (v vars) assetEntries(f *pipeline.Config, lock *manifest.Manifest, t pipeline.Target) ([]Placeholder, error) {
 	var out []Placeholder
 	for _, id := range slices.Sorted(slices.Values(f.Materials.Use[t.Platform])) {
-		a, err := lock.FindByID(id)
+		a, err := lock.Find(id)
 		if err != nil {
 			return nil, err
 		}

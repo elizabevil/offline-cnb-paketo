@@ -7,11 +7,6 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 )
 
-// FindByID 按 id 查找物料；id 多版本时取 default = true 的那个。
-func (f *Manifest) FindByID(id string) (*Asset, error) {
-	return f.Find(id)
-}
-
 // Find 按 id 或 id@version 查找物料；id 多版本时取 default = true 的那个。
 func (f *Manifest) Find(ref Ref) (*Asset, error) {
 	id, version, hasVersion := strings.Cut(ref, "@")

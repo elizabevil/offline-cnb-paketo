@@ -83,7 +83,7 @@ func (m Material) EnsureArchive(ctx context.Context) (string, int64, error) {
 		if fsutil.Exists(dest) {
 			return fsutil.SHA256Size(dest)
 		}
-		if err := m.mkdirForArchive(); err != nil {
+		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 			return "", 0, err
 		}
 		// 未固定哈希：下完即回填，不做校验
@@ -103,7 +103,7 @@ func (m Material) EnsureArchive(ctx context.Context) (string, int64, error) {
 	if m.Asset.MultiArch && m.reuseArchive(want, wantSize) {
 		return "", 0, nil
 	}
-	if err := m.mkdirForArchive(); err != nil {
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return "", 0, err
 	}
 	_, err := transport.Fetch(ctx, transport.FetchOpts{
@@ -116,11 +116,6 @@ func (m Material) EnsureArchive(ctx context.Context) (string, int64, error) {
 		return "", 0, fmt.Errorf("%s: %w", m.Ref(), err)
 	}
 	return "", 0, nil
-}
-
-// mkdirForArchive 准备归档目录。
-func (m Material) mkdirForArchive() error {
-	return os.MkdirAll(filepath.Dir(m.ArchivePath()), 0o755)
 }
 
 // reuseArchive 从其它平台目录复制同一归档（multi_arch 物料）。

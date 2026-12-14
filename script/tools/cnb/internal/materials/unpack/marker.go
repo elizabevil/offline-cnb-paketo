@@ -30,15 +30,10 @@ type Marker struct {
 	SyncedAt  string   `json:"synced_at"`
 }
 
-// MarkerPath 返回 JSON marker 路径（与 legacy .sha256 区分）。
-func markerPath(bundleDir string, platform manifest.Platform, r manifest.AssetRef) string {
-	return protocol.SyncPath(bundleDir, string(platform), r.String())
-}
-
 // ReadMarker 读取 marker；不存在时返回 nil。
 func ReadMarker(bundleDir string, platform manifest.Platform, r manifest.AssetRef) *Marker {
 	var m Marker
-	if err := jsonx.Read(markerPath(bundleDir, platform, r), &m); err != nil {
+	if err := jsonx.Read(protocol.SyncPath(bundleDir, string(platform), r.String()), &m); err != nil {
 		return nil
 	}
 	return &m
@@ -46,7 +41,7 @@ func ReadMarker(bundleDir string, platform manifest.Platform, r manifest.AssetRe
 
 // WriteMarker 写入 marker。
 func WriteMarker(bundleDir string, platform manifest.Platform, m Marker) error {
-	path := markerPath(bundleDir, platform, manifest.AssetRef{ID: m.ID, Version: m.Version})
+	path := protocol.SyncPath(bundleDir, string(platform), manifest.AssetRef{ID: m.ID, Version: m.Version}.String())
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
