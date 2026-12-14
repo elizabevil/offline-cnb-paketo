@@ -113,8 +113,14 @@ Paketo 风格；`BP_CPYTHON_VERSION` 标 `paketo`，名字确实是官方的，�
 | `tool` | 第三方工具原生变量 | uv / pip / npm / fnm / go 认它 | `UV_INDEX_URL`、`UV_EXTRA_INDEX_URL`、`UV_NO_INDEX`、`UV_PYTHON_INSTALL_MIRROR`、`UV_PYTHON_DOWNLOADS_JSON_URL`、`UV_HTTP_TIMEOUT`、`PIP_INDEX_URL`、`GOPROXY`、`NPM_CONFIG_REGISTRY`、`FNM_NODE_DIST_MIRROR` |
 | `standard` | 生态通例，不属于某个工具 | HTTP 代理这类通用约定 | `HTTP_PROXY`、`HTTPS_PROXY` |
 
-判据是"**谁定义了这个名字的语义**"，不是"谁实现了它"。`paketo-official` 只表示
-"名字与语义来自官方"，实现仍然是我们离线的。
+判据是**这个名字有没有被官方定义过**——也就是"坑有没有被占"。只要官方定义了这个
+变量名，就记 `paketo-official`；哪怕我们在这个变量上又加了官方没有的行为，名字仍然
+是官方的（使用方会按官方语义理解它）。
+
+反过来，`paketo-offline` 只用于**官方根本没有这个变量名**的情况——即使我们借用了
+`BP_` 前缀。典型例子：`BP_GO_MIRROR` 官方没有，官方用的是
+[`BP_DEPENDENCY_MIRROR`（及 `BP_DEPENDENCY_MIRROR_<HOSTNAME>`）](https://paketo.io/docs/howto/configuration/)，
+两者名字不同、互不覆盖。
 
 ### `readers`：替换 `defined_in`（原来那条路径说不通）
 
@@ -210,3 +216,4 @@ check: _ensure_tools
 | 3 | 脚本引用扫描的变量白名单粒度 | 精确名单（`PWD` / `HOME` / `IFS` 等 + 脚本内部循环变量），误报就补名单 |
 | 4 | 将来要做运行时强制（取值校验 / 脱敏）时字段怎么加 | 那时按需加 `type` / `validation` / `sensitive`，并同时落执行者 |
 | 5 | `CNB_OCI_TOOL` 是否真的弃用 | 不弃用：代码仍在读它；要么保留为正常条目，要么先做 `--oci-tool` 参数再删环境变量 |
+| 6 | `BP_GO_MIRROR` 是否改用官方的 `BP_DEPENDENCY_MIRROR` | 不属本提案：改名会破坏现有 build.env / executor 配置；先记录差异，切换时另立提案（官方还支持 `_<HOSTNAME>` 变体，语义比我们的更宽） |
