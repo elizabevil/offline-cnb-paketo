@@ -1,10 +1,12 @@
 # 定制 base-debian13：保留 glibc，同时补 busybox 与最小用户管理工具。
 # busybox 来自物料（bundle），CA 证书由上游 distroless 自带 —— 这个镜像没有任何下载。
 ARG BASE_IMAGE=gcr.io/distroless/base-debian13
-ARG BUNDLE_ARCH
-ARG BUSYBOX_VERSION
 
 FROM ${BASE_IMAGE}
+
+# ARG 在 FROM 之后要重新声明，否则看不到构建参数
+ARG BUNDLE_ARCH
+ARG BUSYBOX_VERSION
 
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/busybox-static/${BUSYBOX_VERSION}/busybox /bin/busybox
 COPY docker/variants/distroless/useradd.sh /usr/sbin/useradd
