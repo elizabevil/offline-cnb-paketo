@@ -212,8 +212,31 @@ check: _ensure_tools
 | # | 问题 | 倾向 |
 |---|---|---|
 | 1 | 文件名沿用 `build-vars.toml`？ | 是（CFG-002、justfile、`cnb config` 都在用这个名字） |
-| 2 | `defined_in` 用相对 `buildpacks/paketo/` 的路径，还是全仓库相对？ | 相对 `buildpacks/paketo/`（短、稳定，不会因为仓库布局变化而改） |
+| 2 | `readers` 里 buildpack 目录名与 `cnb` / `lifecycle` 混在一个数组里，要不要分成两类 | 不拆：一个变量本来就可能两边都读（如 `CNB_PLATFORM_API`），数组能同时表达 |
 | 3 | 脚本引用扫描的变量白名单粒度 | 精确名单（`PWD` / `HOME` / `IFS` 等 + 脚本内部循环变量），误报就补名单 |
 | 4 | 将来要做运行时强制（取值校验 / 脱敏）时字段怎么加 | 那时按需加 `type` / `validation` / `sensitive`，并同时落执行者 |
 | 5 | `CNB_OCI_TOOL` 是否真的弃用 | 不弃用：代码仍在读它；要么保留为正常条目，要么先做 `--oci-tool` 参数再删环境变量 |
-| 6 | `BP_GO_MIRROR` 是否改用官方的 `BP_DEPENDENCY_MIRROR` | 不属本提案：改名会破坏现有 build.env / executor 配置；先记录差异，切换时另立提案（官方还支持 `_<HOSTNAME>` 变体，语义比我们的更宽） |
+| 6 | `BP_GO_MIRROR` 是否改用官方的 `BP_DEPENDENCY_MIRROR` | **保持 `BP_GO_MIRROR`**，理由见 §九-6 的展开：那是 sh 实现带来的差异，不是配置写错 |
+
+### 九-6 展开：为什么不用官方的 `BP_DEPENDENCY_MIRROR`
+
+官方语义（libpak `dependency_cache.go`）：
+
+- `BP_DEPENDENCY_MIRROR`（所有 host）/ `BP_DEPENDENCY_MIRROR_<HOSTNAME>`（host 专属；
+  host 编码为大写、`.`→`_`、`-`→`__`）
+- 取值 `https://` 或 `file://`，可用 `mirror=<uri>,skip-path=<前缀>` 参数，mirror 里可写 `{originalHost}`
+- **保留原始 path**：`https://go.dev/dl/x.tar.gz` + `https://m.example/golang/`
+  → `https://m.example/golang/dl/x.tar.gz`
+
+三处对不上：
+
+| 问题 | 说明 |
+|---|---|
+| 范围 | 官方作用于**所有 buildpack 的所有依赖**；我们只有 Go 一处用它 → 用户设了它，Go 生效、node/python 静默忽略，比没有该变量更难查 |
+| 路径布局 | 官方保留原始 path，我们的镜像源（阿里云）是扁平布局 → 必须写 `skip-path=/dl/` 才对得上，而"要不要写"取决于镜像源目录结构 |
+| 多源回退 | 我们是四级链（env → builder 内嵌 `/cnb/share/go/mirror` → 阿里云 → go.dev），官方一个变量一个值 |
+
+根因是**实现语言**：上面这些语义由 libpak（Go 库）替官方 buildpack 实现，我们的 buildpack
+是 POSIX sh，要用官方变量就得在 shell 里重写 hostname 解码、逗号参数解析、`skip-path`
+路径重写。所以保持 `BP_GO_MIRROR`，登记为 `paketo-offline`，并在 `description` 里写明
+官方对应变量是 `BP_DEPENDENCY_MIRROR`。
