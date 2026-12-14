@@ -4,45 +4,44 @@ import (
 	"fmt"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/strutil"
 )
 
-// unpackName 去掉 strip 层前缀；不足 strip 层时丢弃。
-func unpackName(name string, strip int) (string, bool) {
-	clean := path.Clean(strings.TrimPrefix(name, "./"))
-	for range strip {
-		idx := strings.IndexByte(clean, '/')
-		if idx < 0 {
-			return "", false
-		}
-		clean = clean[idx+1:]
-	}
-	if clean == "" || clean == "." {
-		return "", false
-	}
-	return clean, true
+// location 是一个归档条目的落盘位置。
+type location struct {
+	// Name 是相对解包目录的路径（去掉了 strip 层）。
+	Name string
+	// Path 是落盘路径（已防路径逃逸）。
+	Path string
 }
 
-// selected 判断路径是否命中 include 通配（空表示全部）。
-func selected(name string, include []string) bool {
-	if len(include) == 0 {
-		return true
-	}
-	for _, pat := range include {
-		if strutil.Match(pat, name) {
-			return true
+// locate 解析归档条目：去 strip 层、按 include 过滤、挡路径逃逸。
+//
+// 返回 ok=false 表示跳过该条目：层数不够 strip（目录条目本身）、或未命中 include。
+func locate(dest, entry string, opts Options) (location, bool, error) {
+	name := strings.TrimPrefix(path.Clean(entry), "/")
+	for range opts.Strip {
+		_, rest, found := strings.Cut(name, "/")
+		if !found {
+			return location{}, false, nil
 		}
+		name = rest
 	}
-	return false
-}
-
-// safeJoin 阻止路径逃逸。
-func safeJoin(root, name string) (string, error) {
-	target := filepath.Join(root, filepath.FromSlash(name))
-	if rel, err := filepath.Rel(root, target); err != nil || strings.HasPrefix(rel, "..") {
-		return "", fmt.Errorf("unsafe path %q", name)
+	if name == "." || name == "" {
+		return location{}, false, nil
 	}
-	return target, nil
+	if len(opts.Include) > 0 && !slices.ContainsFunc(opts.Include, func(pat string) bool {
+		return strutil.Match(pat, name)
+	}) {
+		return location{}, false, nil
+	}
+	target := filepath.Join(dest, filepath.FromSlash(name))
+	rel, err := filepath.Rel(dest, target)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return location{}, false, fmt.Errorf("unsafe path %q", entry)
+	}
+	return location{Name: name, Path: target}, true, nil
 }

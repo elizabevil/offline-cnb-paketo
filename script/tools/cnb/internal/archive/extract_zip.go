@@ -20,27 +20,26 @@ func ExtractZip(archive, dest string, opts Options) ([]string, error) {
 	b := newBudget(opts)
 	var files []string
 	for _, f := range zr.File {
-		name, ok := unpackName(f.Name, opts.Strip)
-		if !ok || !selected(name, opts.Include) {
-			continue
-		}
-		target, err := safeJoin(dest, name)
+		loc, ok, err := locate(dest, f.Name, opts)
 		if err != nil {
 			return files, err
 		}
+		if !ok {
+			continue
+		}
 		if f.FileInfo().IsDir() {
-			if err := os.MkdirAll(target, dirMode); err != nil {
+			if err := os.MkdirAll(loc.Path, dirMode); err != nil {
 				return files, err
 			}
 			continue
 		}
-		if err := os.MkdirAll(filepath.Dir(target), dirMode); err != nil {
+		if err := os.MkdirAll(filepath.Dir(loc.Path), dirMode); err != nil {
 			return files, err
 		}
-		if err := unzipOne(f, target, b); err != nil {
+		if err := unzipOne(f, loc.Path, b); err != nil {
 			return files, err
 		}
-		files = append(files, name)
+		files = append(files, loc.Name)
 	}
 	return files, nil
 }

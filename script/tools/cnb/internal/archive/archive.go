@@ -46,30 +46,29 @@ func extractTarReader(tr *tar.Reader, dest string, opts Options) ([]string, erro
 		if err != nil {
 			return files, err
 		}
-		name, ok := unpackName(h.Name, opts.Strip)
-		if !ok || !selected(name, opts.Include) {
-			continue
-		}
-		target, err := safeJoin(dest, name)
+		loc, ok, err := locate(dest, h.Name, opts)
 		if err != nil {
 			return files, err
 		}
+		if !ok {
+			continue
+		}
 		switch h.Typeflag {
 		case tar.TypeDir:
-			if err := os.MkdirAll(target, dirMode); err != nil {
+			if err := os.MkdirAll(loc.Path, dirMode); err != nil {
 				return files, err
 			}
 		case tar.TypeReg:
-			if err := writeRegular(tr, target, h.Mode, b); err != nil {
+			if err := writeRegular(tr, loc.Path, h.Mode, b); err != nil {
 				return files, err
 			}
-			files = append(files, name)
+			files = append(files, loc.Name)
 		case tar.TypeSymlink:
-			if err := os.MkdirAll(filepath.Dir(target), dirMode); err != nil {
+			if err := os.MkdirAll(filepath.Dir(loc.Path), dirMode); err != nil {
 				return files, err
 			}
-			_ = os.Remove(target)
-			if err := os.Symlink(h.Linkname, target); err != nil {
+			_ = os.Remove(loc.Path)
+			if err := os.Symlink(h.Linkname, loc.Path); err != nil {
 				return files, err
 			}
 		}
