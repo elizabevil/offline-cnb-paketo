@@ -21,6 +21,7 @@ func Parse(data []byte) (*Config, error) {
 	if err := dec.Decode(&f); err != nil {
 		return nil, unknownKeyError(err)
 	}
+	f.setDefaults()
 	return &f, nil
 }
 

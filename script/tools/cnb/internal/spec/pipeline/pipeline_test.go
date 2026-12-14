@@ -585,37 +585,37 @@ func TestTargetPlatformDerivations(t *testing.T) {
 	}
 }
 
-func TestSetDefaultsOutputRegistry(t *testing.T) {
-	// 没有声明 output_registry：SetDefaults 补 localhost。
+func TestParseAppliesOutputRegistryDefault(t *testing.T) {
+	// 没有声明 output_registry：解析时就补上 localhost。
 	f := configWith(t, `
 [[stages.shell]]
 name = "s"
 run = ["true"]
 requires = ["pipeline.toml"]
 `)
-	if f.Images.OutputRegistry != "" {
-		t.Fatalf("precondition: registry = %q, want empty", f.Images.OutputRegistry)
+	if f.Images.OutputRegistry != DefaultRegistry {
+		t.Errorf("registry = %q, want %q（Parse 应补默认值）", f.Images.OutputRegistry, DefaultRegistry)
 	}
+
+	// Validate 只读：不改写配置
+	f.Images.OutputRegistry = ""
 	if errsOut := f.Validate(); len(errsOut) > 0 {
 		t.Fatalf("Validate: %v", errsOut)
 	}
 	if f.Images.OutputRegistry != "" {
 		t.Errorf("Validate 不应改写配置: registry = %q", f.Images.OutputRegistry)
 	}
-	f.SetDefaults()
-	if f.Images.OutputRegistry != DefaultRegistry {
-		t.Errorf("registry = %q, want %q", f.Images.OutputRegistry, DefaultRegistry)
-	}
 
-	// 显式声明时不覆盖（幂等）
+	// 显式声明时不覆盖
 	explicit := configWith(t, `
+[images]
+output_registry = "registry.example.com"
+
 [[stages.shell]]
 name = "s"
 run = ["true"]
 requires = ["pipeline.toml"]
 `)
-	explicit.Images.OutputRegistry = "registry.example.com"
-	explicit.SetDefaults()
 	if explicit.Images.OutputRegistry != "registry.example.com" {
 		t.Errorf("registry = %q, want explicit value", explicit.Images.OutputRegistry)
 	}

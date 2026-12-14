@@ -96,7 +96,6 @@ func (o Options) normalize() (Options, error) {
 
 // Placeholders 返回某个 target 下全部受控占位符及其取值（自省用）。
 func Placeholders(f *pipeline.Config, lock *manifest.Manifest, opts Options) ([]Placeholder, error) {
-	f.SetDefaults()
 	opts, err := opts.normalize()
 	if err != nil {
 		return nil, err
@@ -140,7 +139,6 @@ func (n node) global() bool {
 
 // Build 展开占位符、绝对化路径，按依赖拓扑排序生成执行计划。
 func Build(f *pipeline.Config, lock *manifest.Manifest, opts Options) (*Plan, error) {
-	f.SetDefaults()
 	if errsOut := f.Validate(); len(errsOut) > 0 {
 		return nil, errsOut[0]
 	}
@@ -690,7 +688,6 @@ func validateImageArgs(name string, rawArgs map[string]string, ri resolvedImage)
 // DockerfileTargets resolves the image outputs of the selected targets into the
 // absolute paths and build args the Dockerfile checks need.
 func DockerfileTargets(f *pipeline.Config, lock *manifest.Manifest, opts Options) ([]dockerfile.Target, error) {
-	f.SetDefaults()
 	opts, err := opts.normalize()
 	if err != nil {
 		return nil, err
