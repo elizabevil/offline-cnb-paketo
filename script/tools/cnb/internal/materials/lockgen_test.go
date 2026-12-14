@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"learn-cnb-paketo/tools/cnb/internal/materials/transport"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
+	"learn-cnb-paketo/tools/cnb/internal/transport"
 )
 
 func sha256hex(b []byte) string {

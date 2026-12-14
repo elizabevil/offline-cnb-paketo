@@ -1,5 +1,5 @@
 // Package materials 是物料领域层：源选择、下载缓存、同步状态机、校验
-// 与锁回填。HTTP 传输在 materials/transport，解包与 marker 在 materials/unpack。
+// 与锁回填。HTTP 传输在 transport，解包与 marker 在 materials/unpack。
 package materials
 
 import (
@@ -9,9 +9,9 @@ import (
 
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	cnblog "learn-cnb-paketo/tools/cnb/internal/log"
-	"learn-cnb-paketo/tools/cnb/internal/materials/transport"
 	"learn-cnb-paketo/tools/cnb/internal/materials/unpack"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
+	"learn-cnb-paketo/tools/cnb/internal/transport"
 )
 
 // Options 是同步参数。
@@ -135,7 +135,7 @@ func syncOne(a *manifest.Asset, opts Options) Result {
 
 	// 快速路径：已固定 + marker 匹配 + 产物齐全 + 归档仍通过校验
 	if pinned != "" && marker.Consistent(pinned, unpackID) && m.HasExpectedFiles() {
-		if ok, _ := archiveMatches(m.ArchivePath(), pinned, locked.Size); ok {
+		if err := transport.Verify(m.ArchivePath(), transport.Expect{SHA256: pinned, Size: locked.Size}); err == nil {
 			return res
 		}
 	}

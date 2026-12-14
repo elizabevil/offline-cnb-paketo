@@ -7,10 +7,10 @@ import (
 	"path/filepath"
 
 	"learn-cnb-paketo/tools/cnb/internal/fsutil"
-	"learn-cnb-paketo/tools/cnb/internal/materials/transport"
 	"learn-cnb-paketo/tools/cnb/internal/materials/unpack"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
+	"learn-cnb-paketo/tools/cnb/internal/transport"
 )
 
 // Material 是一次同步/校验中的物料：清单条目 + 该次请求的配置。
@@ -83,45 +83,41 @@ func (m Material) EnsureArchive(ctx context.Context) (string, int64, error) {
 		if _, err := os.Stat(dest); err == nil {
 			return fsutil.SHA256Size(dest)
 		}
-		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		if err := m.mkdirForArchive(); err != nil {
 			return "", 0, err
 		}
-		srcErrs := transport.SourceErrors{}
-		for _, url := range m.Sources() {
-			if err := m.Opts.Fetch.Download(ctx, url, dest); err != nil {
-				srcErrs.Add(url, err)
-				continue
-			}
-			return fsutil.SHA256Size(dest)
-		}
-		return "", 0, fmt.Errorf("%s: all sources failed%s", m.Ref(), &srcErrs)
+		// 未固定哈希：下完即回填，不做校验
+		return m.fetch(ctx, dest, transport.Expect{})
 	}
 
-	if ok, err := archiveMatches(dest, want, wantSize); err == nil && ok {
+	if err := transport.Verify(dest, transport.Expect{SHA256: want, Size: wantSize}); err == nil {
 		return "", 0, nil
 	}
 	// 多架构共用同一归档：优先从其它平台的归档复制，避免重复下载
 	if m.Asset.MultiArch && m.reuseArchive(want, wantSize) {
 		return "", 0, nil
 	}
-	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+	if err := m.mkdirForArchive(); err != nil {
 		return "", 0, err
 	}
-	srcErrs := transport.SourceErrors{}
-	for _, url := range m.Sources() {
-		if err := m.Opts.Fetch.Download(ctx, url, dest); err != nil {
-			srcErrs.Add(url, err)
-			continue
-		}
-		ok, err := archiveMatches(dest, want, wantSize)
-		if err != nil {
-			return "", 0, err
-		}
-		if ok {
-			return "", 0, nil
-		}
+	if _, _, err := m.fetch(ctx, dest, transport.Expect{SHA256: want, Size: wantSize}); err != nil {
+		return "", 0, err
 	}
-	return "", 0, fmt.Errorf("%s: all sources failed%s", m.Ref(), &srcErrs)
+	return "", 0, nil
+}
+
+// mkdirForArchive 准备归档目录。
+func (m Material) mkdirForArchive() error {
+	return os.MkdirAll(filepath.Dir(m.ArchivePath()), 0o755)
+}
+
+// fetch 按源顺序下载到 dest；错误前缀带上物料引用。
+func (m Material) fetch(ctx context.Context, dest string, exp transport.Expect) (string, int64, error) {
+	sha, size, err := m.Opts.Fetch.Fetch(ctx, m.Sources(), dest, exp)
+	if err != nil {
+		return "", 0, fmt.Errorf("%s: %w", m.Ref(), err)
+	}
+	return sha, size, nil
 }
 
 // reuseArchive 从其它平台目录复制同一归档（multi_arch 物料）。
@@ -137,7 +133,7 @@ func (m Material) reuseArchive(want string, wantSize int64) bool {
 		if src == dest {
 			continue
 		}
-		if ok, _ := archiveMatches(src, want, wantSize); !ok {
+		if err := transport.Verify(src, transport.Expect{SHA256: want, Size: wantSize}); err != nil {
 			continue
 		}
 		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
