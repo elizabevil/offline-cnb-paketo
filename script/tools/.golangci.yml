@@ -34,6 +34,7 @@ linters:
     - unconvert
     - sloglint
     - loggercheck
+    - exhaustive
   settings:
     errcheck:
       # CLI 输出到 stdout/stderr，写失败无补救手段，不纳入检查
@@ -58,6 +59,9 @@ linters:
       min-complexity: 45
     cyclop:
       max-complexity: 22
+    exhaustive:
+      # switch 里有 default 就算穷举：本仓大量 switch 是"特例 + 其余走默认"
+      default-signifies-exhaustive: true
     nolintlint:
       require-explanation: true
       require-specific: true

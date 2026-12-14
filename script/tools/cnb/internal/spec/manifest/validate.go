@@ -156,9 +156,10 @@ func (a Asset) templateErrors() []error {
 	for _, src := range a.Platform {
 		switch Kind(src.Kind).Normalize() {
 		case KindLocal, KindOCI:
-			continue
+			// local 指本地文件、oci 指镜像引用：都没有 url
+		default:
+			check("url", src.URL)
 		}
-		check("url", src.URL)
 	}
 	return errs
 }
@@ -215,11 +216,12 @@ func (a Asset) urlErrors() []error {
 		}
 		switch Kind(src.Kind).Normalize() {
 		case KindLocal, KindOCI:
-			continue
-		}
-		rendered, _ := ExpandTemplate(src.URL, a.Version, "")
-		if !strings.HasPrefix(rendered, "http://") && !strings.HasPrefix(rendered, "https://") {
-			errs = append(errs, fmt.Errorf("%s[%s]: url must be an absolute http(s) URL, rendered %q", a.ID, p, rendered))
+			// 与 templateErrors 同理：这两类来源没有 url
+		default:
+			rendered, _ := ExpandTemplate(src.URL, a.Version, "")
+			if !strings.HasPrefix(rendered, "http://") && !strings.HasPrefix(rendered, "https://") {
+				errs = append(errs, fmt.Errorf("%s[%s]: url must be an absolute http(s) URL, rendered %q", a.ID, p, rendered))
+			}
 		}
 	}
 	return errs
