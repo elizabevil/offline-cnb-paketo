@@ -9,7 +9,12 @@ import (
 
 // Find 按 id 或 id@version 查找物料；id 多版本时取 default = true 的那个。
 func (f *Manifest) Find(ref Ref) (*Asset, error) {
-	id, version, hasVersion := strings.Cut(ref, "@")
+	parsed, err := ParseRef(ref)
+	if err != nil {
+		return nil, err
+	}
+	id, version := parsed.ID, parsed.Version
+	hasVersion := version != ""
 	var matches []int
 	for i := range f.Assets {
 		if f.Assets[i].ID != id {

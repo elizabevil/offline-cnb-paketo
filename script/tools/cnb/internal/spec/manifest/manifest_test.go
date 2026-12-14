@@ -69,3 +69,13 @@ func TestDirExpandsVersion(t *testing.T) {
 		t.Fatalf("expect 展开错误: %v", got)
 	}
 }
+
+// Find 的 ref 解析走 ParseRef：畸形引用报错，而不是当成"找不到"。
+func TestFindRejectsMalformedRef(t *testing.T) {
+	f := &Manifest{Assets: []Asset{{ID: "uv", Version: "0.13.12"}}}
+	for _, ref := range []Ref{"", "uv@", "@0.13.12"} {
+		if _, err := f.Find(ref); err == nil {
+			t.Errorf("Find(%q) 应报错", ref)
+		}
+	}
+}

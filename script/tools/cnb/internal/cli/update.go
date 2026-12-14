@@ -33,12 +33,11 @@ func newUpdateCmd() *cobra.Command {
 				ID, Version, New string
 				URLs             map[string]string
 			}{URLs: map[string]string{}}
-			id := args[0]
-			if at := strings.LastIndex(id, "@"); at > 0 {
-				req.ID, req.Version = id[:at], id[at+1:]
-			} else {
-				req.ID = id
+			ref, err := manifest.ParseRef(args[0])
+			if err != nil {
+				return failExecution(err)
 			}
+			req.ID, req.Version = ref.ID, ref.Version
 			if len(args) == 2 {
 				req.New = args[1]
 			}

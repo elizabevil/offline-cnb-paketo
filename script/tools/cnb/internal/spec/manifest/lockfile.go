@@ -65,10 +65,6 @@ func (f *Manifest) Hash() (string, error) {
 	return hex.EncodeToString(sum[:]), nil
 }
 
-// RefOf 按固定规则拼装引用：id@version。
-// 清单与 lock 共用此规则，避免各处自行拼接。
-func RefOf(id, version string) Ref { return id + "@" + version }
-
 // FindLocked 按 id/version 查找 lock 条目。
 func (l *Lock) FindLocked(id, version string) (*LockedAsset, bool) {
 	for i := range l.Locked {
