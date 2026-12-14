@@ -1,6 +1,6 @@
 // Package pipeline 定义流水线配置（cnb/v2）的解析与校验。
 //
-// 与 v1（internal/spec/profile）的关系：v2 是一次破坏性替换，v1 不再解析。
+// 只解析 v2；v1 会被拒绝。
 // 规范见 docs/design/base/protocol/PRT-004-pipeline-protocol.md，
 // 形态提案见 docs/proposals/PRP-015-pipeline-protocol-shape.md。
 package pipeline

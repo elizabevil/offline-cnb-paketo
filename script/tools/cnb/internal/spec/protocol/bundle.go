@@ -54,8 +54,7 @@ func MarkerPath(bundleDir, platform, ref string) string {
 
 // SyncPath 返回同步标记路径：<platform>/binaries/.meta/<ref>.sync.json。
 //
-// 内容是 JSON（解包指纹与产物清单）——与 legacy 的 .sha256 是两个文件，
-// 不能写在一起：legacy 存的是纯 sha256，被 JSON 覆盖就没法再比对哈希。
+// 内容是 JSON（解包指纹与产物清单）。
 func SyncPath(bundleDir, platform, ref string) string {
 	return filepath.Join(BinariesDir(bundleDir, platform), DirMeta, ref+SyncSuffix)
 }

@@ -1,7 +1,6 @@
 // Package project 校验构建项目的目录结构与镜像契约。
 //
-// 镜像契约来自 pipeline.toml 的 [[images]] 段（v2 协议），不再有独立的
-// docker/variants/*/images.toml 文件。
+// 镜像契约来自 pipeline.toml 的 [[images]] 段。
 //
 // 这里只做项目级检查：目录结构与「同一项目内归档名唯一」。字段级校验
 // （id 唯一、引用存在、物料声明等）由 pipeline.Validate 负责，不重复实现。

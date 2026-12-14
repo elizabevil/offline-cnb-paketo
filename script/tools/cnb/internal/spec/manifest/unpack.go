@@ -9,7 +9,6 @@ import (
 )
 
 // Strategy 是解包方式：与 Kind 一一对应，别名（tar.gz）已归一。
-// 由 Unpack.Strategy 给出，调用方不再自行解释 Kind。
 type Strategy string
 
 const (

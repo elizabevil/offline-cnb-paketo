@@ -15,8 +15,7 @@ import (
 
 // Material 是一次同步/校验中的物料：清单条目 + 该次请求的配置。
 //
-// 归档路径、期望哈希、来源、产物状态都从它派生；调用方只持有这个对象，
-// 不再把 (asset, platform, bundleDir, lock) 四元组穿到每个函数。
+// 归档路径、期望哈希、来源、产物状态都从它派生。
 type Material struct {
 	// Asset 是清单里的物料声明。
 	Asset *manifest.Asset

@@ -26,7 +26,7 @@ const (
 // Pipeline 配置里**字段名**（与结构体的 toml tag 一致）。
 //
 // 展开规则（哪些字段会被占位符展开）、错误信息里的字段路径都按名字列举，
-// 这里给出唯一来源；spec/pipeline 与 plan 不再各写一份字面量。
+// 这里是唯一来源。
 const (
 	// FieldCommand 是可执行文件字段（command）。
 	FieldCommand = "command"
