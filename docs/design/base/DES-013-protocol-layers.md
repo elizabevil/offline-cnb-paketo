@@ -10,7 +10,7 @@
 ## 二、分层
 
 ```
-internal/spec/protocol    协议字面量（配置键名/占位符/镜像引用/归档与 bundle 布局/
+internal/spec/protocol    协议字面量 + 唯一解析器（配置键名/占位符/镜像引用/归档与 bundle 布局/
                           环境变量名/URL scheme），无业务依赖
 internal/spec/manifest    物料清单（assets.toml）与锁（assets.lock.toml）
 internal/spec/pipeline    流水线配置（project/<name>/pipeline.toml）
@@ -57,7 +57,8 @@ internal/spec/imagefmt    镜像归档：OCI layout ↔ docker-archive
 | | `(Env).Validate()` | `error` |
 | `spec/imagefmt` | `Open(path)` | `(*Image, 格式, error)` |
 | | `(*Image).Write(format, dest)` | `error` |
-| `spec/protocol` | 协议字面量构造函数 | 无解析入口，纯函数 |
+| `spec/protocol` | 协议字面量构造函数 | 纯函数 |
+| | `ParseImageRef(string)` | `(ImageRef, error)`：拆 registry/repo/tag/digest 并补全短名 |
 
 约定：
 

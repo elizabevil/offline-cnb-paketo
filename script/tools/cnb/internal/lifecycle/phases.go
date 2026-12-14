@@ -17,6 +17,7 @@ import (
 	cnblog "learn-cnb-paketo/tools/cnb/internal/log"
 	"learn-cnb-paketo/tools/cnb/internal/spec/imagefmt"
 	platformspec "learn-cnb-paketo/tools/cnb/internal/spec/platform"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 	"learn-cnb-paketo/tools/cnb/internal/user"
 )
 
@@ -89,13 +90,13 @@ func (c *Config) packLayout() error {
 	if c.Export.Mode != ExportLayout || c.Export.OutputArchive == "" {
 		return nil
 	}
-	repo, tag, digest, err := NormalizeRef(c.Export.OutputImage)
+	ref, err := protocol.ParseImageRef(c.Export.OutputImage)
 	if err != nil {
 		return err
 	}
-	imageDir := filepath.Join(c.layoutDir(), repo, tag)
-	if digest != "" {
-		imageDir = filepath.Join(c.layoutDir(), repo, "sha256", strings.TrimPrefix(digest, "sha256:"))
+	imageDir := filepath.Join(c.layoutDir(), ref.Name(), ref.Tag)
+	if ref.Digest != "" {
+		imageDir = filepath.Join(c.layoutDir(), ref.Name(), "sha256", strings.TrimPrefix(ref.Digest, "sha256:"))
 	}
 	ok, statErr := fsutil.ExistsOrErr(filepath.Join(imageDir, "index.json"))
 	if statErr != nil {

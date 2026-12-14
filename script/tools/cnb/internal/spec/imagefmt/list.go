@@ -1,6 +1,7 @@
 package imagefmt
 
 import (
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 	"strconv"
 	"strings"
 
@@ -91,7 +92,7 @@ func listLayout(dir string) ([]Descriptor, error) {
 			d.Platform = desc.Platform.String()
 		}
 		if annotationsName := desc.Annotations[containerdNameAnnotation]; annotationsName != "" {
-			d.Name = strings.TrimPrefix(annotationsName, DockerHubPrefix)
+			d.Name = strings.TrimPrefix(annotationsName, protocol.DockerHubPrefix)
 		}
 		if tag := desc.Annotations[refNameAnnotation]; tag != "" {
 			d.Tags = append(d.Tags, tag)
@@ -111,7 +112,7 @@ func listTarball(path string) ([]Descriptor, error) {
 	for _, m := range entries {
 		d := Descriptor{Digest: m.Config, Tags: m.RepoTags}
 		if len(m.RepoTags) > 0 {
-			d.Name = strings.TrimPrefix(m.RepoTags[0], DockerHubPrefix)
+			d.Name = strings.TrimPrefix(m.RepoTags[0], protocol.DockerHubPrefix)
 		}
 		out = append(out, d)
 	}

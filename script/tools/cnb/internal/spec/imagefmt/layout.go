@@ -1,6 +1,7 @@
 package imagefmt
 
 import (
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 	"strings"
 
 	v1 "github.com/google/go-containerregistry/pkg/v1"
@@ -38,7 +39,7 @@ func openLayoutDigest(dir, digest string) (*Image, error) {
 			continue
 		}
 		if name := desc.Annotations[containerdNameAnnotation]; name != "" {
-			imgRepoTags = append(imgRepoTags, strings.TrimPrefix(name, DockerHubPrefix))
+			imgRepoTags = append(imgRepoTags, strings.TrimPrefix(name, protocol.DockerHubPrefix))
 		}
 	}
 	return &Image{V1: img, RepoTags: imgRepoTags}, nil
@@ -74,7 +75,11 @@ func (img *Image) writeLayout(dest string) error {
 	if err != nil {
 		return errs.Wrap("write oci layout", err)
 	}
-	if err := lp.AppendImage(img.V1, layout.WithAnnotations(manifestAnnotations(img.repoTags()[0]))); err != nil {
+	ann, err := manifestAnnotations(img.repoTags()[0])
+	if err != nil {
+		return err
+	}
+	if err := lp.AppendImage(img.V1, layout.WithAnnotations(ann)); err != nil {
 		return errs.Wrap("append image", err)
 	}
 	return writeCompatFiles(dest, img)

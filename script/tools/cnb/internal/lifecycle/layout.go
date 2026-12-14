@@ -8,6 +8,7 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/errs"
 	cnblog "learn-cnb-paketo/tools/cnb/internal/log"
 	"learn-cnb-paketo/tools/cnb/internal/spec/imagefmt"
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
 // PrepareRunImage 把 run 镜像预置到 layout 目录，返回 layout 内的引用
@@ -20,10 +21,11 @@ func PrepareRunImage(layoutDir, runRef, runArchive string) (string, error) {
 	if runArchive == "" {
 		return "", &errs.Missing{What: "run image archive for layout export"}
 	}
-	repo, _, _, err := NormalizeRef(runRef)
+	ref, err := protocol.ParseImageRef(runRef)
 	if err != nil {
 		return "", err
 	}
+	repo := ref.Name()
 
 	img, _, err := imagefmt.Open(runArchive)
 	if err != nil {
@@ -42,35 +44,7 @@ func PrepareRunImage(layoutDir, runRef, runArchive string) (string, error) {
 	if err := img.Write(imagefmt.FormatOCILayout, target); err != nil {
 		return "", errs.Wrap("write run image to layout", err)
 	}
-	ref := repo + "@sha256:" + hex
-	cnblog.Info("run image prepared", "ref", ref, "path", target)
-	return ref, nil
-}
-
-// NormalizeRef 把镜像引用归一化为 layout 内的目录路径。
-//
-//	run:latest        → index.docker.io/library/run
-//	run@sha256:<d>    → index.docker.io/library/run（digest 单独返回）
-//	localhost:5000/x  → localhost:5000/x
-func NormalizeRef(ref string) (repo, tag, digest string, err error) {
-	if strings.TrimSpace(ref) == "" {
-		return "", "", "", &errs.Invalid{Field: "run image", Value: ref, Reason: "empty reference"}
-	}
-	name := ref
-	if at := strings.LastIndex(name, "@"); at >= 0 {
-		digest = name[at+1:]
-		name = name[:at]
-	} else if colon := strings.LastIndex(name, ":"); colon > strings.LastIndex(name, "/") {
-		tag = name[colon+1:]
-		name = name[:colon]
-	}
-	if name == "" {
-		return "", "", "", &errs.Invalid{Field: "run image", Value: ref, Reason: "missing repository"}
-	}
-	if !strings.Contains(name, "/") {
-		name = "index.docker.io/library/" + name
-	} else if !strings.Contains(strings.SplitN(name, "/", 2)[0], ".") && !strings.Contains(strings.SplitN(name, "/", 2)[0], ":") {
-		name = "index.docker.io/" + name
-	}
-	return name, tag, digest, nil
+	refStr := repo + "@sha256:" + hex
+	cnblog.Info("run image prepared", "ref", refStr, "path", target)
+	return refStr, nil
 }

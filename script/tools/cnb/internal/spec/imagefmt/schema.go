@@ -19,12 +19,6 @@ const (
 	// FileOCILayout 是 OCI layout 的标记文件内容。
 	FileOCILayout = "oci-layout"
 
-	// DockerHubPrefix 是 docker.io 仓库前缀：docker-archive 里读取时要剥掉、
-	// 写回时要补上。
-	DockerHubPrefix = "docker.io/"
-	// DefaultTag 是镜像引用没有 tag 时的默认标签。
-	DefaultTag = "latest"
-
 	// FieldImage 是报错时指向镜像选择的字段名。
 	FieldImage = "image"
 )

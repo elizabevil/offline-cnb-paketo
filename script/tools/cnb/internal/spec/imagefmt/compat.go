@@ -1,6 +1,7 @@
 package imagefmt
 
 import (
+	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 	"path/filepath"
 	"strings"
 
@@ -63,8 +64,15 @@ func writeCompatFiles(dir string, img *Image) error {
 	if len(entry.Layers) == 0 || len(img.RepoTags) == 0 {
 		return nil
 	}
-	repo, tag := splitRepoTag(img.RepoTags[0])
-	return jsonx.Write(filepath.Join(dir, FileRepositories), map[string]map[string]string{repo: {tag: last}})
+	ref, err := protocol.ParseImageRef(img.RepoTags[0])
+	if err != nil {
+		return err
+	}
+	tag := ref.Tag
+	if tag == "" {
+		tag = protocol.DefaultTag
+	}
+	return jsonx.Write(filepath.Join(dir, FileRepositories), map[string]map[string]string{ref.ShortName(): {tag: last}})
 }
 
 // blobPath 返回 digest 对应的 blob 相对路径。
@@ -72,24 +80,18 @@ func blobPath(digest string) string {
 	return filepath.Join(DirBlobs, AlgorithmSHA256, strings.TrimPrefix(digest, DigestPrefixSHA256))
 }
 
-// splitRepoTag 拆分 repo 与 tag（无 tag 视为 latest），并去掉 docker.io 前缀。
-func splitRepoTag(repoTag string) (repo, tag string) {
-	repo, tag = repoTag, DefaultTag
-	if i := strings.LastIndex(repoTag, ":"); i > strings.LastIndex(repoTag, "/") {
-		repo, tag = repoTag[:i], repoTag[i+1:]
-	}
-	return strings.TrimPrefix(repo, DockerHubPrefix), tag
-}
-
 // manifestAnnotations 生成 OCI index 的 containerd 注解。
-func manifestAnnotations(repoTag string) map[string]string {
-	repo, tag := splitRepoTag(repoTag)
-	first, _, _ := strings.Cut(repo, "/")
-	if !strings.Contains(first, ".") && !strings.Contains(first, ":") {
-		repo = DockerHubPrefix + repo
+func manifestAnnotations(repoTag string) (map[string]string, error) {
+	ref, err := protocol.ParseImageRef(repoTag)
+	if err != nil {
+		return nil, err
+	}
+	tag := ref.Tag
+	if tag == "" {
+		tag = protocol.DefaultTag
 	}
 	return map[string]string{
-		"io.containerd.image.name":          repo + ":" + tag,
+		"io.containerd.image.name":          ref.DockerName() + ":" + tag,
 		"org.opencontainers.image.ref.name": tag,
-	}
+	}, nil
 }
