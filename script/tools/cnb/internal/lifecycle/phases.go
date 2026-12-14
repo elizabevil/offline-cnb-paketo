@@ -63,9 +63,9 @@ func (c *Config) Phases() []Phase {
 
 // Run runs the four phases in order.
 //
-// BK mode (Export.LayerArchive set) exports an OCI layout and then packs that
-// image directory into a layer archive; bksmartpacker copies the archive into
-// the s-mart package. The daemon path is only used when the caller asks for it.
+// When Export.LayerArchive is set, the run exports an OCI layout and then packs
+// that image directory into a layer archive. The daemon path is only used when
+// the caller asks for it.
 func (c *Config) Run() error {
 	if c.Export.OutputImage == "" {
 		return &errs.Missing{What: "output image"}

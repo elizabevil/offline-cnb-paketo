@@ -100,7 +100,7 @@ check: _ensure_tools
       if [ -n "$bad" ]; then echo "  ✗ 只允许 spec 包解析 TOML:"; echo "$bad"; exit 1; fi; \
       echo "  ✓ TOML 解析只在 spec 包"
     @cd {{_script}}/tools/cnb && \
-      bad=$(grep -rn 'BKS_\|app_desc\|cnb-image-layers' --include='*.go' internal || true); \
+      bad=$(grep -rnE 'BKS_|app_desc|cnb-image-layers|bksmartpacker|s-mart' --include='*.go' internal || true); \
       if [ -n "$bad" ]; then echo "  ✗ 通用包不得出现平台私有协议:"; echo "$bad"; exit 1; fi; \
       echo "  ✓ internal 无平台私有协议"
     @cd {{_script}}/.. && \

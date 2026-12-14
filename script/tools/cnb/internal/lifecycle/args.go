@@ -113,16 +113,13 @@ func (c *Config) analyzeArgs() []string {
 	return a
 }
 
-// cacheDir 返回层缓存目录：优先平台注入，其次 <layers>/cache
-// （bksmartpacker 把宿主缓存挂到 <layers>/cache，与 lifecycle 默认一致）。
+// cacheDir 返回层缓存目录。
+//
+// 只认平台注入的 CNB_CACHE_DIR（platform 契约）；不注入就是没有缓存目录，
+// lifecycle 也就不会复用 cache = true 的层。缓存挂在哪（/cache、
+// /layers/cache……）是**平台**决定的事，cnb 不在这里替它约定。
 func (c *Config) cacheDir() string {
-	if c.Export.CacheDir != "" {
-		return c.Export.CacheDir
-	}
-	if c.Paths.Layers != "" {
-		return filepath.Join(c.Paths.Layers, "cache")
-	}
-	return ""
+	return c.Export.CacheDir
 }
 
 // layoutDir returns the OCI layout output directory.

@@ -2,6 +2,7 @@ package lifecycle
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -52,8 +53,8 @@ func TestExportArgsPerMode(t *testing.T) {
 		mode ExportMode
 		want []string
 	}{
-		{ExportLayout, []string{"-layers=/layers", "-app=/app", "-layout", "-layout-dir=/layers/oci", "-cache-dir=/layers/cache", "example/app:1"}},
-		{ExportDaemon, []string{"-layers=/layers", "-app=/app", "-daemon", "-run-image=example/run:1", "-cache-dir=/layers/cache", "example/app:1"}},
+		{ExportLayout, []string{"-layers=/layers", "-app=/app", "-layout", "-layout-dir=/layers/oci", "example/app:1"}},
+		{ExportDaemon, []string{"-layers=/layers", "-app=/app", "-daemon", "-run-image=example/run:1", "example/app:1"}},
 	}
 	for _, c := range cases {
 		cfg := baseConfig()
@@ -69,7 +70,7 @@ func TestExportNoneAddsNoMode(t *testing.T) {
 	c := baseConfig()
 	c.Export.Mode = ExportNone
 	got := c.exportArgs()
-	want := []string{"-layers=/layers", "-app=/app", "-cache-dir=/layers/cache", "example/app:1"}
+	want := []string{"-layers=/layers", "-app=/app", "example/app:1"}
 	if !slices.Equal(got, want) {
 		t.Errorf("exportArgs = %v, want %v", got, want)
 	}
@@ -78,9 +79,22 @@ func TestExportNoneAddsNoMode(t *testing.T) {
 func TestRestoreArgs(t *testing.T) {
 	c := baseConfig()
 	got := c.restoreArgs()
-	want := []string{"-layers=/layers", "-cache-dir=/layers/cache", "-group=/layers/group.toml"}
+	want := []string{"-layers=/layers", "-group=/layers/group.toml"}
 	if !slices.Equal(got, want) {
 		t.Errorf("restoreArgs = %v, want %v", got, want)
+	}
+}
+
+// 缓存目录只认平台注入：cnb 不替平台约定缓存挂在哪。
+func TestNoCacheDirWithoutPlatformInjection(t *testing.T) {
+	c := baseConfig()
+	if got := c.cacheDir(); got != "" {
+		t.Errorf("cacheDir = %q, want 空（未注入 CNB_CACHE_DIR）", got)
+	}
+	for _, arg := range c.exportArgs() {
+		if strings.HasPrefix(arg, "-cache-dir") {
+			t.Errorf("未注入缓存目录时不该出现 %s", arg)
+		}
 	}
 }
 
