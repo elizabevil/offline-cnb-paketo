@@ -37,6 +37,8 @@ func Extract(a *manifest.Asset, src, binDir string, platform manifest.Platform) 
 		return []string{rel}, nil
 	case manifest.StrategyTarGz:
 		return archive.ExtractTarGz(src, dest, opts)
+	case manifest.StrategyTar:
+		return archive.ExtractTar(src, dest, opts)
 	case manifest.StrategyZip:
 		return archive.ExtractZip(src, dest, opts)
 	default:

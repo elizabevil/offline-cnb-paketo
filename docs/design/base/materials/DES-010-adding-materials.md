@@ -40,7 +40,7 @@ layout = "arch-first"  # 目前仅支持 arch-first
 | `version` | **人** | 上游版本号（升版本只改这里） |
 | `default` | 人 | 同 id 多版本时选哪个 |
 | `[asset.info]` | 人 | 名称/主页/许可证，**不参与构建** |
-| `[asset.unpack] kind/strip/dir/expect` | **人** | 解包规则；`dir` 决定落盘位置 |
+| `[asset.unpack] kind/strip/dir/expect` | **人** | 解包规则；`dir` 必填（决定落盘位置）|
 | `[asset.unpack] include` | 人（可选） | 只解压匹配路径，支持 `*` / `**` |
 | `[asset.platform.*] kind` | 人 | `http`（默认）或 `local` |
 | `[asset.platform.*] url` | **人** | 下载地址，支持唯一的 `${version}` 占位 |
@@ -68,7 +68,7 @@ default = true
   license  = "MIT"
 
   [asset.unpack]
-  kind   = "tgz"          # tgz | tar.gz | zip | bin | deb | rpm | apk
+  kind   = "tgz"          # tgz | tar.gz | tar | zip | bin | deb | rpm | apk
   strip  = 1              # 去掉顶层目录
   dir    = "mytool/${version}"
   expect = ["mytool"]     # 相对 binaries/ 的产物路径
@@ -151,7 +151,7 @@ version = "3.0.0"
 
 | 现象 | 原因 |
 |---|---|
-| `unpack.kind 必须是 tgz/tar.gz/zip/bin` | kind 拼错 |
+| `unpack.kind 必须是 tgz/tar.gz/tar/zip/bin/deb/rpm/apk` | kind 拼错 |
 | `缺少 meta.platforms 声明的平台` | 物料没有覆盖所有平台 |
 | `校验后缺少预期产物` | `expect` 与 `dir`/`strip` 不匹配 |
 | 两个版本互相覆盖 | 不同版本必须用不同的 `dir`（含 `${version}`） |

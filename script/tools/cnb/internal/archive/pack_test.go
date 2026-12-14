@@ -28,7 +28,7 @@ func TestPackTarExtractTarRoundTrip(t *testing.T) {
 	}
 
 	dst := t.TempDir()
-	if err := ExtractTar(tarPath, dst); err != nil {
+	if _, err := ExtractTar(tarPath, dst, Options{}); err != nil {
 		t.Fatal(err)
 	}
 

@@ -75,6 +75,8 @@ const (
 	KindTGZ Kind = "tgz"
 	// KindTarGz 是 KindTGZ 的别名写法。
 	KindTarGz Kind = "tar.gz"
+	// KindTar 是未压缩的 tar。
+	KindTar Kind = "tar"
 	// KindZip 是 zip 压缩包。
 	KindZip Kind = "zip"
 	// KindBin 是单文件二进制。
@@ -96,11 +98,13 @@ func (k Kind) Normalize() Kind {
 	return Kind(strings.ToLower(strings.TrimSpace(string(k))))
 }
 
-// Extension 返回归档扩展名；未知类型回退 .tar。
+// Extension 返回归档扩展名；未知类型返回空（不猜）。
 func (k Kind) Extension() string {
 	switch k.Normalize() {
 	case KindTGZ, KindTarGz:
 		return ".tgz"
+	case KindTar:
+		return ".tar"
 	case KindZip:
 		return ".zip"
 	case KindDeb:
@@ -110,7 +114,7 @@ func (k Kind) Extension() string {
 	case KindAPK:
 		return ".apk"
 	default:
-		return ".tar"
+		return ""
 	}
 }
 
@@ -120,8 +124,9 @@ type Unpack struct {
 	Include []string `toml:"include,omitempty"`
 	Kind    Kind     `toml:"kind"`
 	Strip   int      `toml:"strip"`
-	Dir     string   `toml:"dir"`
-	Expect  []string `toml:"expect"`
+	// Dir 是解包目录（可含 ${version}）；必填。
+	Dir    string   `toml:"dir"`
+	Expect []string `toml:"expect"`
 }
 
 // Source 是某平台的下载源。

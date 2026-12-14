@@ -23,26 +23,16 @@ func (a Asset) Ref() Ref { return RefOf(a.ID, a.Version) }
 
 // Dir 返回解包目录（相对 binaries）。
 func (a Asset) Dir() string {
-	dir := a.Unpack.Dir
-	if dir == "" {
-		dir = "."
-	}
-	return a.expand(dir, "")
+	return a.expand(a.Unpack.Dir, "")
 }
 
 // ExpectedPaths 返回解包后必须存在的完整相对路径。
 //
 // 支持 ${version} 与 ${arch} 占位符（${arch} 按平台渲染）。
 func (a Asset) ExpectedPaths(platform Platform) []string {
-	dir := a.Dir()
 	out := make([]string, 0, len(a.Unpack.Expect))
 	for _, e := range a.Unpack.Expect {
-		rel := a.expand(e, platform.Arch())
-		if dir == "." {
-			out = append(out, rel)
-		} else {
-			out = append(out, dir+"/"+rel)
-		}
+		out = append(out, a.Dir()+"/"+a.expand(e, platform.Arch()))
 	}
 	return out
 }

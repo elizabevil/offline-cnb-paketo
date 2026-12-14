@@ -85,9 +85,9 @@ func (f *Manifest) assetIdentityErrors(a Asset, seen map[string]bool) []error {
 func (a Asset) unpackErrors() []error {
 	var errs []error
 	switch a.Unpack.Kind.Normalize() {
-	case KindTGZ, KindTarGz, KindZip, KindBin, KindDeb, KindRPM, KindAPK:
+	case KindTGZ, KindTarGz, KindTar, KindZip, KindBin, KindDeb, KindRPM, KindAPK:
 	default:
-		errs = append(errs, fmt.Errorf("%s: unpack.kind must be one of tgz / tar.gz / zip / bin / deb / rpm / apk, got %q",
+		errs = append(errs, fmt.Errorf("%s: unpack.kind must be one of tgz / tar.gz / tar / zip / bin / deb / rpm / apk, got %q",
 			a.ID, a.Unpack.Kind))
 	}
 	if a.Unpack.Strip < 0 {
@@ -95,6 +95,9 @@ func (a Asset) unpackErrors() []error {
 	}
 	if len(a.Unpack.Expect) == 0 {
 		errs = append(errs, errors.New(a.ID+": unpack.expect must declare at least one artifact"))
+	}
+	if strings.TrimSpace(a.Unpack.Dir) == "" {
+		errs = append(errs, errors.New(a.ID+": unpack.dir is required (empty would unpack into the binaries root)"))
 	}
 	return errs
 }

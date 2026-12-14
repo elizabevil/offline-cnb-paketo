@@ -5,13 +5,12 @@ import (
 	"os"
 )
 
-// ExtractTar 把未压缩 tar 解到 dest（不 strip、不过滤）。
-func ExtractTar(src, dest string) error {
+// ExtractTar 解压未压缩 tar；strip / include / 字节上限与 tar.gz 一致。
+func ExtractTar(src, dest string, opts Options) ([]string, error) {
 	f, err := os.Open(src)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer func() { _ = f.Close() }()
-	_, err = extractTarReader(tar.NewReader(f), dest, Options{})
-	return err
+	return extractTarReader(tar.NewReader(f), dest, opts)
 }

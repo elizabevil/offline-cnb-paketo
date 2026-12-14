@@ -25,7 +25,7 @@
 
 ```toml
 [asset.unpack]
-kind    = "tgz"        # tgz | tar.gz | zip | bin | deb | rpm | apk
+kind    = "tgz"        # tgz | tar.gz | tar | zip | bin | deb | rpm | apk
 strip   = 1
 include = ["docker/**"] # 只解压匹配项；空表示全部
 mode    = "0755"        # 解出的可执行位（bin 必填）
@@ -108,7 +108,7 @@ internal/materials/            # 领域层
 |---|---|
 | HTTP 下载（重试 3 次、指数退避、CNB_MATERIALS_MIRROR 前缀） | ✅ |
 | sha256 + size 校验，不通过不覆盖 | ✅ |
-| 解包：tgz / zip / bin、strip、include 通配、软链、防路径逃逸 | ✅ |
+| 解包：tgz / tar / zip / bin、strip、include 通配、软链、防路径逃逸、字节上限 | ✅ |
 | JSON marker（含 extractor 版本，规则变化自动失效） | ✅ |
 | `cnb materials fetch`（默认 4 并发，--offline / --check / --jobs） | ✅ |
 | 兼容旧 `.sha256` 标记（产物齐全时补写新 marker） | ✅ |

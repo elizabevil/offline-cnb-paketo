@@ -19,6 +19,8 @@ const (
 	StrategyPackage Strategy = "package"
 	// StrategyTarGz 是 gzip 压缩的 tar。
 	StrategyTarGz Strategy = "tgz"
+	// StrategyTar 是未压缩的 tar。
+	StrategyTar Strategy = "tar"
 	// StrategyZip 是 zip 压缩包。
 	StrategyZip Strategy = "zip"
 )
@@ -32,6 +34,8 @@ func (u Unpack) Strategy() Strategy {
 		return StrategyPackage
 	case KindTGZ, KindTarGz:
 		return StrategyTarGz
+	case KindTar:
+		return StrategyTar
 	case KindZip:
 		return StrategyZip
 	default:
