@@ -32,7 +32,7 @@ type Phase struct {
 }
 
 // Phases 按固定顺序生成四阶段命令。
-func (c Config) Phases() []Phase {
+func (c *Config) Phases() []Phase {
 	phases := []Phase{
 		{Name: PhaseDetect, Bin: c.Bins.Detector, Args: c.detectArgs(), User: c.Runtime.User},
 	}
@@ -85,7 +85,7 @@ func (c *Config) Run() error {
 }
 
 // packLayout 在 layout 导出后把目录打包为 OCI archive（如调用方要求）。
-func (c Config) packLayout() error {
+func (c *Config) packLayout() error {
 	if c.Export.Mode != ExportLayout || c.Export.OutputArchive == "" {
 		return nil
 	}
@@ -160,7 +160,7 @@ func (c *Config) prepareRunImage() error {
 }
 
 // prepareWorkDirs 在降权前把工作目录交给目标用户。
-func (c Config) prepareWorkDirs() error {
+func (c *Config) prepareWorkDirs() error {
 	if c.Runtime.User == "" || os.Geteuid() != 0 {
 		return nil
 	}
@@ -177,7 +177,7 @@ func (c Config) prepareWorkDirs() error {
 }
 
 // runPhase 执行单个阶段。
-func (c Config) runPhase(p Phase) error {
+func (c *Config) runPhase(p Phase) error {
 	if c.DryRun {
 		cnblog.Info("phase", "name", p.Name, "bin", p.Bin, "args", strings.Join(p.Args, " "))
 		return nil
@@ -212,7 +212,7 @@ func (c Config) runPhase(p Phase) error {
 const minLayoutPlatformAPI = "0.12"
 
 // effectivePlatformAPI 在 layout 模式下抬高 Platform API 下限。
-func (c Config) effectivePlatformAPI() string {
+func (c *Config) effectivePlatformAPI() string {
 	if c.Export.Mode != ExportLayout && c.Export.Mode != "" {
 		return c.Runtime.PlatformAPI
 	}

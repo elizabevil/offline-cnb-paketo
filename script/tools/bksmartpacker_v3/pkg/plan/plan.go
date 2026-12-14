@@ -52,15 +52,15 @@ type ModuleBuildStep struct {
 }
 
 // RequiredBuildpacks 生成 lifecycle 的 REQUIRED_BUILDPACKS。
-func (step ModuleBuildStep) RequiredBuildpacks() string {
+func (step *ModuleBuildStep) RequiredBuildpacks() string {
 	return requiredBuildpacks(step.Buildpacks)
 }
 
 // BuildEnvs 返回平台环境变量。
-func (step ModuleBuildStep) BuildEnvs() []string { return buildEnvList(step.Envs) }
+func (step *ModuleBuildStep) BuildEnvs() []string { return buildEnvList(step.Envs) }
 
 // OutputImage 是模块的镜像 tag。
-func (step ModuleBuildStep) OutputImage() string {
+func (step *ModuleBuildStep) OutputImage() string {
 	return imageTag(step.AppCode, step.ModuleName, step.Version)
 }
 
@@ -82,15 +82,15 @@ type ModuleBuildGroup struct {
 }
 
 // RequiredBuildpacks 生成 lifecycle 的 REQUIRED_BUILDPACKS。
-func (g ModuleBuildGroup) RequiredBuildpacks() string {
+func (g *ModuleBuildGroup) RequiredBuildpacks() string {
 	return requiredBuildpacks(g.Buildpacks)
 }
 
 // BuildEnvs 返回平台环境变量。
-func (g ModuleBuildGroup) BuildEnvs() []string { return buildEnvList(g.Envs) }
+func (g *ModuleBuildGroup) BuildEnvs() []string { return buildEnvList(g.Envs) }
 
 // OutputImage 是构建组主模块的镜像 tag。
-func (g ModuleBuildGroup) OutputImage() string {
+func (g *ModuleBuildGroup) OutputImage() string {
 	return imageTag(g.AppCode, g.ModuleName, g.Version)
 }
 

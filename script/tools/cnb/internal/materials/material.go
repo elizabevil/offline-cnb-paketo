@@ -94,7 +94,7 @@ func (m Material) EnsureArchive(ctx context.Context) (string, int64, error) {
 			}
 			return fsutil.SHA256Size(dest)
 		}
-		return "", 0, fmt.Errorf("%s: all sources failed%s", m.Ref(), srcErrs)
+		return "", 0, fmt.Errorf("%s: all sources failed%s", m.Ref(), &srcErrs)
 	}
 
 	if ok, err := archiveMatches(dest, want, wantSize); err == nil && ok {
@@ -121,7 +121,7 @@ func (m Material) EnsureArchive(ctx context.Context) (string, int64, error) {
 			return "", 0, nil
 		}
 	}
-	return "", 0, fmt.Errorf("%s: all sources failed%s", m.Ref(), srcErrs)
+	return "", 0, fmt.Errorf("%s: all sources failed%s", m.Ref(), &srcErrs)
 }
 
 // reuseArchive 从其它平台目录复制同一归档（multi_arch 物料）。

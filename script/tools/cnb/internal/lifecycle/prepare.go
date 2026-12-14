@@ -10,7 +10,7 @@ import (
 )
 
 // Prepare 解包源码、生成过滤后的 order。
-func (c Config) Prepare() error {
+func (c *Config) Prepare() error {
 	if err := c.Export.Validate(); err != nil {
 		return err
 	}
@@ -21,7 +21,7 @@ func (c Config) Prepare() error {
 }
 
 // extractSource 从 SOURCE_GET_URL 解包源码到应用目录。
-func (c Config) extractSource() error {
+func (c *Config) extractSource() error {
 	if c.Build.SourceURL == "" {
 		return nil
 	}
@@ -39,7 +39,7 @@ func (c Config) extractSource() error {
 }
 
 // writeOrder 按 REQUIRED_BUILDPACKS 生成过滤后的 order.toml。
-func (c Config) writeOrder() error {
+func (c *Config) writeOrder() error {
 	if c.Build.Required == "" {
 		return nil
 	}

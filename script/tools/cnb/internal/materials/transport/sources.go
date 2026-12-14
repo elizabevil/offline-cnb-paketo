@@ -13,9 +13,9 @@ func (s *SourceErrors) Add(url string, err error) {
 	*s = append(*s, fmt.Sprintf("\n  - %s: %v", url, err))
 }
 
-func (s SourceErrors) String() string {
-	if len(s) == 0 {
+func (s *SourceErrors) String() string {
+	if s == nil || len(*s) == 0 {
 		return ""
 	}
-	return strings.Join(s, "")
+	return strings.Join(*s, "")
 }

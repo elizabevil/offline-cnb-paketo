@@ -239,7 +239,7 @@ func (r *Report) addLevel(scope, path, level, msg string) {
 // warning 是**提示**：告知"这件事还没就绪 / 跳过了某项校验"，
 // 但不阻塞检查——上游产物没生成、没带校验和都属于正常状态。
 // --strict 管的是 build-vars 的取值严格性（见 checkConfig），不提升 warning。
-func (r Report) HasError() bool {
+func (r *Report) HasError() bool {
 	for _, f := range r.Findings {
 		if f.Level == LevelError {
 			return true

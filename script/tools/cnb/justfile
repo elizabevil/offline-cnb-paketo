@@ -7,6 +7,8 @@ set shell := ["bash", "-uc"]
 
 _dir := justfile_directory()
 _root := _dir / "../.."
+# 仓库根（local 物料的 source 按它解析）
+_repo := _dir / "../../.."
 _out := _root / "bin"
 _ver := env_var_or_default("VERSION", "3.0.0")
 
@@ -35,8 +37,11 @@ build:
     @{{ bin }} version
 
 # 编译并发布为本地物料（供镜像构建 COPY）
+#
+# source 是**仓库根**相对路径（script/bin/…），而本 justfile 在
+# script/tools/cnb 下执行——所以要显式给 --repo，否则按 cwd 解析会找不到。
 stage: build
-    @{{ bin }} --platform {{ target }} --file {{ _root }}/../project/assets.toml materials stage cnb >/dev/null
+    @{{ bin }} --platform {{ target }} --repo {{ _repo }} --file {{ _root }}/../project/assets.toml materials stage cnb >/dev/null
     @echo "  ✓ cnb 物料已发布"
 
 

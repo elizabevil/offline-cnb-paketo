@@ -72,7 +72,7 @@ func (a *args) group(path string) { a.optional(flagGroup, path) }
 func (a *args) outputImage(ref string) { a.positional(ref) }
 
 // common is shared by detect and build.
-func (c Config) common() args {
+func (c *Config) common() args {
 	var a args
 	a.layers(c.Paths.Layers)
 	a.app(c.Paths.App)
@@ -81,7 +81,7 @@ func (c Config) common() args {
 }
 
 // detectArgs builds detector flags.
-func (c Config) detectArgs() []string {
+func (c *Config) detectArgs() []string {
 	a := c.common()
 	order := c.Build.Order
 	if c.Build.Required != "" {
@@ -92,14 +92,14 @@ func (c Config) detectArgs() []string {
 }
 
 // buildArgs builds builder flags.
-func (c Config) buildArgs() []string { return c.common() }
+func (c *Config) buildArgs() []string { return c.common() }
 
 // analyzeArgs builds analyzer flags.
 //
 // The analyzer always talks to the daemon: it records run image metadata in
 // analyzed.toml, while layout mode would look for the image inside a layout
 // directory that has not been populated yet.
-func (c Config) analyzeArgs() []string {
+func (c *Config) analyzeArgs() []string {
 	var a args
 	a.layers(c.Paths.Layers)
 	a.runImage(c.Export.RunImage)
@@ -115,7 +115,7 @@ func (c Config) analyzeArgs() []string {
 
 // cacheDir 返回层缓存目录：优先平台注入，其次 <layers>/cache
 // （bksmartpacker 把宿主缓存挂到 <layers>/cache，与 lifecycle 默认一致）。
-func (c Config) cacheDir() string {
+func (c *Config) cacheDir() string {
 	if c.Export.CacheDir != "" {
 		return c.Export.CacheDir
 	}
@@ -126,7 +126,7 @@ func (c Config) cacheDir() string {
 }
 
 // layoutDir returns the OCI layout output directory.
-func (c Config) layoutDir() string {
+func (c *Config) layoutDir() string {
 	if c.Export.LayoutDir != "" {
 		return c.Export.LayoutDir
 	}
@@ -134,7 +134,7 @@ func (c Config) layoutDir() string {
 }
 
 // usesLayout reports whether the export mode writes an OCI layout.
-func (c Config) usesLayout() bool {
+func (c *Config) usesLayout() bool {
 	return c.Export.Mode == ExportLayout || c.Export.Mode == ""
 }
 
@@ -142,7 +142,7 @@ func (c Config) usesLayout() bool {
 //
 // 补上这一阶段才能让 cache = true 的层真正被复用：exporter 每轮把这类层写成
 // <cache>/committed/<sha>.tar，restorer 负责在下一轮解回 /layers。
-func (c Config) restoreArgs() []string {
+func (c *Config) restoreArgs() []string {
 	var a args
 	a.layers(c.Paths.Layers)
 	a.cacheDir(c.cacheDir())
@@ -152,7 +152,7 @@ func (c Config) restoreArgs() []string {
 }
 
 // exportArgs builds exporter flags.
-func (c Config) exportArgs() []string {
+func (c *Config) exportArgs() []string {
 	var a args
 	a.layers(c.Paths.Layers)
 	a.app(c.Paths.App)

@@ -37,7 +37,8 @@ func TestModuleBuildStepBuildEnvs(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := ModuleBuildStep{Envs: tc.envs}.BuildEnvs()
+			step := ModuleBuildStep{Envs: tc.envs}
+			got := step.BuildEnvs()
 			sort.Strings(got)
 			sort.Strings(tc.want)
 			if len(got) != len(tc.want) {
