@@ -17,6 +17,7 @@ func ExtractZip(archive, dest string, opts Options) ([]string, error) {
 	}
 	defer func() { _ = zr.Close() }()
 
+	b := newBudget(opts)
 	var files []string
 	for _, f := range zr.File {
 		name, ok := unpackName(f.Name, opts.Strip)
@@ -36,7 +37,7 @@ func ExtractZip(archive, dest string, opts Options) ([]string, error) {
 		if err := os.MkdirAll(filepath.Dir(target), dirMode); err != nil {
 			return files, err
 		}
-		if err := unzipOne(f, target); err != nil {
+		if err := unzipOne(f, target, b); err != nil {
 			return files, err
 		}
 		files = append(files, name)
@@ -48,7 +49,7 @@ func ExtractZip(archive, dest string, opts Options) ([]string, error) {
 //
 // 保留可执行位：zip 的 external attrs 里带 unix 模式，丢了它，解出来的
 // 二进制就不可执行（tar 路径的 writeRegular 同样处理）。
-func unzipOne(f *zip.File, target string) error {
+func unzipOne(f *zip.File, target string, b *budget) error {
 	rc, err := f.Open()
 	if err != nil {
 		return err
@@ -58,7 +59,7 @@ func unzipOne(f *zip.File, target string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := io.Copy(out, rc); err != nil {
+	if _, err := io.Copy(out, b.reader(rc)); err != nil {
 		_ = out.Close()
 		return err
 	}

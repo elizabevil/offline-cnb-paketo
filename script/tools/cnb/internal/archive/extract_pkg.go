@@ -61,9 +61,14 @@ func ExtractPackageFile(pkg, dest, basename, format string) error {
 
 	var found string
 	var foundSize int64 = -1
+	// deb/rpm 由外部工具解包，拿不到流式计数；按解出的累计大小兜底检查。
+	b := newBudget(Options{})
 	err = filepath.Walk(tmp, func(path string, info os.FileInfo, err error) error {
 		if err != nil || info.IsDir() {
 			return err
+		}
+		if addErr := b.add(info.Size()); addErr != nil {
+			return addErr
 		}
 		if filepath.Base(path) == basename && info.Size() > foundSize {
 			found = path

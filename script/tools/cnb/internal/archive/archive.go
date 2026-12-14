@@ -36,6 +36,7 @@ func ExtractTarGz(archive, dest string, opts Options) ([]string, error) {
 
 // extractTarReader 从 tar.Reader 解包。
 func extractTarReader(tr *tar.Reader, dest string, opts Options) ([]string, error) {
+	b := newBudget(opts)
 	var files []string
 	for {
 		h, err := tr.Next()
@@ -59,7 +60,7 @@ func extractTarReader(tr *tar.Reader, dest string, opts Options) ([]string, erro
 				return files, err
 			}
 		case tar.TypeReg:
-			if err := writeRegular(tr, target, h.Mode); err != nil {
+			if err := writeRegular(tr, target, h.Mode, b); err != nil {
 				return files, err
 			}
 			files = append(files, name)
