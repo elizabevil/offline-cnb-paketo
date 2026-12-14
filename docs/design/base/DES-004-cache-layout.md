@@ -189,7 +189,7 @@ find-links 使用。目录内容不进缓存、不做哈希、不做复制。
 
 | 变量 | 来源 | 作用 |
 |---|---|---|
-| `CNB_CACHE_DIR` | 平台注入（本仓的 bksmartpacker 注入 `/layers/cache`；cnb 自身不约定该路径） | buildpack 侧的缓存根 |
+| `CNB_CACHE_DIR` | 平台注入（bksmartpacker 注入 `/layers/cache`） | buildpack 侧的缓存根 |
 | `BKS_PY_WHEELS_ROOT` | 平台注入 | 指向只读挂载的 `/cnb/share/wheels` |
 
 ### 4.3 buildpack 变量

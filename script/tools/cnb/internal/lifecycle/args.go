@@ -113,11 +113,8 @@ func (c *Config) analyzeArgs() []string {
 	return a
 }
 
-// cacheDir 返回层缓存目录。
-//
-// 只认平台注入的 CNB_CACHE_DIR（platform 契约）；不注入就是没有缓存目录，
-// lifecycle 也就不会复用 cache = true 的层。缓存挂在哪（/cache、
-// /layers/cache……）是**平台**决定的事，cnb 不在这里替它约定。
+// cacheDir 返回平台注入的缓存目录（CNB_CACHE_DIR）；未注入时为空，
+// 此时 lifecycle 不复用 cache = true 的层。
 func (c *Config) cacheDir() string {
 	return c.Export.CacheDir
 }
