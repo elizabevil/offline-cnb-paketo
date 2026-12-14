@@ -91,43 +91,74 @@ schema_version = 2
 [[var]]
 name        = "BP_GO_VERSION"        # 必需，唯一键
 description = "Go SDK 版本；未设置时读 go.mod 的 go 指令，最后回退 buildpack 默认"  # 必需
-defined_in  = ["go-dist/bin/build"]  # 必需：读它的脚本（相对 buildpacks/paketo/）
-owner       = "paketo"               # 必需：paketo | tool | ours
-default     = ""                     # 可选：代码里的默认值；空则省略
+owner       = "paketo-official"      # 必需，见下表
+readers     = ["go-dist"]            # 必需：谁读它（buildpack 目录名，或 cnb / lifecycle）
+default     = ""                     # 可选：代码里的默认值；无默认则省略
 aliases     = ["BP_GO_SDK_VERSION"]  # 可选：等价的其它名字
-deprecated  = true                   # 可选：弃用（必须同时给 replacement）
-replacement = "--oci-tool"           # 可选
 ```
 
-字段数 **8（必需 4 + 可选 4）**，对比合并前的 14 + 7。
+字段数 **6（必需 4 + 可选 2）**，对比合并前的 14 + 7。
 
-### 与旧格式的对应
+### `owner`：区分"官方规范"与"我们的实现"
 
-| 新字段 | 来源 | 处理 |
-|---|---|---|
-| `name` / `description` | 两边都有 | 只留一份（取信息更全的那条） |
-| `defined_in` | variables | 保留 |
-| `owner` | variables | 保留 |
-| `default` | variables | 保留（空值不再显式写 `""`） |
-| `aliases` | 两边都有 | 合并去重 |
-| `deprecated` / `replacement` | build-vars | 保留 |
-| `buildpack` | variables | **删**：`defined_in` 第一段即 buildpack |
-| `readers` | build-vars | **删**：与 `defined_in` 重复（有脚本就有落点） |
-| `kind` | build-vars | **删**：纯展示标签 |
-| `type` / `validation` | build-vars | **删**：只服务取值校验，而校验未接线 |
-| `allowed_sources` | build-vars | **删**：零执行者 |
-| `phase` / `required` | build-vars | **删**：各只有 1 条例外，且零执行者 |
-| `sensitive` | build-vars | **删**：零执行者（脱敏未实现） |
-| `default_policy` | build-vars | **删**：与 `default` 重复 |
+原来的 `paketo` / `tool` / `ours` 三值有歧义——`BP_GO_MIRROR` 标 `ours`，但名字却是
+Paketo 风格；`BP_CPYTHON_VERSION` 标 `paketo`，名字确实是官方的，实现却是我们的。
+
+| 值 | 含义 | 判据 | 现有条目 |
+|---|---|---|---|
+| `paketo-official` | 官方 Paketo buildpack 定义的变量（名字与语义都对得上官方文档） | 官方 buildpack 认这个变量 | `BP_CPYTHON_VERSION`、`BP_CPYTHON_RM_SETUPTOOLS`、`BP_PIP_REQUIREMENT`、`BP_PIP_FIND_LINKS`、`BP_GO_VERSION`、`BP_NODE_VERSION`、`BP_NODE_OPTIMIZE_MEMORY`、`BP_LOG_LEVEL` |
+| `paketo-offline` | 我们离线 buildpack 自建的变量（常借用 `BP_` 前缀） | 官方没有，我们造的 | `BP_GO_MIRROR` |
+| `cnb-offline` | 我们 cnb 工具自建的变量 | 只由 cnb 自己消费 | `CNB_OCI_TOOL` |
+| `cnb-spec` | CNB 规范定义的平台契约（名字与语义来自规范） | 规范里写着的 | `CNB_APP_DIR`、`CNB_LAYERS_DIR`、`CNB_PLATFORM_API` |
+| `tool` | 第三方工具原生变量 | uv / pip / npm / fnm / go 认它 | `UV_INDEX_URL`、`UV_EXTRA_INDEX_URL`、`UV_NO_INDEX`、`UV_PYTHON_INSTALL_MIRROR`、`UV_PYTHON_DOWNLOADS_JSON_URL`、`UV_HTTP_TIMEOUT`、`PIP_INDEX_URL`、`GOPROXY`、`NPM_CONFIG_REGISTRY`、`FNM_NODE_DIST_MIRROR` |
+| `standard` | 生态通例，不属于某个工具 | HTTP 代理这类通用约定 | `HTTP_PROXY`、`HTTPS_PROXY` |
+
+判据是"**谁定义了这个名字的语义**"，不是"谁实现了它"。`paketo-official` 只表示
+"名字与语义来自官方"，实现仍然是我们离线的。
+
+### `readers`：替换 `defined_in`（原来那条路径说不通）
+
+`defined_in` 有两个问题：
+
+1. **不一定是单个脚本**：`common/uv.sh` / `common/python-sources.sh` 是被多个 buildpack
+   source 的共享库，`defined_in = "common/uv.sh"` 既不是"某个 buildpack 的脚本"，
+   也和 `buildpack = "paketo-buildpacks/cpython"` 自相矛盾（现有 5 条这样）
+2. **路径没有锚点**：`go-dist/bin/build` 是相对 `buildpacks/paketo/` 的——这个锚点
+   只存在于人的记忆里；配置里任何路径都该显式锚定
+
+改成"谁读它"：
+
+```toml
+readers = ["go-dist"]                 # buildpack 目录名
+readers = ["cnb", "lifecycle"]        # 平台侧
+readers = ["all"]                     # 所有 buildpack 通用（BP_LOG_LEVEL）
+```
+
+- 值域：`buildpacks/paketo/` 下的目录名 ∪ `cnb` ∪ `lifecycle` ∪ `all`
+- 不写脚本路径：脚本会重命名/移动，模块名稳定
+- "具体哪个脚本读"由代码本身回答（`grep` 一条命令的事），不放进登记表
+
+### 删掉的字段
+
+| 字段 | 处理 |
+|---|---|
+| `deprecated` / `replacement` | **删**。弃用的变量直接从表里删掉，不保留标记；而且现有唯一一条 `CNB_OCI_TOOL` 的 `replacement = "--oci-tool"` 指向一个**不存在**的命令行参数（`cnb` 没有该 flag），变量本身也仍被 `container/oci.go` 读取——所谓"弃用"并不成立 |
+| `buildpack` | **删**：`readers` 已经说明归属 |
+| `readers`（旧义：cnb/lifecycle/buildpack 角色） | **并入新 `readers`**（值换成模块名，平台侧保留 `cnb` / `lifecycle`） |
+| `kind` | **删**：纯展示标签 |
+| `type` / `validation` | **删**：只服务取值校验，而校验未接线 |
+| `allowed_sources` | **删**：零执行者（executor 不读该表） |
+| `phase` / `required` | **删**：各只有 1 条例外，且零执行者 |
+| `sensitive` | **删**：零执行者（脱敏未实现） |
+| `default_policy` | **删**：与 `default` 重复 |
 
 ## 五、校验规则（`check --scope config`）
 
 裁剪后仍然能做的静态检查：
 
 1. `name` 格式（`^[A-Z][A-Z0-9_]*$`）、不重复、`aliases` 不与其它 `name` 冲突
-2. `defined_in` 里的每个文件在 `buildpacks/paketo/` 下存在
-3. `deprecated = true` 必须带 `replacement`
-4. **脚本引用必须登记**（`variables.toml` 注释里承诺、目前不存在的检查）：
+2. `readers` 里的每一项必须是 `buildpacks/paketo/` 下的目录名，或 `cnb` / `lifecycle` / `all`
+3. **脚本引用必须登记**（`variables.toml` 注释里承诺、目前不存在的检查）：
    扫 `buildpacks/paketo/*/bin/*` 与 `common/*.sh`，凡出现的 `[A-Z][A-Z0-9_]*` 变量引用
    都必须在本表登记（配一份显式白名单：shell 内置变量与脚本内部变量）
 
@@ -165,6 +196,8 @@ check: _ensure_tools
 | 保留两份，靠"互补"解释 | 同一变量登记两次；`description` 两处维护；新增变量改两处且不会报错 |
 | 只留 `build-vars.toml` | 丢 `owner` / `defined_in` / `default`——"变量落在哪个脚本"是排查问题的第一条线索 |
 | 只留 `variables.toml` | 丢 `deprecated` / `replacement`；也丢 `description` 里更全的那一份 |
+| 保留 `deprecated` / `replacement` 标记 | 弃用就从表里删；而且现有那条 `replacement` 指向不存在的参数，字段本身也没校验过 |
+| 保留 `defined_in`（脚本路径） | 共享库被多个 buildpack source，"某个脚本"不成立；路径又没有锚点。改用 `readers`（模块名） |
 | 合并但保留 `type`/`validation` 备用 | 备用的前提是"将来会接线"；真要接线时再加，字段加回来是一行的事 |
 | 把登记表做成运行时强制（按 `allowed_sources` 校验注入） | 需要 executor 改造 + 脱敏实现，属另一个提案；先做静态登记 |
 
@@ -176,3 +209,4 @@ check: _ensure_tools
 | 2 | `defined_in` 用相对 `buildpacks/paketo/` 的路径，还是全仓库相对？ | 相对 `buildpacks/paketo/`（短、稳定，不会因为仓库布局变化而改） |
 | 3 | 脚本引用扫描的变量白名单粒度 | 精确名单（`PWD` / `HOME` / `IFS` 等 + 脚本内部循环变量），误报就补名单 |
 | 4 | 将来要做运行时强制（取值校验 / 脱敏）时字段怎么加 | 那时按需加 `type` / `validation` / `sensitive`，并同时落执行者 |
+| 5 | `CNB_OCI_TOOL` 是否真的弃用 | 不弃用：代码仍在读它；要么保留为正常条目，要么先做 `--oci-tool` 参数再删环境变量 |
