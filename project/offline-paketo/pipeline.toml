@@ -23,7 +23,6 @@
 #   ${metadata.name}             资源名（[metadata].name）
 #   ${upstreams.<id>}            上游镜像（按 target 平台解析）
 #   ${variant.base}              当前变体引用的上游镜像
-#   ${variant.prep}              当前变体的 prep 阶段上游镜像
 #   ${asset.<id>.version}        物料版本（取清单）
 #   ${asset.<id>.path}           物料在 bundle 里的路径
 #   ${asset.<id>.image}          物料的 OCI 镜像引用
@@ -105,7 +104,6 @@ base = "upstreams.debian"
 [[images.variants]]
 id = "distroless"
 base = "upstreams.distroless"
-prep = "upstreams.debian"
 
 # 产出：本项目构建的镜像（身份 + 配方 + 产物位置）
 [[images.outputs]]
@@ -115,13 +113,15 @@ command = "../../script/bin/cnb-${target.platform}"
 needs = ["order"]
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 context = "."
+contexts = { bundle = "../../bundle" }
 build_args = { BASE_IMAGE = "${variant.base}" }
 
-# distroless 变体多一个 prep 阶段镜像
+# distroless 的 base 用物料里的 busybox，不做 apt 下载
 [[images.outputs.overrides]]
 match = { variant = "distroless" }
-build_args = { PREP_IMAGE = "${variant.prep}" }
+build_args = { BUNDLE_ARCH = "${target.platform}", BUSYBOX_VERSION = "${asset.busybox-static.version}" }
 
+# distroless 变体多一个 prep 阶段镜像
 [[images.outputs]]
 id = "builder"
 description = "builder 镜像：lifecycle + buildpacks"

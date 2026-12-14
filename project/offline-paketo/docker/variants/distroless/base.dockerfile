@@ -1,18 +1,12 @@
 # 定制 base-debian13：保留 glibc，同时补 busybox 与最小用户管理工具。
+# busybox 来自物料（bundle），CA 证书由上游 distroless 自带 —— 这个镜像没有任何下载。
 ARG BASE_IMAGE=gcr.io/distroless/base-debian13
-ARG PREP_IMAGE
-
-FROM ${PREP_IMAGE} AS prep
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    busybox-static \
-    ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+ARG BUNDLE_ARCH
+ARG BUSYBOX_VERSION
 
 FROM ${BASE_IMAGE}
 
-COPY --from=prep /bin/busybox /bin/busybox
-COPY --from=prep /etc/ssl/certs /etc/ssl/certs
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/busybox-static/${BUSYBOX_VERSION}/busybox /bin/busybox
 COPY docker/variants/distroless/useradd.sh /usr/sbin/useradd
 
 # OCI 格式会忽略 SHELL，先建立 /bin/sh，后续 RUN 才能执行。
