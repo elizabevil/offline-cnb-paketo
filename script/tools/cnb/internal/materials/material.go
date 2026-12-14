@@ -87,7 +87,13 @@ func (m Material) EnsureArchive(ctx context.Context) (string, int64, error) {
 			return "", 0, err
 		}
 		// 未固定哈希：下完即回填，不做校验
-		return m.fetch(ctx, dest, transport.Expect{})
+		res, err := transport.Fetch(ctx, transport.FetchOpts{
+			Config: m.Opts.Fetch, Sources: m.Sources(), Dest: dest,
+		})
+		if err != nil {
+			return "", 0, fmt.Errorf("%s: %w", m.Ref(), err)
+		}
+		return res.SHA256, res.Size, nil
 	}
 
 	if err := transport.Verify(dest, transport.Expect{SHA256: want, Size: wantSize}); err == nil {
@@ -100,8 +106,14 @@ func (m Material) EnsureArchive(ctx context.Context) (string, int64, error) {
 	if err := m.mkdirForArchive(); err != nil {
 		return "", 0, err
 	}
-	if _, _, err := m.fetch(ctx, dest, transport.Expect{SHA256: want, Size: wantSize}); err != nil {
-		return "", 0, err
+	_, err := transport.Fetch(ctx, transport.FetchOpts{
+		Config:  m.Opts.Fetch,
+		Sources: m.Sources(),
+		Dest:    dest,
+		Expect:  transport.Expect{SHA256: want, Size: wantSize},
+	})
+	if err != nil {
+		return "", 0, fmt.Errorf("%s: %w", m.Ref(), err)
 	}
 	return "", 0, nil
 }
@@ -109,15 +121,6 @@ func (m Material) EnsureArchive(ctx context.Context) (string, int64, error) {
 // mkdirForArchive 准备归档目录。
 func (m Material) mkdirForArchive() error {
 	return os.MkdirAll(filepath.Dir(m.ArchivePath()), 0o755)
-}
-
-// fetch 按源顺序下载到 dest；错误前缀带上物料引用。
-func (m Material) fetch(ctx context.Context, dest string, exp transport.Expect) (string, int64, error) {
-	sha, size, err := m.Opts.Fetch.Fetch(ctx, m.Sources(), dest, exp)
-	if err != nil {
-		return "", 0, fmt.Errorf("%s: %w", m.Ref(), err)
-	}
-	return sha, size, nil
 }
 
 // reuseArchive 从其它平台目录复制同一归档（multi_arch 物料）。

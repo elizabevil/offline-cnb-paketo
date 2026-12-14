@@ -65,13 +65,15 @@ func TestFetchSkipsBadChecksumAndUsesNextSource(t *testing.T) {
 
 	cfg := Config{Retries: 1, Backoff: time.Millisecond}
 	dst := t.TempDir() + "/a.bin"
-	sha, size, err := cfg.Fetch(context.Background(), []string{bad.URL, good.URL}, dst,
-		Expect{SHA256: payloadSHA256(), Size: 7})
+	res, err := Fetch(context.Background(), FetchOpts{
+		Config: cfg, Sources: []string{bad.URL, good.URL}, Dest: dst,
+		Expect: Expect{SHA256: payloadSHA256(), Size: 7},
+	})
 	if err != nil {
 		t.Fatalf("第二个源应成功: %v", err)
 	}
-	if sha != payloadSHA256() || size != 7 {
-		t.Fatalf("返回的哈希/大小不符: %s %d", sha, size)
+	if res.SHA256 != payloadSHA256() || res.Size != 7 {
+		t.Fatalf("返回的哈希/大小不符: %+v", res)
 	}
 }
 
@@ -83,8 +85,9 @@ func TestFetchAllSourcesFail(t *testing.T) {
 	defer srv.Close()
 
 	cfg := Config{Retries: 1, Backoff: time.Millisecond}
-	_, _, err := cfg.Fetch(context.Background(), []string{srv.URL + "/a", srv.URL + "/b"},
-		t.TempDir()+"/a.bin", Expect{})
+	_, err := Fetch(context.Background(), FetchOpts{
+		Config: cfg, Sources: []string{srv.URL + "/a", srv.URL + "/b"}, Dest: t.TempDir() + "/a.bin",
+	})
 	if err == nil {
 		t.Fatal("全部失败应报错")
 	}
@@ -103,18 +106,20 @@ func TestFetchWithoutExpectReturnsActualHash(t *testing.T) {
 	defer srv.Close()
 
 	cfg := Config{Retries: 1, Backoff: time.Millisecond}
-	sha, size, err := cfg.Fetch(context.Background(), []string{srv.URL}, t.TempDir()+"/a.bin", Expect{})
+	res, err := Fetch(context.Background(), FetchOpts{
+		Config: cfg, Sources: []string{srv.URL}, Dest: t.TempDir() + "/a.bin",
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sha != payloadSHA256() || size != 7 {
-		t.Fatalf("应返回实际哈希: %s %d", sha, size)
+	if res.SHA256 != payloadSHA256() || res.Size != 7 {
+		t.Fatalf("应返回实际哈希: %+v", res)
 	}
 }
 
 func TestFetchNoSources(t *testing.T) {
 	cfg := Config{Retries: 1, Backoff: time.Millisecond}
-	if _, _, err := cfg.Fetch(context.Background(), nil, t.TempDir()+"/a.bin", Expect{}); err == nil {
+	if _, err := Fetch(context.Background(), FetchOpts{Config: cfg, Dest: t.TempDir() + "/a.bin"}); err == nil {
 		t.Fatal("没有源应报错")
 	}
 }

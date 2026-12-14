@@ -50,29 +50,47 @@ func Verify(path string, exp Expect) error {
 	return nil
 }
 
-// Fetch 按 sources 顺序下载到 dest：第一个下成功且校验通过的源胜出。
+// FetchOpts 是一次下载的参数。
+type FetchOpts struct {
+	// Config 是传输配置（超时 / 重试 / 退避 / 代理 / 请求头）。
+	Config Config
+	// Sources 是候选地址，按顺序尝试。
+	Sources []string
+	// Dest 是落盘路径；下载过程用 .part 临时文件。
+	Dest string
+	// Expect 是校验条件；零值表示不校验。
+	Expect Expect
+}
+
+// Result 是下载结果。
+type Result struct {
+	SHA256 string
+	Size   int64
+}
+
+// Fetch 下载：第一个"下成功且校验通过"的源胜出。
 //
-// 返回实际写入文件的 (sha256, size)。全部源失败时返回汇总后的错误，
-// 其中每个源带各自的失败原因（网络错误、HTTP 状态、校验不符）。
-func (c Config) Fetch(ctx context.Context, sources []string, dest string, exp Expect) (string, int64, error) {
-	if len(sources) == 0 {
-		return "", 0, errors.New("no sources")
+// 全部源失败时返回汇总错误，其中每个源带各自的失败原因
+// （网络错误、HTTP 状态、校验不符）。
+func Fetch(ctx context.Context, opts FetchOpts) (Result, error) {
+	if len(opts.Sources) == 0 {
+		return Result{}, errors.New("no sources")
 	}
 	var srcErrs SourceErrors
-	for _, src := range sources {
-		if err := c.Download(ctx, src, dest); err != nil {
+	for _, src := range opts.Sources {
+		if err := opts.Config.Download(ctx, src, opts.Dest); err != nil {
 			srcErrs.Add(src, err)
 			continue
 		}
-		if err := Verify(dest, exp); err != nil {
+		if err := Verify(opts.Dest, opts.Expect); err != nil {
 			srcErrs.Add(src, err)
 			continue
 		}
-		sha, size, err := fsutil.SHA256Size(dest)
+		sha, size, err := fsutil.SHA256Size(opts.Dest)
 		if err != nil {
-			return "", 0, err
+			return Result{}, err
 		}
-		return sha, size, nil
+		return Result{SHA256: sha, Size: size}, nil
 	}
-	return "", 0, fmt.Errorf("all sources failed%s", &srcErrs)
+	return Result{}, fmt.Errorf("all sources failed%s", &srcErrs)
 }
