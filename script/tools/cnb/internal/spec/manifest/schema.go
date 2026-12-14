@@ -35,15 +35,15 @@ const (
 )
 
 // Section 返回平台段名，例如 [asset.platform.linux-amd64]。
-func (platform Platform) Section() string {
-	return SectionPlatformPrefix + string(platform) + SectionPlatformSuffix
+func (p Platform) Section() string {
+	return SectionPlatformPrefix + string(p) + SectionPlatformSuffix
 }
 
 // Arch 从平台名取架构（linux-amd64 / darwin-arm64 → amd64 / arm64）。
 // 格式不合法时原样返回。
-func (platform Platform) Arch() string {
-	if _, arch, ok := strings.Cut(string(platform), "-"); ok {
+func (p Platform) Arch() string {
+	if _, arch, ok := strings.Cut(string(p), "-"); ok {
 		return arch
 	}
-	return string(platform)
+	return string(p)
 }
