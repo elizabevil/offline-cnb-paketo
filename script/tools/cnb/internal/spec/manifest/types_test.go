@@ -19,19 +19,3 @@ func TestNormalizeKind(t *testing.T) {
 		}
 	}
 }
-
-func TestKindExtension(t *testing.T) {
-	cases := map[Kind]string{
-		KindDeb: ".deb",
-		KindRPM: ".rpm",
-		KindAPK: ".apk",
-		KindZip: ".zip",
-		KindTGZ: ".tgz",
-		"DEB":   ".deb",
-	}
-	for in, want := range cases {
-		if got := in.Extension(); got != want {
-			t.Fatalf("%q.Extension()=%q, want %q", in, got, want)
-		}
-	}
-}

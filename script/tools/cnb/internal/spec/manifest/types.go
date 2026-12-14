@@ -98,26 +98,6 @@ func (k Kind) Normalize() Kind {
 	return Kind(strings.ToLower(strings.TrimSpace(string(k))))
 }
 
-// Extension 返回归档扩展名；未知类型返回空（不猜）。
-func (k Kind) Extension() string {
-	switch k.Normalize() {
-	case KindTGZ, KindTarGz:
-		return ".tgz"
-	case KindTar:
-		return ".tar"
-	case KindZip:
-		return ".zip"
-	case KindDeb:
-		return ".deb"
-	case KindRPM:
-		return ".rpm"
-	case KindAPK:
-		return ".apk"
-	default:
-		return ""
-	}
-}
-
 // Unpack 描述如何解包；Dir 支持 ${version}。
 type Unpack struct {
 	// Include 是解压白名单（通配符）；为空表示全部。

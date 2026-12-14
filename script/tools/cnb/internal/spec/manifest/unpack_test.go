@@ -38,26 +38,6 @@ func TestDirDoesNotDefaultToDot(t *testing.T) {
 	}
 }
 
-// 未知 kind 的扩展名是空，不猜 .tar。
-func TestExtensionUnknownIsEmpty(t *testing.T) {
-	cases := map[Kind]string{
-		KindTGZ:    ".tgz",
-		KindTarGz:  ".tgz",
-		KindTar:    ".tar",
-		KindZip:    ".zip",
-		KindDeb:    ".deb",
-		KindRPM:    ".rpm",
-		KindAPK:    ".apk",
-		KindBin:    "",
-		Kind("xz"): "",
-	}
-	for kind, want := range cases {
-		if got := kind.Extension(); got != want {
-			t.Errorf("%q.Extension() = %q, want %q", kind, got, want)
-		}
-	}
-}
-
 // 未压缩 tar 是独立策略，有自己的解包方式。
 func TestStrategyForPlainTar(t *testing.T) {
 	if got := (Unpack{Kind: KindTar}).Strategy(); got != StrategyTar {

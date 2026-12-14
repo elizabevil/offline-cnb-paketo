@@ -61,5 +61,6 @@ func (a Asset) ArchiveFileName(platform Platform) string {
 			return filepath.Base(u.Path)
 		}
 	}
-	return a.ID + "-" + a.Version + "-" + platform.Arch() + a.Unpack.Kind.Normalize().Extension()
+	// 没有 url / file 时只能自己起名（仅 local 来源会走到；它不读归档）。
+	return a.ID + "-" + a.Version + "-" + platform.Arch()
 }
