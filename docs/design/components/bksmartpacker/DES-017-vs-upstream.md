@@ -29,9 +29,9 @@
 | 层包回传 | `docker image save` | layout 直接写文件；daemon 仍用 save |
 | fake runner | `FROM scratch` 构建 | `image import` 构造单层镜像 |
 | 多架构 fake runner | 固定 tag | 按平台打 tag |
-| 目标平台 | 不支持 | `CNB_PLATFORM=linux/arm64` |
+| 目标平台 | 不支持 | `--platform linux/arm64`（justfile 里由 `PLATFORM` / `CNB_PLATFORM` 映射过去）|
 | run image | 依赖 daemon | 可文件挂载 |
-| 额外挂载/网络 | 无 | `BKS_CONTAINER_MOUNTS`、`BKS_NETWORK` |
+| 额外挂载/网络 | 无 | `BKS_CONTAINER_MOUNTS`、`BKS_CONTAINER_NETWORK` |
 | buildpack 别名 | 无 | `BKS_BUILDPACK_ALIASES` |
 | 打包元数据 | archiver 默认 | 属主/时间/权限归一 |
 | 包自检 | 无 | `--inspect`（JSON） |
@@ -44,10 +44,9 @@
 | `BKS_CONTAINER_CLI` | 无（固定 docker） |
 | `BKS_DOCKER_HOST_SOCK` | 无（固定路径） |
 | `BKS_IMAGE_EXPORT_MODE` | 无（固定 daemon） |
-| `CNB_PLATFORM` | 无 |
 | `BKS_RUN_IMAGE_ARCHIVE_HOST_FILE` | 无 |
 | `BKS_CONTAINER_MOUNTS` | 无 |
-| `BKS_NETWORK` | 无 |
+| `BKS_CONTAINER_NETWORK` | 无 |
 | `BKS_BUILDPACK_ALIASES` | 无 |
 
 ## 四、输出对比

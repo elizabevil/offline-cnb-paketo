@@ -78,6 +78,10 @@ just src=/path/to/app package
 交付包内只有二进制与镜像，没有 justfile。完整步骤见
 [`docs/guides/binaries/GUD-002-bksmartpacker.md`](../../../docs/guides/binaries/GUD-002-bksmartpacker.md)。
 
+> 交付包里的 `bin/*` 与镜像归档是**按架构**给的（示例均为 amd64）。arm64 用
+> `bksmartpacker-linux-arm64`（**宿主架构那一个**，不是目标架构）与
+> `builder:arm64-debian-gnu`；目标平台用 `--platform linux/arm64` 指定。
+
 ```bash
 tar xzf offline-paketo-bk-1.0.0-amd64-debian.tar.gz
 cd offline-paketo-bk-1.0.0-amd64-debian

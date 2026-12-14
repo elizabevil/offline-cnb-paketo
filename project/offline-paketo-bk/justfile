@@ -17,7 +17,8 @@ import "../common.just"
 
 _dir := justfile_directory()
 _root := _dir / ".." / ".."
-_cnb := env_var_or_default("CNB_BIN", _root / "script" / "bin" / "cnb-linux-amd64")
+_host_arch := if arch() == "aarch64" { "arm64" } else { "amd64" }
+_cnb := env_var_or_default("CNB_BIN", _root / "script" / "bin" / ("cnb-linux-" + _host_arch))
 # 被测流水线配置：默认本项目；CNB_PROFILE 可指向任意项目
 #   CNB_PROFILE=project/other/pipeline.toml just package   （相对仓库根）
 #   CNB_PROFILE=/abs/path/other.toml just package        （绝对路径）
@@ -73,7 +74,7 @@ _runtime_base := if platform_dash == "linux-arm64" { "swr.cn-north-4.myhuaweiclo
 smart_builder := env_var_or_default("BUILDER_IMAGE", registry + "/offline-paketo-bk/builder:" + _target_arch + "-" + variant + "-" + libc)
 
 # 宿主工具统一放 script/bin/（与 cnb 同目录，构建产物不入库）
-_bps := env_var_or_default("BPS_BIN", _root / "script" / "bin" / "bksmartpacker-linux-amd64")
+_bps := env_var_or_default("BPS_BIN", _root / "script" / "bin" / ("bksmartpacker-linux-" + _host_arch))
 # 打包日志落盘（控制台输出常被刷掉；用 BKS_PACKAGE_LOG 可覆盖）
 package_log := env_var_or_default("BKS_PACKAGE_LOG", _root / ".cache/runs/offline-paketo-bk/logs/package.log")
 # 容器运行时 socket：podman 用户态 socket（不存在则用默认 docker.sock）

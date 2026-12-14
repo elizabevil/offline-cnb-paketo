@@ -33,11 +33,21 @@ just --justfile script/tools/bksmartpacker_v3/justfile build
 TARGET=linux-arm64 just --justfile script/tools/bksmartpacker_v3/justfile build
 ```
 
-产物：`script/bin/bksmartpacker-<os>-<arch>`。
+产物：`script/bin/bksmartpacker-<os>-<arch>`。**跑的是宿主架构那一个**（justfile 默认按宿主选：
+`bksmartpacker-linux-<host>`；`BPS_BIN` 可覆盖）。
+
+目标平台不是宿主架构时，用 `--platform`（`justfile` 里由 `PLATFORM` / `CNB_PLATFORM` 映射）：
+
+```bash
+BPS_BIN=/path/to/bksmartpacker-linux-amd64 \
+bksmartpacker --src /path/to/app --platform linux/arm64 \
+  --builder-image localhost/offline-paketo-bk/builder:arm64-debian-gnu \
+  --dest ./s-mart.tar.gz
+```
 
 ## 缓存目录
 
-bksmartpacker 不默认创建或挂载文件缓存。直接调用二进制时，要显式指定：
+`bksmartpacker` 自身不建缓存目录；`just package` 会默认给 `BKS_CACHE_HOST_DIR`。直接调用二进制时要显式指定：
 
 ```bash
 export BKS_CACHE_HOST_DIR="$PWD/.cache/project/offline-paketo-bk/cache"

@@ -78,9 +78,12 @@ just package                    # 使用默认 fixtures/single
 ./bin/cnb-linux-amd64 image load --archive images/images-amd64-debian.tar
 ./bin/bksmartpacker-linux-amd64 \
   --src /path/to/app \
-  --builder-image localhost/offline-paketo-bk/builder:amd64-debian \
+  --builder-image localhost/offline-paketo-bk/builder:amd64-debian-gnu \
   --dest ./s-mart.tar.gz
 ```
+
+上面的示例是 amd64；arm64 用同一份交付包里的 `bksmartpacker-linux-arm64`、
+`images-<arch>-debian.tar` 与 `builder:arm64-debian-gnu`（工具二进制按宿主架构选）。
 
 详见 [`docs/guides/binaries/GUD-002-bksmartpacker.md`](docs/guides/binaries/GUD-002-bksmartpacker.md)。
 
