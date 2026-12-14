@@ -17,14 +17,11 @@ const (
 	// DirMeta 保存解包标记。
 	DirMeta = ".meta"
 
-	// Sha256Suffix 是 sha256 校验和的通用后缀（sha256sum 约定）。
+	// Sha256Suffix 是旁文件的后缀（sha256sum 约定）：镜像归档的校验和、
+	// 物料解包标记都用它。
 	Sha256Suffix = ".sha256"
-	// ChecksumSuffix 是镜像归档校验和文件的后缀。
-	ChecksumSuffix = Sha256Suffix
-	// MarkerSuffix 是物料解包标记的后缀（历史约定，与 ChecksumSuffix 同值）。
-	MarkerSuffix = Sha256Suffix
 
-	// SyncSuffix 是同步标记（JSON）的后缀，与 MarkerSuffix 区分。
+	// SyncSuffix 是同步标记（JSON）的后缀，与 Sha256Suffix 区分。
 	SyncSuffix = ".sync.json"
 )
 
@@ -52,7 +49,7 @@ func ArchivePath(bundleDir, platform, assetID, version, fileName string) string 
 //
 // 这是 legacy 标记：内容是归档的 sha256（纯文本）。
 func MarkerPath(bundleDir, platform, ref string) string {
-	return filepath.Join(BinariesDir(bundleDir, platform), DirMeta, ref+MarkerSuffix)
+	return filepath.Join(BinariesDir(bundleDir, platform), DirMeta, ref+Sha256Suffix)
 }
 
 // SyncPath 返回同步标记路径：<platform>/binaries/.meta/<ref>.sync.json。

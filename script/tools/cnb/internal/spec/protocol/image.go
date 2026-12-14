@@ -75,4 +75,4 @@ func ArtifactPath(outDir, fileName string) string {
 }
 
 // ChecksumPath 返回归档校验和文件的路径。
-func ChecksumPath(archive string) string { return archive + ChecksumSuffix }
+func ChecksumPath(archive string) string { return archive + Sha256Suffix }
