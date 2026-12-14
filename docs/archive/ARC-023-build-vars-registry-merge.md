@@ -1,8 +1,9 @@
 # 构建期变量登记表（两份合一，同时裁掉零消费字段）
 
-> 状态：**提案**。不修改代码，先定协议形态与迁移路径。
-> 当前实现：[CFG-002-build-vars.md](../design/config/CFG-002-build-vars.md)（`project/build-vars.toml`）
-> 与 [CFG-008-variables.md](../design/config/CFG-008-variables.md)（`buildpacks/paketo/variables.toml`）。
+> 状态：**已实现**（迁移记录）。当前做法见
+> [CFG-002-build-vars.md](../design/config/CFG-002-build-vars.md)。
+> 合并前是两份登记表：`project/build-vars.toml`（14 字段）与
+> `buildpacks/paketo/variables.toml`（7 字段）。
 
 ## 一、起因
 

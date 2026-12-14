@@ -9,10 +9,8 @@ import (
 
 	"learn-cnb-paketo/tools/cnb/internal/buildconfig"
 	"learn-cnb-paketo/tools/cnb/internal/buildpack"
-	"learn-cnb-paketo/tools/cnb/internal/check/buildvars"
 	"learn-cnb-paketo/tools/cnb/internal/check/project"
 	specbuildconfig "learn-cnb-paketo/tools/cnb/internal/spec/buildconfig"
-	specbuildvars "learn-cnb-paketo/tools/cnb/internal/spec/buildvars"
 	speclifecycle "learn-cnb-paketo/tools/cnb/internal/spec/lifecycle"
 	"learn-cnb-paketo/tools/cnb/internal/spec/manifest"
 	specpipeline "learn-cnb-paketo/tools/cnb/internal/spec/pipeline"
@@ -159,24 +157,16 @@ func (r *Report) checkConfig(repo, projectDir string, strict bool, buildVars str
 	for _, e := range buildconfig.Check(f) {
 		r.add(ScopeConfig, path, e)
 	}
+	for _, e := range buildconfig.CheckReaders(repo, f) {
+		r.add(ScopeConfig, path, e)
+	}
+	for _, e := range buildconfig.CheckScriptRefs(repo, f) {
+		r.add(ScopeConfig, path, e)
+	}
 	r.checkEnvFiles(projectDir, f, strict)
-
-	varsPath := filepath.Join(repo, "buildpacks", "paketo", "variables.toml")
-	vf, err := specbuildvars.Read(varsPath)
-	if err != nil {
-		r.add(ScopeConfig, varsPath, err.Error())
-		return
-	}
-	for _, e := range buildvars.Check(repo, vf) {
-		r.add(ScopeConfig, varsPath, e)
-	}
 }
 
 func (r *Report) checkEnvFiles(projectDir string, f *specbuildconfig.Config, strict bool) {
-	byName := map[string]specbuildconfig.Var{}
-	for _, v := range f.Var {
-		byName[v.Name] = v
-	}
 	for _, name := range []string{"build.env", "override.env"} {
 		path := filepath.Join(projectDir, name)
 		if !fsutil.Exists(path) {
@@ -191,14 +181,6 @@ func (r *Report) checkEnvFiles(projectDir string, f *specbuildconfig.Config, str
 		}
 		for _, e := range buildconfig.CheckValues(f, env, strict) {
 			r.add(ScopeConfig, path, e)
-		}
-		if name != "build.env" {
-			continue
-		}
-		for key := range env {
-			if v, ok := byName[key]; ok && v.Kind == "runtime-version" {
-				r.add(ScopeConfig, path, key+" must not be set in build.env")
-			}
 		}
 	}
 }

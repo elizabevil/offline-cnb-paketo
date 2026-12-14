@@ -15,7 +15,6 @@ internal/spec/protocol    协议字面量 + 唯一解析器（配置键名/占�
 internal/spec/manifest    物料清单（assets.toml）与锁（assets.lock.toml）
 internal/spec/pipeline    流水线配置（project/<name>/pipeline.toml）
 internal/spec/buildconfig build-vars.toml
-internal/spec/buildvars   variables.toml
 internal/spec/lifecycle   CNB 协议：buildpack.toml、order.toml 的唯一解析器
 internal/spec/platform    平台契约：环境变量 → 结构化 Env
 internal/spec/imagefmt    镜像归档：OCI layout ↔ docker-archive
@@ -47,8 +46,7 @@ internal/spec/imagefmt    镜像归档：OCI layout ↔ docker-archive
 | | `ParsePlatform(string)` | `(Platform, error)` |
 | `spec/pipeline` | `Parse([]byte)` | `(*Config, error)` |
 | | `(*Config).Validate()` | `[]error` |
-| `spec/buildconfig` | `Read(path)` | `(*Config, error)` |
-| `spec/buildvars` | `Read(path)` | `(*Config, error)` |
+| `spec/buildconfig` | `Read(path)` / `Parse([]byte)` | `(*Config, error)` |
 | `spec/lifecycle` | `ReadBuildpack(path)` | `(*Buildpack, error)`，含 id/version 校验 |
 | | `ReadOrder(path)` | `(*Order, error)` |
 | `spec/lifecycle` | `ParseBuildpack([]byte)` | `(*Buildpack, error)` |

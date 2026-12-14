@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 声明 | `assets.toml` / `assets.lock.toml` | 物料版本、URL、哈希 | 构建参数、镜像 tag | 物料来源唯一事实 |
 | 声明 | `build-vars.toml` | 构建期环境变量注册与校验依据 | 注入、物料、流水线 | `cnb config` / `cnb check --scope config` |
-| 声明 | `variables.toml` | buildpack 变量登记（default/defined_in） | 全构建期契约 | 文档与校验依据 |
+| 声明 | `build-vars.toml` | 构建期变量登记（owner / readers / default） | — | 文档与校验依据 |
 | 声明 | `images.toml` | 每变体镜像清单（component/mode/dockerfile/artifact/tests） | 构建命令、镜像 tag 生成 | `cnb check --scope images` |
 | 声明 | `order.toml` | buildpack 检测顺序 | 组件实现 | `cnb generate buildpack-order` |
 | 声明 | `buildpack.toml` | 单个 buildpack 元数据与依赖 | 构建顺序 | `cnb buildpack layout` |

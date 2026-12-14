@@ -135,7 +135,7 @@ buildpack 的输入变量（`BP_*` 与工具原生变量）按三层取值，高
 | 我们自建 | `BP_GO_MIRROR` | ours |
 | 工具原生 | `UV_*`、`GOPROXY`、`NPM_CONFIG_REGISTRY`、`FNM_NODE_DIST_MIRROR` | tool |
 
-登记表见 [`buildpacks/paketo/variables.toml`](../../../buildpacks/paketo/variables.toml)。
+登记表见 [`project/build-vars.toml`](../../../project/build-vars.toml)。
 
 ### 6.2 buildpack.toml 的定位
 

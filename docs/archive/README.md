@@ -37,3 +37,4 @@
 | [scripts/dedup_smart.py](scripts/dedup_smart.py) | D1 多 tag + 硬链接去重（已被 v2 取代） |
 | [scripts/d6_test_package.py](scripts/d6_test_package.py) | D6 多镜像 manifest 验证包（平台否决） |
 | [scripts/d6_thin_package.py](scripts/d6_thin_package.py) | D6 薄层测试包（平台否决） |
+| [ARC-023-build-vars-registry-merge.md](ARC-023-build-vars-registry-merge.md) | 两份变量登记表合并为 build-vars.toml（schema 2） |

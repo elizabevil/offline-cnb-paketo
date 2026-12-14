@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"github.com/spf13/cobra"
+	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/buildconfig"
 	specbuildconfig "learn-cnb-paketo/tools/cnb/internal/spec/buildconfig"
@@ -41,7 +42,8 @@ func newConfigListCmd() *cobra.Command {
 				return failExecution(err)
 			}
 			for _, v := range buildconfig.List(f) {
-				fmt.Fprintf(cmd.OutOrStdout(), "%s\t%s\t%s\t%s\n", v.Name, v.Kind, v.Phase, v.Description)
+				fmt.Fprintf(cmd.OutOrStdout(), "%s\t%s\t%s\t%s\n",
+					v.Name, v.Owner, strings.Join(v.Readers, ","), v.Description)
 			}
 			return nil
 		},

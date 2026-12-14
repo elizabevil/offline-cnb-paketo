@@ -4,24 +4,35 @@ package buildconfig
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 
 	"learn-cnb-paketo/tools/cnb/internal/spec/buildconfig"
-	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
 var (
-	nameRe   = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
-	kinds    = map[string]bool{kindContract: true, kindRuntimeVersion: true, kindInfra: true, kindTool: true}
-	types    = map[string]bool{typeString: true, typeURL: true, typeInt: true, typeBool: true, typeDuration: true, typeEnum: true}
-	phases   = map[string]bool{phaseHost: true, phaseBuild: true}
-	policies = map[string]bool{policyNone: true, policyBuildpack: true, policyTool: true}
+	nameRe = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
+	owners = map[string]bool{
+		buildconfig.OwnerPaketoOfficial: true,
+		buildconfig.OwnerPaketoOffline:  true,
+		buildconfig.OwnerCNBSpec:        true,
+		buildconfig.OwnerCNBOffline:     true,
+		buildconfig.OwnerTool:           true,
+		buildconfig.OwnerStandard:       true,
+		buildconfig.OwnerBKPlatform:     true,
+	}
+	// specialReaders 是 readers 里的合法特殊值；其余必须像 buildpack 目录名。
+	specialReaders = map[string]bool{
+		buildconfig.ReaderAll:       true,
+		buildconfig.ReaderCNB:       true,
+		buildconfig.ReaderLifecycle: true,
+	}
+	buildpackNameRe = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 )
 
-// Check 校验注册表。
+// Check 校验登记表本身（不涉及文件系统）。
 func Check(f *buildconfig.Config) []string {
 	var errs []string
 	seen := map[string]bool{}
@@ -33,26 +44,48 @@ func Check(f *buildconfig.Config) []string {
 			errs = append(errs, "duplicate name: "+v.Name)
 		}
 		seen[v.Name] = true
-		if !kinds[v.Kind] {
-			errs = append(errs, v.Name+": invalid kind "+v.Kind)
+		if strings.TrimSpace(v.Description) == "" {
+			errs = append(errs, v.Name+": description required")
 		}
-		if !types[v.Type] {
-			errs = append(errs, v.Name+": invalid type "+v.Type)
-		}
-		if !phases[v.Phase] {
-			errs = append(errs, v.Name+": invalid phase "+v.Phase)
-		}
-		if !policies[v.DefaultPolicy] {
-			errs = append(errs, v.Name+": invalid default_policy "+v.DefaultPolicy)
-		}
-		if len(v.AllowedSources) == 0 {
-			errs = append(errs, v.Name+": allowed_sources required")
+		if !owners[v.Owner] {
+			errs = append(errs, v.Name+": invalid owner "+v.Owner)
 		}
 		if len(v.Readers) == 0 {
 			errs = append(errs, v.Name+": readers required")
 		}
-		if v.Kind == kindContract && (len(v.AllowedSources) != 1 || v.AllowedSources[0] != sourceLifecycle) {
-			errs = append(errs, v.Name+": contract must only allow lifecycle")
+		for _, r := range v.Readers {
+			if specialReaders[r] || buildpackNameRe.MatchString(r) {
+				continue
+			}
+			errs = append(errs, v.Name+": invalid reader "+r)
+		}
+	}
+	// alias 不能与任何已登记的 name 冲突（否则同一个名字有两种解释）
+	for _, v := range f.Var {
+		for _, a := range v.Aliases {
+			if seen[a] {
+				errs = append(errs, v.Name+": alias "+a+" conflicts with a registered name")
+			}
+			if !nameRe.MatchString(a) {
+				errs = append(errs, v.Name+": invalid alias "+a)
+			}
+		}
+	}
+	return errs
+}
+
+// CheckReaders 校验 readers 里的 buildpack 目录名确实存在。
+func CheckReaders(repo string, f *buildconfig.Config) []string {
+	var errs []string
+	for _, v := range f.Var {
+		for _, r := range v.Readers {
+			if specialReaders[r] {
+				continue
+			}
+			dir := filepath.Join(repo, "buildpacks", "paketo", r)
+			if !isDir(dir) {
+				errs = append(errs, v.Name+": reader "+r+" not found under buildpacks/paketo")
+			}
 		}
 	}
 	return errs
@@ -92,59 +125,24 @@ func EnvFile(path string) (map[string]string, []string) {
 	return out, errs
 }
 
-// CheckValues 校验 env 值是否符合注册表；unknown 仅 strict 报错。
+// CheckValues 校验 env 里的变量是否登记；未登记仅 strict 报错。
 func CheckValues(f *buildconfig.Config, env map[string]string, strict bool) []string {
-	byName := map[string]buildconfig.Var{}
+	known := map[string]bool{}
 	for _, v := range f.Var {
-		byName[v.Name] = v
+		known[v.Name] = true
 	}
 	var errs []string
-	for k, val := range env {
-		v, ok := byName[k]
-		if !ok {
-			if strict {
-				errs = append(errs, "unregistered variable: "+k)
-			}
-			continue
+	for k := range env {
+		if !known[k] && strict {
+			errs = append(errs, "unregistered variable: "+k)
 		}
-		errs = append(errs, validateValue(v, val)...)
 	}
+	sort.Strings(errs)
 	return errs
 }
 
-func validateValue(v buildconfig.Var, val string) []string {
-	var errs []string
-	switch v.Type {
-	case typeURL:
-		if !strings.HasPrefix(val, "http://") && !strings.HasPrefix(val, "https://") && !strings.HasPrefix(val, protocol.FileURLScheme) {
-			errs = append(errs, v.Name+": invalid url")
-		}
-	case typeInt:
-		if _, err := strconv.Atoi(val); err != nil {
-			errs = append(errs, v.Name+": invalid int")
-		}
-	case typeBool:
-		if _, err := strconv.ParseBool(val); err != nil {
-			errs = append(errs, v.Name+": invalid bool")
-		}
-	case typeEnum:
-		ok := false
-		for _, e := range v.Validation.Enum {
-			if e == val {
-				ok = true
-			}
-		}
-		if !ok {
-			errs = append(errs, v.Name+": invalid enum")
-		}
-	}
-	if v.Validation.Pattern != "" {
-		re, err := regexp.Compile(v.Validation.Pattern)
-		if err != nil {
-			errs = append(errs, v.Name+": invalid pattern")
-		} else if !re.MatchString(val) {
-			errs = append(errs, v.Name+": pattern mismatch")
-		}
-	}
-	return errs
+// isDir 判断路径是否存在且为目录。
+func isDir(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
 }

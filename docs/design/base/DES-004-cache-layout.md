@@ -203,7 +203,7 @@ find-links 使用。目录内容不进缓存、不做哈希、不做复制。
 | `UV_NO_INDEX` / `UV_*` | pip-install | 离线安装与 uv 行为 |
 | `NPM_CONFIG_REGISTRY` | npm-install | 包源 |
 
-变量登记以 [`buildpacks/paketo/variables.toml`](../../../buildpacks/paketo/variables.toml)
+变量登记以 [`project/build-vars.toml`](../../../project/build-vars.toml)
 为单一事实来源，CI 校验脚本引用与登记一致。
 
 ### 4.4 测试隔离

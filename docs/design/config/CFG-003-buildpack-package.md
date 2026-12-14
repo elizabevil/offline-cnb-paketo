@@ -19,7 +19,7 @@ buildpacks/
 │   ├── common/                 共享脚本单一真源（不是 buildpack，无 buildpack.toml）
 │   │   └── uv.sh               layout 时复制为引用它的 buildpack 的 bin/_uv.sh
 │   ├── <meta>/                 语言总包：只有 buildpack.toml，用 [[order]] 组合组件
-│   └── variables.toml          buildpack 变量登记表（CI 校验）
+│   └── (buildpack 变量登记已并入 project/build-vars.toml)
 └── vendor/                     vendored 官方二进制（不入 git）
         每个目录：bin/{detect,build} → run 的符号链接 + buildpack.toml
 ```
@@ -61,7 +61,7 @@ buildpacks/
 
 - 构建顺序（`docker/common/order.toml` + 各 meta 的 `[[order]]`）
 - 镜像构建（`docker/variants/*/builder.dockerfile`）
-- 变量注入（executor 按 `build-vars.toml` 优先级注入）
+- 变量注入（executor 按 CLI > 进程环境 > override.env > build.env 汇总，不读 build-vars.toml）
 
 ## 共享 shell 库：镜像内 `/cnb/share/shell/`
 

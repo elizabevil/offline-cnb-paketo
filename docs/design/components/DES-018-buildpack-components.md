@@ -176,7 +176,7 @@ meta order（`buildpacks/paketo/python/buildpack.toml`）分两组：
   → buildpack 内置兜底
 ```
 
-镜像源默认值见 `buildpacks/paketo/variables.toml` 的 `default` 列；
+镜像源默认值见 `project/build-vars.toml` 的 `default` 字段；
 登记表的 `owner` 列标明变量归属（paketo 官方 / tool 工具原生 / ours 我们自建）。
 
 ## 四、detect 契约
@@ -233,7 +233,7 @@ requires = [{ name = "node" }]
 
 ## Python 组件可配置项
 
-变量的单一来源是 [`buildpacks/paketo/variables.toml`](../../../buildpacks/paketo/variables.toml)，
+变量的单一来源是 [`project/build-vars.toml`](../../../project/build-vars.toml)，
 新增或修改变量时只改那里，CI 会校验脚本引用与登记表一致。
 
 常用示例（应用描述文件里声明）：

@@ -10,4 +10,4 @@
 | `order.toml` | [CFG-006-order.md](CFG-006-order.md) |
 | `buildpack.toml` | [CFG-004-buildpack.md](CFG-004-buildpack.md) |
 | buildpack 目录与打包（`buildpacks/paketo` + `vendor`） | [CFG-003-buildpack-package.md](CFG-003-buildpack-package.md) |
-| `variables.toml` | [CFG-008-variables.md](CFG-008-variables.md) |
+

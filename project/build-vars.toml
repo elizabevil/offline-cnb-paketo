@@ -1,212 +1,219 @@
-# 构建期环境变量注册表。
+# 构建期变量登记表（唯一来源）。
 # 只登记构建期变量，不登记应用运行期变量和 buildpack 资源版本。
-schema_version = 1
+#
+# 字段：
+#   name        变量名（唯一键）
+#   description 用途
+#   owner       谁定义了这个名字：paketo-official / paketo-offline / cnb-spec / cnb-offline / tool / standard
+#   readers     谁读它：buildpack 目录名，或 cnb / lifecycle / all
+#   default     代码里的默认值（可选）
+#   aliases     等价的其他名字（可选）
+schema_version = 2
 
 [[var]]
-name = "CNB_PLATFORM_API"
-type = "string"
-kind = "contract"
-allowed_sources = ["lifecycle"]
-readers = ["cnb", "lifecycle"]
-phase = "build"
-required = true
-sensitive = false
-default_policy = "tool"
-description = "CNB platform API version"
-
-[[var]]
-name = "CNB_APP_DIR"
-type = "string"
-kind = "contract"
-allowed_sources = ["lifecycle"]
-readers = ["buildpack"]
-phase = "build"
-required = false
-sensitive = false
-default_policy = "tool"
-description = "Application source directory"
-
-[[var]]
-name = "CNB_LAYERS_DIR"
-type = "string"
-kind = "contract"
-allowed_sources = ["lifecycle"]
-readers = ["buildpack"]
-phase = "build"
-required = false
-sensitive = false
-default_policy = "tool"
-description = "Buildpack layers directory"
-
-[[var]]
-name = "BP_CPYTHON_VERSION"
-type = "string"
-kind = "runtime-version"
-allowed_sources = ["executor", "environment"]
-readers = ["buildpack"]
-phase = "build"
-required = false
-sensitive = false
-default_policy = "buildpack"
-validation = { pattern = "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$" }
-aliases = ["BP_PYTHON_VERSION"]
-description = "Python runtime version"
-
-[[var]]
-name = "BP_GO_VERSION"
-type = "string"
-kind = "runtime-version"
-allowed_sources = ["executor", "environment"]
-readers = ["buildpack"]
-phase = "build"
-required = false
-sensitive = false
-default_policy = "buildpack"
-description = "Go runtime version"
-
-[[var]]
-name = "BP_NODE_VERSION"
-type = "string"
-kind = "runtime-version"
-allowed_sources = ["executor", "environment"]
-readers = ["buildpack"]
-phase = "build"
-required = false
-sensitive = false
-default_policy = "buildpack"
-description = "Node runtime version"
-
-[[var]]
-name = "BP_GO_MIRROR"
-type = "url"
-kind = "infra"
-allowed_sources = ["environment"]
-readers = ["buildpack"]
-phase = "build"
-required = false
-sensitive = false
-default_policy = "none"
-description = "Go toolchain download mirror"
-
-[[var]]
-name = "UV_PYTHON_INSTALL_MIRROR"
-type = "url"
-kind = "infra"
-allowed_sources = ["environment"]
-readers = ["buildpack"]
-phase = "build"
-required = false
-sensitive = false
-default_policy = "none"
-description = "Python runtime download mirror"
-
-[[var]]
-name = "UV_INDEX_URL"
-type = "url"
-kind = "infra"
-allowed_sources = ["environment"]
-readers = ["buildpack"]
-phase = "build"
-required = false
-sensitive = false
-default_policy = "none"
-description = "Python package index URL"
-
-[[var]]
-name = "BP_PIP_FIND_LINKS"
-type = "string"
-kind = "infra"
-allowed_sources = ["environment"]
-readers = ["buildpack"]
-phase = "build"
-required = false
-sensitive = false
-default_policy = "none"
-description = "Offline Python distribution directory"
-
-[[var]]
-name = "HTTP_PROXY"
-type = "url"
-kind = "infra"
-allowed_sources = ["environment"]
-readers = ["buildpack"]
-phase = "build"
-required = false
-sensitive = true
-default_policy = "none"
-description = "HTTP proxy"
-
-[[var]]
-name = "HTTPS_PROXY"
-type = "url"
-kind = "infra"
-allowed_sources = ["environment"]
-readers = ["buildpack"]
-phase = "build"
-required = false
-sensitive = true
-default_policy = "none"
-description = "HTTPS proxy"
-
-[[var]]
-name = "CNB_OCI_TOOL"
-type = "enum"
-kind = "tool"
-allowed_sources = ["executor"]
-readers = ["cnb"]
-phase = "host"
-required = false
-sensitive = false
-default_policy = "tool"
-validation = { enum = ["skopeo", "podman"] }
-deprecated = true
-replacement = "--oci-tool"
-description = "OCI pull tool; prefer CLI flag"
-
-[[var]]
-name = "UV_HTTP_TIMEOUT"
-type = "int"
-kind = "infra"
-allowed_sources = ["environment"]
-readers = ["buildpack"]
-phase = "build"
-required = false
-sensitive = false
-default_policy = "none"
-description = "uv HTTP timeout seconds"
-
-[[var]]
-name = "PIP_INDEX_URL"
-type = "url"
-kind = "infra"
-allowed_sources = ["environment"]
-readers = ["buildpack"]
-phase = "build"
-required = false
-sensitive = false
-default_policy = "none"
-description = "Python package index URL"
-
-[[var]]
-name = "UV_NO_INDEX"
-type = "bool"
-kind = "infra"
-allowed_sources = ["environment"]
-readers = ["buildpack"]
-phase = "build"
-required = false
-sensitive = false
-default_policy = "none"
-description = "Disable Python package index"
+name = "BKS_PY_WHEELS_ROOT"
+description = "本地 wheel / sdist 输入目录（BK 平台注入；缺省回退 BKS_WHEELS_DIR / /cnb/share/wheels）"
+owner = "bk-platform"
+readers = ["pip-install", "poetry-install"]
 
 [[var]]
 name = "BP_CPYTHON_RM_SETUPTOOLS"
-type = "bool"
-kind = "infra"
-allowed_sources = ["executor", "environment"]
-readers = ["buildpack"]
-phase = "build"
-required = false
-sensitive = false
-default_policy = "buildpack"
-description = "Remove bundled setuptools from the interpreter layer"
+description = "设任意值即从解释器层移除捆绑的 setuptools（构建后端统一由 /cnb/share/backends/python 提供）"
+owner = "paketo-official"
+readers = ["cpython"]
+
+[[var]]
+name = "BP_CPYTHON_VERSION"
+description = "Python 解释器版本，支持 semver 约束（3 / 3.12 / 3.12.* / 3.12.9 / 3.13t）；未设置时读取应用 runtime.txt，最后回退默认"
+owner = "paketo-official"
+readers = ["cpython"]
+aliases = ["BP_PYTHON_VERSION"]
+
+[[var]]
+name = "BP_GO_MIRROR"
+description = "Go SDK 下载前缀；运行时可覆盖，缺省取 builder 镜像 ENV，再回退内置值；失败时兜底官方 go.dev"
+owner = "paketo-offline"
+readers = ["go-dist"]
+default = "https://mirrors.aliyun.com/golang/"
+
+[[var]]
+name = "BP_GO_VERSION"
+description = "Go SDK 版本；未设置时读 go.mod 的 go 指令，最后回退 buildpack 默认"
+owner = "paketo-official"
+readers = ["go-dist"]
+
+[[var]]
+name = "BP_LOG_LEVEL"
+description = "为 debug 时输出命令与内部路径（所有语言 buildpack 通用；python 侧在 common/uv.sh，go/node 侧在各 bin/build）"
+owner = "paketo-official"
+readers = ["all"]
+
+[[var]]
+name = "BP_NODE_OPTIMIZE_MEMORY"
+description = "为 true 时按容器内存上限的 75% 设置 NODE_OPTIONS=--max-old-space-size，缓解小内存容器 OOM"
+owner = "paketo-official"
+readers = ["node-engine"]
+
+[[var]]
+name = "BP_NODE_VERSION"
+description = "Node.js 版本；未设置时读 .nvmrc / .node-version"
+owner = "paketo-official"
+readers = ["node-engine"]
+
+[[var]]
+name = "BP_PIP_FIND_LINKS"
+description = "本地分发目录（wheel 与 sdist），空格分隔多目录；PIP_FIND_LINKS 为 pip 原生的等价变量"
+owner = "paketo-official"
+readers = ["pip-install", "poetry-install"]
+aliases = ["PIP_FIND_LINKS"]
+
+[[var]]
+name = "BP_PIP_REQUIREMENT"
+description = "依赖清单路径，空格分隔多个（相对应用目录或绝对路径），全部必须存在"
+owner = "paketo-official"
+readers = ["pip-install"]
+default = "requirements.txt"
+
+[[var]]
+name = "CNB_APP_DIR"
+description = "Application source directory"
+owner = "cnb-spec"
+readers = ["all"]
+
+[[var]]
+name = "CNB_CACHE_DIR"
+description = "构建期缓存目录；缺省 /layers/cache"
+owner = "cnb-spec"
+readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install", "pip", "pip-install", "poetry-install"]
+
+[[var]]
+name = "CNB_LAYERS_DIR"
+description = "Buildpack layers directory"
+owner = "cnb-spec"
+readers = ["all"]
+
+[[var]]
+name = "CNB_OCI_TOOL"
+description = "OCI pull tool; prefer CLI flag"
+owner = "cnb-offline"
+readers = ["cnb"]
+
+[[var]]
+name = "CNB_PLATFORM_API"
+description = "CNB platform API version"
+owner = "cnb-spec"
+readers = ["cnb", "lifecycle"]
+
+[[var]]
+name = "CNB_RUNTIME_DIR"
+description = "本地运行时挂载根目录；缺省 /cnb/share/runtimes"
+owner = "cnb-offline"
+readers = ["cpython", "go-dist", "node-engine"]
+
+[[var]]
+name = "CNB_SHELL_DIR"
+description = "公共 shell 库目录；缺省 /cnb/share/shell"
+owner = "cnb-offline"
+readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install", "pip", "pip-install", "poetry-install"]
+
+[[var]]
+name = "CNB_TARGET_ARCH"
+description = "目标架构（由平台注入；缺省取 uname -m）"
+owner = "cnb-spec"
+readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install", "pip"]
+
+[[var]]
+name = "CNB_TARGET_LIBC"
+description = "目标 libc：gnu / musl（由平台注入）"
+owner = "cnb-spec"
+readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install"]
+
+[[var]]
+name = "CNB_TARGET_OS"
+description = "目标操作系统（由平台注入；缺省 linux）"
+owner = "cnb-spec"
+readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install"]
+
+[[var]]
+name = "CNB_TOOL"
+description = "cnb 可执行文件路径；缺省 /cnb/tools/cnb"
+owner = "cnb-offline"
+readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install", "pip", "pip-install", "poetry-install"]
+
+[[var]]
+name = "FNM_NODE_DIST_MIRROR"
+description = "Node.js 运行时下载前缀（fnm 原生）"
+owner = "tool"
+readers = ["node-engine"]
+default = "https://npmmirror.com/mirrors/node/"
+
+[[var]]
+name = "GOPROXY"
+description = "Go 模块代理（Go 原生）；未设置时取 builder 镜像 ENV，再回退内置值"
+owner = "tool"
+readers = ["go-build"]
+default = "https://goproxy.cn,direct"
+
+[[var]]
+name = "HTTPS_PROXY"
+description = "HTTPS proxy"
+owner = "standard"
+readers = ["all"]
+
+[[var]]
+name = "HTTP_PROXY"
+description = "HTTP proxy"
+owner = "standard"
+readers = ["all"]
+
+[[var]]
+name = "NPM_CONFIG_REGISTRY"
+description = "npm registry（npm 原生）"
+owner = "tool"
+readers = ["npm-install"]
+default = "https://registry.npmmirror.com"
+
+[[var]]
+name = "PIP_INDEX_URL"
+description = "Python package index URL"
+owner = "tool"
+readers = ["pip-install", "poetry-install"]
+
+[[var]]
+name = "UV_EXTRA_INDEX_URL"
+description = "PyPI 额外索引（uv 原生）"
+owner = "tool"
+readers = ["pip-install", "poetry-install"]
+
+[[var]]
+name = "UV_HTTP_TIMEOUT"
+description = "uv HTTP timeout seconds"
+owner = "tool"
+readers = ["cpython", "pip", "pip-install", "poetry-install"]
+
+[[var]]
+name = "UV_INDEX_URL"
+description = "PyPI 主索引（uv 原生）；PIP_INDEX_URL 为 pip 原生的等价变量"
+owner = "tool"
+readers = ["pip-install", "poetry-install"]
+default = "https://pypi.tuna.tsinghua.edu.cn/simple"
+
+[[var]]
+name = "UV_NO_INDEX"
+description = "为 1 时只从 find-links 安装，完全离线（uv 原生）"
+owner = "tool"
+readers = ["pip-install", "poetry-install"]
+default = "0"
+
+[[var]]
+name = "UV_PYTHON_DOWNLOADS_JSON_URL"
+description = "Python 运行时下载元数据地址（uv 原生），配合镜像使用"
+owner = "tool"
+readers = ["cpython", "pip", "pip-install", "poetry-install"]
+
+[[var]]
+name = "UV_PYTHON_INSTALL_MIRROR"
+description = "Python 运行时下载前缀（uv 原生）；支持 file:// 本地镜像"
+owner = "tool"
+readers = ["cpython", "pip", "pip-install", "poetry-install"]
+default = "https://gh-proxy.com/https://github.com/astral-sh/python-build-standalone/releases/download"

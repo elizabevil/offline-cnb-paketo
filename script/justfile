@@ -151,16 +151,6 @@ check: _ensure_tools
     @echo "── 项目静态检查 ──"
     @{{_cnb_bin}} check --all --strict
 
-    @echo "── buildpack 变量登记 ──"
-    @cd {{_script}}/.. && \
-      used=$(grep -rhoE 'BP_[A-Z0-9_]+' buildpacks/paketo/*/bin/* | sort -u); \
-      declared=$(grep -oE 'BP_[A-Z0-9_]+' buildpacks/paketo/variables.toml | sort -u); \
-      missing=$(comm -23 <(echo "$used") <(echo "$declared")); \
-      if [ -n "$missing" ]; then echo "  ✗ 未登记的 buildpack 变量:"; echo "$missing"; exit 1; fi; \
-      stale=$(comm -13 <(echo "$used") <(echo "$declared") | grep -vE '^(UV_|GOPROXY|NPM_|FNM_)'); \
-      if [ -n "$stale" ]; then echo "  ✗ 登记但代码未使用的变量:"; echo "$stale"; exit 1; fi; \
-      echo "  ✓ buildpack 变量均已登记且无冗余"
-
     @echo "── go 单测 ──"
     @cd {{_script}}/tools/cnb && \
       {{_go}} test ./...
