@@ -8,6 +8,7 @@
 package project
 
 import (
+	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"os"
 	"path/filepath"
 	"sort"
@@ -34,7 +35,7 @@ func Check(dir string) Result {
 	// 每个 target 变体都要有对应的 Dockerfile 目录；归档名唯一性由
 	// pipeline.Validate 负责（那是协议事实，plan 阶段就要拦住）。
 	for _, variant := range variantsOf(f) {
-		if st, err := os.Stat(filepath.Join(dir, variantsDir, variant)); err != nil || !st.IsDir() {
+		if !fsutil.DirExists(filepath.Join(dir, variantsDir, variant)) {
 			r.Errors = append(r.Errors, "missing directory: "+filepath.Join(variantsDir, variant))
 		}
 	}
@@ -70,7 +71,7 @@ func readPipeline(dir string) *pipeline.Config {
 
 func checkDirs(r *Result, dir string) {
 	for _, d := range requiredDirs {
-		if st, err := os.Stat(filepath.Join(dir, d)); err != nil || !st.IsDir() {
+		if !fsutil.DirExists(filepath.Join(dir, d)) {
 			r.Errors = append(r.Errors, "missing directory: "+d)
 		}
 	}

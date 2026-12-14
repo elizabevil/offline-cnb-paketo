@@ -3,8 +3,8 @@ package cli
 import (
 	"errors"
 	"fmt"
+	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"learn-cnb-paketo/tools/cnb/internal/jsonx"
-	"os"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -119,7 +119,7 @@ func checkProjects(args []string, all bool) ([]string, error) {
 	}
 	var out []string
 	for _, p := range paths {
-		if st, err := os.Stat(p); err == nil && st.IsDir() {
+		if fsutil.DirExists(p) {
 			out = append(out, p)
 		}
 	}

@@ -47,7 +47,7 @@ func newStageCmd() *cobra.Command {
 				return &exitError{code: 2, msg: a.Ref() + " has no source for platform " + string(platform)}
 			}
 			src := filepath.Join(root, srcTpl)
-			if _, err := os.Stat(src); err != nil {
+			if !fsutil.Exists(src) {
 				return &exitError{code: 1, msg: "build output not found: " + src}
 			}
 			name := a.Unpack.Expect[0]

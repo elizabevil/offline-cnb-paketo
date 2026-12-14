@@ -2,6 +2,7 @@
 package check
 
 import (
+	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"os"
 	"path/filepath"
 	"sort"
@@ -178,7 +179,7 @@ func (r *Report) checkEnvFiles(projectDir string, f *specbuildconfig.Config, str
 	}
 	for _, name := range []string{"build.env", "override.env"} {
 		path := filepath.Join(projectDir, name)
-		if _, err := os.Stat(path); os.IsNotExist(err) {
+		if !fsutil.Exists(path) {
 			continue
 		}
 		env, errs := buildconfig.EnvFile(path)

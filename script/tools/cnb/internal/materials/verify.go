@@ -40,14 +40,14 @@ func checkOne(bundleDir string, platform manifest.Platform, a *manifest.Asset, l
 
 	var problems []string
 	archive := m.ArchivePath()
-	if _, err := os.Stat(archive); err != nil {
+	// 一次 stat 拿到存在性与大小：quick 与全量校验共用
+	fi, statErr := os.Stat(archive)
+	if statErr != nil {
 		problems = append(problems, "archive missing")
 	} else if locked.SHA256 == "" {
 		problems = append(problems, "sha256 not pinned")
 	} else if quick {
-		if fi, err := os.Stat(archive); err != nil {
-			problems = append(problems, "archive missing")
-		} else if locked.Size > 0 && fi.Size() != locked.Size {
+		if locked.Size > 0 && fi.Size() != locked.Size {
 			problems = append(problems, "size mismatch")
 		}
 	} else if got, err := fsutil.SHA256(archive); err != nil {

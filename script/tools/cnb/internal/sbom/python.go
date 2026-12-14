@@ -3,6 +3,7 @@ package sbom
 import (
 	"bufio"
 	"fmt"
+	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"net/textproto"
 	"os"
 	"path/filepath"
@@ -86,7 +87,7 @@ func sitePackages(venv string) ([]string, error) {
 				continue
 			}
 			// glob 命中后目录可能消失；无法确认是目录时跳过即可。
-			if info, err := os.Stat(dir); err == nil && info.IsDir() {
+			if fsutil.DirExists(dir) {
 				seen[dir] = true
 				out = append(out, dir)
 			}

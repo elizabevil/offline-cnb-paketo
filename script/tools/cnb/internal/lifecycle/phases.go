@@ -97,7 +97,11 @@ func (c *Config) packLayout() error {
 	if digest != "" {
 		imageDir = filepath.Join(c.layoutDir(), repo, "sha256", strings.TrimPrefix(digest, "sha256:"))
 	}
-	if _, statErr := os.Stat(filepath.Join(imageDir, "index.json")); statErr != nil {
+	ok, statErr := fsutil.ExistsOrErr(filepath.Join(imageDir, "index.json"))
+	if statErr != nil {
+		return statErr
+	}
+	if !ok {
 		return &errs.NotFound{Kind: "layout image", Ref: imageDir}
 	}
 	cnblog.Info("pack layout", "dir", imageDir, "archive", c.Export.OutputArchive)

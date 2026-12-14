@@ -3,6 +3,7 @@ package manifest
 import (
 	"fmt"
 	"io"
+	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"maps"
 	"os"
 	"slices"
@@ -13,7 +14,11 @@ import (
 
 // Load 读取并解析物料清单文件。
 func Load(path string) (*Manifest, error) {
-	if _, err := os.Stat(path); err != nil {
+	ok, statErr := fsutil.ExistsOrErr(path)
+	if statErr != nil {
+		return nil, statErr
+	}
+	if !ok {
 		return nil, &errs.NotFound{Kind: "lock file", Ref: path}
 	}
 	data, readErr := os.ReadFile(path)

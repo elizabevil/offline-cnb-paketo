@@ -2,7 +2,7 @@
 package buildvars
 
 import (
-	"os"
+	"learn-cnb-paketo/tools/cnb/internal/fsutil"
 	"path/filepath"
 	"regexp"
 
@@ -31,7 +31,7 @@ func Check(repo string, f *buildvars.Config) []string {
 			continue
 		}
 		path := filepath.Join(repo, "buildpacks", "paketo", v.DefinedIn)
-		if _, err := os.Stat(path); err != nil {
+		if !fsutil.Exists(path) {
 			errs = append(errs, v.Name+": defined_in not found: "+v.DefinedIn)
 		}
 	}

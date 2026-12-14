@@ -23,7 +23,11 @@ func (ociResolver) Resolve(ctx context.Context, m Material) (artifact, error) {
 	}
 	dest := m.ArchivePath()
 	if m.Opts.Offline {
-		if _, err := os.Stat(dest); err != nil {
+		ok, err := fsutil.ExistsOrErr(dest)
+		if err != nil {
+			return artifact{}, err
+		}
+		if !ok {
 			return artifact{}, fmt.Errorf("%s: offline and archive missing", m.Ref())
 		}
 	}

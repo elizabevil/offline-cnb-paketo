@@ -80,7 +80,7 @@ func (m Material) EnsureArchive(ctx context.Context) (string, int64, error) {
 			return "", 0, fmt.Errorf("%s: sha256 not pinned", m.Ref())
 		}
 		// 允许手工预置：归档已在目标位置时直接采用
-		if _, err := os.Stat(dest); err == nil {
+		if fsutil.Exists(dest) {
 			return fsutil.SHA256Size(dest)
 		}
 		if err := m.mkdirForArchive(); err != nil {

@@ -50,12 +50,8 @@ type nodePackage struct {
 }
 
 func readNodePackage(path string) (Component, bool) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return Component{}, false
-	}
 	var pkg nodePackage
-	if jsonx.Unmarshal(data, &pkg) != nil || pkg.Name == "" || pkg.Version == "" {
+	if jsonx.Read(path, &pkg) != nil || pkg.Name == "" || pkg.Version == "" {
 		return Component{}, false
 	}
 	purl := NpmPURL(pkg.Name, pkg.Version)

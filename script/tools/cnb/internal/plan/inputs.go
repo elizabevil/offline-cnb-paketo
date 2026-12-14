@@ -64,7 +64,7 @@ func CheckInputs(paths map[string]string) []InputIssue {
 
 // checkInput 检查单个输入产物：存在性 + （有 .sha256 时）校验和。
 func checkInput(id, path string) []InputIssue {
-	if _, err := os.Stat(path); err != nil {
+	if !fsutil.Exists(path) {
 		return []InputIssue{{ID: id, Path: path, Kind: InputMissing}}
 	}
 	sumFile := path + ".sha256"

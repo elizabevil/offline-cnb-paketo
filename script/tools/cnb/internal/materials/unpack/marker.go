@@ -37,12 +37,8 @@ func markerPath(bundleDir string, platform manifest.Platform, r manifest.AssetRe
 
 // ReadMarker 读取 marker；不存在时返回 nil。
 func ReadMarker(bundleDir string, platform manifest.Platform, r manifest.AssetRef) *Marker {
-	data, err := os.ReadFile(markerPath(bundleDir, platform, r))
-	if err != nil {
-		return nil
-	}
 	var m Marker
-	if err := jsonx.Unmarshal(data, &m); err != nil {
+	if err := jsonx.Read(markerPath(bundleDir, platform, r), &m); err != nil {
 		return nil
 	}
 	return &m
