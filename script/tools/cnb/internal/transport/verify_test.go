@@ -63,7 +63,9 @@ func TestFetchSkipsBadChecksumAndUsesNextSource(t *testing.T) {
 	}))
 	defer good.Close()
 
-	cfg := Config{Retries: 1, Backoff: time.Millisecond}
+	cfg := DefaultConfig()
+	cfg.Retries = 1
+	cfg.Backoff = time.Millisecond
 	dst := t.TempDir() + "/a.bin"
 	res, err := Fetch(context.Background(), FetchOpts{
 		Config: cfg, Sources: []string{bad.URL, good.URL}, Dest: dst,
@@ -84,7 +86,9 @@ func TestFetchAllSourcesFail(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	cfg := Config{Retries: 1, Backoff: time.Millisecond}
+	cfg := DefaultConfig()
+	cfg.Retries = 1
+	cfg.Backoff = time.Millisecond
 	_, err := Fetch(context.Background(), FetchOpts{
 		Config: cfg, Sources: []string{srv.URL + "/a", srv.URL + "/b"}, Dest: t.TempDir() + "/a.bin",
 	})
@@ -105,7 +109,9 @@ func TestFetchWithoutExpectReturnsActualHash(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	cfg := Config{Retries: 1, Backoff: time.Millisecond}
+	cfg := DefaultConfig()
+	cfg.Retries = 1
+	cfg.Backoff = time.Millisecond
 	res, err := Fetch(context.Background(), FetchOpts{
 		Config: cfg, Sources: []string{srv.URL}, Dest: t.TempDir() + "/a.bin",
 	})
@@ -118,7 +124,9 @@ func TestFetchWithoutExpectReturnsActualHash(t *testing.T) {
 }
 
 func TestFetchNoSources(t *testing.T) {
-	cfg := Config{Retries: 1, Backoff: time.Millisecond}
+	cfg := DefaultConfig()
+	cfg.Retries = 1
+	cfg.Backoff = time.Millisecond
 	if _, err := Fetch(context.Background(), FetchOpts{Config: cfg, Dest: t.TempDir() + "/a.bin"}); err == nil {
 		t.Fatal("没有源应报错")
 	}

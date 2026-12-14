@@ -22,7 +22,9 @@ func TestFetchRetriesTransient(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	cfg := Config{Retries: 3, Backoff: time.Millisecond}
+	cfg := DefaultConfig()
+	cfg.Retries = 3
+	cfg.Backoff = time.Millisecond
 	dst := filepath.Join(t.TempDir(), "a.bin")
 	if err := cfg.Download(context.Background(), srv.URL, dst); err != nil {
 		t.Fatalf("应重试后成功: %v", err)
@@ -44,7 +46,9 @@ func TestFetchDoesNotRetry4xx(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	cfg := Config{Retries: 5, Backoff: time.Millisecond}
+	cfg := DefaultConfig()
+	cfg.Retries = 5
+	cfg.Backoff = time.Millisecond
 	dst := filepath.Join(t.TempDir(), "a.bin")
 	if err := cfg.Download(context.Background(), srv.URL, dst); err == nil {
 		t.Fatal("404 应直接失败")
@@ -73,4 +77,16 @@ func contains(s, sub string) bool {
 		}
 	}
 	return false
+}
+
+// 零值 Config 不该被静默兜底：没有超时与重试就是配置错误。
+func TestZeroConfigIsRejected(t *testing.T) {
+	var cfg Config
+	err := cfg.Download(context.Background(), "https://example.invalid/x", filepath.Join(t.TempDir(), "a"))
+	if err == nil {
+		t.Fatal("零值 Config 应报错")
+	}
+	if !contains(err.Error(), "DefaultConfig") {
+		t.Errorf("错误信息应指出构造方式: %v", err)
+	}
 }

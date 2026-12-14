@@ -38,13 +38,11 @@ func newMaterialsFetchCmd() *cobra.Command {
 			if err != nil {
 				return failExecution(err)
 			}
-			fetch := transport.Config{
-				Proxy:     proxy,
-				Timeout:   timeout,
-				Retries:   retries,
-				Headers:   parseHeaders(headers),
-				UserAgent: "cnb-materials/1",
-			}
+			fetch := transport.DefaultConfig()
+			fetch.Proxy = proxy
+			fetch.Timeout = timeout
+			fetch.Retries = retries
+			fetch.Headers = parseHeaders(headers)
 			results, err := materials.Sync(ctx.Manifest, ids, materials.Options{
 				BundleDir:    ctx.Bundle,
 				ManifestPath: ctx.ManifestPath,

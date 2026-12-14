@@ -34,12 +34,10 @@ func newLockCmd() *cobra.Command {
 			if err != nil {
 				return failExecution(err)
 			}
-			fetch := transport.Config{
-				Proxy:     proxy,
-				Timeout:   timeout,
-				Retries:   retries,
-				UserAgent: "cnb-materials/1",
-			}
+			fetch := transport.DefaultConfig()
+			fetch.Proxy = proxy
+			fetch.Timeout = timeout
+			fetch.Retries = retries
 			if err := materials.Generate(ctx.Manifest, ctx.Lock, ids, materials.Options{
 				BundleDir:    ctx.Bundle,
 				ManifestPath: ctx.ManifestPath,

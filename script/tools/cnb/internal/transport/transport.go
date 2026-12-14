@@ -6,6 +6,7 @@ package transport
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -33,7 +34,7 @@ type Config struct {
 	UserAgent string
 }
 
-// DefaultConfig returns the recommended defaults.
+// DefaultConfig 返回带全部默认值的配置；下载配置应由它构造。
 func DefaultConfig() Config {
 	return Config{
 		Timeout:   2 * time.Minute,
@@ -43,26 +44,22 @@ func DefaultConfig() Config {
 	}
 }
 
-// normalize 填充零值。
-func (c Config) normalize() Config {
-	d := DefaultConfig()
+// validate 检查必填项：零值 Config 没有超时与重试，静默兜底只会掩盖配置错误。
+func (c *Config) validate() error {
 	if c.Timeout <= 0 {
-		c.Timeout = d.Timeout
+		return errors.New("transport: timeout not set; build the config with DefaultConfig()")
 	}
 	if c.Retries <= 0 {
-		c.Retries = d.Retries
+		return errors.New("transport: retries not set; build the config with DefaultConfig()")
 	}
 	if c.Backoff <= 0 {
-		c.Backoff = d.Backoff
+		return errors.New("transport: backoff not set; build the config with DefaultConfig()")
 	}
-	if c.UserAgent == "" {
-		c.UserAgent = d.UserAgent
-	}
-	return c
+	return nil
 }
 
 // client 构造 http.Client；显式 Proxy 优先于环境变量。
-func (c Config) client() (*http.Client, error) {
+func (c *Config) client() (*http.Client, error) {
 	base, ok := http.DefaultTransport.(*http.Transport)
 	if !ok {
 		return nil, fmt.Errorf("default transport is %T, want *http.Transport", http.DefaultTransport)
@@ -80,8 +77,10 @@ func (c Config) client() (*http.Client, error) {
 
 // Download downloads src to dest; a failed attempt leaves no .part behind.
 // 仅对网络错误与 5xx 重试；4xx 直接失败。
-func (c Config) Download(ctx context.Context, src, dest string) error {
-	c = c.normalize()
+func (c *Config) Download(ctx context.Context, src, dest string) error {
+	if err := c.validate(); err != nil {
+		return err
+	}
 	client, err := c.client()
 	if err != nil {
 		return err
@@ -110,7 +109,7 @@ func (c Config) Download(ctx context.Context, src, dest string) error {
 }
 
 // fetchOnce 单次下载；返回是否可重试。
-func (c Config) fetchOnce(ctx context.Context, client *http.Client, src, dest string) (bool, error) {
+func (c *Config) fetchOnce(ctx context.Context, client *http.Client, src, dest string) (bool, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
 	if err != nil {
 		return false, err
