@@ -2,8 +2,8 @@
 # go-dist buildpack：提供 Go SDK（构建期工具链，不进运行镜像）
 #
 # 版本规则（重要）：
-#   BP_GO_VERSION=1.27       → 解析该 minor 的"最新 patch"（当前 1.27.4 / 1.26.11 / 1.25.14）
-#   BP_GO_VERSION=1.27.4     → 原样使用（版本号本身即开关，用于固定到具体 patch）
+#   BP_GO_VERSION=1.27       → 解析该 minor 的"最新 patch"（当前 1.27.5 / 1.26.11 / 1.25.14）
+#   BP_GO_VERSION=1.27.5     → 原样使用（版本号本身即开关，用于固定到具体 patch）
 #   不设置                    → 取 go.mod 的 go 指令，再按上面两条处理
 #   只维护"每个 minor 的最新 patch"，不提供中间版本的常规路径。
 #
@@ -133,14 +133,14 @@ resolve_version() {
   if [ -z "${version}" ]; then
     version="$(awk '/^go /{print $2; exit}' "${app_dir}/go.mod" 2>/dev/null || true)"
     version_src="go.mod"
-    [ -n "${version}" ] || { version="1.27.4"; version_src="默认"; }
+    [ -n "${version}" ] || { version="1.27.5"; version_src="默认"; }
   fi
   if is_minor_only "${version}" && go_version_ge_121 "${version}"; then
     requested_minor=1
     _resolved="$(latest_patch "${version}" || true)"
     if [ -z "${_resolved}" ]; then
       echo "  ✗ 无法解析 go${version} 的最新 patch（离线且本地没有该 minor）" >&2
-      echo "    · 给完整版本（如 BP_GO_VERSION=1.27.4，即固定到具体 patch）或先联网预热" >&2
+      echo "    · 给完整版本（如 BP_GO_VERSION=1.27.5，即固定到具体 patch）或先联网预热" >&2
       exit 1
     fi
     echo "  · 请求 go${version} → 最新 patch go${_resolved}" >&2
@@ -219,7 +219,7 @@ resolve_sdk() {
   go_root="${sdk}/go${version}"
 }
 
-# SDK 自带 VERSION 文件（首行 go1.27.4）是权威版本来源，不需要执行 go
+# SDK 自带 VERSION 文件（首行 go1.27.5）是权威版本来源，不需要执行 go
 sdk_version() {
   _sv=""
   if [ -f "${go_root}/VERSION" ]; then

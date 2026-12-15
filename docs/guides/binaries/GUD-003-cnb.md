@@ -1,6 +1,6 @@
 # cnb 命令参考
 
-> 适用 **cnb v3.0.0**（go1.27.4）。版本见 `cnb version`（JSON）；本文基于 git commit `41ad163`。
+> 适用 **cnb v3.0.0**（go1.27.5）。版本见 `cnb version`（JSON）；本文基于 git commit `41ad163`。
 
 > `cnb` 是仓库自研的基座工具：物料、pipeline、buildpack、check、image、lifecycle 的统一入口。
 > 设计见 [`docs/design/`](../../design/README.md)，这里只讲命令。
@@ -47,7 +47,7 @@ cnb --version
   "commit": "6ffe41ac7b05bb05c6ae59445730e45b0965752e",
   "commit_time": "2026-12-03T10:17:30Z",
   "modified": true,
-  "go_version": "go1.27.4",
+  "go_version": "go1.27.5",
   "os": "linux",
   "arch": "amd64"
 }
@@ -146,7 +146,7 @@ buildpack 统一通过本命令生成 CycloneDX 记录：
 # SDK / 单组件层
 cnb buildpack sbom layer \
   --output <layer>.sbom.cdx.json \
-  --name go --version 1.27.4 --arch amd64 \
+  --name go --version 1.27.5 --arch amd64 \
   --purl pkg:generic/go --license BSD-3-Clause --layer-type build
 
 # Go 依赖：读取二进制内嵌的模块信息

@@ -206,7 +206,7 @@ just src=/path/to/bk_sops wheels=/path/to/bk_sops/pkgs package-offline
 # 默认：online（下载 SDK + 拉模块）→ offline（断网 + GOPROXY=off）
 just --justfile project/offline-paketo-bk/justfile test-go-matrix
 
-# 追加多版本（1.25.4/1.26.4/1.27.4，每版本只下载一次）与私有模块用例
+# 追加多版本（1.25.4/1.26.4/1.27.5，每版本只下载一次）与私有模块用例
 BKS_MATRIX_FULL=1 just --justfile project/offline-paketo-bk/justfile test-go-matrix
 ```
 

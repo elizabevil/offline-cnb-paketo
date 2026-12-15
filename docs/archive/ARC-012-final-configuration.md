@@ -68,7 +68,7 @@ buildpacks/paketo/go-dist/buildpack.toml
 
 ```dotenv
 BP_CPYTHON_VERSION=3.11.10
-BP_GO_VERSION=1.27.4
+BP_GO_VERSION=1.27.5
 BP_NODE_VERSION=20
 ```
 

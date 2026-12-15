@@ -105,7 +105,7 @@ project/offline-paketo-bk/             ← BK 项目（私有协议）
 |---|---|---|
 | P1 | **BK 项目的测试夹具与产品夹具混放** | `fixtures/py-*` 只被 `tests/python/python-matrix.sh` 使用，与 `fixtures/single`、`fixtures/multi`（`just package` 用）性质不同 |
 | P2 | **过期路径** | `test/justfile:10`、`project/offline-paketo-bk/fixtures/justfile:14` 仍指向已不存在的 `config/projects/*.toml`（已迁至 `project/<name>/pipeline.toml`） |
-| P3 | **go-app 重复** | `test/fixtures/go-app`（go 1.21）与 `project/offline-paketo/fixtures/go-app`（go 1.27.4）内容近似 |
+| P3 | **go-app 重复** | `test/fixtures/go-app`（go 1.21）与 `project/offline-paketo/fixtures/go-app`（go 1.27.5）内容近似 |
 | P4 | **builder 镜像名不一致** | `fixtures/justfile` 用 `:latest-debian`，主 justfile 用 `:<arch>-debian-gnu` |
 | P5 | **通用项目里混入 BK 变量名** | `project/offline-paketo/justfile:46` 与 `tests/quick.sh:10` 使用 `BKS_APP` |
 | P6 | **无协议泄漏校验** | `test/` 目前确实干净，但没有规则防止回归 |
@@ -184,7 +184,7 @@ FX="$PB/fixtures"   # 夹具与其它模块夹具同根
 通用最小应用只被通用 CNB 项目消费，按 1.1b 归入该项目目录：
 
 ```bash
-git mv test/fixtures/go-app       project/offline-paketo/fixtures/go-app       # 与现有同名项合并，保留 go 1.27.4 版本
+git mv test/fixtures/go-app       project/offline-paketo/fixtures/go-app       # 与现有同名项合并，保留 go 1.27.5 版本
 git mv test/fixtures/node-app     project/offline-paketo/fixtures/node-app
 git mv test/fixtures/procfile-app project/offline-paketo/fixtures/procfile-app
 git mv test/fixtures/python-app   project/offline-paketo/fixtures/python-app

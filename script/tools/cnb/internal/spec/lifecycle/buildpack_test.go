@@ -12,7 +12,7 @@ api = "0.12"
 
 [[metadata.dependencies]]
   name = "go"
-  version = "1.27.4"
+  version = "1.27.5"
 
 [[stacks]]
   id = "*"

@@ -55,8 +55,8 @@ case_online() {
     log_tail "$log" 30
     return
   fi
-  if _go_sdk_ready 1.27.4; then
-    ok "$f Go SDK 已落到持久缓存（$GO_SDK_DIR/go1.27.4）"
+  if _go_sdk_ready 1.27.5; then
+    ok "$f Go SDK 已落到持久缓存（$GO_SDK_DIR/go1.27.5）"
   else
     no "$f 在线构建后 SDK 仍不在缓存（$(ls "$GO_SDK_DIR" 2>/dev/null | tr '\n' ' ')）"
   fi
@@ -76,7 +76,7 @@ case_online() {
 case_offline() {
   local f=$1 dir log="$1"
   dir=$(fixture_of "$f") || return 1
-  if ! _go_sdk_ready 1.27.4; then
+  if ! _go_sdk_ready 1.27.5; then
     sk "$f SDK 未预热，跳过离线验证（先跑 online 阶段）"
     return
   fi
@@ -116,7 +116,7 @@ case_repeat() {
 # ── 多 Go 版本（BKS_MATRIX_FULL=1 才跑） ────────────────────────────────
 # 规则：只维护"每个 minor 的最新 patch"，不测中间版本。
 # 每个版本只下载一次 SDK（online 预热 → offline 命中缓存）。
-GO_VERSIONS=(1.25.14 1.26.11 1.27.4)
+GO_VERSIONS=(1.25.14 1.26.11 1.27.5)
 case_versions() {
   local f=go-versions dir v log_online log_off
   dir=$(fixture_of "$f") || return 1
@@ -162,7 +162,7 @@ case_versions() {
     no "缓存只有 ${n} 份 SDK，版本未共存"
   fi
 
-  # 降级：最后构建的是 1.27.4，回到 1.25.14 必须命中缓存
+  # 降级：最后构建的是 1.27.5，回到 1.25.14 必须命中缓存
   if matrix_build_offline "$f-downgrade" "$dir" "" "GOPROXY=off GOTOOLCHAIN=local BP_GO_VERSION=1.25.14" \
      && has "$f-downgrade" "go-dist complete: go1.25.14"; then
     ok "降级回 1.25.14 正确"

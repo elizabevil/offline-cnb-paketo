@@ -130,10 +130,10 @@ node-versions/20/installation/bin         ← 按配置主版本猜的
 
 | | |
 |---|---|
-| 现象 | 用 1.25.4 的 SDK 构建 `go.mod` 写着 `go 1.27.4` 的项目，构建失败；日志里出现 `go: downloading go1.27.4` |
+| 现象 | 用 1.25.4 的 SDK 构建 `go.mod` 写着 `go 1.27.5` 的项目，构建失败；日志里出现 `go: downloading go1.27.5` |
 | 原因 | Go 1.21+ 默认 `GOTOOLCHAIN=auto`：当 `go` 指令（或 `toolchain` 行）高于当前 SDK 时，go 会**自行下载**对应工具链；离线必然失败 |
 | 修法 | ① 离线矩阵/构建注入 `GOTOOLCHAIN=local`；② 多版本夹具的 `go.mod` 不要写成最高版本（用被测版本能编译的最低版本，见 `fixtures/go-versions`） |
-| 本仓库规则 | `go-dist` 只维护"每个 minor 的最新 patch"：`BP_GO_VERSION=1.27` 解析最新 patch，`1.27.4` 即固定（版本号本身即开关）；版本探测已改为读 `<GOROOT>/VERSION`，不再执行 `go version` |
+| 本仓库规则 | `go-dist` 只维护"每个 minor 的最新 patch"：`BP_GO_VERSION=1.27` 解析最新 patch，`1.27.5` 即固定（版本号本身即开关）；版本探测已改为读 `<GOROOT>/VERSION`，不再执行 `go version` |
 | 判断 | `go env GOTOOLCHAIN`；报错里出现 `downloading goX.Y.Z` 就是这条 |
 
 ### 14. 抽公共库时漏搬 helper，断言静默误报

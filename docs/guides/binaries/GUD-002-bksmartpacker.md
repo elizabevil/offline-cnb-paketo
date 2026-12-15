@@ -18,7 +18,7 @@
   "commit": "6ffe41ac7b05bb05c6ae59445730e45b0965752e",
   "commit_time": "2026-12-03T10:17:30Z",
   "modified": true,
-  "go_version": "go1.27.4",
+  "go_version": "go1.27.5",
   "os": "linux",
   "arch": "amd64"
 }

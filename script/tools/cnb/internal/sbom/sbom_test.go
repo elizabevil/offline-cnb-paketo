@@ -10,7 +10,7 @@ import (
 func TestBuildLayer(t *testing.T) {
 	doc := LayerOptions{
 		Name:      "go",
-		Version:   "1.27.4",
+		Version:   "1.27.5",
 		Arch:      "amd64",
 		PURL:      "pkg:generic/go",
 		License:   "BSD-3-Clause",
@@ -20,7 +20,7 @@ func TestBuildLayer(t *testing.T) {
 		t.Fatalf("components = %d, want 1", len(doc.Components))
 	}
 	c := doc.Components[0]
-	if c.BOMRef != "pkg:generic/go@1.27.4?arch=amd64" {
+	if c.BOMRef != "pkg:generic/go@1.27.5?arch=amd64" {
 		t.Errorf("bom-ref = %q", c.BOMRef)
 	}
 	if c.PURL != c.BOMRef {
@@ -40,8 +40,8 @@ func TestLayerOptionsValidate(t *testing.T) {
 		opts LayerOptions
 		ok   bool
 	}{
-		{name: "valid", opts: LayerOptions{Name: "go", Version: "1.27.4"}, ok: true},
-		{name: "missing name", opts: LayerOptions{Version: "1.27.4"}},
+		{name: "valid", opts: LayerOptions{Name: "go", Version: "1.27.5"}, ok: true},
+		{name: "missing name", opts: LayerOptions{Version: "1.27.5"}},
 		{name: "missing version", opts: LayerOptions{Name: "go"}},
 	}
 	for _, tc := range cases {

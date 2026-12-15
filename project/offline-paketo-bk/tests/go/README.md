@@ -19,7 +19,7 @@
 | `case_online` | 联网构建成功；Go SDK 落到持久缓存 `<cache>/targets/<t>/go/sdk/go<ver>`；模块缓存写入 `<cache>/shared/gomod` |
 | `case_offline` | **真断网**（`BKS_CONTAINER_NETWORK=none`）+ `GOPROXY=off` 构建成功；日志「使用缓存的 Go SDK」；**没有** `⬇️` 下载行 |
 | `case_repeat` | 不清缓存再构建一次，仍成功（缓存稳定） |
-| `case_versions`（full） | 1.25.14 / 1.26.11 / 1.27.4 各预热一次，离线命中缓存；缓存三份并存；降级回 1.25.14；只请求 `1.25` 时解析到最新 patch 1.25.14；全程 `GOTOOLCHAIN=local` 且不得出现 `downloading go1.` |
+| `case_versions`（full） | 1.25.14 / 1.26.11 / 1.27.5 各预热一次，离线命中缓存；缓存三份并存；降级回 1.25.14；只请求 `1.25` 时解析到最新 patch 1.25.14；全程 `GOTOOLCHAIN=local` 且不得出现 `downloading go1.` |
 | `case_private`（full） | `go-private` 夹具在 `GOPROXY=off` 下构建失败，且报错点名私有模块路径 |
 | `case_env_priority` | 环境变量优先级：运行时注入（platform env）> builder 镜像 ENV > buildpack 内置兜底；验 `GOPROXY`（模块代理）与 `BP_GO_MIRROR`（SDK 下载源）两个变量 |
 
@@ -32,8 +32,8 @@
 
 | 请求 | 行为 |
 |---|---|
-| `BP_GO_VERSION=1.27` | 解析该 minor 的**最新 patch**（当前 1.27.4 / 1.26.11 / 1.25.14） |
-| `BP_GO_VERSION=1.27.4` | 原样使用（**版本号本身即开关**，用于固定到具体 patch） |
+| `BP_GO_VERSION=1.27` | 解析该 minor 的**最新 patch**（当前 1.27.5 / 1.26.11 / 1.25.14） |
+| `BP_GO_VERSION=1.27.5` | 原样使用（**版本号本身即开关**，用于固定到具体 patch） |
 | 不设置 | 取 `go.mod` 的 `go` 指令，同样按上面两条处理 |
 
 解析顺序：go.dev 的稳定版列表 → 镜像目录页 → 本地缓存/挂载里该 minor 的最新
