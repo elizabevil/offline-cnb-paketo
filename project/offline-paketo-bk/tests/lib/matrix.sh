@@ -80,7 +80,7 @@ _target_dir() {
     x86_64|amd64) arch=amd64 ;;
     aarch64|arm64) arch=arm64 ;;
   esac
-  libc="${CNB_TARGET_LIBC:-${BKS_BUILDER_LIBC:-gnu}}"
+  libc="${BP_BUILDER_LIBC:-${BKS_BUILDER_LIBC:-gnu}}"
   printf '%s-%s-%s' "$os" "$arch" "$libc"
 }
 

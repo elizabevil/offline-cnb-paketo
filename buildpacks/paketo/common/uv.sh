@@ -72,7 +72,7 @@ uv_init() {
   # 会导致 `uv python install` 报 "Failed to determine the libc"。
   # 这里直接把已知的目标 libc 交给 uv（UV_LIBC=gnu|musl），跳过探测。
   if [ -z "${UV_LIBC:-}" ]; then
-    _uv_libc="${CNB_TARGET_LIBC:-}"
+    _uv_libc="${BP_BUILDER_LIBC:-}"
     if [ -z "${_uv_libc}" ]; then
       _uv_libc="$(cache_target)"
       _uv_libc="${_uv_libc##*-}"

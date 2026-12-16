@@ -61,7 +61,7 @@ ENV BP_GO_MIRROR=${BP_GO_MIRROR} \
     UV_INDEX_URL=${UV_INDEX_URL} \
     FNM_NODE_DIST_MIRROR=${FNM_NODE_DIST_MIRROR} \
     NPM_CONFIG_REGISTRY=${NPM_CONFIG_REGISTRY} \
-    CNB_TARGET_LIBC=${TARGET_LIBC}
+    BP_BUILDER_LIBC=${TARGET_LIBC}
 
 # ── 离线工具（xh：buildpack 下载 SDK 用） ───────────────────
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/xh/${XH_VERSION}/xh   /usr/local/bin/xh

@@ -23,7 +23,17 @@ resolve_app_dir() {
   printf '%s\n' /workspace
 }
 
-# 跨构建缓存的 target：os-arch-libc（与 bksmartpacker 的缓存布局一致）
+# libc：优先 BP_BUILDER_LIBC（构建输入：平台可覆盖，镜像 ENV 给默认），再按是否 musl 环境判断
+_detect_libc() {
+  if [ -n "${BP_BUILDER_LIBC:-}" ]; then printf '%s\n' "${BP_BUILDER_LIBC}"; return 0; fi
+  if [ -f /etc/alpine-release ] || ls /lib/ld-musl-*.so.1 >/dev/null 2>&1; then
+    printf '%s\n' musl
+  else
+    printf '%s\n' gnu
+  fi
+}
+
+# 应用轴缓存桶：CNB 的 target 语义 = 产物架构（CNB_TARGET_ARCH，缺省=环境架构）
 cache_target() {
   _ct_arch="${CNB_TARGET_ARCH:-}"
   [ -n "${_ct_arch}" ] || _ct_arch="$(shell_arch)"
@@ -52,13 +62,22 @@ normalize_arch() {
     aarch64|arm64) printf '%s\n' arm64 ;;
     *) printf '%s\n' "$1" ;;
   esac
-  _ct_libc="${CNB_TARGET_LIBC:-}"
-  if [ -z "${_ct_libc}" ]; then
-    if [ -f /etc/alpine-release ] || ls /lib/ld-musl-*.so.1 >/dev/null 2>&1; then
-      _ct_libc=musl
-    else
-      _ct_libc=gnu
-    fi
-  fi
-  printf '%s-%s-%s\n' "${_ct_os}" "${_ct_arch}" "${_ct_libc}"
+}
+
+# 环境架构：容器内 uname -m。
+# 注意：QEMU 用户态模拟下 uname -m 仍是目标架构（aarch64），不是宿主架构，
+# 所以这一项反映的是"容器真正跑在什么 CPU 上"。
+shell_arch() {
+  normalize_arch "$(uname -m 2>/dev/null || echo unknown)"
+}
+
+# 读文件最后一行：纯 shell 实现，不依赖 tail/head 外部 applet。
+# 用途：错误信息必须自己读出来——外部 applet 缺失时不能连错误原因一起丢掉。
+last_line() {
+  _ll_last=""
+  [ -f "${1:-}" ] || return 0
+  while IFS= read -r _ll_line || [ -n "${_ll_line}" ]; do
+    _ll_last="${_ll_line}"
+  done < "${1}"
+  printf '%s\n' "${_ll_last}"
 }

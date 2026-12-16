@@ -15,7 +15,7 @@ ARG APP_DIR=/app
 ARG BP_GO_MIRROR=https://mirrors.aliyun.com/golang/
 ARG TARGET_LIBC=gnu
 ENV BP_GO_MIRROR=${BP_GO_MIRROR} \
-    CNB_TARGET_LIBC=${TARGET_LIBC}
+    BP_BUILDER_LIBC=${TARGET_LIBC}
 ENV PATH="/cnb/lifecycle:${PATH}"
 `
 
@@ -36,8 +36,8 @@ func TestParseArgs(t *testing.T) {
 		t.Errorf("CNB_USER_ID = %q", df.Envs["CNB_USER_ID"].Value)
 	}
 	// Continuation lines are joined into one ENV instruction.
-	if df.Envs["CNB_TARGET_LIBC"].Value != "${TARGET_LIBC}" {
-		t.Errorf("CNB_TARGET_LIBC = %q", df.Envs["CNB_TARGET_LIBC"].Value)
+	if df.Envs["BP_BUILDER_LIBC"].Value != "${TARGET_LIBC}" {
+		t.Errorf("BP_BUILDER_LIBC = %q", df.Envs["BP_BUILDER_LIBC"].Value)
 	}
 	if df.Envs["PATH"].Value != "/cnb/lifecycle:${PATH}" {
 		t.Errorf("PATH = %q", df.Envs["PATH"].Value)

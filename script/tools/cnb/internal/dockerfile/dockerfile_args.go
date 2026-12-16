@@ -44,7 +44,7 @@ var envBuiltins = map[string]bool{
 // pair must be registered here instead of being inferred by reading the
 // Dockerfile.
 var EnvRenames = map[string]string{
-	"CNB_TARGET_LIBC": "TARGET_LIBC",
+	"BP_BUILDER_LIBC": "TARGET_LIBC",
 }
 
 // Prefixes of ArgFinding.Field, matching the pipeline.toml field names.

@@ -46,7 +46,7 @@ ENV BP_GO_MIRROR=${BP_GO_MIRROR} \
     UV_INDEX_URL=${UV_INDEX_URL} \
     FNM_NODE_DIST_MIRROR=${FNM_NODE_DIST_MIRROR} \
     NPM_CONFIG_REGISTRY=${NPM_CONFIG_REGISTRY} \
-    CNB_TARGET_LIBC=${TARGET_LIBC}
+    BP_BUILDER_LIBC=${TARGET_LIBC}
 # 文件兜底（Go 历史约定，保留）
 RUN mkdir -p /cnb/share/go && \
     echo "${BP_GO_MIRROR}" > /cnb/share/go/mirror
