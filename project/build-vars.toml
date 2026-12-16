@@ -124,7 +124,7 @@ readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install", "pip"
 
 [[var]]
 name = "CNB_TARGET_ARCH"
-description = "应用（产物）架构：由平台注入，缺省取容器架构。只用于应用轴缓存分桶；工具链（SDK/解释器/运行时）按环境架构分桶"
+description = "目标平台架构（由平台注入）：只是平台声明，不决定产物架构——产物架构由构建命令决定。只用于应用轴缓存分桶；工具链（SDK/解释器/运行时）按环境架构分桶"
 owner = "cnb-spec"
 readers = ["npm-install", "pip-install", "poetry-install"]
 

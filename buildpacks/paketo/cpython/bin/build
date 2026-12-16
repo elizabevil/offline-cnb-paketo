@@ -328,11 +328,7 @@ printf 'export PATH="%s:$PATH"\n' "${path_dir}" > "${app_dir}/.profile.d/000_pyt
 
 phase="sbom"
 ver="$(version_of_python "${py}")"
-arch_now="${CNB_TARGET_ARCH:-$(uname -m)}"
-case "${arch_now}" in
-  x86_64) arch_now=amd64 ;;
-  aarch64) arch_now=arm64 ;;
-esac
+arch_now="$(shell_arch)"
 "${CNBX_TOOL:-/cnb/tools/cnb}" buildpack sbom layer \
   --output "${layer}.sbom.cdx.json" \
   --name python \

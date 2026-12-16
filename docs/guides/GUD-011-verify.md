@@ -222,7 +222,13 @@ BKS_MATRIX_FULL=1 just --justfile project/offline-paketo-bk/justfile test-go-mat
 | offline 阶段报 `所有下载源均失败` | SDK 缓存缺失，且断网下无法下载 |
 | online 阶段 SDK 仍不在缓存 | `BP_GO_MIRROR` 不可达或版本号不被镜像提供 |
 
-架构相关（三个架构轴：壳实际 / 镜像声明 / 目标）：
+架构相关（两轴：环境架构 / 应用架构；另有 CNB 的目标平台声明）：
+
+```text
+环境架构  容器实际 CPU（uname -m）—— 工具链随它
+应用架构  产物架构 —— 由构建命令决定（GOARCH / wheel 平台 / npm arch）
+平台声明  CNB_TARGET_OS/CNB_TARGET_ARCH —— 只是声明，不决定产物架构
+```
 
 | 现象 | 含义与处理 |
 |---|---|

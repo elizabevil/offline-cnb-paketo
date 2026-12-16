@@ -83,7 +83,8 @@ just src=/path/to/app package
 > `builder:arm64-debian-gnu`；目标平台用 `--platform linux/arm64` 指定。
 >
 > 只有一个平台参数：**`--platform` 是目标平台**（写进 `CNB_TARGET_OS/CNB_TARGET_ARCH`，
-> 决定 artifact 架构与构建期 SDK 架构）。构建容器（CNB 壳）的平台始终按
+> 只是平台声明）。产物架构由构建命令决定（Go 走 `GOARCH`/`GOOS` 交叉编译），
+> 构建期 SDK 架构跟环境走（容器实际 CPU）。构建容器（CNB 壳）的平台始终按
 > `--builder-image` 指定镜像自身的架构，不受 `--platform` 影响——壳由镜像唯一确定。
 > 目标架构与壳架构不一致是合法组合（应用有架构区分、壳可选架构），只告警不拦。
 
