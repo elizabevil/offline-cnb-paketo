@@ -2,6 +2,7 @@ package executors
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -163,4 +164,72 @@ func TestWheelsDirMissing(t *testing.T) {
 	if err := e.prepareWheels(); err == nil {
 		t.Fatal("不存在的 BKS_WHEELS_DIR 应当报错")
 	}
+}
+
+func TestPrepareFakeRunnerReusesExistingImage(t *testing.T) {
+	calls := writeFakeRunnerCLI(t, 0)
+	e := &ContainerExecutor{runtime: container.Config{
+		Platform: "linux/amd64",
+		Outer:    container.RuntimeConfig{Backend: container.BackendPodman, Binary: calls.bin},
+	}}
+	if err := e.prepareFakeRunner(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	log := calls.read(t)
+	if !strings.Contains(log, "image inspect fake-cnb-runner:linux-amd64") {
+		t.Fatalf("未检查已有 fake runner: %q", log)
+	}
+	if strings.Contains(log, "import ") {
+		t.Fatalf("已有 fake runner 时不应重新 import: %q", log)
+	}
+}
+
+func TestPrepareFakeRunnerImportsWhenMissing(t *testing.T) {
+	calls := writeFakeRunnerCLI(t, 1)
+	e := &ContainerExecutor{runtime: container.Config{
+		Platform: "linux/amd64",
+		Outer:    container.RuntimeConfig{Backend: container.BackendPodman, Binary: calls.bin},
+	}}
+	if err := e.prepareFakeRunner(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	log := calls.read(t)
+	if !strings.Contains(log, "import ") || !strings.Contains(log, "fake-cnb-runner:linux-amd64") {
+		t.Fatalf("缺少 fake runner 时应 import: %q", log)
+	}
+}
+
+type fakeRunnerCLI struct {
+	bin string
+	log string
+}
+
+func writeFakeRunnerCLI(t *testing.T, inspectExit int) fakeRunnerCLI {
+	t.Helper()
+	dir := t.TempDir()
+	logPath := filepath.Join(dir, "calls.log")
+	bin := filepath.Join(dir, "podman")
+	script := fmt.Sprintf(`#!/bin/sh
+echo "$*" >> %q
+if [ "$1" = image ] && [ "$2" = inspect ]; then
+  exit %d
+fi
+if [ "$1" = import ]; then
+  cat >/dev/null
+fi
+exit 0
+`, logPath, inspectExit)
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return fakeRunnerCLI{bin: bin, log: logPath}
+}
+
+func (c fakeRunnerCLI) read(t *testing.T) string {
+	t.Helper()
+	data, err := os.ReadFile(c.log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
 }

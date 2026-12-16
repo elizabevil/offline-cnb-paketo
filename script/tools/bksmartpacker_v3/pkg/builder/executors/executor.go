@@ -139,6 +139,14 @@ func (e *ContainerExecutor) execute(ctx context.Context) error {
 }
 
 func (e *ContainerExecutor) prepareFakeRunner(ctx context.Context) error {
+	image := container.FakeRunnerImage(e.runtime.Platform)
+	// fake runner 内容固定且按平台打 tag：已存在时直接复用。
+	// 每次重新 import 都会生成新的 image ID，把同 tag 的旧镜像变成 <none>。
+	if exists, err := e.outerCLI().ImageExists(ctx, image); err == nil && exists {
+		log.Info("reuse fake runner", "image", image)
+		return nil
+	}
+
 	// 用 image import 构造只有一层的空镜像：
 	// FROM scratch + COPY 在部分运行时会得到 0 层镜像，
 	// exporter 需要 run image 的 top layer，0 层会报 "image has no layers"。
@@ -165,7 +173,7 @@ func (e *ContainerExecutor) prepareFakeRunner(ctx context.Context) error {
 
 	return e.outerCLI().Import(ctx, container.ImportOptions{
 		Platform: e.runtime.Platform,
-		Image:    container.FakeRunnerImage(e.runtime.Platform),
+		Image:    image,
 		Stdin:    f,
 	})
 }
