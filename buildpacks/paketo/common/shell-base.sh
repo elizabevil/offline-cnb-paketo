@@ -32,13 +32,9 @@ _detect_libc() {
   fi
 }
 
-# 缓存 target linux-<arch>-<libc>：平台从 builder 镜像推导后经 CNBX_CACHE_TARGET 下发；
-# 没有下发时本地兜底算（容器跑的就是 builder 镜像，uname -m 即其架构）。
+# 缓存 target linux-<arch>-<libc>：架构取容器内 uname -m（即 builder 镜像架构），
+# libc 取镜像 ENV BP_BUILDER_LIBC，缺省探测。
 cache_target() {
-  if [ -n "${CNBX_CACHE_TARGET:-}" ]; then
-    printf '%s\n' "${CNBX_CACHE_TARGET}"
-    return 0
-  fi
   printf 'linux-%s-%s\n' "$(shell_arch)" "$(_detect_libc)"
 }
 

@@ -111,12 +111,6 @@ owner = "cnb-spec"
 readers = ["cnb", "lifecycle"]
 
 [[var]]
-name = "CNBX_CACHE_TARGET"
-description = "缓存 target linux-<arch>-<libc>；平台从 builder 镜像推导后经 platform env 下发，buildpack 直接采用"
-owner = "cnb-offline"
-readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install", "pip", "pip-install", "poetry-install"]
-
-[[var]]
 name = "CNBX_RUNTIME_DIR"
 description = "本地运行时挂载根目录；缺省 /cnb/share/runtimes"
 owner = "cnb-offline"
@@ -130,7 +124,7 @@ readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install", "pip"
 
 [[var]]
 name = "CNB_TARGET_ARCH"
-description = "目标平台架构（由平台从 --platform 注入）；CNB 协议变量，不决定缓存 target（target 走 CNBX_CACHE_TARGET）"
+description = "目标平台架构（由平台从 --platform 注入）；CNB 协议变量，不决定缓存 target"
 owner = "cnb-spec"
 readers = ["lifecycle"]
 

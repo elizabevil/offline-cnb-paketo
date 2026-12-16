@@ -30,7 +30,6 @@ type ContainerExecutor struct {
 	cnbBuilderImage string
 	builderPlatform model.Platform
 	builderLabels   map[string]string
-	cacheTarget     string
 	runImageArchive string
 	wheelsDir       string
 	workspace       *Workspace
@@ -277,10 +276,6 @@ func (e *ContainerExecutor) runBuild(ctx context.Context, in buildInput) error {
 			in.Envs[env.PyWheelsRoot] = wheelsContainerPath
 		}
 	}
-	// 缓存 target 由平台下发：buildpack 读它，不再自己算
-	if e.cacheTarget != "" {
-		in.Envs[env.CacheTarget] = e.cacheTarget
-	}
 	if err := env.WritePlatform(platformDir, in.Envs); err != nil {
 		return errors.Wrap(err, "failed to write platform env")
 	}
@@ -307,7 +302,6 @@ func (e *ContainerExecutor) inspectBuilderImage(ctx context.Context) {
 		log.Info("builder image platform", "image", e.cnbBuilderImage, "platform", info.Platform.Slash())
 	}
 	e.builderLabels = distroLabels(info.Labels)
-	e.cacheTarget = cacheTarget(info.Platform, info.Env[env.BuilderLibc])
 	e.warnPlatformMismatch()
 }
 
@@ -322,16 +316,6 @@ func (e *ContainerExecutor) warnPlatformMismatch() {
 		log.Warn("目标平台与 builder 镜像架构不同（按交叉编译处理）",
 			"target", target.Slash(), "builder", e.builderPlatform.Slash())
 	}
-}
-
-// cacheTarget 算缓存 target linux-<arch>-<libc>。
-// 两者都取自 builder 镜像：工具链（SDK/解释器/运行时）在壳里跑，必须与壳同架构；
-// libc 是镜像属性。镜像没声明 libc 时返回空串，由 buildpack 自行判定。
-func cacheTarget(platform model.Platform, libc string) string {
-	if !platform.Valid() || libc == "" {
-		return ""
-	}
-	return platform.OS + "-" + platform.Arch + "-" + libc
 }
 
 // distroLabels 取 distro label 抄给 fake run image，
