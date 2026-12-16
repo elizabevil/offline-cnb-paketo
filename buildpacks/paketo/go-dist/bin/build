@@ -54,8 +54,8 @@ fi
 app_dir="$(resolve_app_dir)"
 cache_root="${CNB_CACHE_DIR:-/layers/cache}"
 layer="${layers_dir}/go"
-# SDK 属于环境：架构跟环境走（工具链要在环境里跑得起来），缓存按环境轴分桶。
-# 应用产物的架构由构建命令决定（GOARCH/GOOS 交叉编译），与 SDK 无关。
+# SDK 属于环境：架构跟环境走，缓存按环境轴分桶
+# 产物架构由构建命令决定（GOARCH/GOOS 交叉编译），与 SDK 无关
 arch="$(shell_arch)"
 cache="${cache_root}/targets/$(env_cache_target)/go"
 sdk="${cache}/sdk"

@@ -14,7 +14,7 @@ set -euo pipefail
 
 cache_root="${CNB_CACHE_DIR:-/layers/cache}"
 layers_dir="${1:?missing layers dir}"
-# Node 运行时属于环境：由 fnm 按当前架构下载，缓存按环境轴分桶。
+# Node 运行时属于环境：由 fnm 按当前架构下载，缓存按环境轴分桶
 version="${BP_NODE_VERSION:-20}"
 layer="${layers_dir}/node"
 cache="${cache_root}/targets/$(env_cache_target)/node"

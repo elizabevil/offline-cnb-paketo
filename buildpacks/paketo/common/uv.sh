@@ -85,7 +85,7 @@ uv_init() {
 
 uv_run() {
   uv_init || return 1
-  # 实际执行的命令始终打印：排障时要能看到真正跑的那条命令
+  # 始终打印实际执行的命令
   uv_log_cmd uv "$@"
   if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
     echo "  · debug: uv cache=${UV_CACHE_DIR} libc=${UV_LIBC} link=${UV_LINK_MODE}" >&2
@@ -100,7 +100,7 @@ uv_run_timeout() {
   _uv_to="${1:?missing timeout}"
   shift
   uv_init || return 1
-  # 实际执行的命令始终打印：排障时要能看到真正跑的那条命令
+  # 始终打印实际执行的命令
   uv_log_cmd "timeout ${_uv_to} uv" "$@"
   if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
     echo "  · debug: timeout=${_uv_to} uv cache=${UV_CACHE_DIR} libc=${UV_LIBC}" >&2
@@ -108,11 +108,8 @@ uv_run_timeout() {
   timeout "${_uv_to}" "${_uv_exe}" "$@"
 }
 
-# 打印一条实际执行的命令：一行、参数按空格拼接。
-#
-# 不能用 $*：各 buildpack 会把 IFS 设成换行+制表符（避免路径含空格被拆分），
-# $* 会按 IFS 拼接 → 命令被拆成多行，日志里只剩 "uv pip" 这种半截。
-# 含空格的参数加引号，保证这行可以直接复制去执行。
+# 打印一条实际执行的命令：一行、参数按空格拼接，含空格的加引号。
+# 不用 $*：buildpack 会把 IFS 设成换行+制表符，$* 会把命令拆成多行。
 uv_log_cmd() {
   _ulc_head="$1"
   shift

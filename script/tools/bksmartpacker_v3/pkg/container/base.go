@@ -119,8 +119,7 @@ func (b base) ImageLabel(ctx context.Context, reference, key string) (string, er
 	return strings.TrimSpace(out), nil
 }
 
-// importChanges 返回 import 的 --change 参数：ENV / WORKDIR + OCI label。
-// label 名字排序，保证同一份输入产出同一串参数（可测、可复现）。
+// importChanges 返回 import 的 --change 参数：ENV / WORKDIR + OCI label（按名字排序）。
 func importChanges(labels map[string]string) []string {
 	changes := []string{"ENV HOME=/app", "WORKDIR /app"}
 	keys := make([]string, 0, len(labels))
@@ -135,13 +134,8 @@ func importChanges(labels map[string]string) []string {
 }
 
 // ImagePlatform 返回本地镜像所在的平台。
-//
-// podman 与 docker 的 `image inspect` 都返回 JSON 数组；单架构镜像的元素里带
-// Os/Architecture。多架构清单（manifest list）没有单一平台：
-//   - podman：元素带 Manifests[]，每项有 platform.os / platform.architecture
-//   - docker：元素没有 Manifests，靠 Size<0、RootFS.Layers 为空识别
-//
-// 清单里有多个架构时不做猜测，返回空平台（由运行时决定用哪个变体）。
+// 多架构清单没有单一平台：podman 从 Manifests[].platform 取，
+// docker 靠 Size<0 且 RootFS.Layers 为空识别。多个架构时不做猜测，返回空平台。
 func (b base) ImagePlatform(ctx context.Context, reference string) (Platform, error) {
 	out, err := b.Output(ctx, "image", "inspect", reference)
 	if err != nil {
@@ -150,7 +144,7 @@ func (b base) ImagePlatform(ctx context.Context, reference string) (Platform, er
 	return parseImagePlatform(out), nil
 }
 
-// imageInspect 是 `image inspect` 元素的公共字段（podman 与 docker 都有的部分）。
+// imageInspect 是 `image inspect` 元素的公共字段。
 type imageInspect struct {
 	Os           string `json:"Os"`
 	Architecture string `json:"Architecture"`

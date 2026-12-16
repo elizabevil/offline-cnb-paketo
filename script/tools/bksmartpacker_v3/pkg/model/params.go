@@ -26,12 +26,8 @@ type Params struct {
 	BaseImageID string `json:"baseImageId,omitempty"`
 	// Architecture 目标镜像架构
 	Architecture string `json:"architecture,omitempty"`
-	// Platform 目标平台（os/arch）：写入 CNB_TARGET_OS/CNB_TARGET_ARCH，
-	// 并决定 artifact 的 runtime.architecture。
-	//
-	// 不指定时：CNB_TARGET_* 不注入（构建期各组件以容器内 uname -m 为准），
-	// artifact 架构回退到宿主架构。
-	// 构建容器的平台始终按 --builder-image 自身的架构，不受本参数影响。
+	// Platform 目标平台（os/arch）：写入 CNB_TARGET_OS/CNB_TARGET_ARCH，决定 artifact 架构。
+	// 不指定则不注入，由容器内 uname -m 决定；不影响构建容器的平台。
 	Platform string `json:"platform,omitempty"`
 	// Network 构建容器与 sidecar 的网络模式
 	Network string `json:"network,omitempty"`

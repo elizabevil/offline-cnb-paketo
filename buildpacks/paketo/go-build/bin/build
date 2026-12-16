@@ -30,8 +30,7 @@ export GOCACHE="${cache_root}/shared/gocache"
 export GOFLAGS="${GOFLAGS:--mod=mod}"
 # 模块代理默认值来自 builder 镜像 ENV（可用 --build-arg 覆盖）；未提供时回退内置值
 export GOPROXY="${GOPROXY:-https://goproxy.cn,direct}"
-# 应用架构由构建命令决定：GOOS/GOARCH 交叉编译（纯 Go 无 cgo 才可行）。
-# 这里不覆盖它们——平台要交叉编译就自己设 GOARCH/GOOS，buildpack 不推导。
+# 应用架构由构建命令决定（GOOS/GOARCH 交叉编译）；这里不覆盖这两个变量
 
 # 统一日志口径（与 python/node 组件一致）：· 过程 / ✅ 完成 / ✗ 失败
 go_ver="$(go version 2>/dev/null | awk '{print $3}' || true)"
