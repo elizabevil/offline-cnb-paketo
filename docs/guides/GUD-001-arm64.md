@@ -14,12 +14,12 @@ script/bin/cnb-linux-arm64 materials list --platform linux-arm64
 
 ## 三、CI 覆盖范围
 
-arm64 部分在 `just ci-full` 里，对应三个 recipe：
+arm64 部分在 `just ci-full` 里，用 platform 参数切换：
 
 ```bash
-just arm64-tools    # 交叉编译 cnb / bksmartpacker 两个 arm64 工具（并行）
-just arm64-verify   # 校验 bundle/linux-arm64 的物料
-just arm64-plan     # 每个子项目各生成一次 arm64 计划（只展开，不执行）
+just platform=linux-arm64 tools    # 交叉编译 arm64 的 cnb / bksmartpacker
+just platform=linux-arm64 verify   # 校验 bundle/linux-arm64 的物料
+just platform=linux-arm64 plan     # 每个子项目生成一次 arm64 计划（只展开，不执行）
 ```
 
 也可以只跑其中一段。等价的底层命令：

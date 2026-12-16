@@ -21,7 +21,7 @@
 
    ```bash
    just ci        # lint + 结构 + 单测 + 文档（无 bundle 也能跑）
-   just ci-full   # 再追加物料校验与 arm64 三件套（需要 bundle）
+   just ci-full   # 再追加物料校验与 arm64 工具/物料/计划（需要 bundle）
    ```
 
 5. **提交信息格式（无例外）**

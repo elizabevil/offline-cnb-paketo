@@ -152,15 +152,15 @@ just deliver_version=1.0.0 variant=distroless deliver
 ```bash
 just check         # check 层：结构 + 单测 + 文档 + 参数约定 + 配置自检；不需要 bundle
 just ci            # 本地门禁：lint + check（提交前跑这个）
-just ci-full       # 全量回归：ci + 宿主物料 + arm64 三件套（需要 bundle）
+just ci-full       # 全量回归：ci + 宿主物料 + arm64 工具/物料/计划（需要 bundle）
 ```
 
-`ci-full` 的三件套可以单独跑：
+`ci-full` 的 arm64 部分可以单独跑（用 platform 参数切平台）：
 
 ```bash
-just arm64-tools     # 交叉编译 cnb / bksmartpacker 两个 arm64 工具（并行）
-just arm64-verify    # 校验 bundle/linux-arm64 的物料
-just arm64-plan      # 每个子项目各生成一次 arm64 计划（只展开，不执行）
+just platform=linux-arm64 tools    # 交叉编译 arm64 的 cnb / bksmartpacker
+just platform=linux-arm64 verify   # 校验 bundle/linux-arm64 的物料
+just platform=linux-arm64 plan     # 每个子项目生成一次 arm64 计划（只展开，不执行）
 ```
 
 GitHub workflow 只跑 `just check` 加两个 golangci-lint action：它不下载物料，

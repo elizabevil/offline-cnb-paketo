@@ -100,7 +100,7 @@ golangci-lint run --config ../.golangci.yml ./...
 
 ```bash
 just ci          # 提交前：lint + check
-just ci-full     # 发布前：再追加物料校验与 arm64 三件套
+just ci-full     # 发布前：再追加物料校验与 arm64 工具/物料/计划
 ```
 
 | 改了什么 | 还要做什么 |
