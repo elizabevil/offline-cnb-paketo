@@ -90,8 +90,7 @@ builder 镜像
 
 --platform
  ├ 有效时注入 CNB_TARGET_OS / CNB_TARGET_ARCH（lifecycle 读）
- ├ fake run image 的 tag 与 import 平台
- └ artifact.json 的 runtime.architecture 默认值
+ └ fake run image 的 tag 与 import 平台
 ```
 
 变量：
@@ -108,9 +107,12 @@ builder 镜像
 `<libc>` 取自镜像 ENV `BP_BUILDER_LIBC`；未下发时 buildpack 本地兜底计算。
 变量全量登记见 [DES-009](DES-009-env-vars.md)。
 
-已知缺口：未传 `--platform` 时，各处回退不一致 —— buildpack 用容器 `uname -m`、
-fake runner 用运行时默认、artifact 用宿主 `runtime.GOARCH`、`CNB_TARGET_*` 不注入。
+已知缺口：未传 `--platform` 时，回退不一致 —— buildpack 用容器 `uname -m`、
+fake runner 用运行时默认、`CNB_TARGET_*` 不注入。
 待统一为「目标平台 = `--platform` 或壳架构」。
+
+> `artifact.json` 的 `runtime.architecture` 是蓝鲸平台部署配置（`--architecture`
+> 写入），不参与上述架构链。
 
 ## 2. 案例 A：offline-paketo（纯离线 builder）
 
