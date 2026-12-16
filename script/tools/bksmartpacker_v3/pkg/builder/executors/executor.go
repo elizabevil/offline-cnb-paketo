@@ -30,6 +30,7 @@ type ContainerExecutor struct {
 	cnbBuilderImage string
 	builderPlatform model.Platform
 	builderLabels   map[string]string
+	cacheTarget     string
 	runImageArchive string
 	wheelsDir       string
 	workspace       *Workspace
@@ -276,6 +277,10 @@ func (e *ContainerExecutor) runBuild(ctx context.Context, in buildInput) error {
 			in.Envs[env.PyWheelsRoot] = wheelsContainerPath
 		}
 	}
+	// 缓存桶名由平台下发：buildpack 读它，不再自己算
+	if e.cacheTarget != "" {
+		in.Envs[env.CacheTarget] = e.cacheTarget
+	}
 	if err := env.WritePlatform(platformDir, in.Envs); err != nil {
 		return errors.Wrap(err, "failed to write platform env")
 	}
@@ -290,7 +295,7 @@ func (e *ContainerExecutor) runBuild(ctx context.Context, in buildInput) error {
 	return err
 }
 
-// inspectBuilderImage 读取 builder 镜像的平台与 distro label。
+// inspectBuilderImage 读取 builder 镜像的平台、distro label 与 libc。
 // 壳只由 --builder-image 决定：平台查得到就钉住，查不到（清单型镜像）就不猜。
 func (e *ContainerExecutor) inspectBuilderImage(ctx context.Context) {
 	info, err := e.outerCLI().ImageInspect(ctx, e.cnbBuilderImage)
@@ -302,6 +307,31 @@ func (e *ContainerExecutor) inspectBuilderImage(ctx context.Context) {
 		log.Info("builder image platform", "image", e.cnbBuilderImage, "platform", info.Platform.Slash())
 	}
 	e.builderLabels = distroLabels(info.Labels)
+	e.cacheTarget = cacheTarget(info.Platform, info.Env[env.BuilderLibc])
+	e.warnPlatformMismatch()
+}
+
+// warnPlatformMismatch 目标平台与 builder 镜像架构不一致时告警。
+// 两者不同是合法组合（交叉编译）：工具链跟壳走，产物架构跟构建命令走。
+func (e *ContainerExecutor) warnPlatformMismatch() {
+	target := e.runtime.Platform
+	if !target.Valid() || !e.builderPlatform.Valid() {
+		return
+	}
+	if target.Arch != e.builderPlatform.Arch {
+		log.Warn("目标平台与 builder 镜像架构不同（按交叉编译处理）",
+			"target", target.Slash(), "builder", e.builderPlatform.Slash())
+	}
+}
+
+// cacheTarget 算缓存桶名 linux-<arch>-<libc>。
+// 两者都取自 builder 镜像：工具链（SDK/解释器/运行时）在壳里跑，必须与壳同架构；
+// libc 是镜像属性。镜像没声明 libc 时返回空串，由 buildpack 自行判定。
+func cacheTarget(platform model.Platform, libc string) string {
+	if !platform.Valid() || libc == "" {
+		return ""
+	}
+	return platform.OS + "-" + platform.Arch + "-" + libc
 }
 
 // distroLabels 取 distro label 抄给 fake run image，

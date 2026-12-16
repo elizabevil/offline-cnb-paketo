@@ -234,3 +234,23 @@ func (c fakeRunnerCLI) read(t *testing.T) string {
 	}
 	return string(data)
 }
+
+func TestCacheTarget(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		pf   model.Platform
+		libc string
+		want string
+	}{
+		{"arm64 gnu", model.Platform{OS: "linux", Arch: "arm64"}, "gnu", "linux-arm64-gnu"},
+		{"amd64 musl", model.Platform{OS: "linux", Arch: "amd64"}, "musl", "linux-amd64-musl"},
+		{"镜像未声明 libc", model.Platform{OS: "linux", Arch: "arm64"}, "", ""},
+		{"平台未知", model.Platform{}, "gnu", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := cacheTarget(tc.pf, tc.libc); got != tc.want {
+				t.Fatalf("cacheTarget = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

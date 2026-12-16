@@ -22,7 +22,8 @@ const (
     "Size": 123456789,
     "GraphDriver": {"Name": "overlay", "Data": {}},
     "RootFS": {"Type": "layers", "Layers": ["sha256:aaa", "sha256:bbb"]},
-    "Labels": {"io.buildpacks.base.distro.name": "debian"}
+    "Labels": {"io.buildpacks.base.distro.name": "debian"},
+    "Env": ["PATH=/usr/bin:/bin", "BP_BUILDER_LIBC=gnu"]
   }
 ]`
 
@@ -86,6 +87,26 @@ const (
 ]`
 )
 
+func TestParseImageEnv(t *testing.T) {
+	got := parseImageEnv([]string{
+		"PATH=/usr/bin:/bin",
+		"BP_BUILDER_LIBC=gnu",
+		"EMPTY=",
+		"NOT_A_PAIR",
+	})
+	want := map[string]string{
+		"PATH":            "/usr/bin:/bin",
+		"BP_BUILDER_LIBC": "gnu",
+		"EMPTY":           "",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("parseImageEnv = %v, want %v", got, want)
+	}
+	if got := parseImageEnv(nil); got != nil {
+		t.Fatalf("parseImageEnv(nil) = %v, want nil", got)
+	}
+}
+
 func TestParseImageInspect(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -95,6 +116,7 @@ func TestParseImageInspect(t *testing.T) {
 		{"podman 单架构镜像", podmanSingleImage, ImageInspect{
 			Platform: model.Platform{OS: "linux", Arch: "arm64"},
 			Labels:   map[string]string{"io.buildpacks.base.distro.name": "debian"},
+			Env:      map[string]string{"PATH": "/usr/bin:/bin", "BP_BUILDER_LIBC": "gnu"},
 		}},
 		{"docker 单架构镜像", dockerSingleImage, ImageInspect{
 			Platform: model.Platform{OS: "linux", Arch: "arm64"},
@@ -115,6 +137,9 @@ func TestParseImageInspect(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got.Labels, tc.want.Labels) {
 				t.Fatalf("labels = %v, want %v", got.Labels, tc.want.Labels)
+			}
+			if !reflect.DeepEqual(got.Env, tc.want.Env) {
+				t.Fatalf("env = %v, want %v", got.Env, tc.want.Env)
 			}
 		})
 	}

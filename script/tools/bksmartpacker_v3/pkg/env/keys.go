@@ -83,6 +83,10 @@ const (
 	TargetOS Key = "CNB_TARGET_OS"
 	// TargetArch 是目标架构。
 	TargetArch Key = "CNB_TARGET_ARCH"
+	// CacheTarget 是缓存桶名 linux-<arch>-<libc>，由平台从 builder 镜像推导后下发。
+	CacheTarget Key = "CNBX_CACHE_TARGET"
+	// BuilderLibc 是 builder 镜像声明的 libc。
+	BuilderLibc Key = "BP_BUILDER_LIBC"
 	// CNBBuildpackAliases 是 CNB buildpack 别名。
 	CNBBuildpackAliases Key = "CNBX_BUILDPACK_ALIASES"
 	// CacheImage 是缓存镜像名。

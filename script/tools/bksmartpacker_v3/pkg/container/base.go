@@ -139,6 +139,7 @@ func (b base) ImageInspect(ctx context.Context, reference string) (ImageInspect,
 type ImageInspect struct {
 	Platform model.Platform
 	Labels   map[string]string
+	Env      map[string]string
 }
 
 // imageInspect 是 `image inspect` 元素的公共字段。
@@ -148,6 +149,7 @@ type imageInspect struct {
 	Size         int64             `json:"Size"`
 	ManifestType string            `json:"ManifestType"`
 	Labels       map[string]string `json:"Labels"`
+	Env          []string          `json:"Env"`
 	Manifests    []struct {
 		Platform struct {
 			OS   string `json:"os"`
@@ -166,7 +168,26 @@ func parseImageInspect(out string) ImageInspect {
 		return ImageInspect{}
 	}
 	item := items[0]
-	return ImageInspect{Platform: item.platform(), Labels: item.Labels}
+	return ImageInspect{
+		Platform: item.platform(),
+		Labels:   item.Labels,
+		Env:      parseImageEnv(item.Env),
+	}
+}
+
+// parseImageEnv 把 inspect 的 Env 数组（KEY=VALUE）转成 map。
+func parseImageEnv(envs []string) map[string]string {
+	if len(envs) == 0 {
+		return nil
+	}
+	out := map[string]string{}
+	for _, entry := range envs {
+		key, value, ok := strings.Cut(entry, "=")
+		if ok {
+			out[key] = value
+		}
+	}
+	return out
 }
 
 // platform 取镜像的平台。

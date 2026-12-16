@@ -132,7 +132,7 @@ if [ -z "${BP_CPYTHON_VERSION:-}" ]; then
 fi
 version="${BP_CPYTHON_VERSION:-3.12}"
 layer="${layers_dir}/python"
-cache="${cache_root}/targets/$(env_cache_target)/python"
+cache="${cache_root}/targets/$(cache_target)/python"
 install_root="${cache}/install"   # 解释器持久缓存（跨构建复用）
 mkdir -p "${layer}/bin" "${layer}/env" "${cache}" "${install_root}"
 

@@ -111,6 +111,12 @@ owner = "cnb-spec"
 readers = ["cnb", "lifecycle"]
 
 [[var]]
+name = "CNBX_CACHE_TARGET"
+description = "缓存桶名 linux-<arch>-<libc>；平台从 builder 镜像推导后经 platform env 下发，buildpack 直接采用"
+owner = "cnb-offline"
+readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install", "pip", "pip-install", "poetry-install"]
+
+[[var]]
 name = "CNBX_RUNTIME_DIR"
 description = "本地运行时挂载根目录；缺省 /cnb/share/runtimes"
 owner = "cnb-offline"
@@ -124,9 +130,9 @@ readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install", "pip"
 
 [[var]]
 name = "CNB_TARGET_ARCH"
-description = "目标平台架构（由平台注入）：只是平台声明，不决定产物架构——产物架构由构建命令决定。只用于应用轴缓存分桶；工具链（SDK/解释器/运行时）按环境架构分桶"
+description = "目标平台架构（由平台从 --platform 注入）；CNB 协议变量，不决定缓存桶（桶名走 CNBX_CACHE_TARGET）"
 owner = "cnb-spec"
-readers = ["npm-install", "pip-install", "poetry-install"]
+readers = ["lifecycle"]
 
 [[var]]
 name = "BP_BUILDER_LIBC"
@@ -136,9 +142,9 @@ readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install"]
 
 [[var]]
 name = "CNB_TARGET_OS"
-description = "目标操作系统（由平台注入；缺省 linux）"
+description = "目标操作系统（由平台从 --platform 注入）；CNB 协议变量"
 owner = "cnb-spec"
-readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install"]
+readers = ["lifecycle"]
 
 [[var]]
 name = "CNBX_TOOL"

@@ -4,9 +4,8 @@
 #
 # 目前提供：
 #   resolve_app_dir  定位应用目录（CNB_APP_DIR → cwd → /workspace → /app）
-#   cache_target     应用轴缓存桶名（os-应用架构-libc）
-#   env_cache_target 环境轴缓存桶名（os-环境架构-libc）
-#   shell_arch       环境架构（容器内 uname -m）
+#   cache_target     缓存桶名（linux-<arch>-<libc>）
+#   shell_arch       壳架构（容器内 uname -m）
 #   last_line        读文件最后一行
 
 # 应用目录：优先 CNB_APP_DIR，其次常见挂载点（/workspace 或 /app）
@@ -33,20 +32,18 @@ _detect_libc() {
   fi
 }
 
-# 应用轴缓存桶：产物架构（CNB_TARGET_ARCH，缺省=环境架构）
+# 缓存桶名 linux-<arch>-<libc>：平台从 builder 镜像推导后经 CNBX_CACHE_TARGET 下发；
+# 没有下发时本地兜底算（容器跑的就是 builder 镜像，uname -m 即其架构）。
 cache_target() {
-  _ct_arch="${CNB_TARGET_ARCH:-}"
-  [ -n "${_ct_arch}" ] || _ct_arch="$(shell_arch)"
-  printf '%s-%s-%s\n' "${CNB_TARGET_OS:-linux}" "$(normalize_arch "${_ct_arch}")" "$(_detect_libc)"
+  if [ -n "${CNBX_CACHE_TARGET:-}" ]; then
+    printf '%s\n' "${CNBX_CACHE_TARGET}"
+    return 0
+  fi
+  printf 'linux-%s-%s\n' "$(shell_arch)" "$(_detect_libc)"
 }
 
-# 环境轴缓存桶：工具链按环境架构分桶（工具链得能在构建环境里跑）
-env_cache_target() {
-  printf '%s-%s-%s\n' "${CNB_TARGET_OS:-linux}" "$(shell_arch)" "$(_detect_libc)"
-}
-
-# 架构两轴：环境架构=容器实际 CPU（uname -m），工具链随它；
-#           应用架构=产物架构，由构建命令决定（GOARCH / wheel 平台 / npm arch）。
+# 架构两轴：壳架构=容器实际 CPU（uname -m），工具链随它；
+#           产物架构由构建命令决定（GOARCH / wheel 平台 / npm arch）。
 # buildpack 不比较两者。
 # 归一：x86_64/aarch64 → amd64/arm64
 normalize_arch() {
@@ -57,7 +54,7 @@ normalize_arch() {
   esac
 }
 
-# 环境架构：容器内 uname -m（QEMU 下也是目标架构，不是宿主架构）
+# 壳架构：容器内 uname -m（QEMU 下也是目标架构，不是宿主架构）
 shell_arch() {
   normalize_arch "$(uname -m 2>/dev/null || echo unknown)"
 }
