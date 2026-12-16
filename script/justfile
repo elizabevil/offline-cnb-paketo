@@ -14,23 +14,16 @@
 
 set shell := ["bash", "-uc"]
 
-# 目标平台：默认宿主架构；可用 `just platform=linux-arm64 <recipe>` 覆盖。
-# cnb 不再按宿主自动推断平台——所有需要平台的命令都必须显式带 --platform，
-# 这里把宿主值显式传下去，行为与以前一致，但来源只有这一处。
-host_platform := "linux-" + (if arch() == "aarch64" { "arm64" } else { "amd64" })
-platform := env_var_or_default("PLATFORM", host_platform)
+# 目标平台：默认宿主架构；可用 `just platform=linux-arm64 <recipe>` 或 PLATFORM 覆盖
+_host_platform := os() + "-" + (if arch() == "x86_64" { "amd64" } else if arch() == "aarch64" { "arm64" } else { arch() })
+platform := env_var_or_default("PLATFORM", _host_platform)
 platform_flag := " --platform " + platform
-target_platform := platform
 # 代理；默认读环境变量，也可在仓库根 .env 中设置 PROXY_URL
 proxy := env_var_or_default("PROXY_URL", "")
 
 _script := source_directory()
 
-# cnb 的手动版本号（发版时改这一处；git/架构信息由 buildinfo 自动采集）
-_cnb_version := "3.0.0"
-
-# go 可能只存在于交互式 shell 的 PATH（just 用非交互 bash），这里显式探测。
-# 也可用环境变量覆盖：GO=/path/to/go just tools
+# go 可能只存在于交互式 shell 的 PATH（just 用非交互 bash），这里显式探测；GO=/path/to/go 可覆盖
 _go := env_var_or_default("GO", shell(_script + "/lib/go.sh"))
 _tools_just := _script / "tools" / "justfile"
 # 工具产物命名：<工具>-<os>-<arch>；缺省用宿主架构那一个
@@ -47,9 +40,9 @@ list:
 doctor:
     @{{_cnb_bin}}{{platform_flag}} --file {{_script}}/../project/assets.toml materials verify
 
-# 编译工具（cnb / bksmartpacker）到 script/bin/<工具>-<os>-<arch>
+# 编译当前平台的工具到 script/bin
 tools:
-    @just --justfile {{_tools_just}} build
+    @PLATFORM={{ platform }} just --justfile {{ _tools_just }} build
 
 # 从官方 builder 镜像提取要原样复用的 buildpack 二进制（不入库，见 buildpacks/vendor/README.md）
 #   just --justfile script/justfile vendor-official
@@ -71,7 +64,7 @@ vendor-official:
       done; \
       echo "  ✓ 已更新 {{_vendor_dir}}（二进制不入库）"
 
-# 工具缺失或 Go 源码比二进制新时才重建，避免每次 check 都编译
+# 工具缺失或源码更新时重建
 _ensure_tools:
     @if [ ! -x {{_cnb_bin}} ] || [ -n "$(find {{_script}}/tools/cnb {{_script}}/tools/bksmartpacker_v3 -name '*.go' -newer {{_cnb_bin}} -print -quit 2>/dev/null)" ]; then \
       echo "── 工具缺失或源码更新，重新构建 ──"; \
@@ -176,11 +169,9 @@ ci: lint check
 #   just ci-full
 ci-full: ci verify arm64-tools arm64-verify arm64-plan
 
-# arm64 工具交叉编译（两个工具并行）
+# 交叉编译 arm64 工具
 arm64-tools:
-    @TARGET=linux-arm64 just --justfile {{_tools_just}} build-cnb-only & \
-     TARGET=linux-arm64 just --justfile {{_tools_just}} build-bps & \
-     wait
+    @PLATFORM=linux-arm64 just --justfile {{ _tools_just }} build
 
 # arm64 物料校验（bundle/linux-arm64 必须已就位）
 arm64-verify: _ensure_tools
@@ -217,8 +208,8 @@ convert src dst *args:
 # 清空当前平台的全部物料（危险）
 [confirm]
 clean:
-    @rm -rf "{{_script}}/../bundle/{{target_platform}}"
-    @echo "  ✓ 已清空 bundle/{{target_platform}}（归档 + 二进制 + SDK）"
+    @rm -rf "{{_script}}/../bundle/{{ platform }}"
+    @echo "  ✓ 已清空 bundle/{{ platform }}（归档 + 二进制 + SDK）"
 
 # 对照上游最新版
 check-updates:

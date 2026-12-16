@@ -1,45 +1,40 @@
-# ─── script/tools/bksmartpacker_v3/justfile — bksmartpacker 构建（唯一封装 go build 的地方）──
-# 产物：script/bin/bksmartpacker-<os>-<arch>，CGO_ENABLED=0 静态链接，产物不入库
-# 用法：just --justfile script/tools/bksmartpacker_v3/justfile build
-#       TARGET=linux-arm64 just --justfile script/tools/bksmartpacker_v3/justfile build
-
+# ─── script/tools/bksmartpacker_v3/justfile — bksmartpacker 构建 ────────────
 set shell := ["bash", "-uc"]
 
 _dir := justfile_directory()
 _root := _dir / "../.."
 _out := _root / "bin"
 
-_host_arch := if arch() == "x86_64" { "amd64" } else if arch() == "aarch64" { "arm64" } else { arch() }
-_host := os() + "-" + _host_arch
-target := env_var_or_default("TARGET", _host)
-name := "bksmartpacker-" + target
+_host_platform := os() + "-" + (if arch() == "x86_64" { "amd64" } else if arch() == "aarch64" { "arm64" } else { arch() })
+platform := env_var_or_default("PLATFORM", _host_platform)
+name := "bksmartpacker-" + platform
 bin := _out / name
 _ver := env_var_or_default("VERSION", "dev")
+_go := env_var_or_default("GO", shell(_dir / "../../lib/go.sh"))
 
 _default:
     @just --list
 
-# 编译到 script/bin/<name>（唯一 go build 入口）
+# 编译到 script/bin/bksmartpacker-<platform>
 build:
-    @test -d {{_dir}}/cmd/bksmartpacker || { echo "  ✗ 缺少源码目录 {{_dir}}"; exit 1; }
-    @mkdir -p {{_out}}
-    @cd {{_dir}} && \
+    @mkdir -p {{ _out }}
+    @cd {{ _dir }} && \
       CGO_ENABLED=0 \
-      GOOS=$(echo '{{target}}' | cut -d- -f1) \
-      GOARCH=$(echo '{{target}}' | cut -d- -f2) \
-      go build -trimpath \
-        -ldflags "-extldflags '-static' -X bksmartpacker/pkg/version.Version={{_ver}} -s -w" \
-        -o {{bin}} ./cmd/bksmartpacker
-    @test -x {{bin}} && echo "  ✓ {{bin}}"
+      GOOS=$(echo '{{ platform }}' | cut -d- -f1) \
+      GOARCH=$(echo '{{ platform }}' | cut -d- -f2) \
+      {{ _go }} build -trimpath \
+        -ldflags "-extldflags '-static' -X bksmartpacker/pkg/version.Version={{ _ver }} -s -w" \
+        -o {{ bin }} ./cmd/bksmartpacker
+    @{{ bin }} --version
 
 # Go 静态检查（复用 script/tools/.golangci.yml）
 lint:
-    @cd {{justfile_directory()}} && \
+    @cd {{ justfile_directory() }} && \
       golangci-lint run --config ../.golangci.yml ./...
 
 # 单元测试
 test:
-    @cd {{_dir}} && go test ./...
+    @cd {{ _dir }} && {{ _go }} test ./...
 
 # 子工具级 e2e smoke：打包自带 fixture 并检查产物
 # 用法：just ... test-e2e <builder>

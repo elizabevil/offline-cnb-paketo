@@ -30,7 +30,7 @@
 
 ```bash
 just --justfile script/tools/bksmartpacker_v3/justfile build
-TARGET=linux-arm64 just --justfile script/tools/bksmartpacker_v3/justfile build
+PLATFORM=linux-arm64 just --justfile script/tools/bksmartpacker_v3/justfile build
 ```
 
 产物：`script/bin/bksmartpacker-<os>-<arch>`。**跑的是宿主架构那一个**（justfile 默认按宿主选：

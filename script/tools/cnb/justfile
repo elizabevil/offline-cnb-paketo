@@ -1,47 +1,36 @@
-# ─── script/tools/cnb/justfile — cnb 构建（唯一封装 go build 的地方）──────
-# 产物：script/bin/cnb-<os>-<arch>，CGO_ENABLED=0 静态链接
-# 用法：just --justfile script/tools/cnb/justfile build
-#       TARGET=linux-arm64 just --justfile script/tools/cnb/justfile build
-
+# ─── script/tools/cnb/justfile — cnb 构建 ───────────────────────────────────
 set shell := ["bash", "-uc"]
 
 _dir := justfile_directory()
 _root := _dir / "../.."
-# 仓库根（local 物料的 source 按它解析）
 _repo := _dir / "../../.."
 _out := _root / "bin"
-_ver := env_var_or_default("VERSION", "3.0.0")
 
-_host_arch := if arch() == "x86_64" { "amd64" } else if arch() == "aarch64" { "arm64" } else { arch() }
-_host := os() + "-" + _host_arch
-target := env_var_or_default("TARGET", _host)
-name := "cnb-" + target
+_host_platform := os() + "-" + (if arch() == "x86_64" { "amd64" } else if arch() == "aarch64" { "arm64" } else { arch() })
+platform := env_var_or_default("PLATFORM", _host_platform)
+name := "cnb-" + platform
 bin := _out / name
+_ver := env_var_or_default("VERSION", "3.0.0")
+_go := env_var_or_default("GO", shell(_dir / "../../lib/go.sh"))
 
 _default:
     @just --list
 
-# 编译到 script/bin/<name>（唯一 go build 入口）
-# 不关 -buildvcs：git 提交/时间/工作区是否干净由 Go 内嵌进二进制，
-# cnb version 直接读 buildinfo（信息与二进制同体，拷贝即带走）。
-# 代价：二进制哈希随提交与工作区状态变化 → lock 里的 cnb 物料哈希会跟着变。
+# 编译到 script/bin/cnb-<platform>
 build:
     @mkdir -p {{ _out }}
     @cd {{ _dir }} && \
       CGO_ENABLED=0 \
-      GOOS=$(echo '{{ target }}' | cut -d- -f1) \
-      GOARCH=$(echo '{{ target }}' | cut -d- -f2) \
-      go build -trimpath \
+      GOOS=$(echo '{{ platform }}' | cut -d- -f1) \
+      GOARCH=$(echo '{{ platform }}' | cut -d- -f2) \
+      {{ _go }} build -trimpath \
         -ldflags "-extldflags '-static' -X learn-cnb-paketo/tools/cnb/internal/version.Version={{ _ver }} -s -w" \
         -o {{ bin }} ./cmd/cnb
-    @{{ bin }} version
+    @{{ bin }} --version
 
 # 编译并发布为本地物料（供镜像构建 COPY）
-#
-# source 是**仓库根**相对路径（script/bin/…），而本 justfile 在
-# script/tools/cnb 下执行——所以要显式给 --repo，否则按 cwd 解析会找不到。
 stage: build
-    @{{ bin }} --platform {{ target }} --repo {{ _repo }} --file {{ _root }}/../project/assets.toml materials stage cnb >/dev/null
+    @{{ bin }} --platform {{ platform }} --repo {{ _repo }} --file {{ _root }}/../project/assets.toml materials stage cnb >/dev/null
     @echo "  ✓ cnb 物料已发布"
 
 

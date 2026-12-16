@@ -8,28 +8,23 @@ _dir := justfile_directory()
 _root := _dir / ".."
 _bps_src := _dir / "bksmartpacker_v3"
 
+_host_platform := os() + "-" + (if arch() == "x86_64" { "amd64" } else if arch() == "aarch64" { "arm64" } else { arch() })
+platform := env_var_or_default("PLATFORM", _host_platform)
+
 _default:
     @just --list
 
-# 构建全部工具（bksmartpacker 源码缺失时跳过）
+# 编译全部工具
 build: build-cnb build-bps
 
 # cnb：编译并发布为本地物料
 build-cnb:
-    @just --justfile {{_dir}}/cnb/justfile stage
+    @PLATFORM={{ platform }} just --justfile {{ _dir }}/cnb/justfile stage
 
-# bksmartpacker：源码不入库，缺失则提示跳过
+# bksmartpacker：编译
 build-bps:
-    @if [ -d {{_bps_src}}/cmd/bksmartpacker ]; then \
-        just --justfile {{_bps_src}}/justfile build; \
-     else \
-        echo "  · 跳过 bksmartpacker（源码目录不存在: {{_bps_src}}）"; \
-     fi
-
-# 只编译不发布
-build-cnb-only:
-    @just --justfile {{_dir}}/cnb/justfile build
+    @PLATFORM={{ platform }} just --justfile {{ _bps_src }}/justfile build
 
 # 列出产物
 list:
-    @ls -lh {{_root}}/bin 2>/dev/null || echo "  （无产物，先 just build）"
+    @ls -lh {{ _root }}/bin 2>/dev/null || echo "  （无产物，先 just build）"

@@ -25,8 +25,8 @@ just arm64-plan     # 每个子项目各生成一次 arm64 计划（只展开，
 也可以只跑其中一段。等价的底层命令：
 
 ```bash
-TARGET=linux-arm64 just --justfile script/tools/cnb/justfile build
-TARGET=linux-arm64 just --justfile script/tools/bksmartpacker_v3/justfile build
+PLATFORM=linux-arm64 just --justfile script/tools/cnb/justfile build
+PLATFORM=linux-arm64 just --justfile script/tools/bksmartpacker_v3/justfile build
 script/bin/cnb-linux-amd64 --platform linux-arm64 materials verify
 script/bin/cnb-linux-amd64 pipeline plan project/offline-paketo-bk/pipeline.toml --platform linux-arm64
 ```

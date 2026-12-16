@@ -63,7 +63,7 @@ script/bin/bksmartpacker-linux-amd64 --inspect dist/linux-amd64/s-mart.tar.gz
 just --justfile script/tools/bksmartpacker_v3/justfile build
 
 # 交叉编译
-TARGET=linux-arm64 just --justfile script/tools/bksmartpacker_v3/justfile build
+PLATFORM=linux-arm64 just --justfile script/tools/bksmartpacker_v3/justfile build
 ```
 
 产物输出到 `script/bin/bksmartpacker-<os>-<arch>`。
