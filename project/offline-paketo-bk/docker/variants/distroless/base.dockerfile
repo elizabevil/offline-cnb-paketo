@@ -23,8 +23,7 @@ LABEL io.buildpacks.base.distro.name="debian" \
 RUN set -eux; \
     /bin/busybox mkdir -p /usr/sbin /etc; \
     /bin/busybox chmod +x /usr/sbin/useradd; \
-    for c in sh mkdir rm chmod ln cp mv cat test tar gzip chown id su; do \
-      /bin/busybox ln -sf /bin/busybox /bin/$c; \
-    done
+    /bin/busybox --install -s /bin; \
+    /bin/busybox ln -sf /bin/busybox /bin/sh
 
 ENV PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
