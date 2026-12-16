@@ -9,7 +9,7 @@ type Key = string
 // 写字符串字面量。
 const (
 	// RepoRoot 覆盖仓库根目录。
-	RepoRoot Key = "CNB_REPO_ROOT"
+	RepoRoot Key = "CNBX_REPO_ROOT"
 	// LockFile 覆盖 lock 文件路径。
 	LockFile Key = "LOCK_FILE"
 
@@ -27,7 +27,7 @@ const (
 	// RunImage 是运行时基础镜像。
 	RunImage Key = "CNB_RUN_IMAGE"
 	// RunArchive 是运行时镜像归档路径。
-	RunArchive Key = "CNB_RUN_IMAGE_ARCHIVE"
+	RunArchive Key = "CNBX_RUN_IMAGE_ARCHIVE"
 	// AppDir 是应用目录。
 	AppDir Key = "CNB_APP_DIR"
 	// LayersDir 是 layers 目录。
@@ -37,24 +37,24 @@ const (
 	// PlatformAPI 是 CNB platform API 版本。
 	PlatformAPI Key = "CNB_PLATFORM_API"
 	// ExportMode 是导出模式。
-	ExportMode Key = "CNB_EXPORT_MODE"
+	ExportMode Key = "CNBX_EXPORT_MODE"
 	// LayoutDir 是 layout 输出目录。
 	LayoutDir Key = "CNB_LAYOUT_DIR"
 	// BuildpackAliases 是 buildpack 别名表。
-	BuildpackAliases Key = "CNB_BUILDPACK_ALIASES"
+	BuildpackAliases Key = "CNBX_BUILDPACK_ALIASES"
 	// LayerArchive 是层归档输出路径。
-	LayerArchive Key = "CNB_LAYER_ARCHIVE"
+	LayerArchive Key = "CNBX_LAYER_ARCHIVE"
 	// RunUser 是 lifecycle 运行用户。
-	RunUser Key = "CNB_RUN_USER"
+	RunUser Key = "CNBX_RUN_USER"
 	// ExperimentalMode 控制 lifecycle 的实验特性（warn/error/quiet）。
 	ExperimentalMode Key = "CNB_EXPERIMENTAL_MODE"
 
 	// OCITool 指定拉取 OCI 镜像的外部工具。
-	OCITool Key = "CNB_OCI_TOOL"
+	OCITool Key = "CNBX_OCI_TOOL"
 	// ContainerCLI 指定容器运行时 CLI（podman/docker）。
-	ContainerCLI Key = "CNB_CONTAINER_CLI"
+	ContainerCLI Key = "CNBX_CONTAINER_CLI"
 	// MaterialsMirror 是物料下载镜像前缀。
-	MaterialsMirror Key = "CNB_MATERIALS_MIRROR"
+	MaterialsMirror Key = "CNBX_MATERIALS_MIRROR"
 )
 
 // FileURLScheme 是本地源码的 URL 前缀。

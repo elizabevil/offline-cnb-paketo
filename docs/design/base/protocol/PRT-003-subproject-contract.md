@@ -11,11 +11,11 @@
 ```make
 _dir      := justfile_directory()
 _root     := _dir / ".." / ".."
-_cnb      := env_var_or_default("CNB_BIN", _root / "script" / "bin" / "cnb-linux-amd64")
-_manifest := env_var_or_default("CNB_ASSETS", _dir / ".." / "assets.toml")
+_cnb      := env_var_or_default("CNBX_BIN", _root / "script" / "bin" / "cnb-linux-amd64")
+_manifest := env_var_or_default("CNBX_ASSETS", _dir / ".." / "assets.toml")
 _order    := _dir / "docker" / "common" / "order.toml"
 _bundle   := _root / "bundle"
-_profile_env := env_var_or_default("CNB_PROFILE", "")
+_profile_env := env_var_or_default("CNBX_PROFILE", "")
 _profile  := if _profile_env == "" {
               _root / "project" / "<name>" / "pipeline.toml"
             } else if _profile_env =~ '^/' {
@@ -52,7 +52,7 @@ variant: platform=linux-arm64`，根因是 `variant` 被绑成了那个字符串
 
 | 具名参数 | 环境变量 | 默认 | 作用 |
 |---|---|---|---|
-| `platform` | `CNB_PLATFORM`（其次 `PLATFORM`） | 宿主架构 | `linux-amd64` / `linux-arm64`，也接受 `linux/arm64` |
+| `platform` | `CNBX_PLATFORM`（其次 `PLATFORM`） | 宿主架构 | `linux-amd64` / `linux-arm64`，也接受 `linux/arm64` |
 | `registry` | `REGISTRY` | `localhost` | 镜像仓库前缀 |
 | `variant` | `BKS_BUILDER_VARIANT` | `debian` | builder 变体 `debian` / `distroless` |
 | `libc` | `BKS_BUILDER_LIBC` | `gnu` | builder libc |
@@ -69,7 +69,7 @@ variant: platform=linux-arm64`，根因是 `variant` 被绑成了那个字符串
 ```bash
 just builder platform=linux-arm64          # ❌ 具名参数不能写在 recipe 后面
 just platform=linux-arm64 builder          # ✅ 具名参数（优先）
-CNB_PLATFORM=linux-arm64 just builder      # ✅ 环境变量（兜底）
+CNBX_PLATFORM=linux-arm64 just builder      # ✅ 环境变量（兜底）
 ```
 
 操作侧速查（入口、参数表、自查命令）见
@@ -179,17 +179,17 @@ BK 案例目录必须含 `app_desc.yaml`；其余按 detect 规则自动识别�
 
 | 变量 | 默认 | 作用 |
 |---|---|---|
-| `CNB_PROFILE` | 各项目自己的配置 | 被测流水线配置；相对路径相对仓库根，也可写绝对路径 |
+| `CNBX_PROFILE` | 各项目自己的配置 | 被测流水线配置；相对路径相对仓库根，也可写绝对路径 |
 | `S_MART_SRC` | `project/<name>/fixtures/single` | BK 打包的夹具目录（可指向 `fixtures/multi`） |
 | `S_MART_OUT` | `project/<name>/dist` | s-mart 产物目录 |
 | `BUILDER_IMAGE` | 各项目默认镜像 | 覆盖 builder 镜像 |
-| `CNB_RUNTIMES` / `BKS_CACHE_HOST_DIR` / `CNB_CACHE_DIR` / `CNB_NETWORK` / `CNB_DOCKER_SOCK` | 见 bk justfile | 运行时、缓存、网络与 socket |
+| `CNBX_RUNTIMES` / `BKS_CACHE_HOST_DIR` / `CNB_CACHE_DIR` / `CNBX_NETWORK` / `CNBX_DOCKER_SOCK` | 见 bk justfile | 运行时、缓存、网络与 socket |
 
 示例：
 
 ```bash
 # 用 bk 的入口跑 offline-paketo 的配置
-CNB_PROFILE=project/offline-paketo/pipeline.toml just package
+CNBX_PROFILE=project/offline-paketo/pipeline.toml just package
 
 # 用 multi 夹具打包
 S_MART_SRC=project/offline-paketo-bk/fixtures/multi just package

@@ -9,7 +9,7 @@
 1. 创建只含一个空文件的 rootfs
 2. `podman/docker import` 成单层空镜像
 3. 导出为 `run-image.tar`
-4. 把 `CNB_RUN_IMAGE` 和 `CNB_RUN_IMAGE_ARCHIVE` 指向这个 fake runner
+4. 把 `CNB_RUN_IMAGE` 和 `CNBX_RUN_IMAGE_ARCHIVE` 指向这个 fake runner
 
 原因：
 
@@ -267,7 +267,7 @@ managed + dind = 完整 docker-in-docker
 
 ```text
 BKS_RUNTIME_DRIVER=host|managed   # 默认 host
-CNB_RUNTIME_WORKSPACE=<path>      # managed 时使用
+CNBX_RUNTIME_WORKSPACE=<path>      # managed 时使用
 ```
 
 ### 7.3 最小化实施路径
@@ -280,7 +280,7 @@ CNB_RUNTIME_WORKSPACE=<path>      # managed 时使用
 
 #### 阶段 1：workspace 可选
 
-- `CNB_RUNTIME_WORKSPACE` 存在时，把 build/platform/layers/run 放进去
+- `CNBX_RUNTIME_WORKSPACE` 存在时，把 build/platform/layers/run 放进去
 - 不存在时继续用临时目录
 - 不启动任何 daemon
 
@@ -370,7 +370,7 @@ builder 镜像基本不需要新增二进制，主要改运行时参数：
 
 | 调整 | 原因 |
 |---|---|
-| 传入 `CNB_RUN_IMAGE` / `CNB_RUN_IMAGE_ARCHIVE` | lifecycle 需要真实 run image |
+| 传入 `CNB_RUN_IMAGE` / `CNBX_RUN_IMAGE_ARCHIVE` | lifecycle 需要真实 run image |
 | 挂载 run image tar | 离线、避免构建时拉取 |
 | 校验 architecture | 镜像架构必须一致 |
 | 校验 `CNB_STACK_ID` | build image / run image stack 必须兼容 |
@@ -795,7 +795,7 @@ host 模式必须长期保持一等支持，managed 只能是显式 opt-in。
 | 配置 | 默认 | 行为 |
 |---|---|---|
 | `BKS_RUNTIME_DRIVER` | 未设置 = host | 使用宿主机已有运行时 |
-| `CNB_RUNTIME_WORKSPACE` | 未设置 | 继续使用临时目录 |
+| `CNBX_RUNTIME_WORKSPACE` | 未设置 | 继续使用临时目录 |
 | `BKS_CONTAINER_CLI=podman` | 现有用法 | 宿主机 podman |
 | `BKS_RUNTIME_MODE=pind` | 现有用法 | podman rootful socket 预设，不启动 daemon |
 | builder 镜像 | `offline-builder-build-bk:<arch>` | 不包含 daemon，不改变 |
@@ -1176,8 +1176,8 @@ managed 模式：
 
 ```text
 SOURCE_GET_URL=file:///cnb/work/source/source.tgz
-CNB_LAYER_ARCHIVE=/cnb/work/layers/<name>
-CNB_RUN_IMAGE_ARCHIVE=/cnb/work/run/run-image.tar
+CNBX_LAYER_ARCHIVE=/cnb/work/layers/<name>
+CNBX_RUN_IMAGE_ARCHIVE=/cnb/work/run/run-image.tar
 PLATFORM_DIR=/cnb/work/platform
 DOCKER_HOST=unix:///cnb/work/run/podman.sock  # managed
 DOCKER_HOST=unix:///var/run/docker.sock           # host
@@ -1190,7 +1190,7 @@ PLATFORM_DIR=/platform                             # lifecycle 固定路径
 
 - host 模式仍然默认使用临时 workspace
 - 只是内部布局改为单一根，CLI 和产物不变
-- `CNB_RUNTIME_WORKSPACE` 可选；未设置时 executor 创建临时根
+- `CNBX_RUNTIME_WORKSPACE` 可选；未设置时 executor 创建临时根
 - 用户提供的 `BKS_RUN_IMAGE_ARCHIVE_HOST_FILE` 复制或挂载到 `<workspace>/run/run-image.tar`
 - `--dest` 保持在宿主机，不进入 workspace
 - cache/runtimes 仍独立挂载，不强制放进 workspace
@@ -1279,7 +1279,7 @@ executor：
 环境变量建议：
 
 ```text
-CNB_RUNTIME_WORKSPACE=<host path>
+CNBX_RUNTIME_WORKSPACE=<host path>
 BKS_WORKSPACE_HOST_DIR=<host path>   # 兼容别名
 ```
 

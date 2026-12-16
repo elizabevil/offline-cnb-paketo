@@ -72,7 +72,7 @@ just --justfile project/offline-paketo-bk/justfile test-go-matrix go-deps
 
 | 变量 | 作用 |
 |---|---|
-| `BUILDER_IMAGE` | 覆盖 builder 镜像（默认按 `REGISTRY`/`CNB_PLATFORM`/变体推导） |
+| `BUILDER_IMAGE` | 覆盖 builder 镜像（默认按 `REGISTRY`/`CNBX_PLATFORM`/变体推导） |
 | `BKS_TEST_CACHE` / `BKS_TEST_OUT` / `BKS_TEST_LOGS` | 覆盖缓存 / 产物 / 日志目录 |
 | `BKS_MATRIX_FULL=1` | 追加 `versions`（多 Go 版本）与 `private`（私有模块）阶段 |
 

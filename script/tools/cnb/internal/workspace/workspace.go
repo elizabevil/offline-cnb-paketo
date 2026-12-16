@@ -106,7 +106,7 @@ func (c Context) RequirePlatform() (manifest.Platform, error) {
 	return manifest.ParsePlatform(string(c.Platform))
 }
 
-// Resolve 返回仓库根：显式路径 > CNB_REPO_ROOT > 当前工作目录。
+// Resolve 返回仓库根：显式路径 > CNBX_REPO_ROOT > 当前工作目录。
 //
 // 不做向上探测、不看可执行文件位置——那些是隐式规则：同一命令换个目录跑
 // 结果就不同，且用户无法预期解析到了哪个根。

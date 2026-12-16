@@ -71,7 +71,7 @@ func (o *Order) Filter(required string, aliases map[string]string) *Order {
 	want := map[string]bool{}
 	for _, ref := range protocol.ParseBuildpackRefs(required) {
 		want[ref.Name] = true
-		// 命名差异只走显式 aliases（CNB_BUILDPACK_ALIASES），不在比较里做等价。
+		// 命名差异只走显式 aliases（CNBX_BUILDPACK_ALIASES），不在比较里做等价。
 		if alias, ok := aliases[ref.Name]; ok {
 			want[alias] = true
 		}

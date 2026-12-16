@@ -57,18 +57,18 @@ func TestBuildRunOptionsExportModes(t *testing.T) {
 	in := buildInput{Name: "default", ArchiveName: "default.tar"}
 
 	layout := newOptionsTestExecutor(t, container.Config{ExportMode: container.ExportLayout}).buildRunOptions(in)
-	if !hasEnv(layout.Env, "CNB_EXPORT_MODE=layout") {
+	if !hasEnv(layout.Env, "CNBX_EXPORT_MODE=layout") {
 		t.Fatalf("layout mode missing: %v", layout.Env)
 	}
-	if !hasEnvPrefix(layout.Env, "CNB_LAYER_ARCHIVE=") {
+	if !hasEnvPrefix(layout.Env, "CNBX_LAYER_ARCHIVE=") {
 		t.Fatalf("layout should set layer archive: %v", layout.Env)
 	}
 
 	daemon := newOptionsTestExecutor(t, container.Config{ExportMode: container.ExportDaemon}).buildRunOptions(in)
-	if !hasEnv(daemon.Env, "CNB_EXPORT_MODE=daemon") {
+	if !hasEnv(daemon.Env, "CNBX_EXPORT_MODE=daemon") {
 		t.Fatalf("daemon mode missing: %v", daemon.Env)
 	}
-	if hasEnvPrefix(daemon.Env, "CNB_LAYER_ARCHIVE=") {
+	if hasEnvPrefix(daemon.Env, "CNBX_LAYER_ARCHIVE=") {
 		t.Fatalf("daemon should not set layer archive: %v", daemon.Env)
 	}
 }

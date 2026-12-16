@@ -25,8 +25,8 @@ exec dockerd \
   --exec-root "$run_root" \
   --pidfile "$run_root/docker.pid" \
   --storage-driver=vfs \
-  --iptables="${CNB_DIND_IPTABLES:-false}" \
-  --ip6tables="${CNB_DIND_IPTABLES:-false}" \
-  --ip-forward="${CNB_DIND_IP_FORWARD:-false}" \
-  --bridge="${CNB_DIND_BRIDGE:-none}" \
+  --iptables="${CNBX_DIND_IPTABLES:-false}" \
+  --ip6tables="${CNBX_DIND_IPTABLES:-false}" \
+  --ip-forward="${CNBX_DIND_IP_FORWARD:-false}" \
+  --bridge="${CNBX_DIND_BRIDGE:-none}" \
   --userland-proxy=false

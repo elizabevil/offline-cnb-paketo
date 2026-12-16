@@ -124,7 +124,7 @@ type ManifestOptions struct {
 
 ```text
 --cli
-  > CNB_CONTAINER_CLI
+  > CNBX_CONTAINER_CLI
   > podman
   > docker
 ```

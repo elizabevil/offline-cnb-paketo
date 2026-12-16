@@ -92,7 +92,7 @@ pkg/container/env.go     删除 EnvPlatform
 pkg/cli/options.go       --platform 保留为可选；新增 --saas-artifact-field
 pkg/plan/artifact.go     v2 字段覆盖；v1 忽略
 pkg/smartpkg/inspect.go  不变：只检查包结构，不看架构
-justfile / scripts       BKS_PLATFORM → 建镜像用 CNB_PLATFORM；打包不传
+justfile / scripts       BKS_PLATFORM → 建镜像用 CNBX_PLATFORM；打包不传
 docs                     参数说明与 v1/v2 差异
 ```
 

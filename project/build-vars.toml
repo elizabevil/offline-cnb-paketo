@@ -11,6 +11,12 @@
 schema_version = 2
 
 [[var]]
+name = "CGO_ENABLED"
+description = "Go 构建命令变量：是否启用 cgo（涉及 C 依赖与 .so，跨架构不可用）。由构建方设置，本仓库不覆盖，只在日志里回显"
+owner = "standard"
+readers = ["go-build"]
+
+[[var]]
 name = "BKS_PY_WHEELS_ROOT"
 description = "本地 wheel / sdist 输入目录（BK 平台注入；缺省回退 BKS_WHEELS_DIR / /cnb/share/wheels）"
 owner = "bk-platform"
@@ -93,7 +99,7 @@ owner = "cnb-spec"
 readers = ["all"]
 
 [[var]]
-name = "CNB_OCI_TOOL"
+name = "CNBX_OCI_TOOL"
 description = "OCI pull tool; prefer CLI flag"
 owner = "cnb-offline"
 readers = ["cnb"]
@@ -105,27 +111,27 @@ owner = "cnb-spec"
 readers = ["cnb", "lifecycle"]
 
 [[var]]
-name = "CNB_RUNTIME_DIR"
+name = "CNBX_RUNTIME_DIR"
 description = "本地运行时挂载根目录；缺省 /cnb/share/runtimes"
 owner = "cnb-offline"
 readers = ["cpython", "go-dist", "node-engine"]
 
 [[var]]
-name = "CNB_SHELL_DIR"
+name = "CNBX_SHELL_DIR"
 description = "公共 shell 库目录；缺省 /cnb/share/shell"
 owner = "cnb-offline"
 readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install", "pip", "pip-install", "poetry-install"]
 
 [[var]]
 name = "CNB_TARGET_ARCH"
-description = "目标架构（由平台注入；缺省取 uname -m）"
+description = "应用（产物）架构：由平台注入，缺省取容器架构。只用于应用轴缓存分桶；工具链（SDK/解释器/运行时）按环境架构分桶"
 owner = "cnb-spec"
-readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install", "pip"]
+readers = ["npm-install", "pip-install", "poetry-install"]
 
 [[var]]
-name = "CNB_TARGET_LIBC"
-description = "目标 libc：gnu / musl（由平台注入）"
-owner = "cnb-spec"
+name = "BP_BUILDER_LIBC"
+description = "构建环境的 libc：gnu / musl。构建输入变量：平台可覆盖，builder 镜像 ENV 给默认值；未设置时按是否 musl 环境判断"
+owner = "paketo-offline"
 readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install"]
 
 [[var]]
@@ -135,7 +141,7 @@ owner = "cnb-spec"
 readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install"]
 
 [[var]]
-name = "CNB_TOOL"
+name = "CNBX_TOOL"
 description = "cnb 可执行文件路径；缺省 /cnb/tools/cnb"
 owner = "cnb-offline"
 readers = ["cpython", "go-build", "go-dist", "node-engine", "npm-install", "pip", "pip-install", "poetry-install"]
@@ -218,7 +224,7 @@ default = "https://pypi.tuna.tsinghua.edu.cn/simple"
 
 [[var]]
 name = "UV_LIBC"
-description = "目标 libc（uv 原生，gnu/musl）；未设置时取 CNB_TARGET_LIBC，再按 target 推断"
+description = "目标 libc（uv 原生，gnu/musl）；未设置时取 BP_BUILDER_LIBC，再按 target 推断"
 owner = "tool"
 readers = ["cpython", "pip", "pip-install", "poetry-install"]
 

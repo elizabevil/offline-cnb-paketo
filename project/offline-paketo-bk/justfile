@@ -24,7 +24,7 @@ import "../common.just"
 #   just platform=linux-arm64 src=/path/to/app package        # 按 arm64 打包应用
 #   just platform=linux-arm64 deliver_version=1.0.0 deliver   # 生成 arm64 交付包
 #   just platform=linux/arm64 builder                         # 也接受斜杠写法
-#   CNB_PLATFORM=linux-arm64 just builder                     # 环境变量兜底
+#   CNBX_PLATFORM=linux-arm64 just builder                     # 环境变量兜底
 #   PLATFORM=linux-arm64 just builder                         # 兼容写法
 #
 # 注意：
@@ -39,20 +39,20 @@ import "../common.just"
 _dir := justfile_directory()
 _root := _dir / ".." / ".."
 _host_arch := if arch() == "aarch64" { "arm64" } else { "amd64" }
-_cnb := env_var_or_default("CNB_BIN", _root / "script" / "bin" / ("cnb-linux-" + _host_arch))
-# 被测流水线配置：默认本项目；CNB_PROFILE 可指向任意项目
-#   CNB_PROFILE=project/other/pipeline.toml just package   （相对仓库根）
-#   CNB_PROFILE=/abs/path/other.toml just package        （绝对路径）
-_profile_env := env_var_or_default("CNB_PROFILE", "")
+_cnb := env_var_or_default("CNBX_BIN", _root / "script" / "bin" / ("cnb-linux-" + _host_arch))
+# 被测流水线配置：默认本项目；CNBX_PROFILE 可指向任意项目
+#   CNBX_PROFILE=project/other/pipeline.toml just package   （相对仓库根）
+#   CNBX_PROFILE=/abs/path/other.toml just package        （绝对路径）
+_profile_env := env_var_or_default("CNBX_PROFILE", "")
 # 物料清单：仓库级 project/assets.toml（脚手架生成的项目会改写为本地 assets.toml）
-_manifest := env_var_or_default("CNB_ASSETS", _dir / ".." / "assets.toml")
+_manifest := env_var_or_default("CNBX_ASSETS", _dir / ".." / "assets.toml")
 _order := _dir / "docker" / "common" / "order.toml"
 _bundle := _root / "bundle"
 _profile := if _profile_env == "" { _root / "project" / "offline-paketo-bk" / "pipeline.toml" } else if _profile_env =~ '^/' { _profile_env } else { _root / _profile_env }
 
 # ── 具名参数（每个都有对应的环境变量兜底）──────────────────────────────────
 # 目标平台：linux-amd64 / linux-arm64（也接受 linux/arm64 写法）
-platform_env := env_var_or_default("CNB_PLATFORM", env_var_or_default("PLATFORM", ""))
+platform_env := env_var_or_default("CNBX_PLATFORM", env_var_or_default("PLATFORM", ""))
 platform := if platform_env != "" { platform_env } else { "linux-" + (if arch() == "aarch64" { "arm64" } else { "amd64" }) }
 platform_dash := replace(platform, "/", "-")
 # 镜像仓库
@@ -134,7 +134,7 @@ fixtures *args:
 
 # 构建 builder（不打包应用）
 #   just builder                            默认变体（BKS_BUILDER_VARIANT，缺省 debian）
-#   CNB_PLATFORM=linux-arm64 just builder   换目标平台（环境变量兜底）
+#   CNBX_PLATFORM=linux-arm64 just builder   换目标平台（环境变量兜底）
 #   just variant=<debian|distroless> builder
 #   just platform=linux-arm64 variant=distroless builder
 builder *args: (_noargs "builder" args)
@@ -174,11 +174,11 @@ build-online *args: (_noargs "build-online" args)
 
 # 开发期快速打包验证
 test-quick *args: (_noargs "test-quick" args)
-    @BKS_APP="{{app}}" CNB_PLATFORM="{{platform_dash}}" {{_dir}}/tests/quick.sh
+    @BKS_APP="{{app}}" CNBX_PLATFORM="{{platform_dash}}" {{_dir}}/tests/quick.sh
 
 # layout / daemon 导出对比
 test-export-modes *args: (_noargs "test-export-modes" args)
-    @BKS_APP="{{app}}" CNB_PLATFORM="{{platform_dash}}" {{_dir}}/tests/export-modes.sh
+    @BKS_APP="{{app}}" CNBX_PLATFORM="{{platform_dash}}" {{_dir}}/tests/export-modes.sh
 
 # 单个 runtime/builder 组合测试
 #   具名参数：component(pind|dind) runtime_variant(debian|distroless)
@@ -187,11 +187,11 @@ test-export-modes *args: (_noargs "test-export-modes" args)
 test-runtime *args: (_noargs "test-runtime" args)
     @BKS_TEST_MODE="{{component}}" BKS_RUNTIME_VARIANT="{{runtime_variant}}" BKS_BUILDER_VARIANT="{{variant}}" \
       BKS_BUILDER_LIBC="{{libc}}" BKS_TEST_EXPORT="{{export_mode}}" BKS_APP="{{app}}" \
-      CNB_PLATFORM="{{platform_dash}}" {{_dir}}/tests/managed.sh
+      CNBX_PLATFORM="{{platform_dash}}" {{_dir}}/tests/managed.sh
 
 # 按 builder/runtime 变体组合跑 managed 测试
 test-runtime-variants *args: (_noargs "test-runtime-variants" args)
-    @BKS_APP="{{app}}" CNB_PLATFORM="{{platform_dash}}" {{_dir}}/tests/variants.sh
+    @BKS_APP="{{app}}" CNBX_PLATFORM="{{platform_dash}}" {{_dir}}/tests/variants.sh
 
 # 编译 bksmartpacker（转发到工具自己的 justfile，避免重复 go build）
 package-bps *args: (_noargs "package-bps" args)
@@ -264,8 +264,8 @@ test-node-matrix *args:
 #   just deliver_version=<版本> variant=<debian|distroless> deliver
 #   just platform=linux-arm64 deliver_version=<版本> deliver   生成 arm64 交付包
 deliver *args: (_noargs "deliver" args)
-    @CNB_BIN={{_cnb}} BPS_BIN={{_bps}} CNB_PLATFORM={{platform_dash}} REGISTRY={{registry}} \
-      S_MART_OUT={{out}} BUNDLE_DIR={{_bundle}} CNB_ASSETS={{_manifest}} \
+    @CNBX_BIN={{_cnb}} BPS_BIN={{_bps}} CNBX_PLATFORM={{platform_dash}} REGISTRY={{registry}} \
+      S_MART_OUT={{out}} BUNDLE_DIR={{_bundle}} CNBX_ASSETS={{_manifest}} \
       {{_dir}}/scripts/deliver.sh "{{deliver_version}}" "{{variant}}" {{ if allow_missing == "true" { "--allow-missing-runtime" } else { "" } }}
 
 # ── 本地缓存（宿主侧 .cache，按作用域/生命周期分层） ────────────────────

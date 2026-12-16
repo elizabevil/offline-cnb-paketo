@@ -50,7 +50,7 @@ git -C <upstream> log --oneline e2025de..HEAD -- \
 ```bash
 just --justfile script/tools/bksmartpacker_v3/justfile build
 cd project/offline-paketo-bk
-CNB_BIN=../../script/bin/cnb-linux-amd64 \
+CNBX_BIN=../../script/bin/cnb-linux-amd64 \
 BPS_BIN=../../script/bin/bksmartpacker-linux-amd64 \
 just src=/path/to/release-amd64 package
 script/bin/bksmartpacker-linux-amd64 --inspect dist/linux-amd64/s-mart.tar.gz

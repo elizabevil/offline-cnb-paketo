@@ -35,7 +35,7 @@ func bindLifecycleFlags(cmd *cobra.Command) *lifecycleFlags {
 	fl.StringVar(&f.cacheImage, "cache-image", "", "cache image (default CACHE_IMAGE)")
 	fl.StringVar(&f.required, "required-buildpacks", "", "restrict buildpacks (default REQUIRED_BUILDPACKS)")
 	fl.StringVar(&f.orderPath, "order", "", "path to order.toml (default /cnb/order.toml)")
-	fl.StringVar(&f.exportMode, "export", "", "export mode: daemon | layout | none (default CNB_EXPORT_MODE, falling back to layout)")
+	fl.StringVar(&f.exportMode, "export", "", "export mode: daemon | layout | none (default CNBX_EXPORT_MODE, falling back to layout)")
 	fl.StringVar(&f.lifecycleDir, "lifecycle-dir", "", "lifecycle binary directory (default /cnb/lifecycle)")
 	fl.StringVar(&f.logLevel, "log-level", "info", "log level: debug|info|warn|error")
 	fl.BoolVar(&f.dryRun, "dry-run", false, "print the phase commands only")

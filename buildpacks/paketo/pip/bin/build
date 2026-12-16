@@ -21,10 +21,12 @@ IFS="$(printf '\n\t')"
 if ( set -o pipefail ) 2>/dev/null; then set -o pipefail; fi
 
 # shellcheck source=/dev/null
-# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNB_SHELL_DIR 覆盖）
-CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
+# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNBX_SHELL_DIR 覆盖）
+CNBX_SHELL_DIR="${CNBX_SHELL_DIR:-/cnb/share/shell}"
+# shellcheck source=/dev/null
+. "${CNBX_SHELL_DIR}/shell-base.sh"
 
-. "${CNB_SHELL_DIR}/uv.sh"
+. "${CNBX_SHELL_DIR}/uv.sh"
 
 phase="init"
 on_exit() {
@@ -102,7 +104,7 @@ fi
 echo "  · pip wheelhouse: ${wheelhouse}（pip ${pip_ver}）" >&2
 
 # build-only：不写 env/profile.d，不影响运行期
-"${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" --types build
+"${CNBX_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" --types build
 
 phase="sbom"
 # SBOM 记的是本组件（pip wheelhouse）所属解释器的架构，即环境架构

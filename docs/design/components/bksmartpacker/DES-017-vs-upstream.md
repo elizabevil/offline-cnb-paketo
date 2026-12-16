@@ -29,7 +29,7 @@
 | 层包回传 | `docker image save` | layout 直接写文件；daemon 仍用 save |
 | fake runner | `FROM scratch` 构建 | `image import` 构造单层镜像 |
 | 多架构 fake runner | 固定 tag | 按平台打 tag |
-| 目标平台 | 不支持 | `--platform linux/arm64`（justfile 里由 `PLATFORM` / `CNB_PLATFORM` 映射过去）|
+| 目标平台 | 不支持 | `--platform linux/arm64`（justfile 里由 `PLATFORM` / `CNBX_PLATFORM` 映射过去）|
 | run image | 依赖 daemon | 可文件挂载 |
 | 额外挂载/网络 | 无 | `BKS_CONTAINER_MOUNTS`、`BKS_CONTAINER_NETWORK` |
 | buildpack 别名 | 无 | `BKS_BUILDPACK_ALIASES` |

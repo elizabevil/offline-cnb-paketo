@@ -44,7 +44,7 @@ flowchart TD
     C["fixtures/single<br/>app_desc.yaml"] --> D["bksmartpacker --src"]
     B --> D
     D -->|"podman run builder<br/>注入 REQUIRED_BUILDPACKS 等"| E["lifecycle-entrypoint.sh<br/>生成 order → lifecycle 阶段"]
-    E -->|"CNB_EXPORT_MODE=layout<br/>CNB_LAYER_ARCHIVE=<group>.tar"| F["OCI layout → 层归档"]
+    E -->|"CNBX_EXPORT_MODE=layout<br/>CNBX_LAYER_ARCHIVE=<group>.tar"| F["OCI layout → 层归档"]
     F -->|"复制 + 打包"| G["dist/&lt;platform&gt;/s-mart.tar.gz"]
     G --> H["sha256 校验和"]
 ```
@@ -114,7 +114,7 @@ exec /cnb/tools/cnb lifecycle run "$@"
 | 缓存镜像（`CACHE_IMAGE`）推送/拉取 | ❌ | ✅ |
 
 导出默认走 **OCI layout + 层归档**：容器内 exporter 写 layout，
-`cnb` 再把镜像目录打包为 `<group>.tar`（`CNB_LAYER_ARCHIVE`；v1 兼容模式为 `<module>.tgz`），
+`cnb` 再把镜像目录打包为 `<group>.tar`（`CNBX_LAYER_ARCHIVE`；v1 兼容模式为 `<module>.tgz`），
 bksmartpacker 直接复制该文件进 s-mart。`BKS_IMAGE_EXPORT_MODE=daemon` 时才退回
 `image save`（仅真 dockerd 适用）。
 
@@ -137,7 +137,7 @@ bksmartpacker 直接复制该文件进 s-mart。`BKS_IMAGE_EXPORT_MODE=daemon` �
 - 可选挂载运行时（不打包进镜像）：
 
 ```bash
-CNB_RUNTIMES=/opt/cnb-runtimes just package
+CNBX_RUNTIMES=/opt/cnb-runtimes just package
 BKS_CACHE_HOST_DIR=.cache/project/offline-paketo-bk/cache just package
 ```
 

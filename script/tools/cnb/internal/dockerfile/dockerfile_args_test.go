@@ -116,9 +116,9 @@ func TestValidateEnvRejectsLiteralShadow(t *testing.T) {
 }
 
 func TestValidateEnvRejectsUnregisteredRename(t *testing.T) {
-	df := parseArgs("FROM scratch\nARG TARGET_LIBC=gnu\nENV CNB_LIBC=${TARGET_LIBC}\n")
+	df := parseArgs("FROM scratch\nARG TARGET_LIBC=gnu\nENV CNBX_TARGET_LIBC=${TARGET_LIBC}\n")
 	findings := df.ValidateEnv()
-	if len(findings) != 1 || findings[0].Field != "env.CNB_LIBC" {
+	if len(findings) != 1 || findings[0].Field != "env.CNBX_TARGET_LIBC" {
 		t.Fatalf("findings = %v", findings)
 	}
 }

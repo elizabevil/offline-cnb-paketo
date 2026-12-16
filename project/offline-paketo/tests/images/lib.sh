@@ -9,7 +9,7 @@ dir=$(cd "$(dirname "$0")" && pwd)
 project=$(cd "$dir/../.." && pwd)
 root=$(cd "$project/../.." && pwd)
 # 归档路径与镜像引用都问协议（规则只在 pipeline.toml 里写一次）
-CNB_REPO_ROOT="$root"
+CNBX_REPO_ROOT="$root"
 . "$root/script/lib/protocol.sh"
 coord="$platform/$variant/$libc"
 img=$(cnb_placeholder "$project/pipeline.toml" "$coord" "artifact.runtime-$component") || {
@@ -24,7 +24,7 @@ podman image exists "$image" || {
 
 ws=$(mktemp -d)
 name="cnb-image-test-$component-$variant-$$"
-cleanup() { "${CNB_BIN:-$root/script/bin/cnb-linux-amd64}" image rm --cli "${CONTAINER_CLI:-auto}" --name "$name" >/dev/null 2>&1 || true; rm -rf "$ws"; }
+cleanup() { "${CNBX_BIN:-$root/script/bin/cnb-linux-amd64}" image rm --cli "${CONTAINER_CLI:-auto}" --name "$name" >/dev/null 2>&1 || true; rm -rf "$ws"; }
 trap cleanup EXIT INT TERM
 
 podman run -d --name "$name" --privileged -v "$ws:/cnb/work" "$image" >/dev/null
@@ -34,7 +34,7 @@ socket="$ws/run/podman.sock"
 i=0
 while [ ! -S "$socket" ]; do
   i=$((i + 1))
-  [ "$i" -le 30 ] || { echo "socket timeout: $socket" >&2; "${CNB_BIN:-$root/script/bin/cnb-linux-amd64}" image logs --cli "${CONTAINER_CLI:-auto}" --name "$name" >&2; exit 1; }
+  [ "$i" -le 30 ] || { echo "socket timeout: $socket" >&2; "${CNBX_BIN:-$root/script/bin/cnb-linux-amd64}" image logs --cli "${CONTAINER_CLI:-auto}" --name "$name" >&2; exit 1; }
   sleep 1
 done
 

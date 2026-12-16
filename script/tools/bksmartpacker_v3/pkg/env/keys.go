@@ -84,17 +84,17 @@ const (
 	// TargetArch 是目标架构。
 	TargetArch Key = "CNB_TARGET_ARCH"
 	// CNBBuildpackAliases 是 CNB buildpack 别名。
-	CNBBuildpackAliases Key = "CNB_BUILDPACK_ALIASES"
+	CNBBuildpackAliases Key = "CNBX_BUILDPACK_ALIASES"
 	// CacheImage 是缓存镜像名。
 	CacheImage Key = "CACHE_IMAGE"
 	// RegistryAuth 是镜像仓库凭证。
 	RegistryAuth Key = "CNB_REGISTRY_AUTH"
 	// CNBExportMode 是 cnb 导出方式。
-	CNBExportMode Key = "CNB_EXPORT_MODE"
+	CNBExportMode Key = "CNBX_EXPORT_MODE"
 	// LayerArchive 是层归档输出路径。
-	LayerArchive Key = "CNB_LAYER_ARCHIVE"
+	LayerArchive Key = "CNBX_LAYER_ARCHIVE"
 	// RunImageArchive 是运行时镜像归档路径。
-	RunImageArchive Key = "CNB_RUN_IMAGE_ARCHIVE"
+	RunImageArchive Key = "CNBX_RUN_IMAGE_ARCHIVE"
 )
 
 // 日志。

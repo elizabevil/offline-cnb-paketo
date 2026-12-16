@@ -12,10 +12,10 @@
 #
 # uv 环境与缓存由 /cnb/share/shell/uv.sh 提供（源码 buildpacks/paketo/common/uv.sh）。
 
-# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNB_SHELL_DIR 覆盖）
-CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
+# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNBX_SHELL_DIR 覆盖）
+CNBX_SHELL_DIR="${CNBX_SHELL_DIR:-/cnb/share/shell}"
 # shellcheck source=/dev/null
-. "${CNB_SHELL_DIR}/shell-base.sh"
+. "${CNBX_SHELL_DIR}/shell-base.sh"
 
 set -eu
 # 默认 IFS 去掉空格，降低「文件名/路径含空格被意外拆分」的风险
@@ -25,7 +25,7 @@ IFS="$(printf '\n\t')"
 if ( set -o pipefail ) 2>/dev/null; then set -o pipefail; fi
 
 # shellcheck source=/dev/null
-. "${CNB_SHELL_DIR}/uv.sh"
+. "${CNBX_SHELL_DIR}/uv.sh"
 
 phase="init"
 on_exit() {
@@ -173,7 +173,7 @@ pick_cached() {
 
 py=""
 # 1) 挂载的本地运行时
-cand="${CNB_RUNTIME_DIR:-/cnb/share/runtimes}/python/${want}/bin/python3"
+cand="${CNBX_RUNTIME_DIR:-/cnb/share/runtimes}/python/${want}/bin/python3"
 if [ -x "${cand}" ]; then py="${cand}"; fi
 
 # 2) 缓存里已有（版本匹配才算命中）
@@ -310,7 +310,7 @@ fi
 phase="env"
 path_dir="${layer}/bin"
 # 层协议产物（[types] + env/）交给 cnb：命名与语义由 CNB spec 固定
-"${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
+"${CNBX_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
   --types launch,build,cache \
   --prepend "PATH=${path_dir}" --delim "PATH=:" \
   --default "PYTHONPYCACHEPREFIX=/tmp"
@@ -333,7 +333,7 @@ case "${arch_now}" in
   x86_64) arch_now=amd64 ;;
   aarch64) arch_now=arm64 ;;
 esac
-"${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom layer \
+"${CNBX_TOOL:-/cnb/tools/cnb}" buildpack sbom layer \
   --output "${layer}.sbom.cdx.json" \
   --name python \
   --version "${ver}" \

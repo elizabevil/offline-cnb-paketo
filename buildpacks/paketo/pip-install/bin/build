@@ -22,12 +22,12 @@ IFS="$(printf '\n\t')"
 if ( set -o pipefail ) 2>/dev/null; then set -o pipefail; fi
 
 # shellcheck source=/dev/null
-# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNB_SHELL_DIR 覆盖）
-CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
+# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNBX_SHELL_DIR 覆盖）
+CNBX_SHELL_DIR="${CNBX_SHELL_DIR:-/cnb/share/shell}"
 
-. "${CNB_SHELL_DIR}/uv.sh"
+. "${CNBX_SHELL_DIR}/uv.sh"
 # shellcheck source=/dev/null
-. "${CNB_SHELL_DIR}/python-sources.sh"
+. "${CNBX_SHELL_DIR}/python-sources.sh"
 
 phase="init"
 on_exit() {
@@ -197,7 +197,7 @@ fi
 # ── 运行期环境 ─────────────────────────────────────────────────────────
 phase="env"
 py_path="${venv}/bin:${py_bin}"
-"${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
+"${CNBX_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
   --types launch,build \
   --prepend "PATH=${py_path}" --delim "PATH=:"
 # 运行时入口可能直接 source /app/.profile.d 或 layer profile.d
@@ -211,7 +211,7 @@ printf 'export PATH="%s:$PATH"\n' "${py_path}" > "${app_dir}/.profile.d/000_pip_
 # restorer 启用后 cache=true 会把上一个应用的 venv 恢复到本应用构建里。
 
 phase="sbom"
-"${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom python \
+"${CNBX_TOOL:-/cnb/tools/cnb}" buildpack sbom python \
   --venv "${venv}" \
   --output "${layer}.sbom.cdx.json"
 

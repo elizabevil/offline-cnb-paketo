@@ -55,7 +55,7 @@ just test-python-matrix py-sdist  # 转子项目矩阵脚本
 
 | 具名参数 | 环境变量 | 默认 | 作用 |
 |---|---|---|---|
-| `platform` | `CNB_PLATFORM`（其次 `PLATFORM`） | 宿主架构 | `linux-amd64` / `linux-arm64`，也接受 `linux/arm64` |
+| `platform` | `CNBX_PLATFORM`（其次 `PLATFORM`） | 宿主架构 | `linux-amd64` / `linux-arm64`，也接受 `linux/arm64` |
 | `registry` | `REGISTRY` | `localhost` | 镜像仓库前缀 |
 | `variant` | `BKS_BUILDER_VARIANT` | `debian` | builder 变体 `debian` / `distroless` |
 | `libc` | `BKS_BUILDER_LIBC` | `gnu` | builder libc |

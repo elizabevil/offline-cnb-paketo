@@ -38,11 +38,11 @@ GitHub workflow 也不跑这一段（不下载物料）。
 
 ```bash
 cd Learn-cnb-paketo/project/offline-paketo-bk
-CNB_BIN=../../script/bin/cnb-linux-amd64 PLATFORM=linux-arm64 just builder
+CNBX_BIN=../../script/bin/cnb-linux-amd64 PLATFORM=linux-arm64 just builder
 
-CNB_BIN=../../script/bin/cnb-linux-amd64 \
+CNBX_BIN=../../script/bin/cnb-linux-amd64 \
 BPS_BIN=../../script/bin/bksmartpacker-linux-arm64 \
-CNB_PLATFORM=linux/arm64 \
+CNBX_PLATFORM=linux/arm64 \
 BUILDER_IMAGE=localhost/offline-paketo-bk/builder:arm64-debian-gnu \
 just src=/path/to/release-arm64 package
 ```
@@ -66,7 +66,7 @@ tar xzOf dist/linux-arm64/s-mart.tar.gz artifact.json | grep '"architecture"'
 
 ## 六、测试命令（arm64）
 
-测试脚本与 justfile 都认 `PLATFORM` / `CNB_PLATFORM`（e2e 还认 `E2E_PLATFORM`）：
+测试脚本与 justfile 都认 `PLATFORM` / `CNBX_PLATFORM`（e2e 还认 `E2E_PLATFORM`）：
 
 ```bash
 cd /home/debi/IdeaProjects/Learn-cnb-paketo && PLATFORM=linux-arm64 just test-bk-python-matrix py-pure
@@ -81,7 +81,7 @@ cd /home/debi/IdeaProjects/Learn-cnb-paketo && PLATFORM=linux-arm64 just test-e2
 PASS   builder 镜像存在（localhost/offline-paketo-bk/builder:arm64-debian-gnu）
 ```
 
-若仍显示 `amd64`，那就是旧脚本只读 `CNB_PLATFORM` 的行为（已修）。
+若仍显示 `amd64`，那就是旧脚本只读 `CNBX_PLATFORM` 的行为（已修）。
 
 ## 七、x86 + qemu 备选
 

@@ -10,7 +10,7 @@ import (
 	"learn-cnb-paketo/tools/cnb/internal/spec/protocol"
 )
 
-// New 按优先级选择运行时：显式 CLI > CNB_CONTAINER_CLI > podman > docker。
+// New 按优先级选择运行时：显式 CLI > CNBX_CONTAINER_CLI > podman > docker。
 func New(requested string, timeout time.Duration) (*Client, error) {
 	if requested == "" {
 		requested = os.Getenv(protocol.ContainerCLI)

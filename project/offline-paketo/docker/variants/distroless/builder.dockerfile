@@ -109,8 +109,8 @@ RUN chmod +x /cnb/buildpacks/*/*/bin/* 2>/dev/null || true
 COPY docker/common/order.toml /cnb/order.toml
 
 # cnb CLI（本地构建物料）：作为 lifecycle 执行器
-ARG CNB_VERSION
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/cnb/${CNB_VERSION}/cnb /cnb/tools/cnb
+ARG CNBX_VERSION
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/cnb/${CNBX_VERSION}/cnb /cnb/tools/cnb
 RUN chmod +x /cnb/tools/cnb
 
 USER cnb

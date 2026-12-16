@@ -80,12 +80,15 @@ targets/<t>/     二进制资产，按 target 隔离，不跨架构复用
 
 ### 3.1 Go
 
-| 目录 | 写入者 | 键 |
-|---|---|---|
-| `targets/<t>/go/download/` | go-dist | 压缩包文件名 |
-| `targets/<t>/go/sdk/go<version>/` | go-dist | 版本号 |
-| `shared/gomod/` | go-build | 模块路径 + 校验和 |
-| `shared/gocache/` | go-build | Go 自身按编译参数 |
+| 目录 | 写入者 | 键 | 分桶轴 |
+|---|---|---|---|
+| `targets/<t>/go/download/` | go-dist | 压缩包文件名 | 环境 |
+| `targets/<t>/go/sdk/go<version>/` | go-dist | 版本号 | 环境 |
+| `shared/gomod/` | go-build | 模块路径 + 校验和 | 共享 |
+| `shared/gocache/` | go-build | Go 自身按编译参数 | 共享 |
+
+工具链（Go SDK）按**环境架构**分桶：它必须在构建环境里能跑，跟产物架构无关；
+产物架构由构建命令（`GOARCH`/`GOOS`）决定。
 
 go-dist 取 SDK 的顺序固定：
 

@@ -14,10 +14,10 @@
 #
 # 方言：POSIX sh（distroless builder 只有 busybox ash）。
 
-# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNB_SHELL_DIR 覆盖）
-CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
+# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNBX_SHELL_DIR 覆盖）
+CNBX_SHELL_DIR="${CNBX_SHELL_DIR:-/cnb/share/shell}"
 # shellcheck source=/dev/null
-. "${CNB_SHELL_DIR}/shell-base.sh"
+. "${CNBX_SHELL_DIR}/shell-base.sh"
 
 set -eu
 # 默认 IFS 去掉空格，降低「路径含空格被意外拆分」的风险
@@ -59,12 +59,7 @@ layer="${layers_dir}/go"
 arch="$(shell_arch)"
 cache="${cache_root}/targets/$(env_cache_target)/go"
 sdk="${cache}/sdk"
-runtime_root="${CNB_RUNTIME_DIR:-/cnb/share/runtimes}/go"
-arch="${CNB_TARGET_ARCH:-$(uname -m)}"
-case "${arch}" in
-  x86_64|amd64) arch=amd64 ;;
-  aarch64|arm64) arch=arm64 ;;
-esac
+runtime_root="${CNBX_RUNTIME_DIR:-/cnb/share/runtimes}/go"
 # 下载源：BP_GO_MIRROR → builder 内 /cnb/share/go/mirror → 阿里云
 mirror_dir="${BP_GO_MIRROR:-}"
 if [ -z "${mirror_dir}" ] && [ -f /cnb/share/go/mirror ]; then
@@ -261,13 +256,13 @@ phase="layer"
 ln -sf "${go_root}/bin/go" "${layer}/bin/go"
 ln -sf "${go_root}/bin/gofmt" "${layer}/bin/gofmt"
 # 层协议产物由 cnb 统一写（[types] 与 env/*）
-"${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
+"${CNBX_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
   --types build,cache \
   --prepend "PATH=${layer}/bin" \
   --default "GOROOT=${go_root}"
 
 phase="sbom"
-"${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom layer \
+"${CNBX_TOOL:-/cnb/tools/cnb}" buildpack sbom layer \
   --output "${layer}.sbom.cdx.json" \
   --name go \
   --version "${ver}" \

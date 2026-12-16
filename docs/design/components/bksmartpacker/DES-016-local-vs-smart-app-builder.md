@@ -56,7 +56,7 @@ SOPS 四模块实测：
 | 产物 | `--dest` 本地路径 | `DEST_PUT_URL` |
 | 打包版本 | `--packaging-version v1\|v2`，默认 v2 | `PACKAGING_VERSION`，默认 v2 |
 | builder 镜像 | `--builder-image` | `BUILDER_SHIM_IMAGE` |
-| run image | 固定 fake runner | `CNB_RUN_IMAGE` / `CNB_RUN_IMAGE_TAR` |
+| run image | 固定 fake runner | `CNB_RUN_IMAGE` / `CNBX_RUN_IMAGE_TAR` |
 | base image | `--base-image-id`，默认 default | `BASE_IMAGE_ID` |
 | 架构 | `--architecture`，默认按平台推断 | `ARCHITECTURE` |
 | 构建变量 | `--env-file` / `--env` | 固定环境 + 平台注入 |

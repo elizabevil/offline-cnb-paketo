@@ -45,7 +45,7 @@ cd project/offline-paketo-bk
 
 BKS_PACKAGING_VERSION=v2 \
 BUILDER_IMAGE=localhost/offline-paketo-bk/builder:amd64-debian-gnu \
-CNB_PLATFORM=linux/amd64 \
+CNBX_PLATFORM=linux/amd64 \
 BKS_CACHE_HOST_DIR=/path/to/cnb-cache \
 S_MART_OUT=dist/linux-amd64-v2 \
 just src=/path/to/app package
@@ -81,6 +81,11 @@ just src=/path/to/app package
 > 交付包里的 `bin/*` 与镜像归档是**按架构**给的（示例均为 amd64）。arm64 用
 > `bksmartpacker-linux-arm64`（**宿主架构那一个**，不是目标架构）与
 > `builder:arm64-debian-gnu`；目标平台用 `--platform linux/arm64` 指定。
+>
+> 只有一个平台参数：**`--platform` 是目标平台**（写进 `CNB_TARGET_OS/CNB_TARGET_ARCH`，
+> 决定 artifact 架构与构建期 SDK 架构）。构建容器（CNB 壳）的平台始终按
+> `--builder-image` 指定镜像自身的架构，不受 `--platform` 影响——壳由镜像唯一确定。
+> 目标架构与壳架构不一致是合法组合（应用有架构区分、壳可选架构），只告警不拦。
 
 ```bash
 tar xzf offline-paketo-bk-1.0.0-amd64-debian.tar.gz
@@ -101,7 +106,7 @@ sha256sum -c SHA256SUMS
 与 just 的差异：
 
 ```text
-没有 REGISTRY / BUILDER_IMAGE / CNB_PLATFORM / S_MART_OUT
+没有 REGISTRY / BUILDER_IMAGE / CNBX_PLATFORM / S_MART_OUT
 builder 用 --builder-image 显式指定
 输出用 --dest 显式指定
 运行时、缓存等用工具级环境变量
@@ -117,9 +122,9 @@ builder 用 --builder-image 显式指定
 |---|---|
 | `REGISTRY` | builder / runtime 的 tag 前缀 |
 | `BUILDER_IMAGE` | 打包所用 builder 完整引用 |
-| `CNB_PLATFORM` | 建镜像平台，同时决定 builder/runtime tag 与输出目录 |
+| `CNBX_PLATFORM` | 建镜像平台，同时决定 builder/runtime tag 与输出目录 |
 | `S_MART_OUT` | 输出目录，默认 `dist/<platform>` |
-| `CNB_BIN` / `BPS_BIN` | 指定 cnb / bksmartpacker 二进制 |
+| `CNBX_BIN` / `BPS_BIN` | 指定 cnb / bksmartpacker 二进制 |
 
 ### 工具级（just 与直接使用都生效）
 

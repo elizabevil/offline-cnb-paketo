@@ -8,7 +8,7 @@ import (
 
 // TestNewOCITool 选择策略：显式指定优先，其次环境变量，最后探测。
 func TestNewOCITool(t *testing.T) {
-	t.Setenv("CNB_OCI_TOOL", "")
+	t.Setenv("CNBX_OCI_TOOL", "")
 
 	// 显式指定不存在的工具应报错。
 	if _, err := NewOCITool("no-such-tool"); err == nil {
@@ -16,7 +16,7 @@ func TestNewOCITool(t *testing.T) {
 	}
 
 	// 环境变量指定。
-	t.Setenv("CNB_OCI_TOOL", "skopeo")
+	t.Setenv("CNBX_OCI_TOOL", "skopeo")
 	if _, err := os.Stat("/usr/bin/skopeo"); err != nil {
 		t.Skip("skopeo 不在环境中")
 	}

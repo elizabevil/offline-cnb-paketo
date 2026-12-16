@@ -168,9 +168,9 @@ path = "docker/variants/debian/base.dockerfile"
 | `CACHE_IMAGE` | `CacheImage` |
 | `CNB_APP_DIR` / `CNB_LAYERS_DIR` / `CNB_PLATFORM_DIR` | 目录 |
 | `CNB_PLATFORM_API` | `PlatformAPI` |
-| `CNB_EXPORT_MODE` | `ExportMode`（`layout` 默认 / `daemon` / `none`） |
-| `CNB_LAYER_ARCHIVE` | `LayerArchive`（layout 导出后的层归档路径） |
-| `CNB_BUILDPACK_ALIASES` | `BuildpackAliases` |
+| `CNBX_EXPORT_MODE` | `ExportMode`（`layout` 默认 / `daemon` / `none`） |
+| `CNBX_LAYER_ARCHIVE` | `LayerArchive`（layout 导出后的层归档路径） |
+| `CNBX_BUILDPACK_ALIASES` | `BuildpackAliases` |
 
 `Parse(getenv)` 便于测试；`Validate()` 检查导出模式与必填项。
 

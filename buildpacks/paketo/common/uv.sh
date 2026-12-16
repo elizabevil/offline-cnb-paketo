@@ -2,8 +2,8 @@
 # 构建期 uv 唯一契约（单一真源）
 #
 # 由 builder 镜像铺到 /cnb/share/shell/uv.sh，buildpack 脚本里的统一写法：
-#   CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
-#   . "${CNB_SHELL_DIR}/uv.sh"
+#   CNBX_SHELL_DIR="${CNBX_SHELL_DIR:-/cnb/share/shell}"
+#   . "${CNBX_SHELL_DIR}/uv.sh"
 #
 # 统一的内容：
 #   1. target（os-arch-libc）计算 —— 取代各脚本里的重复实现
@@ -21,10 +21,10 @@
 # 与 cache-layout 契约一致：同一 target 才能复用 <cache>/targets/<target>。
 
 # ── uv 可执行文件 ───────────────────────────────────────────────────────
-# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNB_SHELL_DIR 覆盖）
-CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
+# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNBX_SHELL_DIR 覆盖）
+CNBX_SHELL_DIR="${CNBX_SHELL_DIR:-/cnb/share/shell}"
 # shellcheck source=/dev/null
-. "${CNB_SHELL_DIR}/shell-base.sh"
+. "${CNBX_SHELL_DIR}/shell-base.sh"
 
 uv_bin() {
   if [ -n "${UV_BIN:-}" ]; then

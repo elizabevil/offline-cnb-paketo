@@ -5,10 +5,10 @@
 
 # dash 与 busybox ash 均支持 pipefail；POSIX 方言下需显式豁免
 # shellcheck disable=SC3040
-# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNB_SHELL_DIR 覆盖）
-CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
+# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNBX_SHELL_DIR 覆盖）
+CNBX_SHELL_DIR="${CNBX_SHELL_DIR:-/cnb/share/shell}"
 # shellcheck source=/dev/null
-. "${CNB_SHELL_DIR}/shell-base.sh"
+. "${CNBX_SHELL_DIR}/shell-base.sh"
 
 set -euo pipefail
 
@@ -20,8 +20,8 @@ layer="${layers_dir}/node"
 cache="${cache_root}/targets/$(env_cache_target)/node"
 mkdir -p "${layer}/bin" "${layer}/env" "${cache}"
 if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
-  echo "  · debug: version=${version} target=${target} layer=${layer}" >&2
-  echo "  · debug: cache=${cache} runtime_root=${CNB_RUNTIME_DIR:-/cnb/share/runtimes}/node" >&2
+  echo "  · debug: version=${version} layer=${layer}" >&2
+  echo "  · debug: cache=${cache} runtime_root=${CNBX_RUNTIME_DIR:-/cnb/share/runtimes}/node" >&2
   echo "  · debug: fnm install ${version} --fnm-dir=${cache}" >&2
 fi
 
@@ -29,7 +29,7 @@ fi
 # 选择顺序（只认当前请求的版本）：精确 → 同 minor → 同 major；
 # 都不命中才下载；下载后仍不命中才回退到"缓存里最新"并告警。
 # 不能一上来就取缓存最新：多版本共存时请求 18 会拿到 22。
-runtime_root="${CNB_RUNTIME_DIR:-/cnb/share/runtimes}/node"
+runtime_root="${CNBX_RUNTIME_DIR:-/cnb/share/runtimes}/node"
 
 # pick_node <version>：严格按请求版本匹配（挂载运行时 → 缓存）
 pick_node() {
@@ -109,12 +109,12 @@ fi
 
 # 层协议产物（[types] + env/）交给 cnb（命名与校验由 CNB spec 固定）
 if [ -n "$node_opt_args" ]; then
-  "${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
+  "${CNBX_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
     --types launch,build,cache \
     --prepend "PATH=${layer}/bin" \
     --default "NODE_OPTIONS=${node_opt_args}"
 else
-  "${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
+  "${CNBX_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
     --types launch,build,cache \
     --prepend "PATH=${layer}/bin"
 fi

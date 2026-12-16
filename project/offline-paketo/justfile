@@ -13,17 +13,17 @@ import "../common.just"
 _dir := justfile_directory()
 _root := _dir / ".." / ".."
 _host_arch := if arch() == "aarch64" { "arm64" } else { "amd64" }
-_cnb := env_var_or_default("CNB_BIN", _root / "script" / "bin" / ("cnb-linux-" + _host_arch))
-# 被测配置：默认本项目；CNB_PROFILE 可指向任意项目（相对仓库根或绝对路径）
-_profile_env := env_var_or_default("CNB_PROFILE", "")
+_cnb := env_var_or_default("CNBX_BIN", _root / "script" / "bin" / ("cnb-linux-" + _host_arch))
+# 被测配置：默认本项目；CNBX_PROFILE 可指向任意项目（相对仓库根或绝对路径）
+_profile_env := env_var_or_default("CNBX_PROFILE", "")
 # 物料清单：仓库级 project/assets.toml（脚手架生成的项目会改写为本地 assets.toml）
-_manifest := env_var_or_default("CNB_ASSETS", _dir / ".." / "assets.toml")
+_manifest := env_var_or_default("CNBX_ASSETS", _dir / ".." / "assets.toml")
 _order := _dir / "docker" / "common" / "order.toml"
 _profile := if _profile_env == "" { _root / "project" / "offline-paketo" / "pipeline.toml" } else if _profile_env =~ '^/' { _profile_env } else { _root / _profile_env }
 
 # ── 具名参数（每个都有对应的环境变量兜底）──────────────────────────────────
 # 目标平台：linux-amd64 / linux-arm64（也接受 linux/arm64 写法）
-platform_env := env_var_or_default("CNB_PLATFORM", env_var_or_default("PLATFORM", ""))
+platform_env := env_var_or_default("CNBX_PLATFORM", env_var_or_default("PLATFORM", ""))
 platform := if platform_env != "" { replace(platform_env, "/", "-") } else { "linux-" + (if arch() == "aarch64" { "arm64" } else { "amd64" }) }
 registry := env_var_or_default("REGISTRY", "localhost")
 # builder 变体（debian | distroless）
@@ -61,7 +61,7 @@ test *args:
 
 # 开发期快速验证：builder + plan 冒烟
 test-quick *args: (_noargs "test-quick" args) builder
-    @TEST_APP="{{app}}" CNB_PLATFORM="{{platform}}" {{_dir}}/tests/quick.sh
+    @TEST_APP="{{app}}" CNBX_PLATFORM="{{platform}}" {{_dir}}/tests/quick.sh
 
 # 对任意应用目录跑一次 e2e
 #   just test-case

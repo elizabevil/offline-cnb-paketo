@@ -64,7 +64,7 @@ BKS_RUNTIME_IMAGE=offline-runtime-pind-bk:amd64 \
 BKS_CONTAINER_CLI=podman \
 BKS_BUILDER_USER=1000:1000 \
 BKS_BUILDER_USERNS=keep-id \
-CNB_RUNTIME_WORKSPACE=/path/to/workspace \
+CNBX_RUNTIME_WORKSPACE=/path/to/workspace \
 BKS_CACHE_HOST_DIR=/path/to/cache \
 bksmartpacker \
   --src /path/to/app \
@@ -82,7 +82,7 @@ BKS_CONTAINER_CLI=podman \
 BKS_INNER_CONTAINER_CLI=docker \
 BKS_BUILDER_USER=1000:1000 \
 BKS_BUILDER_USERNS=keep-id \
-CNB_RUNTIME_WORKSPACE=/path/to/workspace \
+CNBX_RUNTIME_WORKSPACE=/path/to/workspace \
 BKS_CACHE_HOST_DIR=/path/to/cache \
 BKS_IMAGE_EXPORT_MODE=layout \
 bksmartpacker \

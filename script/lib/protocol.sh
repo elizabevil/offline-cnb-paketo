@@ -14,15 +14,15 @@
 #
 # 找不到时输出为空并返回 1——调用方必须自己判断，不能当成空字符串继续。
 
-# 仓库根由调用方提供（CNB_REPO_ROOT）——sh 里拿不到"当前被 source 的文件"，
+# 仓库根由调用方提供（CNBX_REPO_ROOT）——sh 里拿不到"当前被 source 的文件"，
 # 所以不在这里推断位置。
-: "${CNB_REPO_ROOT:?CNB_REPO_ROOT 未设置（先 export CNB_REPO_ROOT=<仓库根>）}"
-CNB_BIN_PATH="${CNB_BIN:-$CNB_REPO_ROOT/script/bin/cnb-linux-amd64}"
+: "${CNBX_REPO_ROOT:?CNBX_REPO_ROOT 未设置（先 export CNBX_REPO_ROOT=<仓库根>）}"
+CNBX_BIN_PATH="${CNBX_BIN:-$CNBX_REPO_ROOT/script/bin/cnb-linux-amd64}"
 
 cnb_placeholder() {
   _profile=$1
   _coord=$2
   _name=$3
-  "$CNB_BIN_PATH" pipeline variables "$_profile" --target "$_coord" |
+  "$CNBX_BIN_PATH" pipeline variables "$_profile" --target "$_coord" |
     awk -v want="\${${_name}}" '$1 == want { print $2; found = 1; exit } END { if (!found) exit 1 }'
 }

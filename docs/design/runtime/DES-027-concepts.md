@@ -162,7 +162,7 @@ Unix socket 路径必须短于 108 字符，超过会连接失败。
 
 ## 4. 导出模式
 
-`CNB_EXPORT_MODE` 决定 exporter 把镜像写到哪里。
+`CNBX_EXPORT_MODE` 决定 exporter 把镜像写到哪里。
 
 ### 4.1 layout
 

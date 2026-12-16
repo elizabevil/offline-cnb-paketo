@@ -24,13 +24,13 @@ script/bin/cnb-linux-amd64 materials fetch  --platform linux-arm64 --file projec
 script/bin/cnb-linux-amd64 materials verify --platform linux-arm64 --file project/assets.toml
 
 # 2) 构建 arm64 builder
-CNB_PLATFORM=linux/arm64 just --justfile project/offline-paketo-bk/justfile builder debian
+CNBX_PLATFORM=linux/arm64 just --justfile project/offline-paketo-bk/justfile builder debian
 
 # 3) 矩阵（按语言单独跑）
-#    PLATFORM=linux-arm64 与 CNB_PLATFORM=linux/arm64 等价（justfile 与测试脚本都认）
-CNB_PLATFORM=linux/arm64 just --justfile project/offline-paketo-bk/justfile test-python-matrix
-CNB_PLATFORM=linux/arm64 just --justfile project/offline-paketo-bk/justfile test-go-matrix
-CNB_PLATFORM=linux/arm64 just --justfile project/offline-paketo-bk/justfile test-node-matrix
+#    PLATFORM=linux-arm64 与 CNBX_PLATFORM=linux/arm64 等价（justfile 与测试脚本都认）
+CNBX_PLATFORM=linux/arm64 just --justfile project/offline-paketo-bk/justfile test-python-matrix
+CNBX_PLATFORM=linux/arm64 just --justfile project/offline-paketo-bk/justfile test-go-matrix
+CNBX_PLATFORM=linux/arm64 just --justfile project/offline-paketo-bk/justfile test-node-matrix
 ```
 
 ## 已知缺陷（判据与状态）

@@ -168,7 +168,7 @@ mounts=(
 )
 
 # 完全离线：宿主提供 node/python 运行时目录，只读挂进容器
-runtimes="${CNB_RUNTIMES:-${REPO_ROOT}/bundle/runtimes}"
+runtimes="${CNBX_RUNTIMES:-${REPO_ROOT}/bundle/runtimes}"
 if [ -d "${runtimes}" ]; then
   mounts+=(-v "${runtimes}:/cnb/runtimes:ro")
   printf '  runtimes=%s (mounted :ro)\n' "${runtimes}"

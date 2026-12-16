@@ -35,7 +35,7 @@ _go := env_var_or_default("GO", shell(_script + "/lib/go.sh"))
 _tools_just := _script / "tools" / "justfile"
 # 工具产物命名：<工具>-<os>-<arch>；缺省用宿主架构那一个
 _host_arch := if arch() == "aarch64" { "arm64" } else { "amd64" }
-_cnb_bin := env_var_or_default("CNB_BIN", _script / "bin" / ("cnb-linux-" + _host_arch))
+_cnb_bin := env_var_or_default("CNBX_BIN", _script / "bin" / ("cnb-linux-" + _host_arch))
 
 # ── 视图 ────────────────────────────────────────────────────────────────────
 

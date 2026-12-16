@@ -22,7 +22,7 @@
 | `/cnb/order.toml` | 全局 detect 顺序 | `just generate-order`（`cnb generate buildpack-order`）→ `docker/common/order.toml` → dockerfile COPY | lifecycle detector | ✅ |
 | `/cnb/buildpacks/<id>/<ver>/` | 自研组件布局（含 `bin/_*.sh` 注入结果） | `cnb buildpack layout` 产出目录 → dockerfile `COPY --from=buildpacks` | lifecycle detect/build | ✅ |
 | `/cnb/buildpacks/paketo-buildpacks_procfile/<ver>/` | 官方 procfile 组件 | dockerfile（bundle 物料） | lifecycle detect/build | ✅ |
-| `/cnb/tools/cnb` | `cnb` 单二进制（layout/sbom/check/lifecycle 等） | dockerfile（bundle 物料） | buildpack 脚本（`CNB_TOOL`）、entrypoint | ✅ |
+| `/cnb/tools/cnb` | `cnb` 单二进制（layout/sbom/check/lifecycle 等） | dockerfile（bundle 物料） | buildpack 脚本（`CNBX_TOOL`）、entrypoint | ✅ |
 | `/cnb/share/go/mirror` | Go SDK 下载源（一行文本） | dockerfile `RUN echo`（`BP_GO_MIRROR` 构建参数） | `go-dist` | ✅ |
 | `/cnb/share/python/backends/<name>/<ver>/` | Python 构建后端物料（poetry-core、setuptools） | dockerfile（bundle 物料） | `python-sources.sh` 的 find-links | ✅ |
 | `/cnb/share/shell/<name>.sh` | 共享 shell 库（shell-base / python-sources / uv） | dockerfile（`COPY --from=shell`，源 `buildpacks/paketo/common/`） | 各 buildpack 的 `bin/build` | ✅ |
@@ -80,12 +80,12 @@
 公共库由 builder 镜像铺在 `/cnb/share/shell/`，buildpack 直接 source：
 
 ```sh
-CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
-. "${CNB_SHELL_DIR}/shell-base.sh"
+CNBX_SHELL_DIR="${CNBX_SHELL_DIR:-/cnb/share/shell}"
+. "${CNBX_SHELL_DIR}/shell-base.sh"
 ```
 
 - 写入者：dockerfile `COPY --from=shell / /cnb/share/shell/`（build context `shell` = `buildpacks/paketo/common`）
 - 读取者：所有 buildpack 的 `bin/build`（`cpython`、`pip`、`pip-install`、`poetry-install`、`go-build`、`go-dist`、`node-engine`、`npm-install`）
-- `CNB_SHELL_DIR` 仅用于宿主调试（指向仓库内 `buildpacks/paketo/common`），容器内不需要设置
+- `CNBX_SHELL_DIR` 仅用于宿主调试（指向仓库内 `buildpacks/paketo/common`），容器内不需要设置
 - `cnb buildpack layout` **不再注入任何 `.sh`**；`buildpack.toml` 的 `shared-libs` 声明已删除
 

@@ -10,14 +10,14 @@ ALLOW_MISSING=0
 DIR=$(cd "$(dirname "$0")" && pwd)
 PB=$(cd "$DIR/.." && pwd)
 ROOT=$(cd "$PB/../.." && pwd)
-PLATFORM="${CNB_PLATFORM:-linux-amd64}"
+PLATFORM="${CNBX_PLATFORM:-linux-amd64}"
 PLATFORM="${PLATFORM//\//-}"
 ARCH="${PLATFORM#linux-}"
 REGISTRY="${REGISTRY:-localhost}"
 OUT="${S_MART_OUT:-$PB/dist/$PLATFORM}"
 BUNDLE="${BUNDLE_DIR:-$ROOT/bundle}"
-MANIFEST="${CNB_ASSETS:-$PB/../assets.toml}"
-CNB="${CNB_BIN:-$ROOT/script/bin/cnb-linux-amd64}"
+MANIFEST="${CNBX_ASSETS:-$PB/../assets.toml}"
+CNB="${CNBX_BIN:-$ROOT/script/bin/cnb-linux-amd64}"
 BPS="${BPS_BIN:-$ROOT/script/bin/bksmartpacker-linux-amd64}"
 JUST="${JUST:-just}"
 DEST="$OUT/deliver/offline-paketo-bk-$VERSION-$ARCH-$VARIANT"
@@ -32,7 +32,7 @@ cp "$CNB" "$DEST/bin/cnb-linux-$ARCH"
 
 image_args=(--image "$BUILDER")
 # 归档路径与镜像引用问上游项目的协议（规则只在 pipeline.toml 里写一次）
-export CNB_REPO_ROOT="$ROOT"
+export CNBX_REPO_ROOT="$ROOT"
 . "$ROOT/script/lib/protocol.sh"
 UPSTREAM_PROFILE="$ROOT/project/offline-paketo/pipeline.toml"
 for component in pind dind; do

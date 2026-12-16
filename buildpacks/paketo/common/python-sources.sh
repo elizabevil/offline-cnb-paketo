@@ -2,8 +2,8 @@
 # Python 组件共享函数库（pip-install / poetry-install 共用）
 #
 # 用法（builder 镜像内）：
-#   CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
-#   . "${CNB_SHELL_DIR}/python-sources.sh"
+#   CNBX_SHELL_DIR="${CNBX_SHELL_DIR:-/cnb/share/shell}"
+#   . "${CNBX_SHELL_DIR}/python-sources.sh"
 # 源码位置：buildpacks/paketo/common/python-sources.sh，由 builder 镜像铺到
 # /cnb/share/shell/（见 docs/design/base/DES-003-builder-filesystem.md）。
 #
@@ -20,10 +20,10 @@
 
 # ── 解释器定位 ──────────────────────────────────────────────────────────
 # cpython 层把解释器树放在 <layers_root>/<buildpack_id>/python/bin。
-# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNB_SHELL_DIR 覆盖）
-CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
+# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNBX_SHELL_DIR 覆盖）
+CNBX_SHELL_DIR="${CNBX_SHELL_DIR:-/cnb/share/shell}"
 # shellcheck source=/dev/null
-. "${CNB_SHELL_DIR}/shell-base.sh"
+. "${CNBX_SHELL_DIR}/shell-base.sh"
 
 find_python_bin() {
   _fp_root="${1:?missing layers root}"

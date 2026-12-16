@@ -69,8 +69,8 @@ buildpacks/
 `/cnb/share/shell/`，buildpack 直接 source（布局阶段不再复制任何 `.sh`）：
 
 ```sh
-CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
-. "${CNB_SHELL_DIR}/shell-base.sh"
+CNBX_SHELL_DIR="${CNBX_SHELL_DIR:-/cnb/share/shell}"
+. "${CNBX_SHELL_DIR}/shell-base.sh"
 ```
 
 | 文件 | 内容 |
@@ -88,7 +88,7 @@ CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
 由 `cnb buildpack layer env` 统一生成（不要在 buildpack 里手写 heredoc）：
 
 ```bash
-"${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
+"${CNBX_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
   --types launch,build --prepend "PATH=${venv}/bin" --delim "PATH=:"
 ```
 

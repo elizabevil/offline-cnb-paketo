@@ -282,7 +282,7 @@ recipe），并在预热后校验请求版本是否真的存在；失败要显�
 
 - `python-matrix.sh:67`（预热）与 `:106`（在线 uv 缓存）都写死
   `$CACHE/targets/linux-amd64-gnu/python/...`。
-- `python-matrix.sh:141-150` 已经按 `CNB_PLATFORM` / `BKS_BUILDER_VARIANT` /
+- `python-matrix.sh:141-150` 已经按 `CNBX_PLATFORM` / `BKS_BUILDER_VARIANT` /
   `BKS_BUILDER_LIBC` 推导 builder 镜像名。
 - buildpack 实际按 `targets/<os>-<arch>-<libc>/` 分目录
   （`cpython/bin/build:22-39`，`pip-install/bin/build:22-39`）。
@@ -291,14 +291,14 @@ recipe），并在预热后校验请求版本是否真的存在；失败要显�
 
 - `BKS_BUILDER_LIBC=musl` 时，真实缓存在 `linux-amd64-musl`，脚本仍检查
   `linux-amd64-gnu`，预热和 uv 缓存断言都会误判。
-- `CNB_PLATFORM=linux/arm64` 时，脚本仍检查 `linux-amd64-gnu`；虽然 builder
+- `CNBX_PLATFORM=linux/arm64` 时，脚本仍检查 `linux-amd64-gnu`；虽然 builder
   镜像名会变成 arm64，但缓存检查不可能通过。
 - 目录“非空”不等于版本匹配：缓存里只有 CPython 3.12 时，
   `ensure_interpreter` 会误以为 3.11 已就绪，离线构建随后在 cpython
   buildpack 内失败。
 
 建议：抽出与 buildpack 一致的 `target_of`，用 `CNB_TARGET_OS/ARCH/LIBC`
-（或从 `CNB_PLATFORM` + `BKS_BUILDER_LIBC` 推导）生成缓存路径；预热检查
+（或从 `CNBX_PLATFORM` + `BKS_BUILDER_LIBC` 推导）生成缓存路径；预热检查
 按请求版本 `python3 -c 'import sys; ...'` 校验，而不是只看目录非空。
 
 ### P1：`case_reuse` 已不是缓存复用用例
@@ -422,7 +422,7 @@ uv 缓存路径使用统一的 target 推导；`Download` 改为显式的“联�
 
 影响：
 
-- `CNB_PLATFORM=linux/arm64` 时，离线用例和 `py-real` 的依赖资产不匹配；
+- `CNBX_PLATFORM=linux/arm64` 时，离线用例和 `py-real` 的依赖资产不匹配；
 - `BKS_BUILDER_LIBC=musl` 时，manylinux wheel 不能用于 musl 运行时；
 - 脚本表面支持这些变量，实际只有 `linux-amd64-gnu` 组合可用。
 
@@ -455,7 +455,7 @@ uv 缓存路径使用统一的 target 推导；`Download` 改为显式的“联�
 - `python-matrix.sh:146`：`[ "$arch" = "amd64" ] || arch="arm64"`，任何非
   `amd64` 的 arch 都会被折叠成 `arm64`。
 - `python-matrix.sh:152`：固定调用 `script/bin/cnb-linux-amd64`。
-- `python-matrix.sh:143`：`CNB_PLATFORM` 默认 `linux-amd64`，而项目 justfile
+- `python-matrix.sh:143`：`CNBX_PLATFORM` 默认 `linux-amd64`，而项目 justfile
   默认按宿主架构（`arch()`）推导。
 
 影响：

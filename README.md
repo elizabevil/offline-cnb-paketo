@@ -127,7 +127,7 @@ cd project/offline-paketo-bk && PLATFORM=linux-arm64 just builder   # 需要 arm
 cd project/offline-paketo-bk && PLATFORM=linux-arm64 just test-node-matrix
 ```
 
-`PLATFORM` 与 `CNB_PLATFORM` 等价（`linux-arm64` 或 `linux/arm64` 都接受）；测试脚本同样认这两个变量。
+`PLATFORM` 与 `CNBX_PLATFORM` 等价（`linux-arm64` 或 `linux/arm64` 都接受）；测试脚本同样认这两个变量。
 
 环境变量（`just` 会自动加载根目录 `.env`）：
 

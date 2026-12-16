@@ -72,7 +72,7 @@ libc     = "gnu"
 | `id` | 阶段名后缀（`builder@arm64-distroless-gnu`）、`--target` 取值、镜像 tag 与归档名的派生输入 |
 | `platform` | `linux-amd64` / `linux-arm64`；决定 `--platform`、`BUNDLE_ARCH`、`${asset.<id>.path}` |
 | `variant` | 选 `[[images.variants]]`，进而选 `docker/variants/<variant>/` 下的 Dockerfile |
-| `libc` | `gnu` / `musl`，进 tag 与 `CNB_TARGET_LIBC` |
+| `libc` | `gnu` / `musl`，进 tag 与 `BP_BUILDER_LIBC` |
 
 基础镜像按 `(platform, variant)` 解析：`[[images.upstreams]]` 用 `multi_arch` 区分
 「上游是 manifest list」还是「每平台各自的 tag」——上游不保证多架构，

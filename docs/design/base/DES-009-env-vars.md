@@ -14,6 +14,19 @@
 7. 常量按功能分组，不集中成单个大 const 块
 ```
 
+命名空间（谁能用什么前缀）：
+
+```text
+BP_*    buildpack 输入变量（官方 paketo 与我们自建共用）
+BKS_*   bksmartpacker 工具
+CNB_*   CNB 协议变量 —— 只有官方规范那一份，我们不新增
+CNBX_*  我们自建（cnb 工具、离线基座的实现细节）
+```
+
+`CNB_` 与 `CNBX_` 的边界以**官方 lifecycle 二进制为准**：官方 lifecycle 读取的
+`CNB_*`（`CNB_APP_DIR`、`CNB_TARGET_ARCH`、`CNB_PLATFORM_API` …）不能改名；
+其余 `CNB_*` 属我们自建，一律 `CNBX_*`。这样一条 grep 就能分开两套命名空间。
+
 角色：
 
 ```text
@@ -56,8 +69,8 @@ CONTAINER_*       容器内路径或参数
 | 宿主 | 容器 | 说明 |
 |---|---|---|
 | `BKS_CACHE_HOST_DIR` | `CNB_CACHE_DIR` | 缓存根 / `/layers/cache` |
-| `BKS_RUN_IMAGE_ARCHIVE_HOST_FILE` | `CNB_RUN_IMAGE_ARCHIVE` | run image 归档 |
-| `BKS_RUNTIME_HOST_DIR` | `CNB_RUNTIME_DIR` | SDK 根目录 |
+| `BKS_RUN_IMAGE_ARCHIVE_HOST_FILE` | `CNBX_RUN_IMAGE_ARCHIVE` | run image 归档 |
+| `BKS_RUNTIME_HOST_DIR` | `CNBX_RUNTIME_DIR` | SDK 根目录 |
 | `BKS_WORKSPACE_HOST_DIR` | `/cnb/work` | 构建工作区 |
 | `BKS_DOCKER_HOST_SOCK` | `DOCKER_HOST` | 容器内 socket 地址 |
 
@@ -65,13 +78,34 @@ CONTAINER_*       容器内路径或参数
 
 | 变量 | 作用 |
 |---|---|
-| `CNB_REPO_ROOT` | 仓库根目录覆盖（其次是当前工作目录；不做向上探测） |
+| `CNBX_REPO_ROOT` | 仓库根目录覆盖（其次是当前工作目录；不做向上探测） |
 | `LOCK_FILE` | lock 文件路径 |
 | `CNB_LAYOUT_DIR` | layout 输出目录 |
-| `CNB_RUN_USER` | lifecycle 运行用户 |
-| `CNB_OCI_TOOL` | OCI 镜像工具 |
-| `CNB_CONTAINER_CLI` | 容器 CLI |
-| `CNB_MATERIALS_MIRROR` | 物料镜像前缀 |
+| `CNBX_RUN_USER` | lifecycle 运行用户 |
+| `CNBX_OCI_TOOL` | OCI 镜像工具 |
+| `CNBX_CONTAINER_CLI` | 容器 CLI |
+| `CNBX_MATERIALS_MIRROR` | 物料镜像前缀 |
+
+### 4.1 离线基座自建变量（`CNBX_`）
+
+| 变量 | 作用 |
+|---|---|
+| `CNBX_OCI_TOOL` | OCI 镜像工具（skopeo / docker） |
+| `CNBX_CONTAINER_CLI` | 容器 CLI（podman / docker） |
+| `CNBX_MATERIALS_MIRROR` | 物料下载镜像前缀 |
+| `CNBX_REPO_ROOT` | 仓库根目录覆盖 |
+| `CNBX_LAYOUT_DIR` | layout 输出目录 |
+| `CNBX_RUN_USER` | lifecycle 运行用户 |
+| `CNBX_RUNTIME_DIR` | 容器内挂载运行时根目录（buildpack 读） |
+| `CNBX_SHELL_DIR` | 容器内共享 shell 库目录（buildpack 读） |
+| `CNBX_TOOL` | 容器内 cnb 工具路径（buildpack 读） |
+| `CNBX_VERSION` | cnb 工具版本（镜像构建参数） |
+| `CNBX_PLATFORM` | 目标平台选择（just / 脚本） |
+| `CNBX_BIN` / `CNBX_BIN_PATH` | cnb 可执行文件路径 |
+| `CNBX_ASSETS` / `CNBX_PROFILE` | 物料清单 / 流水线配置覆盖 |
+| `CNBX_EXPORT_MODE` / `CNBX_LAYER_ARCHIVE` / `CNBX_RUN_IMAGE_ARCHIVE` | 导出模式与产物路径 |
+| `CNBX_BUILDPACK_ALIASES` | buildpack 别名输入 |
+| `CNBX_DIND_BRIDGE` / `CNBX_DIND_IP_FORWARD` / `CNBX_DIND_IPTABLES` | dind sidecar 网络参数 |
 
 ## 5. 外部协议变量
 
@@ -83,16 +117,15 @@ XDG_RUNTIME_DIR
 CNB_PLATFORM_API
 CNB_TARGET_OS
 CNB_TARGET_ARCH
-CNB_TARGET_LIBC
 CNB_APP_DIR
 CNB_LAYERS_DIR
 CNB_PLATFORM_DIR
 CNB_REGISTRY_AUTH
 CNB_RUN_IMAGE
-CNB_RUN_IMAGE_ARCHIVE
-CNB_LAYER_ARCHIVE
-CNB_EXPORT_MODE
-CNB_BUILDPACK_ALIASES
+CNBX_RUN_IMAGE_ARCHIVE
+CNBX_LAYER_ARCHIVE
+CNBX_EXPORT_MODE
+CNBX_BUILDPACK_ALIASES
 SOURCE_GET_URL
 REQUIRED_BUILDPACKS
 OUTPUT_IMAGE
@@ -132,7 +165,7 @@ buildpack 的输入变量（`BP_*` 与工具原生变量）按三层取值，高
 | 类别 | 变量 | 归属 |
 |---|---|---|
 | 官方 Paketo | `BP_CPYTHON_VERSION`、`BP_CPYTHON_RM_SETUPTOOLS`、`BP_PIP_REQUIREMENT`、`BP_PIP_FIND_LINKS`、`BP_GO_VERSION`、`BP_NODE_VERSION`、`BP_NODE_OPTIMIZE_MEMORY`、`BP_LOG_LEVEL` | paketo |
-| 我们自建 | `BP_GO_MIRROR` | ours |
+| 我们自建 | `BP_GO_MIRROR`、`BP_BUILDER_LIBC` | ours |
 | 工具原生 | `UV_*`、`GOPROXY`、`NPM_CONFIG_REGISTRY`、`FNM_NODE_DIST_MIRROR` | tool |
 
 登记表见 [`project/build-vars.toml`](../../../project/build-vars.toml)。
@@ -175,5 +208,5 @@ BKS_RUN_IMAGE_ARCHIVE_FILE → BKS_RUN_IMAGE_ARCHIVE_HOST_FILE
 BKS_RUNTIME_WORKSPACE      → BKS_WORKSPACE_HOST_DIR
 BKS_RUNTIMES               → BKS_RUNTIME_HOST_DIR
 BKS_RUNTIME_ROOT           → BKS_RUNTIME_CONTAINER_ROOT
-MATERIALS_MIRROR           → CNB_MATERIALS_MIRROR
+MATERIALS_MIRROR           → CNBX_MATERIALS_MIRROR
 ```

@@ -14,7 +14,7 @@ rootless podman 下 **pack 不可用**：pack 的 lifecycle 容器需要访问�
 
 ## 平台选择
 
-e2e 的架构默认取宿主 `uname -m`；要测别的架构用 `E2E_PLATFORM`（或 `CNB_PLATFORM` / `PLATFORM`）：
+e2e 的架构默认取宿主 `uname -m`；要测别的架构用 `E2E_PLATFORM`（或 `CNBX_PLATFORM` / `PLATFORM`）：
 
 ```bash
 E2E_PLATFORM=linux-arm64 just test-e2e-core go-app
@@ -87,7 +87,7 @@ exporter -run-image foo:latest bar:latest   → "-run-image is unsupported"
 | `/layers` | `test/.work/<case>/layers` | ❌ 每次全新 | lifecycle 要求干净，否则报 `rename ... file exists` |
 | `/layers/cache` | `test/.work/<case>/cache` | ✅ 跨构建 | **唯一需要保留的目录**（Node/Python 等下载产物） |
 | `/platform` | `test/.work/<case>/platform` | ❌ 每次全新 | 平台元数据 |
-| `/cnb/runtimes` | `bundle/runtimes`（可用 `CNB_RUNTIMES` 覆盖） | 只读 | 本地 Node/Python 运行时，完全离线用 |
+| `/cnb/runtimes` | `bundle/runtimes`（可用 `CNBX_RUNTIMES` 覆盖） | 只读 | 本地 Node/Python 运行时，完全离线用 |
 
 ```bash
 podman run --rm --userns=keep-id   -v <app>:/workspace:ro   -v <work>/layers:/layers   -v <work>/cache:/layers/cache   -v <work>/platform:/platform   -v bundle/runtimes:/cnb/runtimes:ro   -v $XDG_RUNTIME_DIR/podman/podman.sock:/var/run/docker.sock   -e DOCKER_HOST=unix:///var/run/docker.sock   -e CNB_PLATFORM_API=0.15   --entrypoint /cnb/lifecycle/<phase> offline-builder:<arch> <args>

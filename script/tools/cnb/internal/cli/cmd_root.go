@@ -40,7 +40,7 @@ func newRootCmd() *cobra.Command {
 	pf.StringVar(&opts.registry, "registry", "", "image registry prefix (default profile registry)")
 	pf.BoolVar(&opts.strict, "strict", false, "treat unpinned sha256 as an error during verify")
 	pf.BoolVar(&opts.quiet, "quiet", false, "verify prints failures only")
-	pf.StringVar(&opts.repo, "repo", "", "repo root (default $CNB_REPO_ROOT, then the current directory)")
+	pf.StringVar(&opts.repo, "repo", "", "repo root (default $CNBX_REPO_ROOT, then the current directory)")
 
 	root.AddCommand(
 		newMaterialsCmd(), // materials

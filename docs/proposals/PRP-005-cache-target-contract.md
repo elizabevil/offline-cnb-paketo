@@ -70,7 +70,7 @@ bksmartpacker 写 targets/<target>/pymirror/local-<hash>
 ### 3.2 builder 内协议
 
 ```text
-CNB_CACHE_TARGET=linux-amd64-gnu
+CNBX_CACHE_TARGET=linux-amd64-gnu
 ```
 
 由 bksmartpacker 写入 platform env。
@@ -84,7 +84,7 @@ pip-install / cpython / npm 等 buildpack 统一读取
 buildpack 的 `cache_target()` 改为：
 
 ```text
-CNB_CACHE_TARGET 优先
+CNBX_CACHE_TARGET 优先
 否则本地计算
 ```
 
@@ -124,7 +124,7 @@ just package
         ↓
 bksmartpacker
   targets/<target>/pymirror/local-<hash>
-  CNB_CACHE_TARGET=<target>
+  CNBX_CACHE_TARGET=<target>
         ↓
 buildpack
   targets/<target>/python/uv
@@ -139,20 +139,20 @@ buildpack
 | `BKS_CACHE_TARGET` | 宿主 | target 键 |
 | `BKS_TARGET_LIBC` | 宿主 | 过渡期 libc 覆盖 |
 | `BKS_WHEELS_DIR` | 宿主 | 本地 wheel 输入 |
-| `CNB_CACHE_TARGET` | builder | buildpack 读取的 target |
+| `CNBX_CACHE_TARGET` | builder | buildpack 读取的 target |
 | `BKS_PY_WHEELS_ROOT` | builder | pymirror 根 |
 
-`CNB_CACHE_TARGET` 只由 bksmartpacker 注入，不让用户直接设置。
+`CNBX_CACHE_TARGET` 只由 bksmartpacker 注入，不让用户直接设置。
 
 ## 6. 实施步骤
 
 ```text
-1. env 增加 BKS_CACHE_TARGET / BKS_TARGET_LIBC / CNB_CACHE_TARGET
+1. env 增加 BKS_CACHE_TARGET / BKS_TARGET_LIBC / CNBX_CACHE_TARGET
 2. just package 解析 pipeline libc，计算 target
 3. bksmartpacker 使用 BKS_CACHE_TARGET
 4. pkg/wheels 的 Target 改为接收 target，不再拼 gnu
-5. runBuild 注入 CNB_CACHE_TARGET
-6. buildpack cache_target() 优先读 CNB_CACHE_TARGET
+5. runBuild 注入 CNBX_CACHE_TARGET
+6. buildpack cache_target() 优先读 CNBX_CACHE_TARGET
 7. 测试 amd64 / arm64 / musl
 ```
 
@@ -294,7 +294,7 @@ target 消费：bksmartpacker + buildpack
 当前最需要补的是：
 
 ```text
-BKS_CACHE_TARGET / CNB_CACHE_TARGET 的单一来源
+BKS_CACHE_TARGET / CNBX_CACHE_TARGET 的单一来源
 ```
 
 其次才是 free-threaded、abi3、原子写入等细节。

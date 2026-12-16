@@ -130,7 +130,7 @@ needs = ["base", "layout"]
 dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
 context = "."
 contexts = { bundle = "../../bundle", buildpacks = ".build/buildpacks", shell = "../../buildpacks/paketo/common" }
-build_args = { BASE_IMAGE_TAG = "${output.base}", TARGET_LIBC = "${target.libc}", BUNDLE_ARCH = "${target.platform}", BUILDPACK_ARCH = "${target.arch}", LIFECYCLE_VERSION = "${asset.lifecycle.version}", FNM_VERSION = "${asset.fnm.version}", UV_VERSION = "${asset.uv.version}", JQ_VERSION = "${asset.jq.version}", YQ_VERSION = "${asset.yq.version}", XH_VERSION = "${asset.xh.version}", PACK_VERSION = "${asset.pack.version}", CNB_VERSION = "${asset.cnb.version}", PROCFILE_VERSION = "${asset.procfile.version}", POETRY_CORE_VERSION = "${asset.poetry-core.version}", SETUPTOOLS_VERSION = "${asset.setuptools.version}" }
+build_args = { BASE_IMAGE_TAG = "${output.base}", TARGET_LIBC = "${target.libc}", BUNDLE_ARCH = "${target.platform}", BUILDPACK_ARCH = "${target.arch}", LIFECYCLE_VERSION = "${asset.lifecycle.version}", FNM_VERSION = "${asset.fnm.version}", UV_VERSION = "${asset.uv.version}", JQ_VERSION = "${asset.jq.version}", YQ_VERSION = "${asset.yq.version}", XH_VERSION = "${asset.xh.version}", PACK_VERSION = "${asset.pack.version}", CNBX_VERSION = "${asset.cnb.version}", PROCFILE_VERSION = "${asset.procfile.version}", POETRY_CORE_VERSION = "${asset.poetry-core.version}", SETUPTOOLS_VERSION = "${asset.setuptools.version}" }
 
 # 读入：上游产出的归档（文件必须存在）
 [[images.inputs]]

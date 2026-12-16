@@ -4,10 +4,10 @@
 
 # dash 与 busybox ash 均支持 pipefail；POSIX 方言下需显式豁免
 # shellcheck disable=SC3040
-# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNB_SHELL_DIR 覆盖）
-CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
+# 公共库由 builder 镜像铺在 /cnb/share/shell（宿主调试可用 CNBX_SHELL_DIR 覆盖）
+CNBX_SHELL_DIR="${CNBX_SHELL_DIR:-/cnb/share/shell}"
 # shellcheck source=/dev/null
-. "${CNB_SHELL_DIR}/shell-base.sh"
+. "${CNBX_SHELL_DIR}/shell-base.sh"
 
 set -euo pipefail
 
@@ -43,10 +43,10 @@ else npm install; fi >&2
 [ -d node_modules ] && cp -a node_modules/. "${layer}/" 2>/dev/null || true
 
 # 层协议产物（[types] + env/）交给 cnb（命名与校验由 CNB spec 固定）
-"${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
+"${CNBX_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" \
   --types launch,build \
   --prepend "PATH=${layer}/.bin"
-"${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom node \
+"${CNBX_TOOL:-/cnb/tools/cnb}" buildpack sbom node \
   --modules "${layer}" \
   --output "${layer}.sbom.cdx.json"
 echo "  ✅ npm-install complete" >&2

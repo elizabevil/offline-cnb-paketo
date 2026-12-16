@@ -64,10 +64,10 @@ _arch() {
   esac
 }
 
-# 目标平台：显式给出用 CNB_PLATFORM / PLATFORM，缺省宿主架构。
+# 目标平台：显式给出用 CNBX_PLATFORM / PLATFORM，缺省宿主架构。
 # 统一成 linux-<arch>（linux/arm64 与 linux-arm64 都接受）。
 _platform() {
-  local p="${CNB_PLATFORM:-${PLATFORM:-linux-$(_arch)}}"
+  local p="${CNBX_PLATFORM:-${PLATFORM:-linux-$(_arch)}}"
   printf '%s' "${p//\//-}"
 }
 
@@ -84,7 +84,7 @@ _target_dir() {
   printf '%s-%s-%s' "$os" "$arch" "$libc"
 }
 
-# builder 镜像名：与项目 justfile 同规则（REGISTRY / CNB_PLATFORM / 变体 / libc）
+# builder 镜像名：与项目 justfile 同规则（REGISTRY / CNBX_PLATFORM / 变体 / libc）
 matrix_builder_name() {
   local registry="${REGISTRY:-localhost}" arch target variant libc
   target="$(_platform)"

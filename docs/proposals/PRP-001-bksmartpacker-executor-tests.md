@@ -43,7 +43,7 @@ buildSMartPackage / buildSMartPackageV2
 
 | 用例 | 断言 |
 |---|---|
-| layout 导出 | `exportImageLayerV1/exportGroupImageV2` 写 `CNB_LAYER_ARCHIVE`，不调 daemon `image save` |
+| layout 导出 | `exportImageLayerV1/exportGroupImageV2` 写 `CNBX_LAYER_ARCHIVE`，不调 daemon `image save` |
 | daemon 导出 | 调 inner `image save`，不写 layer archive |
 | managed 有 BuilderUser | socket 被 `chmod 0666`；`loadRunImageIntoInner` 被调用 |
 

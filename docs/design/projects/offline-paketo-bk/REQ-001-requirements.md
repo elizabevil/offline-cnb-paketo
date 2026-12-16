@@ -66,7 +66,7 @@ Go / Node / Python 的 SDK **禁止打进 builder 镜像**（体积与升级成�
 只允许运行时挂载：
 
 ```bash
-CNB_RUNTIMES=/opt/cnb-runtimes just package
+CNBX_RUNTIMES=/opt/cnb-runtimes just package
 ```
 
 宿主机目录结构：
@@ -83,11 +83,11 @@ CNB_RUNTIMES=/opt/cnb-runtimes just package
 
 ## 四·六、导出方式
 
-导出方式由 `CNB_EXPORT_MODE` 决定（`cnb lifecycle run` 读取）：
+导出方式由 `CNBX_EXPORT_MODE` 决定（`cnb lifecycle run` 读取）：
 
 | 取值 | 行为 | 适用 |
 |---|---|---|
-| `layout`（BK 默认） | 写 OCI layout，再打包为层归档（`CNB_LAYER_ARCHIVE`） | bksmartpacker 直接取用 |
+| `layout`（BK 默认） | 写 OCI layout，再打包为层归档（`CNBX_LAYER_ARCHIVE`） | bksmartpacker 直接取用 |
 | `daemon` | 通过容器运行时导出 | 仅真 dockerd（`BKS_IMAGE_EXPORT_MODE=daemon`） |
 | `none` | 只构建不导出 | 仅验证 detect/build |
 

@@ -63,7 +63,7 @@
 | `CNB_EXPERIMENTAL_MODE=warn` | OCI layout 在 lifecycle 0.21 仍属实验特性 |
 | analyzer 与 layout | layout 模式下 analyzer/exporter 都必须用 `-layout`；run 镜像需先按引用归一化预置到 layout 目录 |
 | run image 必须有层 | `FROM scratch` + `COPY` 可能得到 0 层镜像，bksmartpacker 改用 `image import` 构造单层镜像 |
-| SDK 不入镜像 | Go/Node/Python 运行时通过 `CNB_RUNTIMES` 挂载或由组件下载到 `/layers/cache` |
+| SDK 不入镜像 | Go/Node/Python 运行时通过 `CNBX_RUNTIMES` 挂载或由组件下载到 `/layers/cache` |
 
 ## 五、失败归属
 
@@ -108,7 +108,7 @@ strings lifecycle | grep 'toml:"'
 BK 场景下 cnb 只用显式配置决定导出方式，不感知平台：
 
 ```
-CNB_EXPORT_MODE=layout（默认，由 bksmartpacker 注入）
+CNBX_EXPORT_MODE=layout（默认，由 bksmartpacker 注入）
         ↓
 detect → build → analyze -layout → export -layout   # 写磁盘，不连 daemon
         ↓

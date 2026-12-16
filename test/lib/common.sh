@@ -4,10 +4,10 @@ set -euo pipefail
 
 TEST_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_ROOT="$(cd "${TEST_ROOT}/.." && pwd)"
-CNB="${CNB_BIN:-${REPO_ROOT}/script/bin/cnb-linux-amd64}"
-# 目标架构：显式给出用 E2E_PLATFORM / CNB_PLATFORM / PLATFORM，缺省宿主架构。
+CNB="${CNBX_BIN:-${REPO_ROOT}/script/bin/cnb-linux-amd64}"
+# 目标架构：显式给出用 E2E_PLATFORM / CNBX_PLATFORM / PLATFORM，缺省宿主架构。
 _e2e_arch="$(uname -m)"
-_e2e_platform="${E2E_PLATFORM:-${CNB_PLATFORM:-${PLATFORM:-}}}"
+_e2e_platform="${E2E_PLATFORM:-${CNBX_PLATFORM:-${PLATFORM:-}}}"
 if [ -n "${_e2e_platform}" ]; then
   _e2e_arch="${_e2e_platform//\//-}"
   _e2e_arch="${_e2e_arch#linux-}"
