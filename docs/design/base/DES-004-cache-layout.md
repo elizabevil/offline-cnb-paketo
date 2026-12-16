@@ -77,16 +77,15 @@ targets/<t>/     二进制资产，按 target 隔离，不跨架构复用
 ### 2.1 target 的来源
 
 ```text
-<arch>  builder 镜像架构（bksmartpacker image inspect）
-<libc>  builder 镜像 ENV 的 BP_BUILDER_LIBC
+<arch>  容器内 uname -m（= builder 镜像架构）
+<libc>  builder 镜像 ENV 的 BP_BUILDER_LIBC（缺省探测）
           ↓
-bksmartpacker 算 linux-<arch>-<libc>，写进 platform env 的 CNBX_CACHE_TARGET
-          ↓
-buildpack 的 cache_target() 直接采用；未下发时才本地兜底（容器内 uname -m + 探测 libc）
+buildpack 的 cache_target() 算 linux-<arch>-<libc>
 ```
 
-target 是 **builder 镜像的属性**，不由宿主架构或 `--platform` 决定。`--platform`
-只写 `CNB_TARGET_*`（目标平台声明），与 target 不一致时按交叉编译处理（只告警）。
+target 是 **builder 镜像（容器环境）的属性**，不由宿主架构或 `--platform` 决定。
+`--platform` 只写 `CNB_TARGET_*`（目标平台声明）；单架构二进制 + 任意架构镜像
+（QEMU）即可覆盖多架构构建。
 
 按来源区分而不是按账号：同一来源共用、不同来源分开，`source-id` 取来源地址的
 `sha256(...)[:12]`。本地 wheel 不使用 source-id，而用内容 hash（`local-<hash>`）。

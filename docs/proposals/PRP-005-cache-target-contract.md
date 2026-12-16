@@ -1,7 +1,7 @@
 # cache target 契约与职责边界
 
-> 状态：**部分实施**：target 契约已落地（单一 target、从 builder 镜像推导、
-> 经 platform env `CNBX_CACHE_TARGET` 下发）；pymirror wheel 缓存仍待实施。
+> 状态：**提案（部分实施）**：单一 target 的语义已定（buildpack 在容器内用
+> `uname -m` + `BP_BUILDER_LIBC` 计算，不设平台下发通道）；pymirror wheel 缓存待实施。
 > 关联：[PRP-011-python-wheel-cache.md](PRP-011-python-wheel-cache.md)、[DES-004-cache-layout.md](../design/base/DES-004-cache-layout.md)。
 
 ## 1. 问题
@@ -39,78 +39,55 @@ DefaultLibc = "gnu"
 
 | 层 | 职责 | 不负责 |
 |---|---|---|
-| cnb | 定义 target 键、pipeline libc、builder/runtime 镜像 | 应用 wheel 目录 |
-| buildpack | 使用 target 定位缓存、选择 Python ABI | 决定项目 libc |
-| bksmartpacker | 整理应用 wheel 到 pymirror、执行 lifecycle | 定义 target 键 |
-| just / 项目入口 | 从 pipeline 取 libc，传递 target | 解析 wheel 标签 |
+| cnb | 定义 target 键、builder/runtime 镜像 | 应用 wheel 目录 |
+| buildpack | 计算 target，用它定位缓存、选择 Python ABI | — |
+| bksmartpacker | 整理应用 wheel 到 pymirror、执行 lifecycle | 定义 target |
+| just / 项目入口 | 构建镜像、选择 platform | 解析 wheel 标签 |
 
 结论：
 
 ```text
 wheel staging 留在 bksmartpacker
-target 键权威来源在 cnb / 项目配置
-buildpack 只消费 target
+target 由 buildpack 在容器内计算（uname -m + BP_BUILDER_LIBC）
 ```
 
 ## 3. 契约
 
-### 3.1 target 来源（已实施）
+### 3.1 target 定义（已实施）
 
-target 不再由宿主传入，也不是 `--platform`：它是 **builder 镜像的属性**。
+target 是容器环境（builder 镜像）的属性，由 buildpack 在容器内计算：
 
 ```text
-<arch>  builder 镜像架构（bksmartpacker image inspect）
-<libc>  builder 镜像 ENV 的 BP_BUILDER_LIBC
+<arch>  容器内 uname -m（= builder 镜像架构；QEMU 下也是镜像架构）
+<libc>  builder 镜像 ENV 的 BP_BUILDER_LIBC；缺省探测
           ↓
 target = linux-<arch>-<libc>
 ```
 
-理由：工具链（SDK / 解释器 / 运行时）要在壳里跑，必须与壳同架构；
-`--platform` 只决定产物平台声明（`CNB_TARGET_*`），两者不一致属交叉编译。
+理由：单架构二进制 + 任意架构镜像即可覆盖多架构构建（QEMU 模拟下工具链
+必须与镜像同架构）；`--platform` 只决定 CNB 目标平台声明（`CNB_TARGET_*`），
+两者不一致属交叉编译。
 
-### 3.2 builder 内协议（已实施）
+### 3.2 不设平台下发通道
 
-```text
-CNBX_CACHE_TARGET=linux-amd64-gnu
-```
+原提案的 `CNBX_CACHE_TARGET`（bksmartpacker 写入 platform env）已删除：
+buildpack 在容器内就能算出 target，不需要平台算一遍再传。
 
-由 bksmartpacker 写入 platform env（`/platform/env/CNBX_CACHE_TARGET`）。
+### 3.3 libc 来源
 
-用途：
-
-```text
-pip-install / cpython / npm 等 buildpack 统一读取
-```
-
-buildpack 的 `cache_target()`：
-
-```text
-CNBX_CACHE_TARGET 优先
-否则本地兜底（容器内 uname -m + 探测 libc）
-```
-
-### 3.3 libc 来源（已实施）
-
-```text
-libc = builder 镜像 ENV BP_BUILDER_LIBC
-```
-
-镜像没声明该变量时，bksmartpacker 不下发 `CNBX_CACHE_TARGET`，
-buildpack 本地兜底探测（`_detect_libc()`）。
+libc = builder 镜像 ENV `BP_BUILDER_LIBC`；未声明时 `_detect_libc()` 探测
+（`/etc/alpine-release`、`ld-musl`）。
 
 ## 4. 数据流
 
 ```text
-builder 镜像
-  arch（image inspect）
-  BP_BUILDER_LIBC（镜像 ENV）
+容器内
+  uname -m
+  BP_BUILDER_LIBC
         ↓
-bksmartpacker
-  CNBX_CACHE_TARGET=linux-<arch>-<libc>   （写 platform env）
+buildpack cache_target() = linux-<arch>-<libc>
         ↓
-buildpack
-  cache_target() 直接采用
-  targets/<target>/python/uv 等
+targets/<target>/python/uv 等
 ```
 
 ## 5. 环境变量
@@ -118,41 +95,23 @@ buildpack
 | 变量 | 归属 | 说明 |
 |---|---|---|
 | `BKS_CACHE_HOST_DIR` | 宿主 | cache 根 |
-| `BKS_CACHE_TARGET` | 宿主 | target 键 |
-| `BKS_TARGET_LIBC` | 宿主 | 过渡期 libc 覆盖 |
 | `BKS_WHEELS_DIR` | 宿主 | 本地 wheel 输入 |
-| `CNBX_CACHE_TARGET` | builder | buildpack 读取的 target |
 | `BKS_PY_WHEELS_ROOT` | builder | pymirror 根 |
+| `BP_BUILDER_LIBC` | builder | 镜像 libc |
 
-`CNBX_CACHE_TARGET` 只由 bksmartpacker 注入，不让用户直接设置。
+target 不需要环境变量传递。
 
 ## 6. 实施步骤
 
 ```text
-1. env 增加 BKS_CACHE_TARGET / BKS_TARGET_LIBC / CNBX_CACHE_TARGET
-2. just package 解析 pipeline libc，计算 target
-3. bksmartpacker 使用 BKS_CACHE_TARGET
-4. pkg/wheels 的 Target 改为接收 target，不再拼 gnu
-5. runBuild 注入 CNBX_CACHE_TARGET
-6. buildpack cache_target() 优先读 CNBX_CACHE_TARGET
-7. 测试 amd64 / arm64 / musl
+1. 单一 target：buildpack 容器内计算（uname -m + BP_BUILDER_LIBC）
+2. 不设平台下发通道（CNBX_CACHE_TARGET 已删）
+3. pymirror wheel 缓存待实施
 ```
 
 ## 7. 校验
 
-```text
-BKS_CACHE_TARGET 缺失
-  → bksmartpacker 报错，还是回退？
-```
-
-建议：
-
-```text
-just package 必须提供
-直接调用 bksmartpacker 允许回退到 platform+gnu，并 warning
-```
-
-避免静默写错 target。
+target 由容器内 `uname -m` + `BP_BUILDER_LIBC` 计算，无需校验输入缺失。
 
 ## 8. review 遗漏项
 
@@ -261,14 +220,8 @@ sdist 仍由 uv 下载/构建，进入 `python/uv`。
 
 ```text
 wheel 整理：bksmartpacker
-target 权威：cnb / pipeline
-target 消费：bksmartpacker + buildpack
-```
-
-当前最需要补的是：
-
-```text
-BKS_CACHE_TARGET / CNBX_CACHE_TARGET 的单一来源
+target：buildpack 在容器内计算（uname -m + BP_BUILDER_LIBC）
+不做 CNBX_CACHE_TARGET 下发通道
 ```
 
 其次才是 free-threaded、abi3、原子写入等细节。

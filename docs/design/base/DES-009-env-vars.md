@@ -87,7 +87,6 @@ CONTAINER_*       容器内路径或参数
 | `BKS_RUNTIME_HOST_DIR` | `CNBX_RUNTIME_DIR` | buildpack | SDK 根目录 |
 | `BKS_WORKSPACE_HOST_DIR` | `/cnb/work` | lifecycle | 构建工作区 |
 | `BKS_DOCKER_HOST_SOCK` | `DOCKER_HOST` | lifecycle | 容器内 socket 地址 |
-| builder 镜像 | `CNBX_CACHE_TARGET` | buildpack | 缓存 target `linux-<arch>-<libc>`（见 §2.3） |
 
 ### 2.3 `CNB_*` —— CNB 协议（不能改名）
 
@@ -113,7 +112,6 @@ CONTAINER_*       容器内路径或参数
 
 | 变量 | 写 | 读 | 说明 |
 |---|---|---|---|
-| `CNBX_CACHE_TARGET` | bksmartpacker（从 builder 镜像推导） | buildpack | 缓存 target `linux-<arch>-<libc>` |
 | `CNBX_SHELL_DIR` | 镜像 ENV / just | buildpack | 容器内共享 shell 库目录 |
 | `CNBX_TOOL` | 镜像 ENV | buildpack | 容器内 cnb 工具路径 |
 | `CNBX_RUNTIME_DIR` | 镜像 ENV / just 挂载 | buildpack | 容器内运行时根目录 |
