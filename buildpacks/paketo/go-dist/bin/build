@@ -68,7 +68,7 @@ esac
 # 下载源：BP_GO_MIRROR → builder 内 /cnb/share/go/mirror → 阿里云
 mirror_dir="${BP_GO_MIRROR:-}"
 if [ -z "${mirror_dir}" ] && [ -f /cnb/share/go/mirror ]; then
-  mirror_dir="$(cat /cnb/share/go/mirror 2>/dev/null || true)"
+  IFS= read -r mirror_dir < /cnb/share/go/mirror || true
 fi
 mirror_dir="${mirror_dir:-https://mirrors.aliyun.com/golang/}"
 mkdir -p "${layer}/bin" "${sdk}"
@@ -77,6 +77,57 @@ mkdir -p "${layer}/bin" "${sdk}"
 fetch_url() {
   XDG_CONFIG_HOME=/tmp/.xh xh --ignore-stdin --body --follow --check-status \
     --timeout "${2:-60}" "$1"
+}
+
+# 返回 0 表示 $1 > $2（仅比较点分数字版本）
+version_gt() {
+  _vg_a="$1"
+  _vg_b="$2"
+  while :; do
+    case "${_vg_a}" in
+      *.*) _vg_x="${_vg_a%%.*}"; _vg_a="${_vg_a#*.}" ;;
+      *)   _vg_x="${_vg_a}"; _vg_a="" ;;
+    esac
+    case "${_vg_b}" in
+      *.*) _vg_y="${_vg_b%%.*}"; _vg_b="${_vg_b#*.}" ;;
+      *)   _vg_y="${_vg_b}"; _vg_b="" ;;
+    esac
+    [ -n "${_vg_x}" ] || _vg_x=0
+    [ -n "${_vg_y}" ] || _vg_y=0
+    if [ "${_vg_x}" -gt "${_vg_y}" ] 2>/dev/null; then return 0; fi
+    if [ "${_vg_x}" -lt "${_vg_y}" ] 2>/dev/null; then return 1; fi
+    if [ -z "${_vg_a}" ] && [ -z "${_vg_b}" ]; then return 1; fi
+    [ -n "${_vg_a}" ] || _vg_a=0
+    [ -n "${_vg_b}" ] || _vg_b=0
+  done
+}
+
+# 读取文件最后一行（不依赖 tail）
+last_line() {
+  _ll=""
+  if [ -f "$1" ]; then
+    while IFS= read -r _ll_line || [ -n "${_ll_line}" ]; do
+      _ll="${_ll_line}"
+    done < "$1"
+  fi
+  printf '%s\n' "${_ll}"
+}
+
+# 从 go.mod 读取 go 指令版本（不依赖 awk）
+go_mod_version() {
+  _gm_file="$1"
+  [ -f "${_gm_file}" ] || return 1
+  _gm_old_ifs="${IFS}"
+  IFS=" $(printf '\t')"
+  while read -r _gm_kw _gm_ver _gm_rest || [ -n "${_gm_kw}" ]; do
+    if [ "${_gm_kw}" = "go" ] && [ -n "${_gm_ver}" ]; then
+      IFS="${_gm_old_ifs}"
+      printf '%s\n' "${_gm_ver}"
+      return 0
+    fi
+  done < "${_gm_file}"
+  IFS="${_gm_old_ifs}"
+  return 1
 }
 
 # ── 版本解析 ───────────────────────────────────────────────────────────
@@ -109,23 +160,54 @@ is_minor_only() {
 # 网络不可用时自然回退到本地，保证离线仍可构建。
 latest_patch() {
   _lp_minor="$1"
-  _lp_pat="$(printf '%s' "${_lp_minor}" | sed 's/\./\\./g')"
+  case "${_lp_minor}" in
+    *.*) _lp_pat="${_lp_minor%%.*}\\.${_lp_minor#*.}" ;;
+    *)   _lp_pat="${_lp_minor}" ;;
+  esac
   _lp_json="$(fetch_url "https://go.dev/dl/?mode=json" 15 2>/dev/null || true)"
   if [ -n "${_lp_json}" ]; then
-    _lp_hit="$(printf '%s' "${_lp_json}" \
-      | grep -oE "\"go${_lp_pat}\.[0-9]+\"" | tr -d '"' | sed 's/^go//' \
-      | sort -V | tail -1)"
+    _lp_hit=""
+    while IFS= read -r _lp_tok; do
+      _lp_cand="${_lp_tok#\"go}"
+      _lp_cand="${_lp_cand%\"}"
+      if [ -z "${_lp_hit}" ] || version_gt "${_lp_cand}" "${_lp_hit}"; then
+        _lp_hit="${_lp_cand}"
+      fi
+    done <<EOF
+$(printf '%s' "${_lp_json}" | grep -oE "\"go${_lp_pat}\.[0-9]+\"" 2>/dev/null || true)
+EOF
     [ -n "${_lp_hit}" ] && { printf '%s\n' "${_lp_hit}"; return 0; }
   fi
   _lp_page="$(fetch_url "${mirror_dir}" 25 2>/dev/null || true)"
   if [ -n "${_lp_page}" ]; then
-    _lp_hit="$(printf '%s' "${_lp_page}" \
-      | grep -oE "go${_lp_pat}\.[0-9]+\.linux-${arch}\.tar\.gz" \
-      | sed "s#^go##; s#\.linux-${arch}\.tar\.gz##" | sort -V | tail -1)"
+    _lp_hit=""
+    while IFS= read -r _lp_tok; do
+      _lp_cand="${_lp_tok#go}"
+      _lp_cand="${_lp_cand%.linux-${arch}.tar.gz}"
+      if [ -z "${_lp_hit}" ] || version_gt "${_lp_cand}" "${_lp_hit}"; then
+        _lp_hit="${_lp_cand}"
+      fi
+    done <<EOF
+$(printf '%s' "${_lp_page}" | grep -oE "go${_lp_pat}\.[0-9]+\.linux-${arch}\.tar\.gz" 2>/dev/null || true)
+EOF
     [ -n "${_lp_hit}" ] && { printf '%s\n' "${_lp_hit}"; return 0; }
   fi
-  _lp_hit="$(ls -d "${sdk}/go${_lp_minor}"* "${runtime_root}/${_lp_minor}"* 2>/dev/null \
-    | sed 's#.*/##; s#^go##' | grep -E "^${_lp_pat}\.[0-9]+$" | sort -V | tail -1 || true)"
+  _lp_hit=""
+  for _lp_dir in "${sdk}"/go"${_lp_minor}"* "${runtime_root}/${_lp_minor}"*; do
+    [ -d "${_lp_dir}" ] || continue
+    _lp_cand="${_lp_dir##*/}"
+    _lp_cand="${_lp_cand#go}"
+    case "${_lp_cand}" in
+      "${_lp_minor}".*) _lp_tail="${_lp_cand#"${_lp_minor}".}" ;;
+      *) continue ;;
+    esac
+    case "${_lp_tail}" in
+      ''|*[!0-9]*) continue ;;
+    esac
+    if [ -z "${_lp_hit}" ] || version_gt "${_lp_cand}" "${_lp_hit}"; then
+      _lp_hit="${_lp_cand}"
+    fi
+  done
   [ -n "${_lp_hit}" ] && { printf '%s\n' "${_lp_hit}"; return 0; }
   return 1
 }
@@ -135,7 +217,7 @@ resolve_version() {
   version_src="BP_GO_VERSION"
   requested_minor=0
   if [ -z "${version}" ]; then
-    version="$(awk '/^go /{print $2; exit}' "${app_dir}/go.mod" 2>/dev/null || true)"
+    version="$(go_mod_version "${app_dir}/go.mod" 2>/dev/null || true)"
     version_src="go.mod"
     [ -n "${version}" ] || { version="1.27.5"; version_src="默认"; }
   fi
@@ -162,20 +244,59 @@ resolve_version() {
 pick_local_sdk() {
   _pk_ver="$1"
   _pk_mm="${_pk_ver%.*}"
-  for _pk_c in \
-    "${runtime_root}/${_pk_ver}" \
-    "$(ls -d "${runtime_root}/${_pk_mm}"* 2>/dev/null | sort -V | tail -1 || true)" \
-    "${sdk}/go${_pk_ver}"; do
-    [ -n "${_pk_c}" ] || continue
-    [ -x "${_pk_c}/bin/go" ] || continue
-    printf '%s\n' "${_pk_c}"
-    return 0
+  for _pk_c in "${runtime_root}/${_pk_ver}" "${sdk}/go${_pk_ver}"; do
+    if [ -x "${_pk_c}/bin/go" ]; then
+      printf '%s\n' "${_pk_c}"
+      return 0
+    fi
   done
+  # 挂载运行时按同 minor 取最新 patch
+  _pk_best=""
+  _pk_best_ver=""
+  for _pk_c in "${runtime_root}"/*; do
+    [ -d "${_pk_c}" ] || continue
+    _pk_cand="${_pk_c##*/}"
+    _pk_cand="${_pk_cand#go}"
+    case "${_pk_cand}" in
+      "${_pk_mm}".*) _pk_tail="${_pk_cand#"${_pk_mm}".}" ;;
+      *) continue ;;
+    esac
+    case "${_pk_tail}" in
+      ''|*[!0-9]*) continue ;;
+    esac
+    [ -x "${_pk_c}/bin/go" ] || continue
+    if [ -z "${_pk_best_ver}" ] || version_gt "${_pk_cand}" "${_pk_best_ver}"; then
+      _pk_best="${_pk_c}"
+      _pk_best_ver="${_pk_cand}"
+    fi
+  done
+  if [ -n "${_pk_best}" ]; then
+    printf '%s\n' "${_pk_best}"
+    return 0
+  fi
   # 缓存只认精确版本：请求 1.25.14 不能退回缓存里的 1.25.4
   if [ "${requested_minor}" = "1" ]; then
-    _pk_c="$(ls -d "${sdk}/go${_pk_mm}"* 2>/dev/null | sort -V | tail -1 || true)"
-    if [ -n "${_pk_c}" ] && [ -x "${_pk_c}/bin/go" ]; then
-      printf '%s\n' "${_pk_c}"
+    _pk_best=""
+    _pk_best_ver=""
+    for _pk_c in "${sdk}"/go*; do
+      [ -d "${_pk_c}" ] || continue
+      [ -x "${_pk_c}/bin/go" ] || continue
+      _pk_cand="${_pk_c##*/}"
+      _pk_cand="${_pk_cand#go}"
+      case "${_pk_cand}" in
+        "${_pk_mm}".*) _pk_tail="${_pk_cand#"${_pk_mm}".}" ;;
+        *) continue ;;
+      esac
+      case "${_pk_tail}" in
+        ''|*[!0-9]*) continue ;;
+      esac
+      if [ -z "${_pk_best_ver}" ] || version_gt "${_pk_cand}" "${_pk_best_ver}"; then
+        _pk_best="${_pk_c}"
+        _pk_best_ver="${_pk_cand}"
+      fi
+    done
+    if [ -n "${_pk_best}" ]; then
+      printf '%s\n' "${_pk_best}"
       return 0
     fi
   fi
@@ -192,23 +313,35 @@ download_sdk() {
     echo "  ⬇️  ${_dl_url}" >&2
     _dl_tried="${_dl_tried}${_dl_tried:+ }${_dl_url}"
     _dl_tmp="${sdk}/.tmp-${_dl_name}.$$"
+    _dl_extract="${sdk}/.extract-${_dl_name}.$$"
     _dl_err="${sdk}/.err-${_dl_name}.$$"
-    rm -rf "${_dl_tmp}"
-    mkdir -p "${_dl_tmp}"
+    rm -rf "${_dl_tmp}" "${_dl_extract}"
+    mkdir -p "${_dl_tmp}" "${_dl_extract}"
     # 下载与解压分两步，失败时能说清是"取不到"还是"解不开"
     if ! fetch_url "${_dl_url}" 120 > "${_dl_tmp}/.pkg" 2>"${_dl_err}"; then
-      echo "  · 下载失败：$(tail -1 "${_dl_err}" 2>/dev/null)" >&2
-    elif ! tar -xzf "${_dl_tmp}/.pkg" --strip-components=1 -C "${_dl_tmp}" 2>"${_dl_err}"; then
-      echo "  · 解压失败：$(tail -1 "${_dl_err}" 2>/dev/null)" >&2
+      echo "  · 下载失败：$(last_line "${_dl_err}")" >&2
+    elif ! tar -xzf "${_dl_tmp}/.pkg" -C "${_dl_extract}" 2>"${_dl_err}"; then
+      echo "  · 解压失败：$(last_line "${_dl_err}")" >&2
     else
       rm -f "${_dl_tmp}/.pkg"
-      rm -rf "${sdk}/go${_dl_ver}"
-      mv "${_dl_tmp}" "${sdk}/go${_dl_ver}"
-      rm -f "${_dl_err}"
-      echo "  ✅ 已下载 go${_dl_ver}（${arch}）→ ${sdk}/go${_dl_ver}" >&2
-      return 0
+      if [ -x "${_dl_extract}/go/bin/go" ]; then
+        _dl_root="${_dl_extract}/go"
+      elif [ -x "${_dl_extract}/bin/go" ]; then
+        _dl_root="${_dl_extract}"
+      else
+        _dl_root=""
+      fi
+      if [ -z "${_dl_root}" ]; then
+        echo "  · 解压失败：压缩包内未找到 bin/go" >&2
+      else
+        rm -rf "${sdk}/go${_dl_ver}"
+        mv "${_dl_root}" "${sdk}/go${_dl_ver}"
+        rm -rf "${_dl_tmp}" "${_dl_extract}" "${_dl_err}"
+        echo "  ✅ 已下载 go${_dl_ver}（${arch}）→ ${sdk}/go${_dl_ver}" >&2
+        return 0
+      fi
     fi
-    rm -rf "${_dl_tmp}" "${_dl_err}"
+    rm -rf "${_dl_tmp}" "${_dl_extract}" "${_dl_err}"
     echo "  · 尝试下一个源" >&2
   done
   echo "  ✗ 所有下载源均失败：${_dl_tried}（可设 BP_GO_MIRROR）" >&2
