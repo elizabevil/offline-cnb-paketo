@@ -60,6 +60,7 @@
 |---|---|
 | [binaries/](guides/binaries/) | **二进制工具使用**：cnb / bksmartpacker 命令参考 |
 | [GUD-012-just-invocation.md](guides/GUD-012-just-invocation.md) | **just 调用速查**：入口、具名参数与环境变量、参数对照表 |
+| [GUD-013-runtime-setup.md](guides/GUD-013-runtime-setup.md) | Debian 13 容器运行时准备：podman / docker / qemu-user 安装与启动 |
 | [GUD-011-verify.md](guides/GUD-011-verify.md) | L1–L6 验证手册（含 libc 一致性检查） |
 | [GUD-001-arm64.md](guides/GUD-001-arm64.md) | arm64 验证：架构边界、物料固定、断言步骤 |
 | [GUD-004-bk-build-delivery.md](guides/GUD-004-bk-build-delivery.md) | BK 交付包生成与校验 |

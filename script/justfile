@@ -41,6 +41,11 @@ list:
 doctor:
     @{{_cnb_bin}}{{platform_flag}} --file {{_script}}/../project/assets.toml materials verify
 
+# 安装并启动容器运行时（Debian 13）：podman（默认）/ docker / all
+[group('工具')]
+setup-runtime *args:
+    @{{ _script }}/setup-runtime.sh {{ args }}
+
 # 编译工具到 script/bin（换架构：just platform=linux-arm64 tools）
 [group('工具')]
 tools:

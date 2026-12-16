@@ -40,7 +40,7 @@ offline-paketo-bk   → s-mart.tar.gz（应用层）
 
 ## 快速开始
 
-前置：Go、podman（或 docker）、just。
+前置：Go、podman（或 docker）、just。Debian 13 上的安装与启动见 [GUD-013-runtime-setup.md](docs/guides/GUD-013-runtime-setup.md)（或 `bash /home/debi/IdeaProjects/Learn-cnb-paketo/script/setup-runtime.sh`）。
 
 ```bash
 just                  # 列出全部配方（每个 recipe 的最后一行注释就是用法）
