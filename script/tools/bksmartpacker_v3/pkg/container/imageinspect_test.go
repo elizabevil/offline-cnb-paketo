@@ -3,6 +3,8 @@ package container
 import (
 	"reflect"
 	"testing"
+
+	"bksmartpacker/pkg/model"
 )
 
 // `image inspect` 的返回结构样本（按 podman 5 / docker 27 的结构手写，待真机校正）。
@@ -91,16 +93,16 @@ func TestParseImageInspect(t *testing.T) {
 		want ImageInspect
 	}{
 		{"podman 单架构镜像", podmanSingleImage, ImageInspect{
-			Platform: Platform{OS: "linux", Arch: "arm64"},
+			Platform: model.Platform{OS: "linux", Arch: "arm64"},
 			Labels:   map[string]string{"io.buildpacks.base.distro.name": "debian"},
 		}},
 		{"docker 单架构镜像", dockerSingleImage, ImageInspect{
-			Platform: Platform{OS: "linux", Arch: "arm64"},
+			Platform: model.Platform{OS: "linux", Arch: "arm64"},
 		}},
 		{"podman 多架构清单（不猜）", podmanManifestList, ImageInspect{}},
 		{"docker 多架构清单（不猜）", dockerManifestList, ImageInspect{}},
 		{"podman 清单只有一个架构", podmanSingleManifestList, ImageInspect{
-			Platform: Platform{OS: "linux", Arch: "arm64"},
+			Platform: model.Platform{OS: "linux", Arch: "arm64"},
 		}},
 		{"空输出", "", ImageInspect{}},
 		{"非法 JSON", "not json", ImageInspect{}},
@@ -115,17 +117,5 @@ func TestParseImageInspect(t *testing.T) {
 				t.Fatalf("labels = %v, want %v", got.Labels, tc.want.Labels)
 			}
 		})
-	}
-}
-
-func TestPlatformValidAndSlash(t *testing.T) {
-	if (Platform{}).Valid() {
-		t.Fatal("空平台应当无效")
-	}
-	if !(Platform{OS: "linux", Arch: "arm64"}).Valid() {
-		t.Fatal("完整平台应当有效")
-	}
-	if got := (Platform{OS: "linux", Arch: "arm64"}).Slash(); got != "linux/arm64" {
-		t.Fatalf("Slash = %q", got)
 	}
 }

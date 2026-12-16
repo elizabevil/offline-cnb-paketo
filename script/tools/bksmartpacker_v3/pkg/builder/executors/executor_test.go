@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"bksmartpacker/pkg/container"
+	"bksmartpacker/pkg/model"
 )
 
 func newOptionsTestExecutor(t *testing.T, cfg container.Config) *ContainerExecutor {
@@ -139,7 +140,7 @@ func TestWheelsDirMountsReadOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	e := &ContainerExecutor{runtime: container.Config{
-		Platform:  "linux-amd64",
+		Platform:  model.Platform{OS: "linux", Arch: "amd64"},
 		Cache:     container.Cache{HostPath: t.TempDir(), ContainerPath: "/layers/cache"},
 		WheelsDir: wheelsDir,
 	}}
@@ -169,7 +170,7 @@ func TestWheelsDirMissing(t *testing.T) {
 func TestPrepareFakeRunnerReusesExistingImage(t *testing.T) {
 	calls := writeFakeRunnerCLI(t, 0)
 	e := &ContainerExecutor{runtime: container.Config{
-		Platform: "linux/amd64",
+		Platform: model.Platform{OS: "linux", Arch: "amd64"},
 		Outer:    container.RuntimeConfig{Backend: container.BackendPodman, Binary: calls.bin},
 	}}
 	if err := e.prepareFakeRunner(context.Background()); err != nil {
@@ -187,7 +188,7 @@ func TestPrepareFakeRunnerReusesExistingImage(t *testing.T) {
 func TestPrepareFakeRunnerImportsWhenMissing(t *testing.T) {
 	calls := writeFakeRunnerCLI(t, 1)
 	e := &ContainerExecutor{runtime: container.Config{
-		Platform: "linux/amd64",
+		Platform: model.Platform{OS: "linux", Arch: "amd64"},
 		Outer:    container.RuntimeConfig{Backend: container.BackendPodman, Binary: calls.bin},
 	}}
 	if err := e.prepareFakeRunner(context.Background()); err != nil {

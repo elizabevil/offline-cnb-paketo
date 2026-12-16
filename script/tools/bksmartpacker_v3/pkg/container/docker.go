@@ -23,8 +23,8 @@ func (d *docker) Import(ctx context.Context, o ImportOptions) error {
 	for _, change := range importChanges(o.Labels) {
 		args = append(args, "-c", change)
 	}
-	if o.Platform != "" {
-		args = append(args, "--platform", PlatformSlash(o.Platform))
+	if o.Platform.Valid() {
+		args = append(args, "--platform", o.Platform.Slash())
 	}
 	args = append(args, "-", o.Image)
 	_, err := d.run(ctx, o.Stdin, args...)

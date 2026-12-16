@@ -17,6 +17,7 @@ import (
 	"bksmartpacker/pkg/env"
 	"bksmartpacker/pkg/fsutil"
 	"bksmartpacker/pkg/log"
+	"bksmartpacker/pkg/model"
 	"bksmartpacker/pkg/plan"
 	"bksmartpacker/pkg/smartpkg"
 	"bksmartpacker/pkg/source"
@@ -27,7 +28,7 @@ type ContainerExecutor struct {
 	plan            plan.BuildPlan
 	runtime         container.Config
 	cnbBuilderImage string
-	builderPlatform container.Platform
+	builderPlatform model.Platform
 	builderLabels   map[string]string
 	runImageArchive string
 	wheelsDir       string
@@ -346,15 +347,12 @@ func (e *ContainerExecutor) buildRunOptions(in buildInput) container.RunOptions 
 		}
 	}
 	// 目标平台 → CNB_TARGET_*；不指定就不注入，由容器内 uname -m 决定
-	if pf := e.runtime.Platform; pf != "" {
-		osName, arch := container.SplitPlatform(pf)
-		setEnv(env.TargetOS, osName)
-		setEnv(env.TargetArch, arch)
+	if pf := e.runtime.Platform; pf.Valid() {
+		setEnv(env.TargetOS, pf.OS)
+		setEnv(env.TargetArch, pf.Arch)
 	}
 	// 壳平台：按 builder 镜像自身架构，不受目标平台影响
-	if e.builderPlatform.Valid() {
-		o.Platform = e.builderPlatform.Slash()
-	}
+	o.Platform = e.builderPlatform
 	bind(e.workspace.Host, e.workspace.Container, false)
 	bind(e.runtime.Inner.Socket, container.DockerSocketContainerPath, false)
 	setEnv(env.DockerHost, container.DockerHostURL)
@@ -509,9 +507,8 @@ func (e *ContainerExecutor) exportGroupImageV2(ctx context.Context, group *plan.
 
 func (e *ContainerExecutor) buildSMartPackageV2(_ context.Context) error {
 	if e.plan.Architecture == "" {
-		if pf := e.runtime.Platform; pf != "" {
-			_, arch := container.SplitPlatform(pf)
-			e.plan.Architecture = arch
+		if pf := e.runtime.Platform; pf.Valid() {
+			e.plan.Architecture = pf.Arch
 		} else {
 			e.plan.Architecture = runtime.GOARCH
 		}

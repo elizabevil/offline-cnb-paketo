@@ -8,6 +8,8 @@ import (
 	"os"
 	"sort"
 	"strings"
+
+	"bksmartpacker/pkg/model"
 )
 
 // base 持有 CLI 二进制、socket 与后端类型，并实现公共命令。
@@ -56,8 +58,8 @@ func (b base) Run(ctx context.Context, o RunOptions) error {
 	if o.Privileged {
 		args = append(args, "--privileged")
 	}
-	if o.Platform != "" {
-		args = append(args, "--platform", o.Platform)
+	if o.Platform.Valid() {
+		args = append(args, "--platform", o.Platform.Slash())
 	}
 	if o.User != "" {
 		args = append(args, "--user", o.User)
@@ -135,7 +137,7 @@ func (b base) ImageInspect(ctx context.Context, reference string) (ImageInspect,
 
 // ImageInspect 是 `image inspect` 的结果。
 type ImageInspect struct {
-	Platform Platform
+	Platform model.Platform
 	Labels   map[string]string
 }
 
@@ -170,15 +172,15 @@ func parseImageInspect(out string) ImageInspect {
 // platform 取镜像的平台。
 // 多架构清单没有单一平台：podman 从 Manifests[].platform 取，
 // docker 靠 Size<0 且 RootFS.Layers 为空识别。多个架构时不做猜测，返回空平台。
-func (i imageInspect) platform() Platform {
+func (i imageInspect) platform() model.Platform {
 	if isManifestList(i) {
 		if len(i.Manifests) == 1 {
 			p := i.Manifests[0].Platform
-			return Platform{OS: p.OS, Arch: p.Arch}
+			return model.Platform{OS: p.OS, Arch: p.Arch}
 		}
-		return Platform{}
+		return model.Platform{}
 	}
-	return Platform{OS: i.Os, Arch: i.Architecture}
+	return model.Platform{OS: i.Os, Arch: i.Architecture}
 }
 
 // isManifestList 判断 inspect 元素是不是多架构清单。

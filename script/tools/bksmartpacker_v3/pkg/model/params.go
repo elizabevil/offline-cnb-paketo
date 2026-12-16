@@ -26,9 +26,9 @@ type Params struct {
 	BaseImageID string `json:"baseImageId,omitempty"`
 	// Architecture 目标镜像架构
 	Architecture string `json:"architecture,omitempty"`
-	// Platform 目标平台（os/arch）：写入 CNB_TARGET_OS/CNB_TARGET_ARCH，决定 artifact 架构。
+	// Platform 目标平台：写入 CNB_TARGET_OS/CNB_TARGET_ARCH，决定 artifact 架构。
 	// 不指定则不注入，由容器内 uname -m 决定；不影响构建容器的平台。
-	Platform string `json:"platform,omitempty"`
+	Platform Platform `json:"platform"`
 	// Network 构建容器与 sidecar 的网络模式
 	Network string `json:"network,omitempty"`
 	// ArtifactFields v2 artifact.json 字段覆盖

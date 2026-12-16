@@ -3,6 +3,8 @@ package container
 import (
 	"context"
 	"io"
+
+	"bksmartpacker/pkg/model"
 )
 
 // Client 包装具体的 podman/docker 实现。
@@ -38,7 +40,7 @@ type Mount struct {
 type RunOptions struct {
 	Image      string
 	Name       string
-	Platform   string
+	Platform   model.Platform
 	User       string
 	Userns     string
 	Network    string
@@ -61,7 +63,7 @@ type SaveOptions struct {
 
 // ImportOptions 描述一次镜像导入。
 type ImportOptions struct {
-	Platform string
+	Platform model.Platform
 	Image    string
 	Stdin    io.Reader
 	// Labels 是导入时写进镜像配置的 OCI label（如 io.buildpacks.base.distro.*）。

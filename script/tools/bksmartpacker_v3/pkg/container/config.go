@@ -1,7 +1,6 @@
 package container
 
 import (
-	"bksmartpacker/pkg/env"
 	"errors"
 	"fmt"
 	"os"
@@ -10,6 +9,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"bksmartpacker/pkg/env"
+	"bksmartpacker/pkg/model"
 )
 
 // Backend 是容器运行时后端。
@@ -104,7 +106,7 @@ type Config struct {
 	Inner            RuntimeConfig
 	Environment      Environment
 	ExportMode       ExportMode
-	Platform         string
+	Platform         model.Platform
 	Network          string
 	ExtraMounts      []string
 	ExtraMountSpecs  []Mount
@@ -165,7 +167,6 @@ type envConfig struct {
 	InnerContainerCLI string
 	DockerSock        string
 	ExportMode        string
-	Platform          string
 	Network           string
 	ExtraMounts       string
 	RunImageArchive   string
@@ -188,7 +189,6 @@ func readEnv(getenv func(string) string) envConfig {
 		InnerContainerCLI: getenv(env.InnerContainerCLI),
 		DockerSock:        getenv(env.DockerHostSock),
 		ExportMode:        getenv(env.ImageExportMode),
-		Platform:          "",
 		Network:           getenv(env.ContainerNetwork),
 		ExtraMounts:       getenv(env.ContainerMounts),
 		RunImageArchive:   getenv(env.RunImageArchiveHostFile),
@@ -352,7 +352,6 @@ func newConfig(outerBackend, innerBackend Backend, environment Environment, driv
 		Inner:            RuntimeConfig{Backend: innerBackend, Binary: innerBinary, Socket: innerSocket},
 		Environment:      environment,
 		ExportMode:       exportMode,
-		Platform:         strings.TrimSpace(env.Platform),
 		Network:          strings.TrimSpace(env.Network),
 		ExtraMounts:      rawMounts,
 		ExtraMountSpecs:  mountSpecs,

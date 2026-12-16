@@ -21,9 +21,8 @@ func (p *podman) Import(ctx context.Context, o ImportOptions) error {
 	for _, change := range importChanges(o.Labels) {
 		args = append(args, "-c", change)
 	}
-	if o.Platform != "" {
-		osName, arch := SplitPlatform(o.Platform)
-		args = append(args, "--os", osName, "--arch", arch)
+	if o.Platform.Valid() {
+		args = append(args, "--os", o.Platform.OS, "--arch", o.Platform.Arch)
 	}
 	args = append(args, "-", o.Image)
 	_, err := p.run(ctx, o.Stdin, args...)

@@ -138,7 +138,7 @@ func (o Options) Params() (*model.Params, error) {
 		PackagingVersion: o.PackagingVersion,
 		BaseImageID:      o.BaseImageID,
 		Architecture:     o.Architecture,
-		Platform:         o.Platform,
+		Platform:         model.ParsePlatform(o.Platform),
 		Network:          o.Network,
 		ArtifactFields:   fields,
 		AllowPartial:     o.AllowPartial,
