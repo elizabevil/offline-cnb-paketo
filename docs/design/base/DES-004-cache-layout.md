@@ -9,8 +9,9 @@
 以下十条是设计约束，实现必须满足；改动前先对照。
 
 ```text
-C1  target 键 = <os>-<arch>-<libc>，如 linux-amd64-gnu
-    宿主架构、QEMU、builder 架构都不进入键
+C1  target 键 = <os>-<arch>-<libc>，如 linux-arm64-gnu
+    <arch> 取自 builder 镜像架构（工具链要在壳里跑，必须与壳同架构）
+    键只有这三段，不因宿主架构或 QEMU 模拟多出维度
 
 C2  缓存根只有一个：宿主 BKS_CACHE_HOST_DIR，容器内挂到 /layers/cache
     其它路径都由它派生，不设第二个默认目录
@@ -73,6 +74,20 @@ targets/<t>/     二进制资产，按 target 隔离，不跨架构复用
 不采用 `target-first` 作为唯一分层，是因为 `shared/`（go module 等）跨 target
 存在，混在一层会让清理边界变得模糊。
 
+### 2.1 target 的来源
+
+```text
+<arch>  builder 镜像架构（bksmartpacker image inspect）
+<libc>  builder 镜像 ENV 的 BP_BUILDER_LIBC
+          ↓
+bksmartpacker 算 linux-<arch>-<libc>，写进 platform env 的 CNBX_CACHE_TARGET
+          ↓
+buildpack 的 cache_target() 直接采用；未下发时才本地兜底（容器内 uname -m + 探测 libc）
+```
+
+target 是 **builder 镜像的属性**，不由宿主架构或 `--platform` 决定。`--platform`
+只写 `CNB_TARGET_*`（目标平台声明），与 target 不一致时按交叉编译处理（只告警）。
+
 按来源区分而不是按账号：同一来源共用、不同来源分开，`source-id` 取来源地址的
 `sha256(...)[:12]`。本地 wheel 不使用 source-id，而用内容 hash（`local-<hash>`）。
 
@@ -80,15 +95,15 @@ targets/<t>/     二进制资产，按 target 隔离，不跨架构复用
 
 ### 3.1 Go
 
-| 目录 | 写入者 | 键 | 分桶轴 |
-|---|---|---|---|
-| `targets/<t>/go/download/` | go-dist | 压缩包文件名 | 环境 |
-| `targets/<t>/go/sdk/go<version>/` | go-dist | 版本号 | 环境 |
-| `shared/gomod/` | go-build | 模块路径 + 校验和 | 共享 |
-| `shared/gocache/` | go-build | Go 自身按编译参数 | 共享 |
+| 目录 | 写入者 | 键 |
+|---|---|---|
+| `targets/<t>/go/download/` | go-dist | 压缩包文件名 |
+| `targets/<t>/go/sdk/go<version>/` | go-dist | 版本号 |
+| `shared/gomod/` | go-build | 模块路径 + 校验和 |
+| `shared/gocache/` | go-build | Go 自身按编译参数 |
 
-工具链（Go SDK）按**环境架构**分桶：它必须在构建环境里能跑，跟产物架构无关；
-产物架构由构建命令（`GOARCH`/`GOOS`）决定。
+`<t>` 是唯一的缓存桶名 `linux-<arch>-<libc>`，`<arch>` 取自 builder 镜像架构。
+工具链（Go SDK）在壳里跑，必须与壳同架构；产物架构由构建命令（`GOARCH`/`GOOS`）决定。
 
 go-dist 取 SDK 的顺序固定：
 

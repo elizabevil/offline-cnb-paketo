@@ -83,10 +83,11 @@ just src=/path/to/app package
 > `builder:arm64-debian-gnu`；目标平台用 `--platform linux/arm64` 指定。
 >
 > 只有一个平台参数：**`--platform` 是目标平台**（写进 `CNB_TARGET_OS/CNB_TARGET_ARCH`，
-> 只是平台声明）。产物架构由构建命令决定（Go 走 `GOARCH`/`GOOS` 交叉编译），
-> 构建期 SDK 架构跟环境走（容器实际 CPU）。构建容器（CNB 壳）的平台始终按
-> `--builder-image` 指定镜像自身的架构，不受 `--platform` 影响——壳由镜像唯一确定。
-> 目标架构与壳架构不一致是合法组合（应用有架构区分、壳可选架构），只告警不拦。
+> 只是平台声明，不决定缓存桶）。缓存桶名 `linux-<arch>-<libc>` 的 `<arch>` 取自
+> builder 镜像架构；产物架构由构建命令决定（Go 走 `GOARCH`/`GOOS` 交叉编译）。
+> 构建容器（CNB 壳）的平台始终按 `--builder-image` 指定镜像自身的架构，
+> 不受 `--platform` 影响——壳由镜像唯一确定。目标架构与壳架构不一致是合法组合
+> （交叉编译），只告警不拦。
 
 ```bash
 tar xzf offline-paketo-bk-1.0.0-amd64-debian.tar.gz

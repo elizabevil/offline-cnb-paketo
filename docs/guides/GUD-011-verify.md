@@ -222,18 +222,20 @@ BKS_MATRIX_FULL=1 just --justfile project/offline-paketo-bk/justfile test-go-mat
 | offline 阶段报 `所有下载源均失败` | SDK 缓存缺失，且断网下无法下载 |
 | online 阶段 SDK 仍不在缓存 | `BP_GO_MIRROR` 不可达或版本号不被镜像提供 |
 
-架构相关（两轴：环境架构 / 应用架构；另有 CNB 的目标平台声明）：
+架构相关：
 
 ```text
-环境架构  容器实际 CPU（uname -m）—— 工具链随它
-应用架构  产物架构 —— 由构建命令决定（GOARCH / wheel 平台 / npm arch）
-平台声明  CNB_TARGET_OS/CNB_TARGET_ARCH —— 只是声明，不决定产物架构
+缓存桶名  linux-<arch>-<libc>，<arch> 取自 builder 镜像架构
+          工具链在壳里跑，必须与壳同架构；产物架构由构建命令决定
+          （工具链与产物可以不同架构，如 arm64 壳交叉编译 amd64）
+目标平台  CNB_TARGET_OS/CNB_TARGET_ARCH（--platform）
+          是声明，不决定缓存桶；与壳架构不一致属交叉编译，只告警
 ```
 
 | 现象 | 含义与处理 |
 |---|---|
 | `目标架构 X ≠ 壳架构 Y` | **合法组合**（应用有架构区分、CNB 壳可选架构），只告警不拦。风险在 .so / cgo / 原生扩展：这类依赖要到编译期或运行期才暴露，Python 侧要选与目标架构一致的 wheel |
-| 缓存目录是 `targets/linux-amd64-gnu/…` 但用的是 arm64 壳 | 平台没注入 `CNB_TARGET_ARCH`，构建期回落到容器内 `uname -m`（实际执行环境）；`--platform linux/arm64` 会显式注入 |
+| 缓存目录是 `targets/linux-amd64-gnu/…` 但壳是 arm64 | 桶名来自 `CNBX_CACHE_TARGET`（builder 镜像架构）或本地 `uname -m`；出现 amd64 说明壳实际是 amd64，或镜像架构被误判。`--platform` 只影响 `CNB_TARGET_*`，不改变桶名 |
 
 ---
 

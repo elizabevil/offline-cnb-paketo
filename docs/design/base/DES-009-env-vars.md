@@ -1,6 +1,7 @@
 # 参数与环境变量管理
 
 > 状态：**当前实现**。
+> 变量全量登记（owner 与 readers）见 [`project/build-vars.toml`](../../../project/build-vars.toml)。
 
 ## 1. 规则
 
@@ -14,12 +15,12 @@
 7. 常量按功能分组，不集中成单个大 const 块
 ```
 
-命名空间（谁能用什么前缀）：
+命名空间：
 
 ```text
-BP_*    buildpack 输入变量（官方 paketo 与我们自建共用）
+BP_*    buildpack 输入（官方 paketo 与我们自建共用）
 BKS_*   bksmartpacker 工具
-CNB_*   CNB 协议变量 —— 只有官方规范那一份，我们不新增
+CNB_*   CNB 协议 —— 只有官方规范那一份，我们不新增
 CNBX_*  我们自建（cnb 工具、离线基座的实现细节）
 ```
 
@@ -38,7 +39,18 @@ HOST_SOCK         宿主 socket
 CONTAINER_*       容器内路径或参数
 ```
 
-## 2. bksmartpacker 变量
+## 2. 变量总览
+
+| 组 | 写 | 读 |
+|---|---|---|
+| `BKS_*` | just / 宿主环境 | bksmartpacker |
+| `CNB_*` | 平台 / lifecycle | lifecycle、buildpack |
+| `CNBX_*` | 平台 / 镜像 / just | cnb 工具、buildpack |
+| `BP_*` 与工具原生 | app_desc / --env / 镜像 ENV | buildpack |
+
+### 2.1 bksmartpacker（`BKS_*`）
+
+写：just / 宿主环境；读：bksmartpacker。
 
 | 变量 | 作用 |
 |---|---|
@@ -64,50 +76,99 @@ CONTAINER_*       容器内路径或参数
 | `BKS_LOG_LEVEL` | 日志级别：`debug` / `info` / `warn` / `error` |
 | `NO_COLOR` | 禁用彩色日志（标准变量） |
 
-## 3. 宿主与容器对照
+### 2.2 宿主 → 容器
 
-| 宿主 | 容器 | 说明 |
+宿主变量由 just / 调用方写，容器侧变量由 bksmartpacker 写（镜像 ENV、platform env 或容器 env）。
+
+| 宿主 | 容器 | 读 | 说明 |
+|---|---|---|---|
+| `BKS_CACHE_HOST_DIR` | `CNB_CACHE_DIR` | buildpack | 缓存根 / `/layers/cache` |
+| `BKS_RUN_IMAGE_ARCHIVE_HOST_FILE` | `CNBX_RUN_IMAGE_ARCHIVE` | cnb | run image 归档 |
+| `BKS_RUNTIME_HOST_DIR` | `CNBX_RUNTIME_DIR` | buildpack | SDK 根目录 |
+| `BKS_WORKSPACE_HOST_DIR` | `/cnb/work` | lifecycle | 构建工作区 |
+| `BKS_DOCKER_HOST_SOCK` | `DOCKER_HOST` | lifecycle | 容器内 socket 地址 |
+| builder 镜像 | `CNBX_CACHE_TARGET` | buildpack | 缓存桶名 `linux-<arch>-<libc>`（见 §2.3） |
+
+### 2.3 `CNB_*` —— CNB 协议（不能改名）
+
+写：平台（bksmartpacker）或 lifecycle；读：lifecycle、buildpack。
+
+| 变量 | 写 | 读 | 说明 |
+|---|---|---|---|
+| `CNB_APP_DIR` | lifecycle | buildpack | 应用目录 |
+| `CNB_LAYERS_DIR` | lifecycle | buildpack | 层目录 |
+| `CNB_PLATFORM_DIR` | lifecycle | buildpack | platform 目录 |
+| `CNB_CACHE_DIR` | bksmartpacker | buildpack | 缓存根 `/layers/cache` |
+| `CNB_LAYOUT_DIR` | bksmartpacker | cnb | layout 输出目录 |
+| `CNB_PLATFORM_API` | bksmartpacker | lifecycle | platform API 版本（`0.11`） |
+| `CNB_TARGET_OS` / `CNB_TARGET_ARCH` | bksmartpacker（`--platform`） | lifecycle | 目标平台声明 |
+| `CNB_TARGET_DISTRO_NAME` / `CNB_TARGET_DISTRO_VERSION` | lifecycle | lifecycle | 目标发行版 |
+| `CNB_REGISTRY_AUTH` | bksmartpacker | lifecycle | 镜像仓库凭证 |
+| `CNB_RUN_IMAGE` | bksmartpacker | lifecycle | run image |
+| `CNB_USER_ID` / `CNB_GROUP_ID` | 镜像 ENV | lifecycle | builder 用户 |
+
+### 2.4 `CNBX_*` —— 我们自建
+
+写：平台 / 镜像 / just；读：cnb 工具、buildpack。
+
+| 变量 | 写 | 读 | 说明 |
+|---|---|---|---|
+| `CNBX_CACHE_TARGET` | bksmartpacker（从 builder 镜像推导） | buildpack | 缓存桶名 `linux-<arch>-<libc>` |
+| `CNBX_SHELL_DIR` | 镜像 ENV / just | buildpack | 容器内共享 shell 库目录 |
+| `CNBX_TOOL` | 镜像 ENV | buildpack | 容器内 cnb 工具路径 |
+| `CNBX_RUNTIME_DIR` | 镜像 ENV / just 挂载 | buildpack | 容器内运行时根目录 |
+| `CNBX_OCI_TOOL` | 宿主 env | cnb | OCI 镜像工具 |
+| `CNBX_CONTAINER_CLI` | 宿主 env | cnb | 容器 CLI |
+| `CNBX_MATERIALS_MIRROR` | 宿主 env | cnb | 物料镜像前缀 |
+| `CNBX_REPO_ROOT` | 宿主 env | cnb | 仓库根目录覆盖 |
+| `CNBX_RUN_USER` | 宿主 env | cnb | lifecycle 运行用户 |
+| `CNBX_VERSION` | pipeline build arg | Dockerfile | cnb 工具版本 |
+| `CNBX_PLATFORM` | just 调用方 | just | 目标平台选择 |
+| `CNBX_BIN` / `CNBX_BIN_PATH` | 宿主 env | 脚本 | cnb 可执行文件路径 |
+| `CNBX_ASSETS` / `CNBX_PROFILE` | 宿主 env | just | 物料清单 / 流水线配置覆盖 |
+| `CNBX_EXPORT_MODE` | bksmartpacker | cnb | 导出方式 |
+| `CNBX_LAYER_ARCHIVE` | bksmartpacker | cnb | 层归档路径 |
+| `CNBX_RUN_IMAGE_ARCHIVE` | bksmartpacker | cnb | run image 归档路径 |
+| `CNBX_BUILDPACK_ALIASES` | bksmartpacker | cnb | buildpack 别名 |
+| `CNBX_RUNTIMES` | 宿主 env | 测试脚本 | 运行时目录（e2e 用） |
+| `CNBX_DIND_BRIDGE` / `CNBX_DIND_IP_FORWARD` / `CNBX_DIND_IPTABLES` | 镜像 ENV | dind 入口脚本 | 网络参数 |
+
+### 2.5 `BP_*` 与工具原生变量 —— buildpack 输入
+
+三层优先级（高者覆盖低者）：
+
+```text
+① 运行时平台 env      app_desc / --env-file / --env  →  /platform/env/<KEY>
+② builder 镜像 ENV    默认值，镜像构建时 --build-arg 可改
+③ buildpack 内置兜底  代码里的最后默认值
+```
+
+同一层内再按变量名自身的优先级（官方 `BP_*` 优先于等价工具变量）。
+
+| 变量 | 读 | 归属 |
 |---|---|---|
-| `BKS_CACHE_HOST_DIR` | `CNB_CACHE_DIR` | 缓存根 / `/layers/cache` |
-| `BKS_RUN_IMAGE_ARCHIVE_HOST_FILE` | `CNBX_RUN_IMAGE_ARCHIVE` | run image 归档 |
-| `BKS_RUNTIME_HOST_DIR` | `CNBX_RUNTIME_DIR` | SDK 根目录 |
-| `BKS_WORKSPACE_HOST_DIR` | `/cnb/work` | 构建工作区 |
-| `BKS_DOCKER_HOST_SOCK` | `DOCKER_HOST` | 容器内 socket 地址 |
+| `BP_CPYTHON_VERSION` | cpython | paketo 官方 |
+| `BP_CPYTHON_RM_SETUPTOOLS` | cpython | paketo 官方 |
+| `BP_PIP_REQUIREMENT` | pip-install | paketo 官方 |
+| `BP_PIP_FIND_LINKS` | pip-install, poetry-install | paketo 官方 |
+| `BP_GO_VERSION` | go-dist | paketo 官方 |
+| `BP_NODE_VERSION` | node-engine | paketo 官方 |
+| `BP_NODE_OPTIMIZE_MEMORY` | node-engine | paketo 官方 |
+| `BP_LOG_LEVEL` | 全部 buildpack | paketo 官方 |
+| `BP_GO_MIRROR` | go-dist | 我们自建 |
+| `BP_BUILDER_LIBC` | cpython, go-build, go-dist, node-engine, npm-install | 我们自建 |
+| `CPYTHON_INSTALL_TIMEOUT` | cpython | 我们自建 |
+| `FNM_PATH` | node-engine | 我们自建 |
+| `UV_BIN` | cpython, pip, pip-install, poetry-install | 我们自建 |
+| `UV_*`（`UV_INDEX_URL` 等） | cpython, pip, pip-install, poetry-install | 工具原生 |
+| `GOPROXY` | go-build | 工具原生 |
+| `NPM_CONFIG_REGISTRY` | npm-install | 工具原生 |
+| `FNM_NODE_DIST_MIRROR` | node-engine | 工具原生 |
+| `CGO_ENABLED` | go-build | 标准变量 |
+| `HTTP_PROXY` / `HTTPS_PROXY` | 全部 | 标准变量 |
+| `BKS_PY_WHEELS_ROOT` | pip-install, poetry-install | 平台注入 |
 
-## 4. cnb 变量
-
-| 变量 | 作用 |
-|---|---|
-| `CNBX_REPO_ROOT` | 仓库根目录覆盖（其次是当前工作目录；不做向上探测） |
-| `LOCK_FILE` | lock 文件路径 |
-| `CNB_LAYOUT_DIR` | layout 输出目录 |
-| `CNBX_RUN_USER` | lifecycle 运行用户 |
-| `CNBX_OCI_TOOL` | OCI 镜像工具 |
-| `CNBX_CONTAINER_CLI` | 容器 CLI |
-| `CNBX_MATERIALS_MIRROR` | 物料镜像前缀 |
-
-### 4.1 离线基座自建变量（`CNBX_`）
-
-| 变量 | 作用 |
-|---|---|
-| `CNBX_OCI_TOOL` | OCI 镜像工具（skopeo / docker） |
-| `CNBX_CONTAINER_CLI` | 容器 CLI（podman / docker） |
-| `CNBX_MATERIALS_MIRROR` | 物料下载镜像前缀 |
-| `CNBX_REPO_ROOT` | 仓库根目录覆盖 |
-| `CNBX_LAYOUT_DIR` | layout 输出目录 |
-| `CNBX_RUN_USER` | lifecycle 运行用户 |
-| `CNBX_RUNTIME_DIR` | 容器内挂载运行时根目录（buildpack 读） |
-| `CNBX_SHELL_DIR` | 容器内共享 shell 库目录（buildpack 读） |
-| `CNBX_TOOL` | 容器内 cnb 工具路径（buildpack 读） |
-| `CNBX_VERSION` | cnb 工具版本（镜像构建参数） |
-| `CNBX_PLATFORM` | 目标平台选择（just / 脚本） |
-| `CNBX_BIN` / `CNBX_BIN_PATH` | cnb 可执行文件路径 |
-| `CNBX_ASSETS` / `CNBX_PROFILE` | 物料清单 / 流水线配置覆盖 |
-| `CNBX_EXPORT_MODE` / `CNBX_LAYER_ARCHIVE` / `CNBX_RUN_IMAGE_ARCHIVE` | 导出模式与产物路径 |
-| `CNBX_BUILDPACK_ALIASES` | buildpack 别名输入 |
-| `CNBX_DIND_BRIDGE` / `CNBX_DIND_IP_FORWARD` / `CNBX_DIND_IPTABLES` | dind sidecar 网络参数 |
-
-## 5. 外部协议变量
+### 2.6 外部协议变量
 
 这些属于 Docker / CNB / lifecycle，不能改名：
 
@@ -122,17 +183,13 @@ CNB_LAYERS_DIR
 CNB_PLATFORM_DIR
 CNB_REGISTRY_AUTH
 CNB_RUN_IMAGE
-CNBX_RUN_IMAGE_ARCHIVE
-CNBX_LAYER_ARCHIVE
-CNBX_EXPORT_MODE
-CNBX_BUILDPACK_ALIASES
 SOURCE_GET_URL
 REQUIRED_BUILDPACKS
 OUTPUT_IMAGE
 CACHE_IMAGE
 ```
 
-## 6. 网络参数
+## 3. 网络参数
 
 ```text
 CLI   --network host|bridge|none
@@ -150,44 +207,24 @@ none     仅 loopback
 （不传）  不添加 --network
 ```
 
-## 6.1 buildpack 输入变量：三层优先级
-
-buildpack 的输入变量（`BP_*` 与工具原生变量）按三层取值，高者覆盖低者：
-
-```
-① 运行时平台 env      app_desc / --env-file / --env  →  /platform/env/<KEY>
-② builder 镜像 ENV    默认值，镜像构建时 --build-arg 可改
-③ buildpack 内置兜底  代码里的最后默认值
-```
-
-同一层内再按变量名自身的优先级（官方 `BP_*` 优先于等价工具变量）。
-
-| 类别 | 变量 | 归属 |
-|---|---|---|
-| 官方 Paketo | `BP_CPYTHON_VERSION`、`BP_CPYTHON_RM_SETUPTOOLS`、`BP_PIP_REQUIREMENT`、`BP_PIP_FIND_LINKS`、`BP_GO_VERSION`、`BP_NODE_VERSION`、`BP_NODE_OPTIMIZE_MEMORY`、`BP_LOG_LEVEL` | paketo |
-| 我们自建 | `BP_GO_MIRROR`、`BP_BUILDER_LIBC` | ours |
-| 工具原生 | `UV_*`、`GOPROXY`、`NPM_CONFIG_REGISTRY`、`FNM_NODE_DIST_MIRROR` | tool |
-
-登记表见 [`project/build-vars.toml`](../../../project/build-vars.toml)。
-
-### 6.2 buildpack.toml 的定位
+## 4. buildpack.toml 的定位
 
 `buildpack.toml` 的 `[[metadata.dependencies]]` 是**打包期**的依赖声明与供应链锚点
 （uri + checksum），不是运行时接口——运行时配置一律走环境变量。
 官方 Paketo 的 SDK 来源即声明在此；我们保留同样的字段，但镜像源可运行时覆盖。
 
-## 7. 兼容
+## 5. 兼容
 
 ```text
 本项目自己的旧变量：不保留，出现也不生效
 官方 paketo 变量名：作为兼容别名保留（我们的名字优先）
 ```
 
-### 7.1 buildpack 变量与官方名的关系
+### 5.1 buildpack 变量与官方名的关系
 
 buildpack 输入变量**统一使用官方 paketo 的 `BP_*` 命名空间**：
-`BKS_*` 属于 bksmartpacker、`CNB_*` 属于 cnb 工具与 CNB 协议，都不适合承载
-buildpack 自身的开关。
+`BKS_*` 属于 bksmartpacker、`CNB_*` 属于 CNB 协议、`CNBX_*` 属于我们自建，
+都不适合承载 buildpack 自身的开关。
 
 因此当前不存在"我们自己的名字 + 官方名作别名"的情况；只有在**我们自创**变量时
 才登记别名（历史例子：`BP_PYTHON_VERSION` → `BP_CPYTHON_VERSION`）。
@@ -195,7 +232,7 @@ buildpack 自身的开关。
 如果将来引入自有命名空间（如 `LPB_*`），需整体迁移并保留 `BP_*` 作为兼容别名，
 而不是逐个变量混用。
 
-### 7.2 本项目自己的旧名映射
+### 5.2 本项目自己的旧名映射
 
 旧名到新名（仅本项目自己的变量）：
 

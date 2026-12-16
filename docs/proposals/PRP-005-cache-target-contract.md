@@ -1,6 +1,7 @@
 # cache target 契约与职责边界
 
-> 状态：**提案，待实施**。
+> 状态：**部分实施**：target 契约已落地（单一 target、从 builder 镜像推导、
+> 经 platform env `CNBX_CACHE_TARGET` 下发）；pymirror wheel 缓存仍待实施。
 > 关联：[PRP-011-python-wheel-cache.md](PRP-011-python-wheel-cache.md)、[DES-004-cache-layout.md](../design/base/DES-004-cache-layout.md)。
 
 ## 1. 问题
@@ -53,27 +54,27 @@ buildpack 只消费 target
 
 ## 3. 契约
 
-### 3.1 宿主输入
+### 3.1 target 来源（已实施）
+
+target 不再由宿主传入，也不是 `--platform`：它是 **builder 镜像的属性**。
 
 ```text
-BKS_CACHE_TARGET=linux-amd64-gnu
+<arch>  builder 镜像架构（bksmartpacker image inspect）
+<libc>  builder 镜像 ENV 的 BP_BUILDER_LIBC
+          ↓
+target = linux-<arch>-<libc>
 ```
 
-由 `just package` 或调用方传入。
+理由：工具链（SDK / 解释器 / 运行时）要在壳里跑，必须与壳同架构；
+`--platform` 只决定产物平台声明（`CNB_TARGET_*`），两者不一致属交叉编译。
 
-用途：
-
-```text
-bksmartpacker 写 targets/<target>/pymirror/local-<hash>
-```
-
-### 3.2 builder 内协议
+### 3.2 builder 内协议（已实施）
 
 ```text
 CNBX_CACHE_TARGET=linux-amd64-gnu
 ```
 
-由 bksmartpacker 写入 platform env。
+由 bksmartpacker 写入 platform env（`/platform/env/CNBX_CACHE_TARGET`）。
 
 用途：
 
@@ -81,54 +82,35 @@ CNBX_CACHE_TARGET=linux-amd64-gnu
 pip-install / cpython / npm 等 buildpack 统一读取
 ```
 
-buildpack 的 `cache_target()` 改为：
+buildpack 的 `cache_target()`：
 
 ```text
 CNBX_CACHE_TARGET 优先
-否则本地计算
+否则本地兜底（容器内 uname -m + 探测 libc）
 ```
 
-### 3.3 libc 来源
-
-`just package` 计算：
+### 3.3 libc 来源（已实施）
 
 ```text
-target = linux-<arch>-<libc>
-libc = pipeline [spec.project].libc
+libc = builder 镜像 ENV BP_BUILDER_LIBC
 ```
 
-当前：
-
-```toml
-libc = "gnu"
-```
-
-过渡期：
-
-```text
-BKS_TARGET_LIBC 覆盖
-默认 gnu
-```
-
-后续由 `cnb pipeline` 直接提供 target。
+镜像没声明该变量时，bksmartpacker 不下发 `CNBX_CACHE_TARGET`，
+buildpack 本地兜底探测（`_detect_libc()`）。
 
 ## 4. 数据流
 
 ```text
-pipeline.toml
-  [spec.project].platform
-  [spec.project].libc
-        ↓
-just package
-  BKS_CACHE_TARGET=linux-amd64-gnu
+builder 镜像
+  arch（image inspect）
+  BP_BUILDER_LIBC（镜像 ENV）
         ↓
 bksmartpacker
-  targets/<target>/pymirror/local-<hash>
-  CNBX_CACHE_TARGET=<target>
+  CNBX_CACHE_TARGET=linux-<arch>-<libc>   （写 platform env）
         ↓
 buildpack
-  targets/<target>/python/uv
-  find-links .../local-<hash>/...
+  cache_target() 直接采用
+  targets/<target>/python/uv 等
 ```
 
 ## 5. 环境变量
@@ -227,19 +209,11 @@ for d in ${find_links}
 或改用换行/冒号分隔
 ```
 
-### 8.4 target 与平台不一致
+### 8.4 target 与平台不一致（已实施）
 
-`BKS_CACHE_TARGET` 必须与：
-
-```text
---platform
-CNB_TARGET_OS
-CNB_TARGET_ARCH
-```
-
-一致。
-
-建议在 bks 启动时校验 target 前缀。
+target 取自 builder 镜像，与 `--platform`/`CNB_TARGET_*` 是两回事：
+两者不一致属交叉编译（合法）。bksmartpacker 在启动时比对
+target 平台与 `--platform`，不一致只告警，不拦。
 
 ### 8.5 并发 staging
 

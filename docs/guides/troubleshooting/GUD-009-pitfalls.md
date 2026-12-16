@@ -322,9 +322,9 @@ arm64 Docker host daemon       → 本次复现 singleton
 | | |
 |---|---|
 | 现象 | `CNBX_PLATFORM=linux/arm64` 下 cpython buildpack 下载 `cpython-*-linux-x86_64-gnu` |
-| 原因 | 解释器架构跟**环境**走（`uv python install` 按运行平台选），所以下到 x86_64 说明壳本身就是 amd64。`CNB_TARGET_ARCH` 只决定应用轴缓存桶名，不参与选架构 |
-| 状态 | 选架构这一环没问题；待查的是 `CNB_TARGET_ARCH` 为什么与壳架构不一致 |
-| 影响 | 不是 dind/pind 运行时问题，是架构声明与实际执行环境不一致 |
+| 原因 | 解释器架构跟壳走（`uv python install` 按运行平台选），所以下到 x86_64 说明壳本身就是 amd64；缓存桶名来自 builder 镜像架构，与 `CNB_TARGET_ARCH` 无关 |
+| 状态 | 已由 `CNBX_CACHE_TARGET`（builder 镜像推导）统一桶名 |
+| 影响 | 不是 dind/pind 运行时问题，是镜像架构与目标平台声明不一致 |
 
 ### 22. 测试产物必须带方案/架构
 
