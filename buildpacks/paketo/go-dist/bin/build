@@ -2,6 +2,7 @@
 # go-dist buildpack：提供 Go SDK（构建期工具链，不进运行镜像）
 #
 # 版本规则（重要）：
+#   仅支持 Go 1.21 及以上（1.21 起发布包统一带 patch 段，如 go1.21.0.tar.gz）
 #   BP_GO_VERSION=1.27       → 解析该 minor 的"最新 patch"（当前 1.27.5 / 1.26.11 / 1.25.14）
 #   BP_GO_VERSION=1.27.5     → 原样使用（版本号本身即开关，用于固定到具体 patch）
 #   不设置                    → 取 go.mod 的 go 指令，再按上面两条处理
@@ -79,9 +80,21 @@ fetch_url() {
 }
 
 # ── 版本解析 ───────────────────────────────────────────────────────────
-# v >= 1.21 ？（1.21 起发布包才带 patch 段，例如 go1.21.0）
-go_version_ge_121() {
-  printf '1.21\n%s\n' "$1" | sort -V -C 2>/dev/null
+# 仅支持 Go 1.21 及以上；更低版本不再兼容
+go_version_supported() {
+  case "$1" in
+    1.*)
+      _gv_rest="${1#1.}"
+      _gv_major="${_gv_rest%%.*}"
+      case "${_gv_major}" in
+        ''|*[!0-9]*) return 1 ;;
+      esac
+      [ "${_gv_major}" -ge 21 ]
+      ;;
+    *)
+      return 1
+      ;;
+  esac
 }
 
 # 只有 major.minor 的请求才需要解析最新 patch
@@ -90,15 +103,6 @@ is_minor_only() {
     *.*.*) return 1 ;;
     *) return 0 ;;
   esac
-}
-
-# 下载包名：<=1.20 用 go1.20，>=1.21 用 go1.21.0
-go_tarball_name() {
-  if is_minor_only "$1" && go_version_ge_121 "$1"; then
-    printf 'go%s.0' "$1"
-  else
-    printf 'go%s' "$1"
-  fi
 }
 
 # 该 minor 的最新 patch：远端列表（go.dev JSON → 镜像目录页）→ 本地缓存/挂载。
@@ -135,7 +139,12 @@ resolve_version() {
     version_src="go.mod"
     [ -n "${version}" ] || { version="1.27.5"; version_src="默认"; }
   fi
-  if is_minor_only "${version}" && go_version_ge_121 "${version}"; then
+  if ! go_version_supported "${version}"; then
+    echo "  ✗ 不支持的 Go SDK 版本: ${version}（仅支持 Go 1.21 及以上）" >&2
+    echo "    · 请改用 BP_GO_VERSION=1.27.5 等 1.21+ 版本，或升级 go.mod 的 go 指令" >&2
+    exit 1
+  fi
+  if is_minor_only "${version}"; then
     requested_minor=1
     _resolved="$(latest_patch "${version}" || true)"
     if [ -z "${_resolved}" ]; then
@@ -176,7 +185,7 @@ pick_local_sdk() {
 # 下载并解压到缓存；失败时逐个源尝试并打印原因
 download_sdk() {
   _dl_ver="$1"
-  _dl_name="$(go_tarball_name "${_dl_ver}")"
+  _dl_name="go${_dl_ver}"
   _dl_tried=""
   for _dl_base in "${mirror_dir}" "https://go.dev/dl/"; do
     _dl_url="${_dl_base%/}/${_dl_name}.linux-${arch}.tar.gz"
@@ -223,7 +232,8 @@ resolve_sdk() {
 sdk_version() {
   _sv=""
   if [ -f "${go_root}/VERSION" ]; then
-    _sv="$(head -1 "${go_root}/VERSION" 2>/dev/null | tr -d 'go')"
+    IFS= read -r _sv < "${go_root}/VERSION" || true
+    _sv="${_sv#go}"
   fi
   [ -n "${_sv}" ] || _sv="${version}"
   printf '%s\n' "${_sv}"

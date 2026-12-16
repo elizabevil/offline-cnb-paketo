@@ -38,7 +38,7 @@ default = "https://mirrors.aliyun.com/golang/"
 
 [[var]]
 name = "BP_GO_VERSION"
-description = "Go SDK 版本；未设置时读 go.mod 的 go 指令，最后回退 buildpack 默认"
+description = "Go SDK 版本（仅支持 1.21+）；未设置时读 go.mod 的 go 指令，最后回退 buildpack 默认"
 owner = "paketo-official"
 readers = ["go-dist"]
 
