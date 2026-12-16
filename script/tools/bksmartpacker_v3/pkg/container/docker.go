@@ -19,7 +19,10 @@ func (d *docker) Save(ctx context.Context, o SaveOptions) error {
 }
 
 func (d *docker) Import(ctx context.Context, o ImportOptions) error {
-	args := []string{"import", "-c", "ENV HOME=/app", "-c", "WORKDIR /app"}
+	args := []string{"import"}
+	for _, change := range importChanges(o.Labels) {
+		args = append(args, "-c", change)
+	}
 	if o.Platform != "" {
 		args = append(args, "--platform", PlatformSlash(o.Platform))
 	}

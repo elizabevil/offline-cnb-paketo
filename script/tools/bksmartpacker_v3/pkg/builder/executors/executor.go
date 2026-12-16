@@ -27,6 +27,7 @@ type ContainerExecutor struct {
 	plan            plan.BuildPlan
 	runtime         container.Config
 	cnbBuilderImage string
+	builderPlatform container.Platform
 	runImageArchive string
 	wheelsDir       string
 	workspace       *Workspace
@@ -103,6 +104,7 @@ func (e *ContainerExecutor) execute(ctx context.Context) error {
 	if err := e.prepareRunImage(ctx); err != nil {
 		return errors.Wrap(err, "failed to prepare run image")
 	}
+	e.builderPlatform = e.resolveBuilderPlatform(ctx)
 
 	if e.plan.PackagingVersion == plan.PackagingVersionV2 {
 		for _, group := range e.plan.Groups {
@@ -175,7 +177,27 @@ func (e *ContainerExecutor) prepareFakeRunner(ctx context.Context) error {
 		Platform: e.runtime.Platform,
 		Image:    image,
 		Stdin:    f,
+		Labels:   e.builderDistroLabels(ctx),
 	})
+}
+
+// builderDistroLabels 取 builder 镜像上的 distro label，抄给 fake run image。
+//
+// 官方 lifecycle 的 analyze/restore 会从 run image 读
+// io.buildpacks.base.distro.name/version；缺失时打印
+// "target distro name/version labels not found, reading /etc/os-release file"。
+// fake run image 是 run image 的 stand-in，抄 builder 镜像同一组 label 即可消除该警告。
+func (e *ContainerExecutor) builderDistroLabels(ctx context.Context) map[string]string {
+	labels := map[string]string{}
+	for _, key := range []string{"io.buildpacks.base.distro.name", "io.buildpacks.base.distro.version"} {
+		if value, err := e.outerCLI().ImageLabel(ctx, e.cnbBuilderImage, key); err == nil && value != "" {
+			labels[key] = value
+		}
+	}
+	if len(labels) == 0 {
+		return nil
+	}
+	return labels
 }
 
 type buildInput struct {
@@ -285,6 +307,21 @@ func (e *ContainerExecutor) runBuild(ctx context.Context, in buildInput) error {
 	return err
 }
 
+// resolveBuilderPlatform 读取 builder 镜像自身的平台。
+//
+// 壳的身份只有一个权威：--builder-image 指定的镜像。不钉平台的话，容器运行时
+// 会按宿主默认去挑多架构清单里的变体，"壳"就不是镜像指的那个架构（缓存目录、
+// SDK 架构全跟着漂）。所以这里始终按镜像自身的架构钉容器；查不到（清单型镜像）
+// 就不猜。
+func (e *ContainerExecutor) resolveBuilderPlatform(ctx context.Context) container.Platform {
+	platform, err := e.outerCLI().ImagePlatform(ctx, e.cnbBuilderImage)
+	if err != nil || !platform.Valid() {
+		return container.Platform{}
+	}
+	log.Info("builder image platform", "image", e.cnbBuilderImage, "platform", platform.Slash())
+	return platform
+}
+
 // buildRunOptions 只从这里产生容器参数；业务代码不拼 argv。
 func (e *ContainerExecutor) buildRunOptions(in buildInput) container.RunOptions {
 	o := container.RunOptions{
@@ -312,11 +349,17 @@ func (e *ContainerExecutor) buildRunOptions(in buildInput) container.RunOptions 
 			setEnv(env.RegistryAuth, in.RegistryAuth)
 		}
 	}
+	// 目标平台（app 轴）→ CNB_TARGET_*：构建期各组件据此决定 SDK 与产物架构。
+	// 不指定时不注入，由实际执行环境（容器内 uname -m）决定，不按镜像 tag 推断。
 	if pf := e.runtime.Platform; pf != "" {
-		o.Platform = container.PlatformSlash(pf)
 		osName, arch := container.SplitPlatform(pf)
 		setEnv(env.TargetOS, osName)
 		setEnv(env.TargetArch, arch)
+	}
+	// 壳平台（构建容器运行平台）：始终按 builder 镜像自身的架构——壳由
+	// --builder-image 唯一确定，不受目标平台影响（目标平台与壳不同是合法组合）。
+	if e.builderPlatform.Valid() {
+		o.Platform = e.builderPlatform.Slash()
 	}
 	bind(e.workspace.Host, e.workspace.Container, false)
 	bind(e.runtime.Inner.Socket, container.DockerSocketContainerPath, false)

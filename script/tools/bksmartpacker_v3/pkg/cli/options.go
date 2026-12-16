@@ -41,7 +41,7 @@ type Options struct {
 	PackagingVersion string        `name:"packaging-version" default:"${defaultPackagingVersion}" enum:"v1,v2" help:"打包方案：v1(旧) | v2(构建组+artifact)"`
 	BaseImageID      string        `name:"base-image-id" default:"${defaultBaseImageID}" help:"artifact.json 的 runtime.base_image_id，平台 base image 配置的 key"`
 	Architecture     string        `name:"architecture" help:"artifact.json 的 runtime.architecture，默认按目标平台推断"`
-	Platform         string        `name:"platform" help:"手动指定镜像平台（os/arch），为空由运行时按镜像决定"`
+	Platform         string        `name:"platform" help:"目标平台 os/arch（写入 CNB_TARGET_*，决定 artifact 架构）"`
 	Network          string        `name:"network" help:"构建容器与 sidecar 的网络模式：host|bridge|none，默认交给运行时"`
 	ArtifactFields   []string      `name:"saas-artifact-field" sep:"none" help:"v2 artifact.json 字段覆盖 KEY=VALUE，可重复"`
 	AllowPartial     bool          `name:"allow-partial" help:"允许 --module 生成部分调试包（不可部署）"`

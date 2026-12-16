@@ -17,7 +17,10 @@ func (p *podman) Save(ctx context.Context, o SaveOptions) error {
 }
 
 func (p *podman) Import(ctx context.Context, o ImportOptions) error {
-	args := []string{"import", "-c", "ENV HOME=/app", "-c", "WORKDIR /app"}
+	args := []string{"import"}
+	for _, change := range importChanges(o.Labels) {
+		args = append(args, "-c", change)
+	}
 	if o.Platform != "" {
 		osName, arch := SplitPlatform(o.Platform)
 		args = append(args, "--os", osName, "--arch", arch)

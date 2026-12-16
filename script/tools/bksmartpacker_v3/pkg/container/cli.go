@@ -16,6 +16,8 @@ type runtimeBackend interface {
 	Save(ctx context.Context, opts SaveOptions) error
 	LoadAs(ctx context.Context, archive, reference string) error
 	ImageExists(ctx context.Context, reference string) (bool, error)
+	ImagePlatform(ctx context.Context, reference string) (Platform, error)
+	ImageLabel(ctx context.Context, reference, key string) (string, error)
 	Import(ctx context.Context, opts ImportOptions) error
 	Tag(ctx context.Context, source, target string) error
 	Images(ctx context.Context) ([]string, error)
@@ -63,6 +65,8 @@ type ImportOptions struct {
 	Platform string
 	Image    string
 	Stdin    io.Reader
+	// Labels 是导入时写进镜像配置的 OCI label（如 io.buildpacks.base.distro.*）。
+	Labels map[string]string
 }
 
 // NewClient 按后端与二进制创建 CLI。

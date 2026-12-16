@@ -2,9 +2,11 @@ package container
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
+	"sort"
 	"strings"
 )
 
@@ -106,6 +108,89 @@ func (b base) ImageExists(ctx context.Context, reference string) (bool, error) {
 		return false, nil
 	}
 	return true, nil
+}
+
+// ImageLabel 返回镜像配置里某个 label 的值；没有该 label 时返回空串。
+func (b base) ImageLabel(ctx context.Context, reference, key string) (string, error) {
+	out, err := b.Output(ctx, "image", "inspect", "--format", "{{index .Labels \""+key+"\"}}", reference)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(out), nil
+}
+
+// importChanges 返回 import 的 --change 参数：ENV / WORKDIR + OCI label。
+// label 名字排序，保证同一份输入产出同一串参数（可测、可复现）。
+func importChanges(labels map[string]string) []string {
+	changes := []string{"ENV HOME=/app", "WORKDIR /app"}
+	keys := make([]string, 0, len(labels))
+	for k := range labels {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		changes = append(changes, fmt.Sprintf("LABEL %s=%s", k, labels[k]))
+	}
+	return changes
+}
+
+// ImagePlatform 返回本地镜像所在的平台。
+//
+// podman 与 docker 的 `image inspect` 都返回 JSON 数组；单架构镜像的元素里带
+// Os/Architecture。多架构清单（manifest list）没有单一平台：
+//   - podman：元素带 Manifests[]，每项有 platform.os / platform.architecture
+//   - docker：元素没有 Manifests，靠 Size<0、RootFS.Layers 为空识别
+//
+// 清单里有多个架构时不做猜测，返回空平台（由运行时决定用哪个变体）。
+func (b base) ImagePlatform(ctx context.Context, reference string) (Platform, error) {
+	out, err := b.Output(ctx, "image", "inspect", reference)
+	if err != nil {
+		return Platform{}, err
+	}
+	return parseImagePlatform(out), nil
+}
+
+// imageInspect 是 `image inspect` 元素的公共字段（podman 与 docker 都有的部分）。
+type imageInspect struct {
+	Os           string `json:"Os"`
+	Architecture string `json:"Architecture"`
+	Size         int64  `json:"Size"`
+	ManifestType string `json:"ManifestType"`
+	Manifests    []struct {
+		Platform struct {
+			OS   string `json:"os"`
+			Arch string `json:"architecture"`
+		} `json:"platform"`
+	} `json:"Manifests"`
+	RootFS struct {
+		Layers []string `json:"Layers"`
+	} `json:"RootFS"`
+}
+
+// parseImagePlatform 从 `image inspect` 的 JSON 里取平台。
+func parseImagePlatform(out string) Platform {
+	var items []imageInspect
+	if err := json.Unmarshal([]byte(out), &items); err != nil || len(items) == 0 {
+		return Platform{}
+	}
+	item := items[0]
+	if isManifestList(item) {
+		if len(item.Manifests) == 1 {
+			p := item.Manifests[0].Platform
+			return Platform{OS: p.OS, Arch: p.Arch}
+		}
+		return Platform{}
+	}
+	return Platform{OS: item.Os, Arch: item.Architecture}
+}
+
+// isManifestList 判断 inspect 元素是不是多架构清单。
+func isManifestList(item imageInspect) bool {
+	if strings.Contains(item.ManifestType, "image.index") || strings.Contains(item.ManifestType, "manifest.list") {
+		return true
+	}
+	// docker 对清单镜像的 inspect 没有 Manifests：Size 为 -1、RootFS.Layers 为空
+	return item.Size < 0 && len(item.RootFS.Layers) == 0
 }
 
 func (b base) Tag(ctx context.Context, source, target string) error {
