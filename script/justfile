@@ -32,14 +32,17 @@ _cnb_bin := env_var_or_default("CNBX_BIN", _script / "bin" / ("cnb-linux-" + _ho
 # ── 视图 ────────────────────────────────────────────────────────────────────
 
 # 物料清单（TSV：id / version / 解包方式 / 平台）
+[group('物料')]
 list:
     @{{_cnb_bin}}{{platform_flag}} --file {{_script}}/../project/assets.toml materials list
 
 # 物料自检：落盘状态、哈希、解压产物
+[group('物料')]
 doctor:
     @{{_cnb_bin}}{{platform_flag}} --file {{_script}}/../project/assets.toml materials verify
 
 # 编译工具到 script/bin（换架构：just platform=linux-arm64 tools）
+[group('工具')]
 tools:
     @PLATFORM={{ platform }} just --justfile {{ _tools_just }} build
 
@@ -52,6 +55,7 @@ _vendor_image := env_var_or_default("PAKETO_BUILDER_IMAGE", "swr.cn-north-4.myhu
 # 当前没有 vendored 组件（python-start 已放弃，见 buildpacks/vendor/README.md）
 _vendor_bps := ""
 
+[group('工具')]
 vendor-official:
     @set -eu; \
       ctr="$$(podman create {{_vendor_image}})" || { echo "  ✗ 本地缺少镜像: {{_vendor_image}}"; exit 1; }; \
@@ -71,6 +75,7 @@ _ensure_tools:
     fi
 
 # 基座结构自检：lock 结构 + shell 语法 + go 静态检查
+[group('门禁')]
 check: _ensure_tools
     @echo "── lock 结构 ──"
     @{{_cnb_bin}} check --scope materials --assets {{_script}}/../project/assets.toml .
@@ -160,15 +165,18 @@ check: _ensure_tools
 # check 层不碰物料；verify / plan 需要 bundle
 
 # 门禁：lint + check
+[group('门禁')]
 ci: lint check
 
 # 全量回归：ci + 宿主物料 + arm64 工具/物料/计划（需要 bundle）
+[group('门禁')]
 ci-full: ci verify
     @PLATFORM=linux-arm64 just --justfile {{ _script }}/justfile tools
     @PLATFORM=linux-arm64 just --justfile {{ _script }}/justfile verify
     @PLATFORM=linux-arm64 just --justfile {{ _script }}/justfile plan
 
 # 每个子项目生成当前平台的计划（只展开，不执行）
+[group('流水线')]
 plan: _ensure_tools
     @for p in {{_script}}/../project/*/pipeline.toml; do \
        {{_cnb_bin}} --file {{_script}}/../project/assets.toml pipeline plan "$p" {{platform_flag}} >/dev/null \
@@ -178,18 +186,22 @@ plan: _ensure_tools
 # ── 物料 ────────────────────────────────────────────────────────────────────
 
 # 下载 + 校验 + 解包（不给 id 则全部）
-fetch *ids:
-    @{{_cnb_bin}}{{platform_flag}} --file {{_script}}/../project/assets.toml materials fetch {{ids}}
+[group('物料')]
+fetch *asset-ids:
+    @{{_cnb_bin}}{{platform_flag}} --file {{_script}}/../project/assets.toml materials fetch {{asset-ids}}
 
 # 校验哈希与解压产物
-verify *ids:
-    @{{_cnb_bin}}{{platform_flag}} --file {{_script}}/../project/assets.toml materials verify {{ids}}
+[group('物料')]
+verify *asset-ids:
+    @{{_cnb_bin}}{{platform_flag}} --file {{_script}}/../project/assets.toml materials verify {{asset-ids}}
 
 # 由本地归档反推 sha256（打印片段，人工回填 lock）
-hash *ids:
-    @{{_cnb_bin}}{{platform_flag}} --file {{_script}}/../project/assets.toml materials hash {{ids}}
+[group('物料')]
+hash *asset-ids:
+    @{{_cnb_bin}}{{platform_flag}} --file {{_script}}/../project/assets.toml materials hash {{asset-ids}}
 
 # 镜像归档格式转换：oci-layout ↔ docker-archive
+[group('镜像')]
 convert src dst *args:
     @{{_cnb_bin}} image convert {{src}} {{dst}} {{args}}
 
@@ -198,15 +210,18 @@ convert src dst *args:
 
 # 清空当前平台的全部物料（危险）
 [confirm]
+[group('物料')]
 clean:
     @rm -rf "{{_script}}/../bundle/{{ platform }}"
     @echo "  ✓ 已清空 bundle/{{ platform }}（归档 + 二进制 + SDK）"
 
 # 对照上游最新版
+[group('物料')]
 check-updates:
     @{{_script}}/check-updates.sh
 
 # Go 静态检查（golangci-lint，配置见 script/tools/.golangci.yml）
+[group('门禁')]
 lint:
     @command -v golangci-lint >/dev/null 2>&1 || { \
       echo "  ✗ 未安装 golangci-lint；CI 由 workflow 的 action 提供，本地请自行安装" >&2; exit 1; }
@@ -215,5 +230,6 @@ lint:
     @just --justfile {{_script}}/tools/bksmartpacker_v3/justfile lint
 
 # 文档校验：相对链接 + just 命令存在性 + 名称编号
+[group('门禁')]
 doc-check:
     @script/doc-check.sh

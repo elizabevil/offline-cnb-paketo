@@ -18,43 +18,53 @@ _fixtures := env_var_or_default("E2E_FIXTURES", _test / ".." / "project" / "offl
 # just 的 import 之间不共享变量，这里重复一次同样的探测（可用 GO=… 覆盖）
 
 # 全部快速测试（单测 + 契约）
+[group('测试')]
 test: test-unit test-contract test-scripts
 
 # 脚本语法检查
+[group('测试')]
 test-scripts:
     @find {{_test}}/../project/*/tests {{_test}}/../script/tools/cnb/tests -type f -name '*.sh' -print0 2>/dev/null | xargs -0 -r bash -n
     @echo "  ✓ test scripts syntax"
 
 # Go 单测
+[group('测试')]
 test-unit:
     @cd {{_test}}/../script/tools/cnb && \
       "$({{_test}}/../script/lib/go.sh)" test ./...
 
 # 全部契约测试
+[group('测试')]
 test-contract: test-contract-validate test-contract-plan
 
 # 契约：坏配置必须被拒绝
+[group('测试')]
 test-contract-validate:
     @{{_test}}/contract/validate-rejects.sh
 
 # 契约：计划三种格式
+[group('测试')]
 test-contract-plan:
     @{{_test}}/contract/plan-formats.sh
 
 # 单个 e2e（fixtures）：just test-e2e go-app
-test-e2e name:
-    @{{_test}}/e2e/run.sh {{_fixtures}}/{{name}} {{name}}
+[group('测试')]
+test-e2e case:
+    @{{_test}}/e2e/run.sh {{_fixtures}}/{{case}} {{case}}
 
 # 单个 e2e（lifecycle 直连，不走 pack）：just test-e2e-core go-app
-test-e2e-core name:
-    @{{_test}}/e2e/lifecycle.sh {{_fixtures}}/{{name}} {{name}}
+[group('测试')]
+test-e2e-core case:
+    @{{_test}}/e2e/lifecycle.sh {{_fixtures}}/{{case}} {{case}}
 
 # 查看某用例的 layers 元数据（e2e 中间产物在 test/.work/<case>）
 # 子项目请调用本 recipe，不要直接写 test/.work 路径
+[group('测试')]
 test-e2e-layers case:
     @find {{_test}}/.work -maxdepth 4 -path "*{{case}}*" -name '*.toml' 2>/dev/null | sed 's/^/  /' || true
 
 # 全部 lifecycle 直连用例
+[group('测试')]
 test-e2e-core-all:
     @{{_cnb}} pipeline run {{_profile}}
     @for d in {{_fixtures}}/*/; do \
@@ -62,6 +72,7 @@ test-e2e-core-all:
     done
 
 # 全部 e2e（fixtures，需要 pack）：先重建一次 builder，再逐个用例
+[group('测试')]
 test-e2e-all:
     @{{_cnb}} pipeline run {{_profile}}
     @{{_cnb}} pipeline doctor {{_profile}} || true
@@ -70,9 +81,11 @@ test-e2e-all:
     done
 
 # 单个 e2e（自动选择路径）
-test-e2e-auto name:
-    @{{_test}}/e2e/auto.sh {{_fixtures}}/{{name}} {{name}}
+[group('测试')]
+test-e2e-auto case:
+    @{{_test}}/e2e/auto.sh {{_fixtures}}/{{case}} {{case}}
 
 # 临时验证项目：just test-external /path/to/app
+[group('测试')]
 test-external path:
     @{{_test}}/e2e/run.sh "{{path}}" external

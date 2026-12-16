@@ -15,16 +15,20 @@ _default:
     @just --list
 
 # 编译全部工具
+[group('工具')]
 build: build-cnb build-bps
 
 # cnb：编译并发布为本地物料
+[group('工具')]
 build-cnb:
     @PLATFORM={{ platform }} just --justfile {{ _dir }}/cnb/justfile stage
 
 # bksmartpacker：编译
+[group('工具')]
 build-bps:
     @PLATFORM={{ platform }} just --justfile {{ _bps_src }}/justfile build
 
 # 列出产物
+[group('工具')]
 list:
     @ls -lh {{ _root }}/bin 2>/dev/null || echo "  （无产物，先 just build）"

@@ -16,6 +16,7 @@ _default:
     @just --list
 
 # 编译到 script/bin/bksmartpacker-<platform>
+[group('工具')]
 build:
     @mkdir -p {{ _out }}
     @cd {{ _dir }} && \
@@ -28,16 +29,19 @@ build:
     @{{ bin }} --version
 
 # Go 静态检查（复用 script/tools/.golangci.yml）
+[group('门禁')]
 lint:
     @cd {{ justfile_directory() }} && \
       golangci-lint run --config ../.golangci.yml ./...
 
 # 单元测试
+[group('测试')]
 test:
     @cd {{ _dir }} && {{ _go }} test ./...
 
 # 子工具级 e2e smoke：打包自带 fixture 并检查产物
 # 用法：just ... test-e2e <builder>
+[group('测试')]
 test-e2e builder="": build
     @set -eu; \
       builder="{{builder}}"; \
@@ -51,5 +55,6 @@ test-e2e builder="": build
       echo "  ✓ e2e smoke ok"
 
 # 二进制体积指标：大小、段、Top 包/符号
+[group('工具')]
 size: build
     @{{_dir}}/scripts/size.sh {{bin}}

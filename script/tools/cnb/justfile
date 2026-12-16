@@ -17,6 +17,7 @@ _default:
     @just --list
 
 # 编译到 script/bin/cnb-<platform>
+[group('工具')]
 build:
     @mkdir -p {{ _out }}
     @cd {{ _dir }} && \
@@ -29,12 +30,14 @@ build:
     @{{ bin }} --version
 
 # 编译并发布为本地物料（供镜像构建 COPY）
+[group('工具')]
 stage: build
     @{{ bin }} --platform {{ platform }} --repo {{ _repo }} --file {{ _root }}/../project/assets.toml materials stage cnb >/dev/null
     @echo "  ✓ cnb 物料已发布"
 
 
 # lifecycle singleton 复现：非 root 应不触发，root-owned socket 应触发
+[group('测试')]
 test-singleton:
     @cd {{ _dir }}/tests/lifecycle-singleton && go run .
     @cd {{ _dir }}/tests/lifecycle-singleton && go build -o /tmp/lifecycle-singleton .
@@ -42,5 +45,6 @@ test-singleton:
 
 
 # Podman 兼容 API 并发导出探测（需要 root/rootful podman）
+[group('测试')]
 test-podman-export:
     @sudo {{ _dir }}/tests/podman-export-probe.sh

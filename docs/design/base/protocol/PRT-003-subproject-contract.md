@@ -36,7 +36,7 @@ variant: platform=linux-arm64`，根因是 `variant` 被绑成了那个字符串
 
 因此子项目入口遵守三条：
 
-1. **recipe 不声明位置参数。** 变参透传（`*args` / `*ids`）除外，它只用于把
+1. **recipe 不声明位置参数。** 变参透传（`*args` / `*asset-ids`）除外，它只用于把
    子命令原样交给脚本（如 `just test-python-matrix py-sdist`）。
 2. **可调项 = 顶层变量覆盖（具名参数）**，必须写在 recipe 名之前：
    `just variant=distroless builder`。
@@ -101,10 +101,10 @@ CNBX_PLATFORM=linux-arm64 just builder      # ✅ 环境变量（兜底）
 | recipe | 行为 |
 |---|---|
 | `plan *args` | `cnb pipeline plan <profile> <args>`（默认展开全部 target，`--target <id>` 单看） |
-| `fetch *ids` | `cnb materials fetch <ids>` |
+| `fetch *asset-ids` | `cnb materials fetch <asset-ids>` |
 | `verify` | `cnb materials verify` + `cnb check --scope pipeline` |
 | `check` | `cnb check --scope pipeline --scope materials` |
-| `lock *ids` | `cnb materials lock <ids>` |
+| `lock *asset-ids` | `cnb materials lock <asset-ids>` |
 | `vars` | `cnb pipeline variables <profile>` |
 | `generate-order` | `cnb generate buildpack-order` |
 | `layout` | `cnb buildpack layout` |

@@ -41,7 +41,7 @@ $ just builder platform=linux-arm64
 零参 recipe 都显示成 `builder *args`。这个 `*args` 只用于兜底报错（上面那段提示），
 **不是让你传位置参数**；不传时它静默跳过。
 
-少数 recipe 的 `*args` / `*ids` 是真透传，把子命令原样交给脚本，例如：
+少数 recipe 的 `*args` / `*asset-ids` 是真透传，把子命令原样交给脚本，例如：
 
 ```bash
 just fetch lifecycle            # 物料 id
