@@ -225,17 +225,17 @@ BKS_MATRIX_FULL=1 just --justfile project/offline-paketo-bk/justfile test-go-mat
 架构相关：
 
 ```text
-缓存桶名  linux-<arch>-<libc>，<arch> 取自 builder 镜像架构
+缓存 target  linux-<arch>-<libc>，<arch> 取自 builder 镜像架构
           工具链在壳里跑，必须与壳同架构；产物架构由构建命令决定
           （工具链与产物可以不同架构，如 arm64 壳交叉编译 amd64）
 目标平台  CNB_TARGET_OS/CNB_TARGET_ARCH（--platform）
-          是声明，不决定缓存桶；与壳架构不一致属交叉编译，只告警
+          是声明，不决定缓存 target；与壳架构不一致属交叉编译，只告警
 ```
 
 | 现象 | 含义与处理 |
 |---|---|
 | `目标架构 X ≠ 壳架构 Y` | **合法组合**（应用有架构区分、CNB 壳可选架构），只告警不拦。风险在 .so / cgo / 原生扩展：这类依赖要到编译期或运行期才暴露，Python 侧要选与目标架构一致的 wheel |
-| 缓存目录是 `targets/linux-amd64-gnu/…` 但壳是 arm64 | 桶名来自 `CNBX_CACHE_TARGET`（builder 镜像架构）或本地 `uname -m`；出现 amd64 说明壳实际是 amd64，或镜像架构被误判。`--platform` 只影响 `CNB_TARGET_*`，不改变桶名 |
+| 缓存目录是 `targets/linux-amd64-gnu/…` 但壳是 arm64 | target 来自 `CNBX_CACHE_TARGET`（builder 镜像架构）或本地 `uname -m`；出现 amd64 说明壳实际是 amd64，或镜像架构被误判。`--platform` 只影响 `CNB_TARGET_*`，不改变 target |
 
 ---
 

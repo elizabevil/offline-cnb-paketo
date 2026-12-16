@@ -277,7 +277,7 @@ func (e *ContainerExecutor) runBuild(ctx context.Context, in buildInput) error {
 			in.Envs[env.PyWheelsRoot] = wheelsContainerPath
 		}
 	}
-	// 缓存桶名由平台下发：buildpack 读它，不再自己算
+	// 缓存 target 由平台下发：buildpack 读它，不再自己算
 	if e.cacheTarget != "" {
 		in.Envs[env.CacheTarget] = e.cacheTarget
 	}
@@ -324,7 +324,7 @@ func (e *ContainerExecutor) warnPlatformMismatch() {
 	}
 }
 
-// cacheTarget 算缓存桶名 linux-<arch>-<libc>。
+// cacheTarget 算缓存 target linux-<arch>-<libc>。
 // 两者都取自 builder 镜像：工具链（SDK/解释器/运行时）在壳里跑，必须与壳同架构；
 // libc 是镜像属性。镜像没声明 libc 时返回空串，由 buildpack 自行判定。
 func cacheTarget(platform model.Platform, libc string) string {

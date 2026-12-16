@@ -4,7 +4,7 @@
 #
 # 目前提供：
 #   resolve_app_dir  定位应用目录（CNB_APP_DIR → cwd → /workspace → /app）
-#   cache_target     缓存桶名（linux-<arch>-<libc>）
+#   cache_target     缓存 target（linux-<arch>-<libc>）
 #   shell_arch       壳架构（容器内 uname -m）
 #   last_line        读文件最后一行
 
@@ -32,7 +32,7 @@ _detect_libc() {
   fi
 }
 
-# 缓存桶名 linux-<arch>-<libc>：平台从 builder 镜像推导后经 CNBX_CACHE_TARGET 下发；
+# 缓存 target linux-<arch>-<libc>：平台从 builder 镜像推导后经 CNBX_CACHE_TARGET 下发；
 # 没有下发时本地兜底算（容器跑的就是 builder 镜像，uname -m 即其架构）。
 cache_target() {
   if [ -n "${CNBX_CACHE_TARGET:-}" ]; then

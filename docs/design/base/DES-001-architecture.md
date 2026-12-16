@@ -66,13 +66,13 @@ flowchart LR
 
 | 概念 | 是什么 | 权威来源 | 谁用 |
 |---|---|---|---|
-| **壳架构** | builder 镜像架构，即容器实际 CPU | `image inspect` 的 `Platform` | 固定容器平台、缓存桶、告警比较 |
+| **壳架构** | builder 镜像架构，即容器实际 CPU | `image inspect` 的 `Platform` | 固定容器平台、缓存 target、告警比较 |
 | **产物架构** | 编译产物的架构 | 构建命令（`GOARCH` / wheel 平台 / npm arch） | buildpack 不推导，只回显 |
 | **目标平台** | 本次构建声明的目标平台 | `--platform` → `CNB_TARGET_OS/ARCH` | lifecycle |
 
-- 壳架构决定工具链（SDK / 解释器 / 运行时）与缓存桶：工具链要在壳里跑，必须同架构。
+- 壳架构决定工具链（SDK / 解释器 / 运行时）与缓存 target：工具链要在壳里跑，必须同架构。
 - 产物架构由构建命令决定；与壳架构不同属交叉编译，合法。
-- 目标平台只是声明，不决定缓存桶；与壳架构不一致时只告警。
+- 目标平台只是声明，不决定缓存 target；与壳架构不一致时只告警。
 
 平台命名有三套（`amd64` / `x86_64` / `linux-amd64` 等），不要试图统一，见 [DES-007 §5](DES-007-constraints.md#五平台命名请接受三套命名不要试图统一)。
 
@@ -82,9 +82,9 @@ flowchart LR
 builder 镜像
  ├ arch ───────────────► bksmartpacker: e.builderPlatform
  │                        ├ 容器运行平台 --platform
- │                        ├ 缓存桶名 <arch>
+ │                        ├ 缓存 target <arch>
  │                        └ 与 --platform 比 arch：不同 → 告警（交叉编译合法）
- ├ BP_BUILDER_LIBC ─────► 缓存桶名 <libc>
+ ├ BP_BUILDER_LIBC ─────► 缓存 target <libc>
  └ arch + libc ─────────► CNBX_CACHE_TARGET（platform env）
                             └ buildpack cache_target()
 
@@ -104,7 +104,7 @@ builder 镜像
 | `CNBX_SHELL_DIR` / `CNBX_TOOL` / `CNBX_RUNTIME_DIR` | 镜像 ENV / just | buildpack |
 | `GOOS` / `GOARCH` / `CGO_ENABLED` | 构建命令 | go-build 只回显 |
 
-缓存桶名 `linux-<arch>-<libc>` 只有一份：`<arch>` 取自 builder 镜像架构，
+缓存 target `linux-<arch>-<libc>` 只有一份：`<arch>` 取自 builder 镜像架构，
 `<libc>` 取自镜像 ENV `BP_BUILDER_LIBC`；未下发时 buildpack 本地兜底计算。
 变量全量登记见 [DES-009](DES-009-env-vars.md)。
 

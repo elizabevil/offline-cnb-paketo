@@ -102,7 +102,7 @@ target 是 **builder 镜像的属性**，不由宿主架构或 `--platform` 决�
 | `shared/gomod/` | go-build | 模块路径 + 校验和 |
 | `shared/gocache/` | go-build | Go 自身按编译参数 |
 
-`<t>` 是唯一的缓存桶名 `linux-<arch>-<libc>`，`<arch>` 取自 builder 镜像架构。
+`<t>` 是唯一的缓存 target `linux-<arch>-<libc>`，`<arch>` 取自 builder 镜像架构。
 工具链（Go SDK）在壳里跑，必须与壳同架构；产物架构由构建命令（`GOARCH`/`GOOS`）决定。
 
 go-dist 取 SDK 的顺序固定：
