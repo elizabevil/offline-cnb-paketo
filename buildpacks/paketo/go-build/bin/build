@@ -37,6 +37,8 @@ export GOPROXY="${GOPROXY:-https://goproxy.cn,direct}"
 go_ver="$(go version 2>/dev/null | awk '{print $3}' || true)"
 echo "  · Go: ${go_ver:-unknown} GOROOT=${GOROOT}" >&2
 echo "  · GOFLAGS=${GOFLAGS} GOPROXY=${GOPROXY} GOMODCACHE=${GOMODCACHE}" >&2
+echo "  · 命令：go build -o ${layer}/app -trimpath -buildvcs=false -ldflags '-s -w' ." >&2
+echo "  · 命令环境：GOOS=$(go env GOOS 2>/dev/null || echo '?') GOARCH=$(go env GOARCH 2>/dev/null || echo '?') CGO_ENABLED=${CGO_ENABLED:-<未设置>} GOFLAGS=${GOFLAGS}" >&2
 if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
   echo "  · debug: GOCACHE=${GOCACHE} app=${app_dir} output=${layer}/app" >&2
 fi
