@@ -51,13 +51,13 @@ fi
 
 # 应用目录：优先 CNB_APP_DIR，其次常见挂载点（/workspace 或 /app）
 
-# 缓存 target：os-arch-libc（与其它组件同一规则）
-
 app_dir="$(resolve_app_dir)"
-target="$(cache_target)"
 cache_root="${CNB_CACHE_DIR:-/layers/cache}"
 layer="${layers_dir}/go"
-cache="${cache_root}/targets/${target}/go"
+# SDK 属于环境：架构跟环境走（工具链要在环境里跑得起来），缓存按环境轴分桶。
+# 应用产物的架构由构建命令决定（GOARCH/GOOS 交叉编译），与 SDK 无关。
+arch="$(shell_arch)"
+cache="${cache_root}/targets/$(env_cache_target)/go"
 sdk="${cache}/sdk"
 runtime_root="${CNB_RUNTIME_DIR:-/cnb/share/runtimes}/go"
 arch="${CNB_TARGET_ARCH:-$(uname -m)}"
@@ -197,9 +197,13 @@ download_sdk() {
     mkdir -p "${_dl_tmp}"
     # 下载与解压分两步，失败时能说清是"取不到"还是"解不开"
     if ! fetch_url "${_dl_url}" 120 > "${_dl_tmp}/.pkg" 2>"${_dl_err}"; then
-      echo "  · 下载失败：$(tail -1 "${_dl_err}" 2>/dev/null)" >&2
+      _dl_msg="$(last_line "${_dl_err}")"
+      echo "  · 下载失败：${_dl_msg:-（无 stderr 输出）}" >&2
     elif ! tar -xzf "${_dl_tmp}/.pkg" --strip-components=1 -C "${_dl_tmp}" 2>"${_dl_err}"; then
-      echo "  · 解压失败：$(tail -1 "${_dl_err}" 2>/dev/null)" >&2
+      _dl_msg="$(last_line "${_dl_err}")"
+      _dl_size="$(wc -c < "${_dl_tmp}/.pkg" 2>/dev/null || echo '?')"
+      echo "  · 解压失败：${_dl_msg:-（tar 无 stderr 输出）}（下载 ${_dl_size} 字节）" >&2
+      echo "    · 下载到的不是合法 gzip 压缩包时常见于镜像未同步该版本（返回 HTML 错误页）" >&2
     else
       rm -f "${_dl_tmp}/.pkg"
       rm -rf "${sdk}/go${_dl_ver}"
@@ -242,6 +246,7 @@ sdk_version() {
 # ── 主流程 ─────────────────────────────────────────────────────────────
 phase="resolve-version"
 resolve_version
+echo "  · 环境架构：${arch}（SDK 同架构）" >&2
 if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
   echo "  · debug: 版本来源=${version_src} version=${version} arch=${arch}" >&2
   echo "  · debug: mirror=${mirror_dir} sdk=${sdk} runtime_root=${runtime_root}" >&2

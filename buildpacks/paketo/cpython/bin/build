@@ -119,8 +119,10 @@ fi
 
 phase="resolve"
 cache_root="${CNB_CACHE_DIR:-/layers/cache}"
-target="$(cache_target)"
 app_dir="$(resolve_app_dir)"
+# 解释器属于环境：架构跟环境走，缓存按环境轴分桶。
+# 应用产物的架构由构建命令决定（wheel 平台标记），与解释器无关。
+echo "  · 环境架构：$(shell_arch)" >&2
 
 # 版本优先级：BP_CPYTHON_VERSION > runtime.txt（python-X.Y.Z）> 默认
 if [ -z "${BP_CPYTHON_VERSION:-}" ]; then
@@ -130,8 +132,8 @@ if [ -z "${BP_CPYTHON_VERSION:-}" ]; then
 fi
 version="${BP_CPYTHON_VERSION:-3.12}"
 layer="${layers_dir}/python"
-cache="${cache_root}/targets/${target}/python"
-install_root="${cache}/install"   # 解释器持久缓存（跨构建复用）
+cache="${cache_root}/targets/$(env_cache_target)/python"
+install_root="${cache}/install"   # 解释器持久缓存（跨构建复用，按环境轴分桶）
 mkdir -p "${layer}/bin" "${layer}/env" "${cache}" "${install_root}"
 
 # 规范化请求版本：3.12.* → 3.12；裸主版本（如 3）拒绝
@@ -342,7 +344,7 @@ esac
 
 phase="done"
 if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
-  echo "  · debug: target=${target} cache=${cache}" >&2
+  echo "  · debug: cache=${cache}" >&2
   echo "  · debug: install_root=${install_root} stamp=${layer_ver:-未知}" >&2
   echo "  · debug: interpreter=${py}" >&2
 fi

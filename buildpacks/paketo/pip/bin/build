@@ -105,12 +105,9 @@ echo "  · pip wheelhouse: ${wheelhouse}（pip ${pip_ver}）" >&2
 "${CNB_TOOL:-/cnb/tools/cnb}" buildpack layer env --layer "${layer}" --types build
 
 phase="sbom"
-arch_now="${CNB_TARGET_ARCH:-$(uname -m)}"
-case "${arch_now}" in
-  x86_64) arch_now=amd64 ;;
-  aarch64) arch_now=arm64 ;;
-esac
-"${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom layer \
+# SBOM 记的是本组件（pip wheelhouse）所属解释器的架构，即环境架构
+arch_now="$(shell_arch)"
+"${CNBX_TOOL:-/cnb/tools/cnb}" buildpack sbom layer \
   --output "${layer}.sbom.cdx.json" \
   --name pip \
   --version "${pip_ver}" \

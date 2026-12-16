@@ -86,7 +86,7 @@ uv_init() {
 uv_run() {
   uv_init || return 1
   if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
-    echo "  · debug: uv $*" >&2
+    echo "  · debug: uv cache=${UV_CACHE_DIR} libc=${UV_LIBC} link=${UV_LINK_MODE}" >&2
   fi
   "${_uv_exe}" "$@"
 }
@@ -99,7 +99,7 @@ uv_run_timeout() {
   shift
   uv_init || return 1
   if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
-    echo "  · debug: timeout ${_uv_to} uv $*" >&2
+    echo "  · debug: timeout=${_uv_to} uv cache=${UV_CACHE_DIR} libc=${UV_LIBC}" >&2
   fi
   timeout "${_uv_to}" "${_uv_exe}" "$@"
 }

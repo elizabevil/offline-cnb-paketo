@@ -13,11 +13,11 @@ CNB_SHELL_DIR="${CNB_SHELL_DIR:-/cnb/share/shell}"
 set -euo pipefail
 
 cache_root="${CNB_CACHE_DIR:-/layers/cache}"
-target="$(cache_target)"
 layers_dir="${1:?missing layers dir}"
+# Node 运行时属于环境：由 fnm 按当前架构下载，缓存按环境轴分桶。
 version="${BP_NODE_VERSION:-20}"
 layer="${layers_dir}/node"
-cache="${cache_root}/targets/${target}/node"
+cache="${cache_root}/targets/$(env_cache_target)/node"
 mkdir -p "${layer}/bin" "${layer}/env" "${cache}"
 if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
   echo "  · debug: version=${version} target=${target} layer=${layer}" >&2
@@ -121,8 +121,9 @@ fi
 
 # SBOM
 ver="$("${layer}/bin/node" --version 2>/dev/null | tr -d 'v')"
-arch_now="${CNB_TARGET_ARCH:-$(uname -m)}"; case "${arch_now}" in x86_64) arch_now=amd64;; aarch64) arch_now=arm64;; esac
-"${CNB_TOOL:-/cnb/tools/cnb}" buildpack sbom layer \
+# SBOM 记的是本组件（Node 运行时）的架构，即环境架构
+arch_now="$(shell_arch)"
+"${CNBX_TOOL:-/cnb/tools/cnb}" buildpack sbom layer \
   --output "${layer}.sbom.cdx.json" \
   --name node \
   --version "${ver:-${version}}" \
