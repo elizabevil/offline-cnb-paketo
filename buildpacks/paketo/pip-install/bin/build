@@ -185,7 +185,6 @@ fi
 
 if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
   echo "  · debug: venv=${venv}" >&2
-  echo "  · debug: uv 参数=$*" >&2
   echo "  · debug: 依赖清单=${req_list}" >&2
 fi
 if [ "${have_req}" = "1" ]; then

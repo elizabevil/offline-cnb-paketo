@@ -80,11 +80,7 @@ uv_init() {
 
 uv_run() {
   uv_init || return 1
-  # 始终打印实际执行的命令
   uv_log_cmd uv "$@"
-  if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
-    echo "  · debug: uv cache=${UV_CACHE_DIR} libc=${UV_LIBC} link=${UV_LINK_MODE}" >&2
-  fi
   "${_uv_exe}" "$@"
 }
 
@@ -95,27 +91,44 @@ uv_run_timeout() {
   _uv_to="${1:?missing timeout}"
   shift
   uv_init || return 1
-  # 始终打印实际执行的命令
   uv_log_cmd "timeout ${_uv_to} uv" "$@"
-  if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
-    echo "  · debug: timeout=${_uv_to} uv cache=${UV_CACHE_DIR} libc=${UV_LIBC}" >&2
-  fi
   timeout "${_uv_to}" "${_uv_exe}" "$@"
 }
 
-# 打印一条实际执行的命令：一行、参数按空格拼接，含空格的加引号。
+# 打印一行「环境变量 + 命令」，可直接复制运行。
 # 不用 $*：buildpack 会把 IFS 设成换行+制表符，$* 会把命令拆成多行。
 uv_log_cmd() {
   _ulc_head="$1"
   shift
-  printf '  · 命令：%s' "${_ulc_head}" >&2
+  printf '  ·' >&2
+  for _ulc_key in UV_CACHE_DIR UV_LIBC UV_LINK_MODE UV_HTTP_TIMEOUT \
+    UV_PYTHON_INSTALL_DIR UV_PYTHON_INSTALL_MIRROR UV_INDEX_URL UV_EXTRA_INDEX_URL \
+    UV_NO_INDEX UV_PYTHON_DOWNLOADS_JSON_URL UV_BIN; do
+    eval "_ulc_val=\${${_ulc_key}:-}"
+    [ -n "${_ulc_val}" ] || continue
+    _ulc_print_assign "${_ulc_key}" "${_ulc_val}"
+  done
+  printf ' %s' "${_ulc_head}" >&2
   for _ulc_arg in "$@"; do
-    case "${_ulc_arg}" in
-      *[[:space:]]*) printf " '%s'" "${_ulc_arg}" >&2 ;;
-      *) printf ' %s' "${_ulc_arg}" >&2 ;;
-    esac
+    _ulc_print_arg "${_ulc_arg}"
   done
   printf '\n' >&2
+}
+
+# 打印一个参数：只有 shell 安全字符时不加引号，否则用单引号包起来（可直接复制运行）。
+_ulc_print_arg() {
+  case "$1" in
+    ""|*[!A-Za-z0-9_./:=@%+-]*) printf " '%s'" "$1" >&2 ;;
+    *) printf ' %s' "$1" >&2 ;;
+  esac
+}
+
+# 打印 KEY=VALUE；值需要时只给值加引号（KEY='VALUE' 才能被 shell 当成赋值）。
+_ulc_print_assign() {
+  case "$2" in
+    ""|*[!A-Za-z0-9_./:=@%+-]*) printf " %s='%s'" "$1" "$2" >&2 ;;
+    *) printf ' %s=%s' "$1" "$2" >&2 ;;
+  esac
 }
 
 # ── uv python install 专用环境（仅 cpython buildpack 使用）──────────────

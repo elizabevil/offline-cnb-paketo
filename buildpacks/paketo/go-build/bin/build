@@ -34,13 +34,8 @@ export GOPROXY="${GOPROXY:-https://goproxy.cn,direct}"
 
 # 统一日志口径（与 python/node 组件一致）：· 过程 / ✅ 完成 / ✗ 失败
 go_ver="$(go version 2>/dev/null | awk '{print $3}' || true)"
-echo "  · Go: ${go_ver:-unknown} GOROOT=${GOROOT}" >&2
-echo "  · GOFLAGS=${GOFLAGS} GOPROXY=${GOPROXY} GOMODCACHE=${GOMODCACHE}" >&2
-echo "  · 命令：go build -o ${layer}/app -trimpath -buildvcs=false -ldflags '-s -w' ." >&2
-echo "  · 命令环境：GOOS=$(go env GOOS 2>/dev/null || echo '?') GOARCH=$(go env GOARCH 2>/dev/null || echo '?') CGO_ENABLED=${CGO_ENABLED:-<未设置>} GOFLAGS=${GOFLAGS}" >&2
-if [ "${BP_LOG_LEVEL:-}" = "debug" ]; then
-  echo "  · debug: GOCACHE=${GOCACHE} app=${app_dir} output=${layer}/app" >&2
-fi
+echo "  · Go ${go_ver:-unknown}" >&2
+echo "  · GOOS=$(go env GOOS 2>/dev/null || echo '?') GOARCH=$(go env GOARCH 2>/dev/null || echo '?') CGO_ENABLED=$(go env CGO_ENABLED 2>/dev/null || echo '?') GOFLAGS=${GOFLAGS} GOPROXY=${GOPROXY} GOCACHE=${GOCACHE} GOMODCACHE=${GOMODCACHE} GOROOT=${GOROOT} go build -o ${layer}/app -trimpath -buildvcs=false -ldflags '-s -w' ." >&2
 
 cd "${app_dir}"
 if ! go build -o "${layer}/app" -trimpath -buildvcs=false -ldflags '-s -w' . >&2; then
