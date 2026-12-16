@@ -1,6 +1,13 @@
 #!/bin/sh
 set -eu
 
+# distroless 只有 busybox：显式调 /bin/busybox，不依赖 applet 链接的 argv[0]
+if [ -x /bin/busybox ]; then
+  mkdir() { /bin/busybox mkdir "$@"; }
+  dirname() { /bin/busybox dirname "$@"; }
+  rm() { /bin/busybox rm "$@"; }
+fi
+
 socket="${BKS_RUNTIME_SOCKET:-/cnb/work/run/podman.sock}"
 cache_root="${BKS_RUNTIME_CONTAINER_ROOT:-/layers/cache}"
 

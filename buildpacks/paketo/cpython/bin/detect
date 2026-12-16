@@ -16,6 +16,10 @@
 # 方言：POSIX sh（distroless builder 只有 busybox ash）。
 
 set -eu
+
+CNBX_SHELL_DIR="${CNBX_SHELL_DIR:-/cnb/share/shell}"
+# shellcheck source=/dev/null
+. "${CNBX_SHELL_DIR}/shell-base.sh"
 # 默认 IFS 去掉空格，降低「文件名/路径含空格被意外拆分」的风险
 IFS="$(printf '\n\t')"
 

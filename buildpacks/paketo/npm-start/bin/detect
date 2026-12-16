@@ -1,5 +1,9 @@
 #!/bin/sh
 set -e
+
+CNBX_SHELL_DIR="${CNBX_SHELL_DIR:-/cnb/share/shell}"
+# shellcheck source=/dev/null
+. "${CNBX_SHELL_DIR}/shell-base.sh"
 app_dir="${CNB_APP_DIR:-$(pwd)}"
 [ -f "${app_dir}/package.json" ] || exit 100
 grep -q '"start"' "${app_dir}/package.json" 2>/dev/null || exit 100

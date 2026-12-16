@@ -8,6 +8,16 @@
 #   shell_arch       壳架构（容器内 uname -m）
 #   last_line        读文件最后一行
 
+# distroless 只有 busybox：显式经 /bin/busybox 调 applet，不依赖 /bin/<applet> 链接。
+# 宿主 binfmt_misc 没注册 P（preserve argv[0]）时，链接会被解析成 busybox，
+# busybox 会把第一个参数当 applet 名（如 `tail -1` 报 `-1: applet not found`）。
+if [ -x /bin/busybox ]; then
+  for _bb_applet in awk basename cat cp dirname grep head ln ls mkdir readlink sed sort tail tar tr uname wc; do
+    eval "${_bb_applet}() { /bin/busybox ${_bb_applet} \"\$@\"; }"
+  done
+  unset _bb_applet
+fi
+
 # 应用目录：优先 CNB_APP_DIR，其次常见挂载点（/workspace 或 /app）
 resolve_app_dir() {
   if [ -n "${CNB_APP_DIR:-}" ]; then printf '%s\n' "${CNB_APP_DIR}"; return 0; fi

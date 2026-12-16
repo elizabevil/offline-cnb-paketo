@@ -5,6 +5,10 @@
 # dash 与 busybox ash 均支持 pipefail；POSIX 方言下需显式豁免
 # shellcheck disable=SC3040
 set -euo pipefail
+
+CNBX_SHELL_DIR="${CNBX_SHELL_DIR:-/cnb/share/shell}"
+# shellcheck source=/dev/null
+. "${CNBX_SHELL_DIR}/shell-base.sh"
 layers_dir="${1:?missing layers dir}"
 # layers_dir 是本 buildpack 私有目录 /layers/<id>，其父目录才是 layers 根
 root="$(dirname "${layers_dir}")"

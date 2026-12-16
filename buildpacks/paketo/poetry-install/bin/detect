@@ -14,6 +14,10 @@
 # 方言：POSIX sh。
 
 set -eu
+
+CNBX_SHELL_DIR="${CNBX_SHELL_DIR:-/cnb/share/shell}"
+# shellcheck source=/dev/null
+. "${CNBX_SHELL_DIR}/shell-base.sh"
 IFS="$(printf '\n\t')"
 
 app_dir="${CNB_APP_DIR:-$(pwd)}"
