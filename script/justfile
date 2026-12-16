@@ -7,10 +7,9 @@
 # ⚠️ 路径语义：import 进来之后 `justfile_directory()` 指向仓库根，
 #    而 `source_directory()` 指向本文件所在目录。基座内部一律用后者。
 #
-# 平台切换（三种写法等价；不指定则自动检测宿主架构）：
-#   just platform=linux-arm64 fetch
-#   PLATFORM=linux-arm64 just fetch
-#   just fetch --platform linux-arm64
+# 平台切换（不指定则用宿主架构；平台相关的 recipe 都认这个变量）：
+#   just platform=linux-arm64 tools
+#   PLATFORM=linux-arm64 just tools
 
 set shell := ["bash", "-uc"]
 
@@ -40,7 +39,7 @@ list:
 doctor:
     @{{_cnb_bin}}{{platform_flag}} --file {{_script}}/../project/assets.toml materials verify
 
-# 编译当前平台的工具到 script/bin
+# 编译工具到 script/bin（换架构：just platform=linux-arm64 tools）
 tools:
     @PLATFORM={{ platform }} just --justfile {{ _tools_just }} build
 
