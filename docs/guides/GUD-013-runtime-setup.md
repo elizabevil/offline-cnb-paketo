@@ -8,13 +8,10 @@
 
 ```bash
 bash /home/debi/IdeaProjects/Learn-cnb-paketo/script/setup-runtime.sh          # podman（默认）
-bash /home/debi/IdeaProjects/Learn-cnb-paketo/script/setup-runtime.sh docker   # 只装 docker
-bash /home/debi/IdeaProjects/Learn-cnb-paketo/script/setup-runtime.sh all      # podman + docker
+bash /home/debi/IdeaProjects/Learn-cnb-paketo/script/setup-runtime.sh docker   # docker
 ```
 
-脚本会：apt 安装 `qemu-user-static`；按参数安装 podman（+ uidmap/slirp4netns/fuse-overlayfs）
-或 docker.io；补 rootless 的 subuid/subgid 映射；启用 podman.socket / docker 服务；
-最后打印版本与 qemu binfmt 状态。
+脚本只做 apt 安装 + 补 rootless 映射 + 启动服务，最后打印版本。
 
 ## 手动命令
 
