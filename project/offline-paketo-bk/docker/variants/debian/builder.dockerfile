@@ -51,38 +51,8 @@ ENV BP_GO_MIRROR=${BP_GO_MIRROR} \
 RUN mkdir -p /cnb/share/go && \
     echo "${BP_GO_MIRROR}" > /cnb/share/go/mirror
 
-# cnb CLI（本地构建物料）：作为 lifecycle 执行器
-ARG CNB_VERSION
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/cnb/${CNB_VERSION}/cnb /cnb/tools/cnb
-RUN chmod +x /cnb/tools/cnb
-
 # ═══════════════════════════════════════════════════════════
-# 共享 shell 库（只读，buildpack 直接 source）
-# ═══════════════════════════════════════════════════════════
-COPY --from=shell / /cnb/share/shell/
-# COPY 会保留源文件权限；统一放宽为 a+rX，避免源文件 0600 时构建用户读不到
-RUN chmod -R a+rX /cnb/share/shell
-
-# ═══════════════════════════════════════════════════════════
-# Buildpacks（完全离线，本地打包）
-# ═══════════════════════════════════════════════════════════
-
-# procfile 来自物料（官方多架构 release 包）
-ARG PROCFILE_VERSION
-ARG BUILDPACK_ARCH
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/buildpack.toml /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/buildpack.toml
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/linux/${BUILDPACK_ARCH}/ /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/
-
-# ═══════════════════════════════════════════════════════════
-# 全局 order（决定 detect 顺序）
-# ═══════════════════════════════════════════════════════════
-COPY --from=buildpacks / /cnb/buildpacks/
-RUN chmod +x /cnb/buildpacks/*/*/bin/* 2>/dev/null || true
-
-COPY docker/common/order.toml /cnb/order.toml
-
-# ═══════════════════════════════════════════════════════════
-# 运行时工具（fnm→Node, uv/uvx→Python）
+# 运行时工具与离线物料（内容稳定、体积大，放前面）
 # ═══════════════════════════════════════════════════════════
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/fnm/${FNM_VERSION}/fnm  /usr/local/bin/fnm
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/uv/${UV_VERSION}/uv   /usr/local/bin/uv
@@ -105,6 +75,12 @@ COPY --from=bundle /${BUNDLE_ARCH}/binaries/setuptools/${SETUPTOOLS_VERSION}/ /c
 # ── pack CLI（调试用，bksmartpacker 场景不需要） ────────────
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/pack/${PACK_VERSION}/pack  /usr/local/bin/pack
 
+# procfile 来自物料（官方多架构 release 包）
+ARG PROCFILE_VERSION
+ARG BUILDPACK_ARCH
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/buildpack.toml /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/buildpack.toml
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/linux/${BUILDPACK_ARCH}/ /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/
+
 # ═══════════════════════════════════════════════════════════
 # CNB 基础设施
 # ═══════════════════════════════════════════════════════════
@@ -112,14 +88,32 @@ COPY docker/common/lifecycle-entrypoint.sh /cnb/lifecycle/entrypoint.sh
 RUN chmod +x /cnb/lifecycle/entrypoint.sh
 RUN mkdir -p /platform/env
 
-# ═══════════════════════════════════════════════════════════
 # cnb 非 root 用户：detect/build 拒绝以 root 运行
 # export 需要 root → 默认 USER root，entrypoint 中用 su -c 降权
-# ═══════════════════════════════════════════════════════════
 RUN mkdir -p /layers /layers/output ${APP_DIR} && \
     useradd -u 1000 -m cnb 2>/dev/null || true && \
     chown -R root:root /cnb && \
     chown -R cnb:cnb /platform /layers ${APP_DIR} 2>/dev/null || true
+
+# ═══════════════════════════════════════════════════════════
+# 本地维护产物（变更频繁，放最后；cnb 放最末）
+# ═══════════════════════════════════════════════════════════
+# 共享 shell 库（只读，buildpack 直接 source）
+COPY --from=shell / /cnb/share/shell/
+# COPY 会保留源文件权限；统一放宽为 a+rX，避免源文件 0600 时构建用户读不到
+RUN chmod -R a+rX /cnb/share/shell
+
+# Buildpacks（完全离线，本地打包）
+COPY --from=buildpacks / /cnb/buildpacks/
+RUN chmod +x /cnb/buildpacks/*/*/bin/* 2>/dev/null || true
+
+# 全局 order（决定 detect 顺序）
+COPY docker/common/order.toml /cnb/order.toml
+
+# cnb CLI（本地构建物料）：作为 lifecycle 执行器
+ARG CNB_VERSION
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/cnb/${CNB_VERSION}/cnb /cnb/tools/cnb
+RUN chmod +x /cnb/tools/cnb
 
 # ═══════════════════════════════════════════════════════════
 # OCI Labels（bksmartpacker / CNB 工具识别用）

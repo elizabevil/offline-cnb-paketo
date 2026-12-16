@@ -35,11 +35,6 @@ ARG BUNDLE_ARCH
 # ── CNB Lifecycle ─────────────────────────────────────────────────────────
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/lifecycle/${LIFECYCLE_VERSION}/ /cnb/lifecycle/
 
-# cnb CLI（本地构建物料）：作为 lifecycle 执行器
-ARG CNB_VERSION
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/cnb/${CNB_VERSION}/cnb /cnb/tools/cnb
-RUN chmod +x /cnb/tools/cnb
-
 # ── 运行时工具（fnm → Node, uv/uvx → Python） ────────────
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/fnm/${FNM_VERSION}/fnm       /usr/local/bin/fnm
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/uv/${UV_VERSION}/uv        /usr/local/bin/uv
@@ -68,21 +63,6 @@ ENV BP_GO_MIRROR=${BP_GO_MIRROR} \
     NPM_CONFIG_REGISTRY=${NPM_CONFIG_REGISTRY} \
     CNB_TARGET_LIBC=${TARGET_LIBC}
 
-# ── 自研离线 Buildpacks（用本地 Go SDK / fnm / uv，不联网） ───────────────
-
-# procfile 来自物料（官方多架构 release 包）
-ARG PROCFILE_VERSION
-ARG BUILDPACK_ARCH
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/buildpack.toml /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/buildpack.toml
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/linux/${BUILDPACK_ARCH}/ /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/
-
-# ═══════════════════════════════════════════════════════════
-# 共享 shell 库（只读，buildpack 直接 source）
-# ═══════════════════════════════════════════════════════════
-COPY --from=shell / /cnb/share/shell/
-# COPY 会保留源文件权限；统一放宽为 a+rX，避免源文件 0600 时构建用户读不到
-RUN chmod -R a+rX /cnb/share/shell
-
 # ── 离线工具（xh：buildpack 下载 SDK 用） ───────────────────
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/xh/${XH_VERSION}/xh   /usr/local/bin/xh
 
@@ -95,12 +75,11 @@ COPY --from=bundle /${BUNDLE_ARCH}/binaries/setuptools/${SETUPTOOLS_VERSION}/ /c
 # ── pack CLI（镜像头声明的 pack build 用法需要） ────────────
 COPY --from=bundle /${BUNDLE_ARCH}/binaries/pack/${PACK_VERSION}/pack  /usr/local/bin/pack
 
-# ── 全局 order（决定 detect 顺序） ───────────────────────────────────────
-COPY --from=buildpacks / /cnb/buildpacks/
-RUN chmod +x /cnb/buildpacks/*/*/bin/* 2>/dev/null || true
-
-COPY docker/common/order.toml /cnb/order.toml
-
+# procfile 来自物料（官方多架构 release 包）
+ARG PROCFILE_VERSION
+ARG BUILDPACK_ARCH
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/buildpack.toml /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/buildpack.toml
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/linux/${BUILDPACK_ARCH}/ /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/
 
 # ── 统一入口脚本（单次 run 完成 detect→build→analyze→export） ──────────
 COPY docker/common/lifecycle-entrypoint.sh /cnb/lifecycle/entrypoint.sh
@@ -113,6 +92,27 @@ RUN mkdir -p /platform/env
 RUN mkdir -p /layers /workspace && \
     useradd -u 1000 -m cnb && \
     chown -R cnb:cnb /cnb /platform /layers /workspace
+
+# ═══════════════════════════════════════════════════════════
+# 本地维护产物（变更频繁，放最后；cnb 放最末）
+# ═══════════════════════════════════════════════════════════
+# 共享 shell 库（只读，buildpack 直接 source）
+COPY --from=shell / /cnb/share/shell/
+# COPY 会保留源文件权限；统一放宽为 a+rX，避免源文件 0600 时构建用户读不到
+RUN chmod -R a+rX /cnb/share/shell
+
+# 自研离线 Buildpacks（用本地 Go SDK / fnm / uv，不联网）
+COPY --from=buildpacks / /cnb/buildpacks/
+RUN chmod +x /cnb/buildpacks/*/*/bin/* 2>/dev/null || true
+
+# 全局 order（决定 detect 顺序）
+COPY docker/common/order.toml /cnb/order.toml
+
+# cnb CLI（本地构建物料）：作为 lifecycle 执行器
+ARG CNB_VERSION
+COPY --from=bundle /${BUNDLE_ARCH}/binaries/cnb/${CNB_VERSION}/cnb /cnb/tools/cnb
+RUN chmod +x /cnb/tools/cnb
+
 USER cnb
 
 # ── OCI Labels ────────────────────────────────────────────────────────────
