@@ -217,6 +217,12 @@ readers = ["pip-install", "poetry-install"]
 default = "https://pypi.tuna.tsinghua.edu.cn/simple"
 
 [[var]]
+name = "UV_LIBC"
+description = "目标 libc（uv 原生，gnu/musl）；未设置时取 CNB_TARGET_LIBC，再按 target 推断"
+owner = "tool"
+readers = ["cpython", "pip", "pip-install", "poetry-install"]
+
+[[var]]
 name = "UV_NO_INDEX"
 description = "为 1 时只从 find-links 安装，完全离线（uv 原生）"
 owner = "tool"

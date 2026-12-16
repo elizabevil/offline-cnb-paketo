@@ -11,6 +11,8 @@
 #   3. uv 缓存目录：<cache>/targets/<target>/python/uv，构建期所有 buildpack 共用一个
 #   4. 下载超时与 Python 运行时镜像
 #   5. 唯一执行入口 uv_run
+#   6. UV_LIBC 固定为目标 libc：uv 自行探测 libc 依赖 /bin/sh 等二进制带 ELF
+#      解释器，distroless 的 busybox 是静态链接，探测会直接失败
 #
 # 方言：POSIX sh。builder 的 distroless 变体只有 busybox ash，没有 bash。
 # 退出码：函数失败返回非 0，由调用方决定是否致命；不使用 exit。
@@ -65,7 +67,19 @@ uv_init() {
   # 缓存挂在 /layers/cache（宿主卷），venv 在 /layers（overlay），两者不同文件系统，
   # 硬链接必然失败并退化为复制 + 打 warning。这里显式用 copy，行为确定、日志干净。
   UV_LINK_MODE="${UV_LINK_MODE:-copy}"
-  export UV_CACHE_DIR UV_HTTP_TIMEOUT UV_LINK_MODE
+  # uv 在 Linux 上通过解析 /bin/sh 等二进制的 ELF 解释器判断 glibc/musl；
+  # distroless builder 的 /bin/sh 是指向静态 busybox 的软链，没有 PT_INTERP，
+  # 会导致 `uv python install` 报 "Failed to determine the libc"。
+  # 这里直接把已知的目标 libc 交给 uv（UV_LIBC=gnu|musl），跳过探测。
+  if [ -z "${UV_LIBC:-}" ]; then
+    _uv_libc="${CNB_TARGET_LIBC:-}"
+    if [ -z "${_uv_libc}" ]; then
+      _uv_libc="$(cache_target)"
+      _uv_libc="${_uv_libc##*-}"
+    fi
+    UV_LIBC="${_uv_libc}"
+  fi
+  export UV_CACHE_DIR UV_HTTP_TIMEOUT UV_LINK_MODE UV_LIBC
   _uv_ready=1
 }
 

@@ -93,8 +93,8 @@ id = "distroless"
 multi_arch = false
 
 [images.upstreams.platforms]
-linux-amd64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/gcr.io/distroless/static-debian13:latest"
-linux-arm64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/gcr.io/distroless/static-debian13:latest-linuxarm64"
+linux-amd64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/gcr.io/distroless/base-debian13:latest"
+linux-arm64 = "swr.cn-north-4.myhuaweicloud.com/ddn-k8s/gcr.io/distroless/base-debian13:latest-linuxarm64"
 
 
 # 变体：只声明用哪个上游（upstreams.<id>）
