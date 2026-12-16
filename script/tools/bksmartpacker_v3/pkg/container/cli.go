@@ -16,8 +16,7 @@ type runtimeBackend interface {
 	Save(ctx context.Context, opts SaveOptions) error
 	LoadAs(ctx context.Context, archive, reference string) error
 	ImageExists(ctx context.Context, reference string) (bool, error)
-	ImagePlatform(ctx context.Context, reference string) (Platform, error)
-	ImageLabel(ctx context.Context, reference, key string) (string, error)
+	ImageInspect(ctx context.Context, reference string) (ImageInspect, error)
 	Import(ctx context.Context, opts ImportOptions) error
 	Tag(ctx context.Context, source, target string) error
 	Images(ctx context.Context) ([]string, error)

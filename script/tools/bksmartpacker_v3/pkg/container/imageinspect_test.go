@@ -1,6 +1,9 @@
 package container
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 // `image inspect` 的返回结构样本（按 podman 5 / docker 27 的结构手写，待真机校正）。
 // 两者都返回 JSON 数组、字段名首字母大写；差异在多架构清单：
@@ -81,25 +84,35 @@ const (
 ]`
 )
 
-func TestParseImagePlatform(t *testing.T) {
+func TestParseImageInspect(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		out  string
-		want Platform
+		want ImageInspect
 	}{
-		{"podman 单架构镜像", podmanSingleImage, Platform{OS: "linux", Arch: "arm64"}},
-		{"docker 单架构镜像", dockerSingleImage, Platform{OS: "linux", Arch: "arm64"}},
-		{"podman 多架构清单（不猜）", podmanManifestList, Platform{}},
-		{"docker 多架构清单（不猜）", dockerManifestList, Platform{}},
-		{"podman 清单只有一个架构", podmanSingleManifestList, Platform{OS: "linux", Arch: "arm64"}},
-		{"空输出", "", Platform{}},
-		{"非法 JSON", "not json", Platform{}},
-		{"空数组", "[]", Platform{}},
+		{"podman 单架构镜像", podmanSingleImage, ImageInspect{
+			Platform: Platform{OS: "linux", Arch: "arm64"},
+			Labels:   map[string]string{"io.buildpacks.base.distro.name": "debian"},
+		}},
+		{"docker 单架构镜像", dockerSingleImage, ImageInspect{
+			Platform: Platform{OS: "linux", Arch: "arm64"},
+		}},
+		{"podman 多架构清单（不猜）", podmanManifestList, ImageInspect{}},
+		{"docker 多架构清单（不猜）", dockerManifestList, ImageInspect{}},
+		{"podman 清单只有一个架构", podmanSingleManifestList, ImageInspect{
+			Platform: Platform{OS: "linux", Arch: "arm64"},
+		}},
+		{"空输出", "", ImageInspect{}},
+		{"非法 JSON", "not json", ImageInspect{}},
+		{"空数组", "[]", ImageInspect{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := parseImagePlatform(tc.out)
-			if got != tc.want {
-				t.Fatalf("parseImagePlatform = %+v, want %+v", got, tc.want)
+			got := parseImageInspect(tc.out)
+			if got.Platform != tc.want.Platform {
+				t.Fatalf("parseImageInspect = %+v, want %+v", got, tc.want)
+			}
+			if !reflect.DeepEqual(got.Labels, tc.want.Labels) {
+				t.Fatalf("labels = %v, want %v", got.Labels, tc.want.Labels)
 			}
 		})
 	}

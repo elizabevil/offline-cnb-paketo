@@ -28,6 +28,7 @@ type ContainerExecutor struct {
 	runtime         container.Config
 	cnbBuilderImage string
 	builderPlatform container.Platform
+	builderLabels   map[string]string
 	runImageArchive string
 	wheelsDir       string
 	workspace       *Workspace
@@ -101,10 +102,10 @@ func (e *ContainerExecutor) execute(ctx context.Context) error {
 		defer e.reportRuntimeCache(ctx, cacheBefore)
 	}
 	log.Info("[2/6] run-image")
+	e.inspectBuilderImage(ctx)
 	if err := e.prepareRunImage(ctx); err != nil {
 		return errors.Wrap(err, "failed to prepare run image")
 	}
-	e.builderPlatform = e.resolveBuilderPlatform(ctx)
 
 	if e.plan.PackagingVersion == plan.PackagingVersionV2 {
 		for _, group := range e.plan.Groups {
@@ -177,23 +178,8 @@ func (e *ContainerExecutor) prepareFakeRunner(ctx context.Context) error {
 		Platform: e.runtime.Platform,
 		Image:    image,
 		Stdin:    f,
-		Labels:   e.builderDistroLabels(ctx),
+		Labels:   e.builderLabels,
 	})
-}
-
-// builderDistroLabels 取 builder 镜像的 distro label 抄给 fake run image，
-// 免得 lifecycle 报 "target distro name/version labels not found"。
-func (e *ContainerExecutor) builderDistroLabels(ctx context.Context) map[string]string {
-	labels := map[string]string{}
-	for _, key := range []string{"io.buildpacks.base.distro.name", "io.buildpacks.base.distro.version"} {
-		if value, err := e.outerCLI().ImageLabel(ctx, e.cnbBuilderImage, key); err == nil && value != "" {
-			labels[key] = value
-		}
-	}
-	if len(labels) == 0 {
-		return nil
-	}
-	return labels
 }
 
 type buildInput struct {
@@ -303,15 +289,33 @@ func (e *ContainerExecutor) runBuild(ctx context.Context, in buildInput) error {
 	return err
 }
 
-// resolveBuilderPlatform 读取 builder 镜像自身的平台。
-// 壳只由 --builder-image 决定：查得到就钉住，查不到（清单型镜像）就不猜。
-func (e *ContainerExecutor) resolveBuilderPlatform(ctx context.Context) container.Platform {
-	platform, err := e.outerCLI().ImagePlatform(ctx, e.cnbBuilderImage)
-	if err != nil || !platform.Valid() {
-		return container.Platform{}
+// inspectBuilderImage 读取 builder 镜像的平台与 distro label。
+// 壳只由 --builder-image 决定：平台查得到就钉住，查不到（清单型镜像）就不猜。
+func (e *ContainerExecutor) inspectBuilderImage(ctx context.Context) {
+	info, err := e.outerCLI().ImageInspect(ctx, e.cnbBuilderImage)
+	if err != nil {
+		return
 	}
-	log.Info("builder image platform", "image", e.cnbBuilderImage, "platform", platform.Slash())
-	return platform
+	e.builderPlatform = info.Platform
+	if info.Platform.Valid() {
+		log.Info("builder image platform", "image", e.cnbBuilderImage, "platform", info.Platform.Slash())
+	}
+	e.builderLabels = distroLabels(info.Labels)
+}
+
+// distroLabels 取 distro label 抄给 fake run image，
+// 免得 lifecycle 报 "target distro name/version labels not found"。
+func distroLabels(all map[string]string) map[string]string {
+	out := map[string]string{}
+	for _, key := range []string{"io.buildpacks.base.distro.name", "io.buildpacks.base.distro.version"} {
+		if v := all[key]; v != "" {
+			out[key] = v
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 // buildRunOptions 只从这里产生容器参数；业务代码不拼 argv。
