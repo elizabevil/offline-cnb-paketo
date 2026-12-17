@@ -12,7 +12,7 @@
 # 宿主 binfmt_misc 没注册 P（preserve argv[0]）时，链接会被解析成 busybox，
 # busybox 会把第一个参数当 applet 名（如 `tail -1` 报 `-1: applet not found`）。
 if [ -x /bin/busybox ]; then
-  for _bb_applet in awk basename cat cp dirname grep head ln ls mkdir readlink sed sort tail tar tr uname wc; do
+  for _bb_applet in arch awk basename cat cp dirname grep head id ln ls mkdir mv readlink rm sed sort tail tar timeout tr uname wc; do
     eval "${_bb_applet}() { /bin/busybox ${_bb_applet} \"\$@\"; }"
   done
   unset _bb_applet
