@@ -333,3 +333,55 @@ arm64 Docker host daemon       → 本次复现 singleton
 | 现象 | 过去测试统一生成 `s-mart.tar.gz`，无法区分 host/pind/dind、amd64/arm64 |
 | 修法 | 测试产物命名为 `s-mart-<runtime>-<export>-<arch>.tar.gz`，例如 `s-mart-pind-layout-amd64.tar.gz` |
 | 位置 | `.cache/tests/full/<platform>/`、`.cache/tests/offline-paketo-bk/<platform>/` |
+
+## 七、跨架构执行（qemu / binfmt）
+
+> 现场：TencentOS Server 4.4（kernel 6.6.110 x86_64，`qemu-user-8.2.2`）用 docker 跑
+> arm64 builder；本机 Debian 13（`qemu-user-binfmt` 注册 `POF` + `aarch64-binfmt-P`）不暴露这些问题。
+> 三条规则：**有 `F`、用静态 qemu、最好有 `P`**。
+
+### 23. 容器里 arm64 一律 `exec ...: No such file or directory`
+
+| | |
+|---|---|
+| 现象 | `docker run --platform linux/arm64 <镜像>` 直接 `exec /bin/sh: no such file or directory`；或 buildpack 阶段停在 `exec /cnb/lifecycle/entrypoint.sh: no such file or directory` |
+| 原因 | 宿主 binfmt 注册的 `flags` 没有 `F`（fix binary）。内核在**容器 rootfs** 里找 interpreter（如 `/usr/bin/qemu-aarch64`），容器里没有 → execve 返回 ENOENT |
+| 修法 | 对应 `/usr/lib/binfmt.d/*.conf` 末尾加 `:F` 并 `systemctl restart systemd-binfmt`；或 `docker run --privileged --rm tonistiigi/binfmt --install arm64` |
+| 坑 | 发行版自带的 `qemu-aarch64-dynamic.conf` 默认没有 `F`（`...:/usr/bin/qemu-aarch64:`）；只改 `/proc/sys/fs/binfmt_misc` 会被 systemd-binfmt / 重启冲回去 |
+| 确认 | `cat /proc/sys/fs/binfmt_misc/qemu-aarch64` → `flags:` 含 `F` |
+
+### 24. 有 `F` 仍 ENOENT：解释器是动态链接的 qemu
+
+| | |
+|---|---|
+| 现象 | 确认 `flags: F` 后仍 `exec /bin/busybox: no such file or directory` |
+| 原因 | interpreter 是动态链接的 qemu（`file /usr/bin/qemu-aarch64` → `dynamically linked`，`interpreter /lib64/ld-linux-x86-64.so.2`）。内核在**容器 namespace**里执行它，容器里没有 x86-64 的 `ld-linux` → ENOENT |
+| 修法 | 用静态 qemu（`qemu-aarch64-static`；`file` 显示 `statically linked` / `static-pie`），conf 的 interpreter 指向它并保留 `:F` |
+| 对照 | 本机 Debian 13 的 `/usr/bin/qemu-aarch64` 是 `static-pie`，所以同样注册能跑 |
+| 迁移 | 把本机静态 qemu 拷到宿主 `/usr/bin/qemu-aarch64-static`；删 `qemu-*-dynamic.conf`；写带 `F` 的 conf；`systemctl restart systemd-binfmt` |
+
+### 25. 缺 `P`：busybox applet 全报错
+
+| | |
+|---|---|
+| 现象 | `tail -1` → `-1: applet not found`；`tar -xzf` → `-xzf: applet not found`；`timeout 600 uv ...` → `/usr/bin/sh: can't open '600'` |
+| 原因 | 注册 `flags` 只有 `F`、没有 `P`（preserve argv[0]）。内核把 argv[0] 换成解析后的二进制路径；busybox 的 applet 靠 argv[0] 的 basename 分发，于是把第一个参数当 applet 名 |
+| 修法（镜像侧，已做） | buildpack 的 applet 显式走 `/bin/busybox <applet>`（`shell-base.sh` 里定义同名函数，覆盖 timeout/tar/tail/ls/…）；distroless base 的 busybox applet 用硬链接；runtime entrypoint 的 mkdir/dirname/rm 同样显式走 busybox |
+| 修法（宿主侧） | 注册加 `P` 并配 `-P` 包装（Debian 的 `qemu-user-binfmt` 注册 `POF` + `aarch64-binfmt-P`） |
+| 注意 | 硬链接/软链接都会中招；只靠宿主 `P` 不可控时，脚本里显式 `busybox <applet>` 才稳 |
+
+### 26. 排查顺序
+
+```bash
+# 1) binfmt 状态：有 F 吗？interpreter 存在且是静态 qemu 吗？
+cat /proc/sys/fs/binfmt_misc/qemu-aarch64
+file /usr/bin/qemu-aarch64-static
+
+# 2) arm64 到底能不能执行（绕开 entrypoint）
+docker run --rm --platform linux/arm64 --entrypoint /bin/busybox <镜像> --list | head -3
+
+# 3) 能跑但脚本里报 applet not found → 缺 P：镜像侧显式 /bin/busybox，或宿主注册加 P
+```
+
+- `binfmt` 持久化位置：`/usr/lib/binfmt.d/*.conf`（systemd-binfmt）。
+- 本机对照环境：Debian 13 + `qemu-user-binfmt`（`POF`，interpreter `/usr/libexec/qemu-binfmt/aarch64-binfmt-P`）。
