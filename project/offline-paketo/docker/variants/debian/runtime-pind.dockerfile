@@ -1,17 +1,15 @@
 # syntax=docker/dockerfile:1
 # 仅用于生产离线 bundle；消费端从 images/runtime-pind.tar 加载。
 ARG BASE_IMAGE_TAG
-ARG BUNDLE_ARCH
 ARG PODMAN_STATIC_VERSION
 ARG PODMAN_STATIC_ARCH
 
 FROM ${BASE_IMAGE_TAG}
 
-ARG BUNDLE_ARCH
 ARG PODMAN_STATIC_VERSION
 ARG PODMAN_STATIC_ARCH
 
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/podman-static/${PODMAN_STATIC_VERSION}/podman-linux-${PODMAN_STATIC_ARCH}.tar.gz /tmp/podman-static.tar.gz
+COPY --from=bundle /podman-static/${PODMAN_STATIC_VERSION}/podman-linux-${PODMAN_STATIC_ARCH}.tar.gz /tmp/podman-static.tar.gz
 RUN tar -xzf /tmp/podman-static.tar.gz --strip-components=1 -C / \
     && rm -f /tmp/podman-static.tar.gz
 

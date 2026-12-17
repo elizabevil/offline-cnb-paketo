@@ -1,22 +1,20 @@
 # syntax=docker/dockerfile:1
 # runtime-pind：distroless/static（无 glibc）+ busybox + podman-static（静态二进制）
 ARG BASE_IMAGE_TAG
-ARG BUNDLE_ARCH
 ARG PODMAN_STATIC_VERSION
 ARG PODMAN_STATIC_ARCH
 ARG BUSYBOX_VERSION
 
 FROM scratch AS prep
-ARG BUNDLE_ARCH
 ARG BUSYBOX_VERSION
 ARG PODMAN_STATIC_VERSION
 ARG PODMAN_STATIC_ARCH
 
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/busybox-static/${BUSYBOX_VERSION}/busybox /bin/busybox
+COPY --from=bundle /busybox-static/${BUSYBOX_VERSION}/busybox /bin/busybox
 # OCI 格式会忽略 SHELL，先建立 /bin/sh 供构建期 RUN 使用
 RUN ["/bin/busybox", "ln", "-f", "/bin/busybox", "/bin/sh"]
 
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/podman-static/${PODMAN_STATIC_VERSION}/podman-linux-${PODMAN_STATIC_ARCH}.tar.gz /tmp/podman-static.tar.gz
+COPY --from=bundle /podman-static/${PODMAN_STATIC_VERSION}/podman-linux-${PODMAN_STATIC_ARCH}.tar.gz /tmp/podman-static.tar.gz
 COPY --from=runtime common/runtime-pind-entrypoint.sh /out/usr/local/bin/runtime-pind-entrypoint
 
 RUN set -eux; \

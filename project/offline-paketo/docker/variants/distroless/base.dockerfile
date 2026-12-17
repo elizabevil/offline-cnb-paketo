@@ -5,10 +5,9 @@ ARG BASE_IMAGE=gcr.io/distroless/base-debian13
 FROM ${BASE_IMAGE}
 
 # ARG 在 FROM 之后要重新声明，否则看不到构建参数
-ARG BUNDLE_ARCH
 ARG BUSYBOX_VERSION
 
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/busybox-static/${BUSYBOX_VERSION}/busybox /bin/busybox
+COPY --from=bundle /busybox-static/${BUSYBOX_VERSION}/busybox /bin/busybox
 COPY docker/variants/distroless/useradd.sh /usr/sbin/useradd
 
 # OCI 格式会忽略 SHELL，先建立 /bin/sh，后续 RUN 才能执行。

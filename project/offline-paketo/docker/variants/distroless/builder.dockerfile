@@ -30,15 +30,14 @@ ARG FNM_VERSION
 ARG LIFECYCLE_VERSION
 ARG UV_VERSION
 
-ARG BUNDLE_ARCH
 
 # ── CNB Lifecycle ─────────────────────────────────────────────────────────
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/lifecycle/${LIFECYCLE_VERSION}/ /cnb/lifecycle/
+COPY --from=bundle /lifecycle/${LIFECYCLE_VERSION}/ /cnb/lifecycle/
 
 # ── 运行时工具（fnm → Node, uv/uvx → Python） ────────────
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/fnm/${FNM_VERSION}/fnm       /usr/local/bin/fnm
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/uv/${UV_VERSION}/uv        /usr/local/bin/uv
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/uv/${UV_VERSION}/uvx       /usr/local/bin/uvx
+COPY --from=bundle /fnm/${FNM_VERSION}/fnm       /usr/local/bin/fnm
+COPY --from=bundle /uv/${UV_VERSION}/uv        /usr/local/bin/uv
+COPY --from=bundle /uv/${UV_VERSION}/uvx       /usr/local/bin/uvx
 
 # ── 离线工具与构建后端的版本（来自物料清单） ─────────────────
 ARG XH_VERSION
@@ -64,22 +63,22 @@ ENV BP_GO_MIRROR=${BP_GO_MIRROR} \
     BP_BUILDER_LIBC=${TARGET_LIBC}
 
 # ── 离线工具（xh：buildpack 下载 SDK 用） ───────────────────
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/xh/${XH_VERSION}/xh   /usr/local/bin/xh
+COPY --from=bundle /xh/${XH_VERSION}/xh   /usr/local/bin/xh
 
 # ── Python 构建后端（物料提供，sdist 构建隔离用） ─────────────
 # uv 的构建隔离按 find-links 找构建后端；这里按 <lang>/backends/<name>/<version>/ 铺开，
 # pip-install 会把每个子目录追加为 find-links。
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/poetry-core/${POETRY_CORE_VERSION}/ /cnb/share/python/backends/poetry-core/${POETRY_CORE_VERSION}/
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/setuptools/${SETUPTOOLS_VERSION}/ /cnb/share/python/backends/setuptools/${SETUPTOOLS_VERSION}/
+COPY --from=bundle /poetry-core/${POETRY_CORE_VERSION}/ /cnb/share/python/backends/poetry-core/${POETRY_CORE_VERSION}/
+COPY --from=bundle /setuptools/${SETUPTOOLS_VERSION}/ /cnb/share/python/backends/setuptools/${SETUPTOOLS_VERSION}/
 
 # ── pack CLI（镜像头声明的 pack build 用法需要） ────────────
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/pack/${PACK_VERSION}/pack  /usr/local/bin/pack
+COPY --from=bundle /pack/${PACK_VERSION}/pack  /usr/local/bin/pack
 
 # procfile 来自物料（官方多架构 release 包）
 ARG PROCFILE_VERSION
 ARG BUILDPACK_ARCH
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/buildpack.toml /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/buildpack.toml
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/linux/${BUILDPACK_ARCH}/ /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/
+COPY --from=bundle /procfile/${PROCFILE_VERSION}/buildpack.toml /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/buildpack.toml
+COPY --from=bundle /procfile/${PROCFILE_VERSION}/linux/${BUILDPACK_ARCH}/ /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/
 
 # ── 统一入口脚本（单次 run 完成 detect→build→analyze→export） ──────────
 COPY docker/common/lifecycle-entrypoint.sh /cnb/lifecycle/entrypoint.sh
@@ -110,7 +109,7 @@ COPY docker/common/order.toml /cnb/order.toml
 
 # cnb CLI（本地构建物料）：作为 lifecycle 执行器
 ARG CNBX_VERSION
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/cnb/${CNBX_VERSION}/cnb /cnb/tools/cnb
+COPY --from=bundle /cnb/${CNBX_VERSION}/cnb /cnb/tools/cnb
 RUN chmod +x /cnb/tools/cnb
 
 USER cnb

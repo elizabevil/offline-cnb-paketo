@@ -116,13 +116,13 @@ command = "../../script/bin/cnb-${target.platform}"
 needs = ["order"]
 dockerfile = "docker/variants/${target.variant}/base.dockerfile"
 context = "."
-contexts = { bundle = "../../bundle" }
+contexts = { bundle = "../../bundle/${target.platform}/binaries" }
 build_args = { BASE_IMAGE = "${variant.base}" }
 
 # distroless 的 base 用物料里的 busybox，不做 apt 下载
 [[images.outputs.overrides]]
 match = { variant = "distroless" }
-build_args = { BUNDLE_ARCH = "${target.platform}", BUSYBOX_VERSION = "${asset.busybox-static.version}" }
+build_args = { BUSYBOX_VERSION = "${asset.busybox-static.version}" }
 
 # distroless 变体多一个 prep 阶段镜像
 [[images.outputs]]
@@ -132,8 +132,8 @@ command = "../../script/bin/cnb-${target.platform}"
 needs = ["base", "layout"]
 dockerfile = "docker/variants/${target.variant}/builder.dockerfile"
 context = "."
-contexts = { bundle = "../../bundle", buildpacks = ".build/buildpacks", shell = "../../buildpacks/paketo/common" }
-build_args = { BASE_IMAGE_TAG = "${output.base}", TARGET_LIBC = "${target.libc}", BUNDLE_ARCH = "${target.platform}", BUILDPACK_ARCH = "${target.arch}", LIFECYCLE_VERSION = "${asset.lifecycle.version}", FNM_VERSION = "${asset.fnm.version}", UV_VERSION = "${asset.uv.version}", CNBX_VERSION = "${asset.cnb.version}", PROCFILE_VERSION = "${asset.procfile.version}", XH_VERSION = "${asset.xh.version}", PACK_VERSION = "${asset.pack.version}", POETRY_CORE_VERSION = "${asset.poetry-core.version}", SETUPTOOLS_VERSION = "${asset.setuptools.version}" }
+contexts = { bundle = "../../bundle/${target.platform}/binaries", buildpacks = ".build/buildpacks", shell = "../../buildpacks/paketo/common" }
+build_args = { BASE_IMAGE_TAG = "${output.base}", TARGET_LIBC = "${target.libc}", BUILDPACK_ARCH = "${target.arch}", LIFECYCLE_VERSION = "${asset.lifecycle.version}", FNM_VERSION = "${asset.fnm.version}", UV_VERSION = "${asset.uv.version}", CNBX_VERSION = "${asset.cnb.version}", PROCFILE_VERSION = "${asset.procfile.version}", XH_VERSION = "${asset.xh.version}", PACK_VERSION = "${asset.pack.version}", POETRY_CORE_VERSION = "${asset.poetry-core.version}", SETUPTOOLS_VERSION = "${asset.setuptools.version}" }
 
 [[images.outputs]]
 id = "runtime-pind"
@@ -142,10 +142,10 @@ command = "../../script/bin/cnb-${target.platform}"
 needs = ["base"]
 dockerfile = "docker/variants/${target.variant}/runtime-pind.dockerfile"
 context = "docker/runtime"
-contexts = { bundle = "../../bundle", runtime = "docker/runtime" }
+contexts = { bundle = "../../bundle/${target.platform}/binaries", runtime = "docker/runtime" }
 outdir = "../../bundle/${target.platform}/images"
 artifact = "runtime-pind-${target.variant}.tar"
-build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}", PODMAN_STATIC_VERSION = "${asset.podman-static.version}", PODMAN_STATIC_ARCH = "${target.arch}" }
+build_args = { BASE_IMAGE_TAG = "${output.base}", PODMAN_STATIC_VERSION = "${asset.podman-static.version}", PODMAN_STATIC_ARCH = "${target.arch}" }
 
 [[images.outputs.overrides]]
 match = { variant = "distroless" }
@@ -158,10 +158,10 @@ command = "../../script/bin/cnb-${target.platform}"
 needs = ["base"]
 dockerfile = "docker/variants/${target.variant}/runtime-dind.dockerfile"
 context = "docker/runtime"
-contexts = { bundle = "../../bundle", runtime = "docker/runtime" }
+contexts = { bundle = "../../bundle/${target.platform}/binaries", runtime = "docker/runtime" }
 outdir = "../../bundle/${target.platform}/images"
 artifact = "runtime-dind-${target.variant}.tar"
-build_args = { BASE_IMAGE_TAG = "${output.base}", BUNDLE_ARCH = "${target.platform}", DOCKER_VERSION = "${asset.docker.version}" }
+build_args = { BASE_IMAGE_TAG = "${output.base}", DOCKER_VERSION = "${asset.docker.version}" }
 
 [[images.outputs.overrides]]
 match = { variant = "distroless" }

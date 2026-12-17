@@ -23,13 +23,12 @@ ARG UV_VERSION
 ARG YQ_VERSION
 ARG XH_VERSION
 
-ARG BUNDLE_ARCH
 ARG APP_DIR=/app
 
 # ═══════════════════════════════════════════════════════════
 # CNB Lifecycle（detector, builder, analyzer, exporter, launcher）
 # ═══════════════════════════════════════════════════════════
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/lifecycle/${LIFECYCLE_VERSION}/ /cnb/lifecycle/
+COPY --from=bundle /lifecycle/${LIFECYCLE_VERSION}/ /cnb/lifecycle/
 
 # 构建期镜像源默认值（可用 --build-arg 覆盖；运行时可用同名环境变量覆盖）
 # 优先级：运行时平台 env > 镜像 ENV > buildpack 内置兜底
@@ -54,14 +53,14 @@ RUN mkdir -p /cnb/share/go && \
 # ═══════════════════════════════════════════════════════════
 # 运行时工具与离线物料（内容稳定、体积大，放前面）
 # ═══════════════════════════════════════════════════════════
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/fnm/${FNM_VERSION}/fnm  /usr/local/bin/fnm
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/uv/${UV_VERSION}/uv   /usr/local/bin/uv
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/uv/${UV_VERSION}/uvx  /usr/local/bin/uvx
+COPY --from=bundle /fnm/${FNM_VERSION}/fnm  /usr/local/bin/fnm
+COPY --from=bundle /uv/${UV_VERSION}/uv   /usr/local/bin/uv
+COPY --from=bundle /uv/${UV_VERSION}/uvx  /usr/local/bin/uvx
 
 # ── 离线工具（jq, yq） ───────────────────────────────────────
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/jq/${JQ_VERSION}/jq   /usr/local/bin/jq
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/yq/${YQ_VERSION}/yq   /usr/local/bin/yq
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/xh/${XH_VERSION}/xh   /usr/local/bin/xh
+COPY --from=bundle /jq/${JQ_VERSION}/jq   /usr/local/bin/jq
+COPY --from=bundle /yq/${YQ_VERSION}/yq   /usr/local/bin/yq
+COPY --from=bundle /xh/${XH_VERSION}/xh   /usr/local/bin/xh
 
 # ── Docker CLI（bksmartpacker 镜像层推送用） ─────────────────
 
@@ -69,17 +68,17 @@ COPY --from=bundle /${BUNDLE_ARCH}/binaries/xh/${XH_VERSION}/xh   /usr/local/bin
 # uv 的构建隔离按 find-links 找构建后端；这里按 <lang>/backends/<name>/<version>/ 铺开，
 # pip-install 会把每个子目录追加为 find-links。
 # 注意：解释器自带的 setuptools 不在这里，它走 ensurepip/_bundled。
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/poetry-core/${POETRY_CORE_VERSION}/ /cnb/share/python/backends/poetry-core/${POETRY_CORE_VERSION}/
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/setuptools/${SETUPTOOLS_VERSION}/ /cnb/share/python/backends/setuptools/${SETUPTOOLS_VERSION}/
+COPY --from=bundle /poetry-core/${POETRY_CORE_VERSION}/ /cnb/share/python/backends/poetry-core/${POETRY_CORE_VERSION}/
+COPY --from=bundle /setuptools/${SETUPTOOLS_VERSION}/ /cnb/share/python/backends/setuptools/${SETUPTOOLS_VERSION}/
 
 # ── pack CLI（调试用，bksmartpacker 场景不需要） ────────────
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/pack/${PACK_VERSION}/pack  /usr/local/bin/pack
+COPY --from=bundle /pack/${PACK_VERSION}/pack  /usr/local/bin/pack
 
 # procfile 来自物料（官方多架构 release 包）
 ARG PROCFILE_VERSION
 ARG BUILDPACK_ARCH
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/buildpack.toml /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/buildpack.toml
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/procfile/${PROCFILE_VERSION}/linux/${BUILDPACK_ARCH}/ /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/
+COPY --from=bundle /procfile/${PROCFILE_VERSION}/buildpack.toml /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/buildpack.toml
+COPY --from=bundle /procfile/${PROCFILE_VERSION}/linux/${BUILDPACK_ARCH}/ /cnb/buildpacks/paketo-buildpacks_procfile/${PROCFILE_VERSION}/
 
 # ═══════════════════════════════════════════════════════════
 # CNB 基础设施
@@ -112,7 +111,7 @@ COPY docker/common/order.toml /cnb/order.toml
 
 # cnb CLI（本地构建物料）：作为 lifecycle 执行器
 ARG CNBX_VERSION
-COPY --from=bundle /${BUNDLE_ARCH}/binaries/cnb/${CNBX_VERSION}/cnb /cnb/tools/cnb
+COPY --from=bundle /cnb/${CNBX_VERSION}/cnb /cnb/tools/cnb
 RUN chmod +x /cnb/tools/cnb
 
 # ═══════════════════════════════════════════════════════════
